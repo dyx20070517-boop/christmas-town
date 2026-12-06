@@ -794,9 +794,10 @@ export function createTownDecor(haloTexture, snowTexture) {
     paradeState.elapsed = 0;
     paradeState.duration = durationSec;
     paradeState.onComplete = onComplete;
-    // 20% random probability that the last Nutcracker (idx 3) slips mid-march and sprints to catch up!
+    // 20% random probability at ANY location along the march (10%..74%),
+    // always guaranteeing enough time to sprint back into formation before the music ends!
     paradeState.slipActive = Math.random() < 0.2;
-    paradeState.slipStartTime = durationSec * (0.22 + Math.random() * 0.42);
+    paradeState.slipStartTime = durationSec * (0.1 + Math.random() * 0.64);
     paradeState.slipU = -1;
   }
 
@@ -965,30 +966,53 @@ export function createTownDecor(haloTexture, snowTexture) {
 
         let activeU = normalU;
         let strideMult = 1.0;
-        let inSlip = false;
-        let inPanic = false;
-        let inSprint = false;
+        let slipStage = 'none'; // 'footSlip' | 'buttDrop' | 'dizzySit' | 'standUp' | 'sprint'
+        let stageT = 0;
 
-        // 20% Random Slip & Catch-Up Gag for the LAST Nutcracker (idx === 3)
-        if (idx === 3 && paradeState.slipActive && p > turnStartEnd + 0.02 && p < turnBackStart - 0.04) {
+        // 20% Random Natural Slip -> Sit Dizzy (Stars) -> Stand Up (Stars Gone) -> Sprint Catch-Up
+        // Hard-clamped to finish BEFORE turnBackStart so he ALWAYS returns before the music ends!
+        const turnBackTime = paradeState.duration * turnBackStart;
+        const maxCatchUpEnd = turnBackTime - 0.45;
+        if (idx === 3 && paradeState.slipActive && p > turnStartEnd + 0.01 && paradeState.elapsed < maxCatchUpEnd) {
           const slipDt = paradeState.elapsed - paradeState.slipStartTime;
-          if (slipDt >= 0 && slipDt < 4.55) {
+          const totalGagEnd = Math.min(paradeState.slipStartTime + 4.85, maxCatchUpEnd);
+          const sprintStart = Math.min(paradeState.slipStartTime + 2.35, totalGagEnd - 1.15);
+          const standStart = Math.min(paradeState.slipStartTime + 1.75, sprintStart - 0.35);
+          const sitStart = Math.min(paradeState.slipStartTime + 0.65, standStart - 0.45);
+          const dropStart = Math.min(paradeState.slipStartTime + 0.32, sitStart - 0.22);
+
+          if (slipDt >= 0 && paradeState.elapsed < totalGagEnd) {
             if (paradeState.slipU < 0) {
               paradeState.slipU = normalU;
             }
-            if (slipDt < 1.35) {
-              inSlip = true;
-              const k = Math.min(1, slipDt / 0.28);
-              activeU = (paradeState.slipU + k * 0.004) % 1;
-            } else if (slipDt < 2.05) {
-              inPanic = true;
-              activeU = (paradeState.slipU + 0.004) % 1;
+            const tNow = paradeState.elapsed;
+            if (tNow < dropStart) {
+              // Beat 1: One foot slips forward, torso tips back, arms fly up!
+              slipStage = 'footSlip';
+              stageT = THREE.MathUtils.clamp((tNow - paradeState.slipStartTime) / Math.max(0.01, dropStart - paradeState.slipStartTime), 0, 1);
+              activeU = (paradeState.slipU + stageT * 0.005) % 1;
+            } else if (tNow < sitStart) {
+              // Beat 2: Both legs slide forward & he lands squarely on his bottom!
+              slipStage = 'buttDrop';
+              stageT = THREE.MathUtils.clamp((tNow - dropStart) / Math.max(0.01, sitStart - dropStart), 0, 1);
+              activeU = (paradeState.slipU + 0.005 + stageT * 0.003) % 1;
+            } else if (tNow < standStart) {
+              // Beat 3: Sitting on the snow feeling dizzy with orbiting golden stars!
+              slipStage = 'dizzySit';
+              stageT = THREE.MathUtils.clamp((tNow - sitStart) / Math.max(0.01, standStart - sitStart), 0, 1);
+              activeU = (paradeState.slipU + 0.008) % 1;
+            } else if (tNow < sprintStart) {
+              // Beat 4: Scrambles back up (stars vanish!) & realizes the band marched ahead!
+              slipStage = 'standUp';
+              stageT = THREE.MathUtils.clamp((tNow - standStart) / Math.max(0.01, sprintStart - standStart), 0, 1);
+              activeU = (paradeState.slipU + 0.008) % 1;
             } else {
-              inSprint = true;
-              strideMult = 2.25;
-              const sprintT = Math.min(1, (slipDt - 2.05) / 2.5);
-              const ease = sprintT < 0.5 ? 2 * sprintT * sprintT : 1 - Math.pow(-2 * sprintT + 2, 2) / 2;
-              const startU = (paradeState.slipU + 0.004) % 1;
+              // Beat 5: Fast lean-forward catch-up sprint guaranteed to reach exact #4 slot before music ends!
+              slipStage = 'sprint';
+              strideMult = 2.45;
+              stageT = THREE.MathUtils.clamp((tNow - sprintStart) / Math.max(0.01, totalGagEnd - sprintStart), 0, 1);
+              const ease = stageT < 0.5 ? 2 * stageT * stageT : 1 - Math.pow(-2 * stageT + 2, 2) / 2;
+              const startU = (paradeState.slipU + 0.008) % 1;
               let deltaU = normalU - startU;
               if (deltaU < 0) deltaU += 1;
               activeU = (startU + deltaU * ease) % 1;
@@ -1000,6 +1024,10 @@ export function createTownDecor(haloTexture, snowTexture) {
         const curveTan = paradeCurve.getTangentAt(activeU);
         const heading = Math.atan2(curveTan.x, curveTan.z);
 
+        // Reset temporary leg splay
+        m.leftLeg.rotation.z = 0;
+        m.rightLeg.rotation.z = 0;
+
         if (p < turnStartEnd) {
           // Crisp in-place LEFT TURN (0 -> -PI/2) with ZERO overlapping!
           const k = p / turnStartEnd;
@@ -1007,31 +1035,47 @@ export function createTownDecor(haloTexture, snowTexture) {
           m.mesh.position.copy(m.homePos);
           m.mesh.rotation.y = THREE.MathUtils.lerp(0, -Math.PI / 2, ease);
         } else if (p < turnBackStart) {
-          if (inSlip) {
-            const slipDt = paradeState.elapsed - paradeState.slipStartTime;
-            const fallK = Math.min(1, slipDt / 0.28);
+          if (slipStage === 'footSlip') {
+            const ease = stageT * stageT;
             m.mesh.position.copy(curvePos);
-            m.mesh.position.y = 0.14 * fallK;
+            m.mesh.position.y = 0.05 * Math.sin(stageT * Math.PI);
             m.mesh.rotation.y = heading;
-            m.mesh.rotation.x = -1.22 * fallK;
-            m.mesh.rotation.z = Math.sin(slipDt * 14) * 0.12;
+            m.mesh.rotation.x = -0.38 * ease; // leans back as right foot shoots out!
+            m.mesh.rotation.z = 0.1 * ease;
+          } else if (slipStage === 'buttDrop') {
+            const fallEase = stageT * stageT;
+            const bounce = stageT > 0.72 ? Math.sin(((stageT - 0.72) / 0.28) * Math.PI) * 0.065 : 0;
+            m.mesh.position.copy(curvePos);
+            m.mesh.position.y = THREE.MathUtils.lerp(0.02, -0.34, fallEase) + bounce;
+            m.mesh.rotation.y = heading;
+            m.mesh.rotation.x = THREE.MathUtils.lerp(-0.38, -0.24, fallEase);
+            m.mesh.rotation.z = THREE.MathUtils.lerp(0.1, 0.04, fallEase);
+          } else if (slipStage === 'dizzySit') {
+            m.mesh.position.copy(curvePos);
+            m.mesh.position.y = -0.34;
+            m.mesh.rotation.y = heading;
+            m.mesh.rotation.x = -0.22 + Math.cos(elapsed * 6.5) * 0.07;
+            m.mesh.rotation.z = Math.sin(elapsed * 6.5) * 0.15;
             if (m.dizzyGroup) {
               m.dizzyGroup.visible = true;
-              m.dizzyGroup.rotation.y = elapsed * 5.5;
+              m.dizzyGroup.rotation.y = elapsed * 5.8;
             }
-          } else if (inPanic) {
-            const panicDt = paradeState.elapsed - paradeState.slipStartTime - 1.35;
-            const standK = Math.min(1, panicDt / 0.25);
+          } else if (slipStage === 'standUp') {
+            // Stars disappear immediately as he gets up!
+            const riseK = Math.min(1, stageT / 0.5);
+            const riseEase = 1 - Math.pow(1 - riseK, 2);
+            const lookK = Math.max(0, (stageT - 0.5) / 0.5);
             m.mesh.position.copy(curvePos);
-            m.mesh.position.y = (1 - standK) * 0.14 + Math.abs(Math.sin(panicDt * 16)) * 0.06;
-            m.mesh.rotation.x = -1.22 * (1 - standK);
-            m.mesh.rotation.y = heading + Math.sin(panicDt * 13) * 0.65;
+            m.mesh.position.y = THREE.MathUtils.lerp(-0.34, 0, riseEase) + Math.sin(lookK * Math.PI) * 0.09;
+            m.mesh.rotation.x = THREE.MathUtils.lerp(-0.22, 0.08, riseEase);
+            m.mesh.rotation.y = heading + Math.sin(lookK * Math.PI * 2.5) * 0.55;
           } else {
+            const inSprint = slipStage === 'sprint';
             m.mesh.position.copy(curvePos);
             m.mesh.position.y = Math.abs(Math.sin(marchSpeed * strideMult + idx * 0.7)) * (inSprint ? 0.11 : 0.065);
             m.mesh.rotation.y = heading;
             if (inSprint) {
-              m.mesh.rotation.x = 0.24;
+              m.mesh.rotation.x = 0.24 * Math.sin(Math.min(1, stageT * 4) * (Math.PI / 2)) * (1 - Math.max(0, (stageT - 0.85) / 0.15));
             }
           }
         } else {
@@ -1044,17 +1088,36 @@ export function createTownDecor(haloTexture, snowTexture) {
         }
 
         // Crisp rhythmic marching legs & clip-free instrument playing animations
-        if (inSlip) {
-          const flail = Math.sin(elapsed * 22);
-          m.leftLeg.rotation.x = -0.75 + flail * 0.35;
-          m.rightLeg.rotation.x = -0.75 - flail * 0.35;
-          m.leftArm.rotation.set(-2.1 + flail * 0.3, 0, 0.55);
-          m.rightArm.rotation.set(-2.1 - flail * 0.3, 0, -0.55);
-        } else if (inPanic) {
-          m.leftLeg.rotation.x = 0;
-          m.rightLeg.rotation.x = 0;
-          m.leftArm.rotation.set(-1.95, 0, 0.45);
-          m.rightArm.rotation.set(-1.95, 0, -0.45);
+        if (slipStage === 'footSlip') {
+          // Right foot slips far forward, left leg trails behind, arms windmill up!
+          m.rightLeg.rotation.x = THREE.MathUtils.lerp(0, -1.18, stageT);
+          m.leftLeg.rotation.x = THREE.MathUtils.lerp(0, 0.35, stageT);
+          m.leftArm.rotation.set(THREE.MathUtils.lerp(rp.lArmX, -2.2, stageT), 0, THREE.MathUtils.lerp(rp.lArmZ, 0.72, stageT));
+          m.rightArm.rotation.set(THREE.MathUtils.lerp(rp.rArmX, -2.1, stageT), 0, THREE.MathUtils.lerp(rp.rArmZ, -0.72, stageT));
+        } else if (slipStage === 'buttDrop') {
+          // Both legs shoot forward into a seated V-shape as his bottom hits the snow
+          m.rightLeg.rotation.x = THREE.MathUtils.lerp(-1.18, -1.46, stageT);
+          m.leftLeg.rotation.x = THREE.MathUtils.lerp(0.35, -1.42, stageT);
+          m.leftLeg.rotation.z = -0.16 * stageT;
+          m.rightLeg.rotation.z = 0.16 * stageT;
+          m.leftArm.rotation.set(-1.85, 0, 0.55);
+          m.rightArm.rotation.set(-1.85, 0, -0.55);
+        } else if (slipStage === 'dizzySit') {
+          // Sitting on bottom, legs stretched forward wiggling slightly, arms dazed
+          m.leftLeg.rotation.x = -1.44 + Math.sin(elapsed * 8) * 0.08;
+          m.rightLeg.rotation.x = -1.44 - Math.sin(elapsed * 8) * 0.08;
+          m.leftLeg.rotation.z = -0.16;
+          m.rightLeg.rotation.z = 0.16;
+          m.leftArm.rotation.set(-0.65 + Math.sin(elapsed * 6) * 0.12, 0, 0.38);
+          m.rightArm.rotation.set(-0.65 - Math.sin(elapsed * 6) * 0.12, 0, -0.38);
+        } else if (slipStage === 'standUp') {
+          const riseK = Math.min(1, stageT / 0.5);
+          m.leftLeg.rotation.x = THREE.MathUtils.lerp(-1.44, 0, riseK);
+          m.rightLeg.rotation.x = THREE.MathUtils.lerp(-1.44, 0, riseK);
+          m.leftLeg.rotation.z = -0.16 * (1 - riseK);
+          m.rightLeg.rotation.z = 0.16 * (1 - riseK);
+          m.leftArm.rotation.set(THREE.MathUtils.lerp(-0.65, -1.55, riseK), 0, 0.38);
+          m.rightArm.rotation.set(THREE.MathUtils.lerp(-0.65, -1.55, riseK), 0, -0.38);
         } else if (p < turnStartEnd || p >= turnBackStart) {
           const step = Math.sin(marchSpeed * 1.1) * 0.24;
           m.leftLeg.rotation.x = step;
@@ -1062,7 +1125,8 @@ export function createTownDecor(haloTexture, snowTexture) {
           m.leftArm.rotation.set(rp.lArmX, rp.lArmY, rp.lArmZ);
           m.rightArm.rotation.set(rp.rArmX, rp.rArmY, rp.rArmZ);
         } else {
-          const stride = Math.sin(marchSpeed * strideMult + idx * 0.6) * (inSprint ? 0.85 : 0.52);
+          const inSprint = slipStage === 'sprint';
+          const stride = Math.sin(marchSpeed * strideMult + idx * 0.6) * (inSprint ? 0.88 : 0.52);
           m.leftLeg.rotation.x = stride;
           m.rightLeg.rotation.x = -stride;
 
