@@ -373,7 +373,6 @@ export function createAlpineSnowCedar({ height = 4.8, radius = 1.25 } = {}) {
       frond.scale.set(1.0, 1.0, 0.32);
       frond.rotation.z = -Math.PI / 2;
       frond.position.set(tierLen * 0.48, 0, 0);
-      frond.castShadow = true;
       boughPivot.add(frond);
 
       // Thick snow layer resting cleanly on the upper surface of the drooping branch!

@@ -202,10 +202,12 @@ export function createEuropeanStreetArc(haloTexture) {
   // Shared high-craft materials
   const snowTex = createSparklingSnowTexture();
   const snowMat = new THREE.MeshStandardMaterial({ map: snowTex, color: 0xf4f9ff, roughness: 0.48, metalness: 0.06 });
-  const icicleMat = new THREE.MeshPhysicalMaterial({
+  const icicleMat = new THREE.MeshStandardMaterial({
     color: 0xdff2ff,
-    roughness: 0.08,
-    transmission: 0.65,
+    emissive: 0x6ba6d9,
+    emissiveIntensity: 0.25,
+    roughness: 0.12,
+    metalness: 0.2,
     transparent: true,
     opacity: 0.78
   });

@@ -47,7 +47,7 @@ camera.position.set(0.4, 13.4, 26.8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -100,7 +100,7 @@ scene.add(hemiLight);
 const moonDirLight = new THREE.DirectionalLight(0xb8d8ff, 1.32);
 moonDirLight.position.set(-16, 26, 18);
 moonDirLight.castShadow = true;
-moonDirLight.shadow.mapSize.set(2048, 2048);
+moonDirLight.shadow.mapSize.set(1024, 1024);
 moonDirLight.shadow.camera.near = 2;
 moonDirLight.shadow.camera.far = 75;
 const d = 28;
@@ -141,6 +141,24 @@ scene.add(cabinAndPhotos.photoWorld);
 
 const europeanStreet = createEuropeanStreetArc(haloTex);
 scene.add(europeanStreet.group);
+
+const mainTownGroups = [
+  townDecor.group,
+  gingerbreadHouse.group,
+  treeAndGifts.group,
+  carolCorner.group,
+  cabinAndPhotos.cabinGroup,
+  europeanStreet.group
+];
+
+function syncWorldVisibility(worldKey) {
+  const isMainTown = worldKey === 'town' || worldKey === 'gingerbread' || worldKey === 'carolStage';
+  for (const g of mainTownGroups) g.visible = isMainTown;
+  treeAndGifts.snowGlobeWorld.visible = worldKey === 'snowGlobe';
+  cabinAndPhotos.cabinWorld.visible = worldKey === 'cabin';
+  cabinAndPhotos.photoWorld.visible = worldKey === 'photoWorld';
+}
+syncWorldVisibility('town');
 
 // =========================================================================
 // NAME LOCK GATE & CUSTOM NAME WINDOW
@@ -289,6 +307,7 @@ function enterWorld(worldKey, immediate = false) {
   const preset = WORLD_PRESETS[worldKey];
   if (!preset) return;
   currentWorld = worldKey;
+  syncWorldVisibility(worldKey);
 
   tooltipEl.classList.add('hidden');
   subtitleEl.textContent = preset.subtitle;
@@ -977,6 +996,15 @@ btnPwHand.addEventListener('click', async () => {
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let pointerDownPos = { x: 0, y: 0 };
+let isDraggingCamera = false;
+let lastHoverCheck = 0;
+
+function getActiveRaycastTargets() {
+  if (currentWorld === 'snowGlobe') return [treeAndGifts.snowGlobeWorld];
+  if (currentWorld === 'cabin') return [cabinAndPhotos.cabinWorld];
+  if (currentWorld === 'photoWorld') return [cabinAndPhotos.photoWorld];
+  return mainTownGroups;
+}
 
 function getHitMeta(clientX, clientY) {
   const rect = renderer.domElement.getBoundingClientRect();
@@ -984,7 +1012,7 @@ function getHitMeta(clientX, clientY) {
   pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
 
-  const hits = raycaster.intersectObjects(scene.children, true);
+  const hits = raycaster.intersectObjects(getActiveRaycastTargets(), true);
   for (const hit of hits) {
     if (hit.object.userData?.interact) {
       return hit.object.userData.interact;
@@ -995,10 +1023,18 @@ function getHitMeta(clientX, clientY) {
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
+  isDraggingCamera = true;
+  tooltipEl.classList.add('hidden');
+});
+window.addEventListener('pointerup', () => {
+  isDraggingCamera = false;
 });
 
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!worldUnlocked) return;
+  if (!worldUnlocked || isDraggingCamera || e.buttons !== 0) return;
+  const now = performance.now();
+  if (now - lastHoverCheck < 75) return;
+  lastHoverCheck = now;
   const meta = getHitMeta(e.clientX, e.clientY);
   if (meta && meta.label) {
     renderer.domElement.style.cursor = 'pointer';
@@ -1239,12 +1275,19 @@ function animate() {
     }
   }
 
-  townDecor.update(dt, elapsed);
-  gingerbreadHouse.update(dt, elapsed);
-  treeAndGifts.update(dt, elapsed);
-  carolCorner.update(dt, elapsed);
-  cabinAndPhotos.update(dt, elapsed);
-  europeanStreet.update(dt, elapsed);
+  // Only update modules belonging to the currently visible world!
+  if (currentWorld === 'town' || currentWorld === 'gingerbread' || currentWorld === 'carolStage') {
+    townDecor.update(dt, elapsed);
+    gingerbreadHouse.update(dt, elapsed);
+    treeAndGifts.update(dt, elapsed);
+    carolCorner.update(dt, elapsed);
+    europeanStreet.update(dt, elapsed);
+    cabinAndPhotos.update(dt, elapsed);
+  } else if (currentWorld === 'snowGlobe') {
+    treeAndGifts.update(dt, elapsed);
+  } else {
+    cabinAndPhotos.update(dt, elapsed);
+  }
 
   composer.render();
 }

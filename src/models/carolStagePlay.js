@@ -355,12 +355,9 @@ export function createCarolCastAndPlay({
     const hollowCrystalMat = new THREE.MeshPhysicalMaterial({
       color: 0xeaf6ff,
       emissive: 0x99d6ff,
-      emissiveIntensity: 0.14,
-      roughness: 0.04,
-      metalness: 0.06,
-      transmission: 0.92,
-      ior: 1.48,
-      thickness: 0.06,
+      emissiveIntensity: 0.22,
+      roughness: 0.05,
+      metalness: 0.14,
       transparent: true,
       opacity: 0.34,
       depthWrite: false,
@@ -445,16 +442,13 @@ export function createCarolCastAndPlay({
     const presentGlassMat = new THREE.MeshPhysicalMaterial({
       color: 0xbaf0de,
       emissive: 0x3da888,
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.24,
       roughness: 0.12,
-      metalness: 0.06,
-      transmission: 0.72,
-      ior: 1.38,
-      thickness: 0.18,
+      metalness: 0.12,
       transparent: true,
       opacity: 0.44,
       depthWrite: false,
-      clearcoat: 0.9
+      clearcoat: 0.95
     });
     const frostTrimMat = new THREE.MeshPhysicalMaterial({
       color: 0xf0fbff,
@@ -563,13 +557,10 @@ export function createCarolCastAndPlay({
     const fig = new THREE.Group();
     const ghostlyCrystalMat = new THREE.MeshPhysicalMaterial({
       color: 0x7b92ff,
-      emissive: 0x222e7a,
-      emissiveIntensity: 0.36,
+      emissive: 0x2a3a96,
+      emissiveIntensity: 0.42,
       roughness: 0.07,
-      metalness: 0.12,
-      transmission: 0.78,
-      ior: 1.52,
-      thickness: 0.16,
+      metalness: 0.18,
       transparent: true,
       opacity: 0.42,
       depthWrite: false,
