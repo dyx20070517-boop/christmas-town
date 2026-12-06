@@ -7,7 +7,7 @@ import {
   createScallopedFleurRoofTexture,
   createWoodLogTexture
 } from '../textures.js';
-import { createFairyPineTree, tagInteractive } from './helpers.js';
+import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
 import { createParticlePhotoTreeWorld } from './particlePhotoTree.js';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
@@ -870,6 +870,9 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     indoorSanta.visible = false;
   }
 
+  // Batch static exterior cabin logs, scalloped roof, chimney, and snow trims into minimal draw calls
+  mergeStaticMeshes(cabinGroup, [cabinDoorPivot, roofSanta]);
+
   function update(dt, elapsed) {
     // Smoothly swing exterior door wide open when entering via door
     const targetDoor = exteriorDoorOpen ? 1 : 0;
@@ -923,23 +926,27 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
       }
     }
 
-    // Fireplace dancing flames & flickering warmth
-    for (const fl of flames) {
-      const flicker = 0.82 + Math.sin(elapsed * 12 + fl.phase) * 0.24 + Math.cos(elapsed * 17 + fl.phase) * 0.14;
-      fl.mesh.scale.set(1, flicker, 1);
-    }
-    fireLight.intensity = 4.2 + Math.sin(elapsed * 11) * 0.6 + Math.cos(elapsed * 19) * 0.35;
+    if (cabinWorld.visible) {
+      // Fireplace dancing flames & flickering warmth
+      for (const fl of flames) {
+        const flicker = 0.82 + Math.sin(elapsed * 12 + fl.phase) * 0.24 + Math.cos(elapsed * 17 + fl.phase) * 0.14;
+        fl.mesh.scale.set(1, flicker, 1);
+      }
+      fireLight.intensity = 4.2 + Math.sin(elapsed * 11) * 0.6 + Math.cos(elapsed * 19) * 0.35;
 
-    // Twinkling lights on Cabin Tree + gentle warm breathing glow from the 6 Star Lamps!
-    for (const l of cabinTreeLights) {
-      l.mat.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.0 + l.phase) * 0.7;
-    }
-    for (const sl of starLampLights) {
-      sl.light.intensity = 3.6 + Math.sin(elapsed * 2.1 + sl.phase) * 0.4;
+      // Twinkling lights on Cabin Tree + gentle warm breathing glow from the 6 Star Lamps!
+      for (const l of cabinTreeLights) {
+        l.mat.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.0 + l.phase) * 0.7;
+      }
+      for (const sl of starLampLights) {
+        sl.light.intensity = 3.6 + Math.sin(elapsed * 2.1 + sl.phase) * 0.4;
+      }
     }
 
-    // Update 18,000-particle 圣诞树2.0 Photo World
-    particleWorld.update(dt, elapsed);
+    // Only update 18,000-particle 圣诞树2.0 Photo World when actually inside it!
+    if (photoWorld.visible) {
+      particleWorld.update(dt, elapsed);
+    }
   }
 
   return {

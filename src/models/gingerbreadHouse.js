@@ -4,7 +4,7 @@ import {
   createGingerbreadTexture,
   createLatticeIcingRoofTexture
 } from '../textures.js';
-import { createGingerbreadPerson, tagInteractive } from './helpers.js';
+import { createGingerbreadPerson, mergeStaticMeshes, tagInteractive } from './helpers.js';
 
 /**
  * Rebuilt Gingerbread House faithfully matching Image 1:
@@ -704,6 +704,16 @@ export function createGingerbreadHouse(haloTexture) {
 
   const doorThreshold = new THREE.Vector3(0, 0.34, 1.15);
   const porchStep = new THREE.Vector3(0, 0.28, 2.2);
+
+  // Batch static gingerbread walls, lattice roof, candy canes, icing, and mailbox into minimal draw calls
+  mergeStaticMeshes(group, [
+    doorPivot,
+    windowPeeker,
+    roofClimber,
+    doorHelper,
+    ...indoorParty.map((p) => p.mesh),
+    ...trio.map((b) => b.mesh)
+  ]);
 
   function update(dt, elapsed) {
     // Indoor baking party buddies bouncing & chatting

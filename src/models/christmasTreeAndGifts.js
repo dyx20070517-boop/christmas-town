@@ -9,6 +9,7 @@ import {
   createFairyPineTree,
   createGingerbreadPerson,
   createSantaSleighTeam,
+  mergeStaticMeshes,
   tagInteractive
 } from './helpers.js';
 import { createCarolCastAndPlay } from './carolStagePlay.js';
@@ -1038,13 +1039,30 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     return !wasOpen;
   }
 
+  // Batch static tree foliage, ornaments, garlands, and gift-box walls into minimal draw calls
+  mergeStaticMeshes(
+    group,
+    [
+      ...Object.values(giftsState).flatMap((g) => [g.lidPivot, g.item]),
+      miniSleighPivot,
+      stockingLeft,
+      stockingRight,
+      ...hangingCookies.map((hc) => hc.pivot)
+    ],
+    twinklingLights.map((l) => l.mat)
+  );
+
   function update(dt, elapsed) {
-    // Twinkle town tree & snow globe tree fairy lights
-    for (const l of twinklingLights) {
-      l.mat.emissiveIntensity = 0.85 + Math.sin(elapsed * 3.2 + l.phase) * 0.75;
+    if (group.visible) {
+      // Twinkle town tree fairy lights
+      for (const l of twinklingLights) {
+        l.mat.emissiveIntensity = 0.85 + Math.sin(elapsed * 3.2 + l.phase) * 0.75;
+      }
     }
-    for (const l of sgTreeLights) {
-      l.mat.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.5 + l.phase) * 0.8;
+    if (snowGlobeWorld.visible) {
+      for (const l of sgTreeLights) {
+        l.mat.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.5 + l.phase) * 0.8;
+      }
     }
 
     // Animate gift box openings & floating revealed items
@@ -1073,6 +1091,8 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     for (const hc of hangingCookies) {
       hc.pivot.rotation.z = Math.sin(elapsed * 2.4 + hc.phase) * 0.14;
     }
+
+    if (!snowGlobeWorld.visible) return;
 
     // Full-scale Snow Globe World: Santa + 2 reindeer flying FORWARD around the tree!
     sgSleighOrbit.rotation.y = elapsed * 0.52;

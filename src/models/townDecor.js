@@ -6,7 +6,7 @@ import {
   createSparklingSnowTexture,
   createStarrySkyTexture
 } from '../textures.js';
-import { createFairyPineTree, tagInteractive } from './helpers.js';
+import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -784,6 +784,9 @@ export function createTownDecor(haloTexture, snowTexture) {
     snowPoints.material.opacity = heavySnow ? 0.98 : 0.85;
     return heavySnow;
   }
+
+  // Batch static perimeter trees, terrain, plaza stones, fences, and lamps into minimal draw calls
+  mergeStaticMeshes(group, [snowman1, snowman2, ...musicians.map((m) => m.mesh)]);
 
   function update(dt, elapsed) {
     const arr = snowGeo.attributes.position.array;

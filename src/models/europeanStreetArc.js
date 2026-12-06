@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createCandyStripeTexture, createSparklingSnowTexture } from '../textures.js';
-import { createFairyPineTree, tagInteractive } from './helpers.js';
+import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
 import { createGabriadzeClockTower } from './gabriadzeClockTower.js';
 
 function makeCanvas(w, h) {
@@ -1006,6 +1006,13 @@ export function createEuropeanStreetArc(haloTexture) {
     cedar.position.set(tx, ty, tz);
     group.add(cedar);
   });
+
+  // Batch all static village houses, roofs, windows, lamps, and skyline pines into minimal draw calls
+  mergeStaticMeshes(group, [
+    gabriadzeClock.mesh,
+    animatedRefs.clockMinuteHand,
+    animatedRefs.clockHourHand
+  ]);
 
   function update(dt, elapsed) {
     gabriadzeClock.update(dt, elapsed);

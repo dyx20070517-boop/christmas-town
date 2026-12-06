@@ -45,13 +45,20 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.set(0.4, 13.4, 26.8);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const isMobile =
+  /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent) ||
+  window.innerWidth <= 820;
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isMobile,
+  powerPreference: 'high-performance'
+});
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.05 : 1.5));
+renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = isMobile ? 1.18 : 1.12;
 container.appendChild(renderer.domElement);
 
 // Procedural PMREM environment map for rich metallic highlights on bells, baubles & snow globe glass
@@ -72,16 +79,19 @@ envScene.add(envWarmPanel, envCoolPanel);
 scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
 pmremGenerator.dispose();
 
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.30,
-  0.62,
-  0.78
-);
-composer.addPass(bloomPass);
-composer.addPass(new OutputPass());
+const useBloom = !isMobile;
+const composer = useBloom ? new EffectComposer(renderer) : null;
+if (useBloom) {
+  composer.addPass(new RenderPass(scene, camera));
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.30,
+    0.62,
+    0.78
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+}
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -99,7 +109,7 @@ scene.add(hemiLight);
 
 const moonDirLight = new THREE.DirectionalLight(0xb8d8ff, 1.32);
 moonDirLight.position.set(-16, 26, 18);
-moonDirLight.castShadow = true;
+moonDirLight.castShadow = !isMobile;
 moonDirLight.shadow.mapSize.set(1024, 1024);
 moonDirLight.shadow.camera.near = 2;
 moonDirLight.shadow.camera.far = 75;
@@ -111,7 +121,7 @@ moonDirLight.shadow.camera.bottom = -d;
 moonDirLight.shadow.bias = -0.0005;
 scene.add(moonDirLight);
 
-const warmFill = new THREE.DirectionalLight(0xffcb8a, 0.72);
+const warmFill = new THREE.DirectionalLight(0xffcb8a, isMobile ? 0.98 : 0.72);
 warmFill.position.set(14, 10, 14);
 scene.add(warmFill);
 
@@ -150,6 +160,23 @@ const mainTownGroups = [
   cabinAndPhotos.cabinGroup,
   europeanStreet.group
 ];
+
+// On mobile GPUs, cap active PointLights in the main town to 3 hero lights (halo sprites remain!)
+// to dramatically cut per-pixel fragment shader cost.
+if (isMobile) {
+  let keptLights = 0;
+  for (const g of mainTownGroups) {
+    g.traverse((obj) => {
+      if (obj.isPointLight) {
+        if (keptLights < 3) {
+          keptLights++;
+        } else {
+          obj.visible = false;
+        }
+      }
+    });
+  }
+}
 
 function syncWorldVisibility(worldKey) {
   const isMainTown = worldKey === 'town' || worldKey === 'gingerbread' || worldKey === 'carolStage';
@@ -1205,7 +1232,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
 });
 
 const clock = new THREE.Clock();
@@ -1289,7 +1316,11 @@ function animate() {
     cabinAndPhotos.update(dt, elapsed);
   }
 
-  composer.render();
+  if (useBloom && composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 // Hide loading screen and focus the Name Lock input
