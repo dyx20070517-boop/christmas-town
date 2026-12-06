@@ -738,22 +738,6 @@ export function createTownDecor(haloTexture, snowTexture) {
   }
   group.add(paradeGroup);
 
-  // Floating golden musical note particles visible while the Nutcracker Band marches!
-  const noteSprites = [];
-  for (let i = 0; i < 6; i++) {
-    const note = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.08, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0xffe47a,
-        emissive: 0xffc43d,
-        emissiveIntensity: 1.8
-      })
-    );
-    note.visible = false;
-    group.add(note);
-    noteSprites.push({ mesh: note, phase: i * 1.05 });
-  }
-
   // Smooth CLOCKWISE scenic loop route around the entire Christmas Town:
   // Starts heading LEFT (-X) directly from their front promenade line (zero overlap!),
   // loops around Cozy Cabin -> European Village Promenade -> Gingerbread House,
@@ -1148,19 +1132,6 @@ export function createTownDecor(haloTexture, snowTexture) {
         }
       });
 
-      // Floating golden musical notes above the band
-      const leadPos = musicians[0].mesh.position;
-      noteSprites.forEach((n, idx) => {
-        n.mesh.visible = true;
-        const cyc = ((elapsed * 0.85 + n.phase) % 1.8) / 1.8;
-        n.mesh.position.set(
-          leadPos.x + Math.sin(elapsed * 3 + idx) * 0.9,
-          1.7 + cyc * 1.4,
-          leadPos.z + Math.cos(elapsed * 2.5 + idx) * 0.9
-        );
-        n.mesh.rotation.y = elapsed * 3;
-      });
-
       if (p >= 1) {
         paradeState.active = false;
         musicians.forEach((m) => {
@@ -1173,7 +1144,6 @@ export function createTownDecor(haloTexture, snowTexture) {
           m.rightArm.rotation.set(rp.rArmX, rp.rArmY, rp.rArmZ);
           if (m.dizzyGroup) m.dizzyGroup.visible = false;
         });
-        noteSprites.forEach((n) => (n.mesh.visible = false));
         if (paradeState.onComplete) paradeState.onComplete();
       }
     }

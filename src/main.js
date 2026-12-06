@@ -10,13 +10,13 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js';
-import { createGingerbreadHouse } from './models/gingerbreadHouse.js';
-import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js';
-import { createChristmasCarolCorner } from './models/christmasCarolCorner.js';
-import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js';
+import { createTownDecor } from './models/townDecor.js?v=202612070030';
+import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612070030';
+import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612070030';
+import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612070030';
+import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612070030';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612070030';
 import {
   carolStoryAudio,
   marchingBandAudio,
