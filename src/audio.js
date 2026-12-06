@@ -398,3 +398,44 @@ class CarolStoryAudio {
 }
 
 export const carolStoryAudio = new CarolStoryAudio();
+
+/**
+ * Plays a warm resonant bronze clock-tower bell chime (Westminster motif) when the
+ * Gabriadze Clock Tower opens its upper doors for the Boy & Girl gingerbread show!
+ */
+export function playClockTowerChime() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime + 0.04;
+    const notes = [
+      { f: 659.25, t: 0.0, d: 1.4 },   // E5
+      { f: 523.25, t: 0.45, d: 1.4 },  // C5
+      { f: 587.33, t: 0.9, d: 1.4 },   // D5
+      { f: 392.0, t: 1.35, d: 2.2 },   // G4
+      { f: 523.25, t: 2.2, d: 2.6 }    // Final warm chime C5
+    ];
+    notes.forEach(({ f, t, d }) => {
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(f, now + t);
+      osc2.frequency.setValueAtTime(f * 2.0, now + t);
+      gain.gain.setValueAtTime(0.001, now + t);
+      gain.gain.linearRampToValueAtTime(0.18, now + t + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + t + d);
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+      osc1.start(now + t);
+      osc2.start(now + t);
+      osc1.stop(now + t + d + 0.05);
+      osc2.stop(now + t + d + 0.05);
+    });
+  } catch {
+    // ignore Web Audio restrictions
+  }
+}

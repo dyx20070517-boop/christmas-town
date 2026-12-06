@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createCandyStripeTexture, createSparklingSnowTexture } from '../textures.js';
 import { createFairyPineTree, tagInteractive } from './helpers.js';
+import { createGabriadzeClockTower } from './gabriadzeClockTower.js';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -470,15 +471,21 @@ export function createEuropeanStreetArc(haloTexture) {
   // EXACT MATHEMATICAL CONTINUOUS EDGE-TO-EDGE ARC LAYOUT ENGINE
   // Guarantees ZERO overlap / ZERO merging AND unbroken continuous shoulder-to-shoulder rows!
   // =========================================================================
-  function placeContinuousArcRow(buildings, { radius, centerZ, yBase = 0, gap = 0.08 }) {
+  function placeContinuousArcRow(buildings, { radius, centerZ, yBase = 0, gap = 0.08, centerAisleGap = 0 }) {
     // Compute angular steps at the INNER front-face radius (radius - 1.35) so front corners
     // meet cleanly edge-to-edge with ZERO overlap or merging anywhere!
+    // When `centerAisleGap > 0`, splits Left Half & Right Half symmetrically around the center aisle!
     const rInner = radius - 1.35;
-    const totalArc = buildings.reduce((sum, b) => sum + b.w + gap, -gap);
+    const midIdx = Math.floor(buildings.length / 2);
+    const totalArc =
+      buildings.reduce((sum, b) => sum + b.w + gap, -gap) + (centerAisleGap > 0 ? centerAisleGap - gap : 0);
     const totalAngle = totalArc / rInner;
     let curAngle = Math.PI / 2 + totalAngle / 2;
 
-    buildings.forEach((b) => {
+    buildings.forEach((b, idx) => {
+      if (centerAisleGap > 0 && idx === midIdx) {
+        curAngle -= (centerAisleGap - gap) / rInner;
+      }
       const halfAng = b.w / (2 * rInner);
       const midAng = curAngle - halfAng;
       const x = Math.cos(midAng) * radius;
@@ -705,8 +712,9 @@ export function createEuropeanStreetArc(haloTexture) {
     frontRow.push({ w, mesh: m });
   }
 
-  // Place ALL 8 Front-Row houses in ONE continuous, unbroken, zero-overlap shoulder-to-shoulder arc!
-  placeContinuousArcRow(frontRow, { radius: 14.8, centerZ: 2.2, yBase: 0, gap: 0.08 });
+  // Place Front Row: Left 4 houses shoulder-to-shoulder + 1.5-house-wide central promenade (4.55 units)
+  // framing the central Gabriadze Clock Tower behind + Right 4 houses shoulder-to-shoulder!
+  placeContinuousArcRow(frontRow, { radius: 15.8, centerZ: 3.0, yBase: 0, gap: 0.08, centerAisleGap: 4.55 });
 
   // =========================================================================
   // ROW 2 (REAR ROW — IMAGE 3): ALL 8 DISTINCT BUILDINGS SHOULDER-TO-SHOULDER ON THE SNOW SLOPE!
@@ -733,44 +741,23 @@ export function createEuropeanStreetArc(haloTexture) {
     rearRow.push({ w, mesh: m });
   }
 
-  // R2: TALL LEFT STONE CLOCK TOWER WITH LIVE ROTATING HANDS & GOLD STAR FINIAL (Image 3 #2!)
+  // R2: Warm Stone & Half-Timbered Bakery (replaces old left clock tower, since the Grand Gabriadze Clock Tower is now DEAD CENTER!)
   {
-    const w = 2.85, h = 6.2, d = 2.85;
+    const w = 2.95, h = 3.85, d = 2.6;
     const m = new THREE.Group();
-    const slateMat = new THREE.MeshStandardMaterial({ map: createShingleTexture('#58504c', '#2e2926'), roughness: 0.72 });
-    const shaft = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cotswoldStoneMat);
-    shaft.position.y = h / 2;
-    shaft.castShadow = true;
-    addCornerQuoins(m, w, h, d);
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 0.22, d + 0.28), snowMat);
-    cornice.position.y = h + 0.06;
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(w * 0.76, 3.3, 4), slateMat);
-    spire.rotation.y = Math.PI / 4;
-    spire.position.y = h + 1.82;
-    const spireSnow = new THREE.Mesh(new THREE.ConeGeometry(w * 0.42, 1.55, 4), snowMat);
-    spireSnow.rotation.y = Math.PI / 4;
-    spireSnow.position.y = h + 2.8;
-    const starTop = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), goldMat);
-    starTop.position.y = h + 3.72;
-
-    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.08, 8, 24), goldMat);
-    clockRim.position.set(0, 5.05, d / 2 + 0.05);
-    const clockDial = new THREE.Mesh(
-      new THREE.CircleGeometry(0.72, 24),
-      new THREE.MeshStandardMaterial({ map: createClockFaceTexture(), emissive: 0xffe49c, emissiveIntensity: 0.65 })
-    );
-    clockDial.position.set(0, 5.05, d / 2 + 0.04);
-    const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.04), ironMat);
-    hourHand.position.set(0, 5.05, d / 2 + 0.07);
-    const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.52, 0.04), ironMat);
-    minHand.position.set(0, 5.05, d / 2 + 0.08);
-    animatedRefs.clockHourHand = hourHand;
-    animatedRefs.clockMinuteHand = minHand;
-
-    addDetailedWindow(m, { x: 0, y: 3.15, z: d / 2 + 0.02, w: 0.88, h: 1.05, arched: true, variant: 'curtain', frameMat: darkOakMat });
-    addDetailedDoor(m, { x: 0, y: 0, z: d / 2 + 0.01, w: 0.92, h: 1.48, doorMat: darkOakMat, archMat: stoneQuoinMat });
-    m.add(shaft, cornice, spire, spireSnow, starTop, clockRim, clockDial, hourHand, minHand);
-    tagInteractive(m, { type: 'decorToast', message: '🕰️ 小镇石砌大钟楼：星光尖顶配实时走动的金色大钟，俯瞰整座童话圣诞小镇！' });
+    const plaster = new THREE.MeshStandardMaterial({ color: 0xdec8a4, roughness: 0.8 });
+    const roofMat = new THREE.MeshStandardMaterial({ map: createShingleTexture('#583d2e', '#2b1c14'), roughness: 0.72 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plaster);
+    body.position.y = h / 2;
+    body.castShadow = true;
+    m.add(body);
+    addCleanSnowGable(m, w, h, 1.7, d, plaster, roofMat, true);
+    [-0.64, 0.64].forEach((wx) => {
+      addDetailedWindow(m, { x: wx, y: 2.62, z: d / 2 + 0.02, w: 0.68, h: 0.84, arched: true, variant: 'curtain', frameMat: darkOakMat, flowerBox: true });
+    });
+    addDetailedDoor(m, { x: -0.6, y: 0, z: d / 2 + 0.01, w: 0.72, h: 1.24, doorMat: warmOakMat, archMat: stoneQuoinMat });
+    addDetailedWindow(m, { x: 0.6, y: 0.76, z: d / 2 + 0.02, w: 0.96, h: 0.88, variant: 'bakery', frameMat: creamTrimMat });
+    tagInteractive(m, { type: 'decorToast', message: '🥐 雪坡半木面包屋：双拱窗花箱与木构山墙，紧邻中央大钟楼！' });
     rearRow.push({ w, mesh: m });
   }
 
@@ -929,8 +916,13 @@ export function createEuropeanStreetArc(haloTexture) {
     rearRow.push({ w, mesh: m });
   }
 
-  // Place ALL 8 Rear-Row buildings in ONE continuous, zero-overlap shoulder-to-shoulder arc on the snow slope!
-  placeContinuousArcRow(rearRow, { radius: 22.8, centerZ: 4.0, yBase: 2.45, gap: 0.14 });
+  // Insert the GRAND GABRIADZE LEANING PUPPET CLOCK TOWER (Image 1!) DEAD CENTER of Rear Row,
+  // facing straight down the 1.5-house-wide central promenade between Front Left 4 & Front Right 4!
+  const gabriadzeClock = createGabriadzeClockTower(haloTexture);
+  rearRow.splice(4, 0, { w: 4.1, mesh: gabriadzeClock.mesh });
+
+  // Place ALL 9 Rear-Row buildings (4 left + Central Gabriadze Clock Tower + 4 right) shoulder-to-shoulder!
+  placeContinuousArcRow(rearRow, { radius: 24.2, centerZ: 5.4, yBase: 2.45, gap: 0.16 });
 
   // =========================================================================
   // VINTAGE STREETLAMPS + WARM FESTOON LIGHTS + CLEAN SKYLINE ALPINE PINES
@@ -1013,7 +1005,8 @@ export function createEuropeanStreetArc(haloTexture) {
     group.add(cedar);
   });
 
-  function update(_dt, elapsed) {
+  function update(dt, elapsed) {
+    gabriadzeClock.update(dt, elapsed);
     if (animatedRefs.clockMinuteHand) {
       animatedRefs.clockMinuteHand.rotation.z = -elapsed * 0.35;
     }
@@ -1022,5 +1015,9 @@ export function createEuropeanStreetArc(haloTexture) {
     }
   }
 
-  return { group, update };
+  return {
+    group,
+    triggerClockChime: gabriadzeClock.triggerChimeShow,
+    update
+  };
 }

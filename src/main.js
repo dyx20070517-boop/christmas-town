@@ -21,6 +21,7 @@ import {
   carolStoryAudio,
   marchingBandAudio,
   PARADE_DURATION_SEC,
+  playClockTowerChime,
   playGingerbreadHello
 } from './audio.js';
 import { createHandGestureController } from './handControl.js';
@@ -1090,6 +1091,11 @@ renderer.domElement.addEventListener('click', (e) => {
       showToast('🥁 胡桃夹子四人乐队开始列队绕镇游行并演奏《铃儿响叮当》圣诞组曲！', 5200);
       break;
     }
+    case 'clockTowerChime':
+      playClockTowerChime();
+      europeanStreet.triggerClockChime();
+      showToast('🕰️ 铛——钟楼报点啦！顶层双开门缓缓打开，小男孩和小女孩正推着烘焙桌出来一起做姜饼人呢！', 5600);
+      break;
     case 'decorToast':
       showToast(meta.message);
       break;
