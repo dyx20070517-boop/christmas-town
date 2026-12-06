@@ -1,0 +1,1256 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+import {
+  createDefaultStoryPhotos,
+  createGlowSpriteTexture,
+  createSnowflakeTexture
+} from './textures.js';
+import { createTownDecor } from './models/townDecor.js';
+import { createGingerbreadHouse } from './models/gingerbreadHouse.js';
+import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js';
+import { createChristmasCarolCorner } from './models/christmasCarolCorner.js';
+import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js';
+import {
+  carolStoryAudio,
+  marchingBandAudio,
+  PARADE_DURATION_SEC,
+  playGingerbreadHello
+} from './audio.js';
+import { createHandGestureController } from './handControl.js';
+
+const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
+const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
+const DEFAULT_LOCK_NAME = '圣诞星';
+
+// =========================================================================
+// SCENE, CAMERA, RENDERER & POST-PROCESSING
+// =========================================================================
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b2466, 0.0056);
+
+const camera = new THREE.PerspectiveCamera(
+  48,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  400
+);
+camera.position.set(0.4, 13.4, 26.8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+container.appendChild(renderer.domElement);
+
+// Procedural PMREM environment map for rich metallic highlights on bells, baubles & snow globe glass
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x11285c);
+const envWarmPanel = new THREE.Mesh(
+  new THREE.SphereGeometry(8, 12, 8),
+  new THREE.MeshBasicMaterial({ color: 0xffd088, side: THREE.BackSide })
+);
+envWarmPanel.position.set(12, 8, 10);
+const envCoolPanel = new THREE.Mesh(
+  new THREE.SphereGeometry(12, 12, 8),
+  new THREE.MeshBasicMaterial({ color: 0x4f95ff, side: THREE.BackSide })
+);
+envCoolPanel.position.set(-14, 12, -10);
+envScene.add(envWarmPanel, envCoolPanel);
+scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
+pmremGenerator.dispose();
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.30,
+  0.62,
+  0.78
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.minDistance = 2.5;
+controls.maxDistance = 52;
+controls.target.set(0, 2.1, -2.5);
+
+// =========================================================================
+// BLUE-HOUR FAIRY-TALE LIGHTING (蓝调冬夜冷蓝天光 + 暖金橱窗对比)
+// =========================================================================
+const hemiLight = new THREE.HemisphereLight(0x88baff, 0x243b68, 1.25);
+scene.add(hemiLight);
+
+const moonDirLight = new THREE.DirectionalLight(0xb8d8ff, 1.32);
+moonDirLight.position.set(-16, 26, 18);
+moonDirLight.castShadow = true;
+moonDirLight.shadow.mapSize.set(2048, 2048);
+moonDirLight.shadow.camera.near = 2;
+moonDirLight.shadow.camera.far = 75;
+const d = 28;
+moonDirLight.shadow.camera.left = -d;
+moonDirLight.shadow.camera.right = d;
+moonDirLight.shadow.camera.top = d;
+moonDirLight.shadow.camera.bottom = -d;
+moonDirLight.shadow.bias = -0.0005;
+scene.add(moonDirLight);
+
+const warmFill = new THREE.DirectionalLight(0xffcb8a, 0.72);
+warmFill.position.set(14, 10, 14);
+scene.add(warmFill);
+
+// =========================================================================
+// BUILD ALL 3D MODELS & WORLDS
+// =========================================================================
+const haloTex = createGlowSpriteTexture('#ffe18c');
+const snowTex = createSnowflakeTexture();
+
+const townDecor = createTownDecor(haloTex, snowTex);
+scene.add(townDecor.group);
+
+const gingerbreadHouse = createGingerbreadHouse(haloTex);
+scene.add(gingerbreadHouse.group);
+
+const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex);
+scene.add(treeAndGifts.group);
+scene.add(treeAndGifts.snowGlobeWorld);
+
+const carolCorner = createChristmasCarolCorner(haloTex);
+scene.add(carolCorner.group);
+
+const cabinAndPhotos = createCozyCabinAndPhotoWorld(haloTex, snowTex);
+scene.add(cabinAndPhotos.cabinGroup);
+scene.add(cabinAndPhotos.cabinWorld);
+scene.add(cabinAndPhotos.photoWorld);
+
+const europeanStreet = createEuropeanStreetArc(haloTex);
+scene.add(europeanStreet.group);
+
+// =========================================================================
+// NAME LOCK GATE & CUSTOM NAME WINDOW
+// =========================================================================
+let worldUnlocked = false;
+let lockName = loadLockName();
+
+function loadLockName() {
+  try {
+    const saved = localStorage.getItem(LOCK_NAME_KEY);
+    if (saved && saved.trim()) return saved.trim();
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_LOCK_NAME;
+}
+
+const lockScreen = document.getElementById('lock-screen');
+const lockForm = document.getElementById('lock-form');
+const lockNameInput = document.getElementById('lock-name-input');
+const lockError = document.getElementById('lock-error');
+const lockHint = document.getElementById('lock-hint');
+const lockSettingsModal = document.getElementById('lock-settings-modal');
+const currentLockNameDisplay = document.getElementById('current-lock-name-display');
+const newLockNameInput = document.getElementById('new-lock-name-input');
+
+function syncLockUI() {
+  currentLockNameDisplay.textContent = lockName;
+  if (lockName === DEFAULT_LOCK_NAME) {
+    lockHint.innerHTML = `初次开启默认钥匙：<b>${DEFAULT_LOCK_NAME}</b>（进入后可在右上角窗口随时更改）`;
+    lockHint.classList.remove('hidden');
+  } else {
+    lockHint.textContent = '已设置专属自定义人名锁，请输入设置好的人名进入';
+    lockHint.classList.remove('hidden');
+  }
+}
+syncLockUI();
+
+lockForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const entered = lockNameInput.value.trim();
+  if (entered.toLowerCase() === lockName.toLowerCase()) {
+    worldUnlocked = true;
+    lockError.classList.add('hidden');
+    lockScreen.classList.add('hidden');
+    lockNameInput.value = '';
+    showToast(`✨ 欢迎来到 ${lockName} 的童话圣诞小镇！`);
+  } else {
+    lockError.classList.remove('hidden');
+    lockNameInput.select();
+  }
+});
+
+document.getElementById('btn-open-lock-settings').addEventListener('click', () => {
+  newLockNameInput.value = lockName;
+  lockSettingsModal.classList.toggle('hidden');
+});
+
+document.getElementById('lock-settings-close').addEventListener('click', () => {
+  lockSettingsModal.classList.add('hidden');
+});
+
+document.getElementById('lock-settings-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nextName = newLockNameInput.value.trim();
+  if (!nextName) return;
+  lockName = nextName;
+  try {
+    localStorage.setItem(LOCK_NAME_KEY, lockName);
+  } catch {
+    // ignore storage errors
+  }
+  syncLockUI();
+  lockSettingsModal.classList.add('hidden');
+  showToast(`🔐 已把开启小镇的人名钥匙修改为：「${lockName}」`);
+});
+
+document.getElementById('btn-relock-now').addEventListener('click', () => {
+  worldUnlocked = false;
+  lockSettingsModal.classList.add('hidden');
+  lockError.classList.add('hidden');
+  lockNameInput.value = '';
+  lockScreen.classList.remove('hidden');
+  lockNameInput.focus();
+});
+
+// =========================================================================
+// WORLD CAMERA TRANSITIONS & STATE
+// =========================================================================
+const WORLD_PRESETS = {
+  town: {
+    pos: new THREE.Vector3(0.4, 13.4, 26.8),
+    target: new THREE.Vector3(0, 2.3, -3.5),
+    subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 多层次半弧欧式村落 · 拖拽旋转 / 点击互动',
+    maxDist: 56,
+    minDist: 3.0
+  },
+  gingerbread: {
+    pos: new THREE.Vector3(2.8, 2.65, 7.6),
+    target: new THREE.Vector3(6.1, 1.15, 0.95),
+    subtitle: '🍪 姜饼屋前 · 双击大门让三个小姜饼人排成一排出来打招呼（再双击回屋）',
+    maxDist: 16,
+    minDist: 2.2
+  },
+  cabin: {
+    // Grand expansive Warm Cozy Cabin World at z = -180 (full panoramic view of the whole room!)
+    pos: new THREE.Vector3(0.4, 5.2, -166.2),
+    target: new THREE.Vector3(0, 3.6, -180.4),
+    subtitle: '🔥 温暖小屋全景大空间 · 自由拖拽缩放欣赏全貌（云朵沙发 / 星星灯 / 壁炉圣诞老人 / 室内圣诞树）',
+    maxDist: 24,
+    minDist: 4.0
+  },
+  carolStage: {
+    pos: new THREE.Vector3(-3.3, 2.55, 9.6),
+    target: new THREE.Vector3(-5.2, 0.95, 4.5),
+    subtitle: '📖 《圣诞颂歌》小舞台 · 点击故事书看人物现场演绎故事场景',
+    maxDist: 15,
+    minDist: 2.2
+  },
+  snowGlobe: {
+    pos: new THREE.Vector3(160, 4.8, 13.6),
+    target: new THREE.Vector3(160, 3.6, 0),
+    subtitle: '🔮 水晶球世界 · 双击树体开隐藏门发小火车 · 点雪橇掉礼盒 · 双击树顶星看三灵演戏 · 双击别处退出',
+    maxDist: 17.2,
+    minDist: 3.5
+  },
+  photoWorld: {
+    pos: new THREE.Vector3(-160, 5.2, 13.8),
+    target: new THREE.Vector3(-160, 4.9, 0),
+    subtitle: '🎄 圣诞树 2.0 照片世界 · 18,000 粒子星河 · 支持星河绽放 / 新春主题 / 回忆铺满 / 魔法画布 / 音乐律动',
+    maxDist: 22,
+    minDist: 4.5
+  }
+};
+
+let currentWorld = 'town';
+let camTransition = null;
+
+const subtitleEl = document.getElementById('world-subtitle');
+const btnExitWorld = document.getElementById('btn-exit-world');
+const btnOpenPhotos = document.getElementById('btn-open-photos');
+const navPills = Array.from(document.querySelectorAll('.nav-pill[data-world]'));
+const tooltipEl = document.getElementById('hover-tooltip');
+
+function enterWorld(worldKey, immediate = false) {
+  const preset = WORLD_PRESETS[worldKey];
+  if (!preset) return;
+  currentWorld = worldKey;
+
+  tooltipEl.classList.add('hidden');
+  subtitleEl.textContent = preset.subtitle;
+  navPills.forEach((p) => p.classList.toggle('active', p.dataset.world === worldKey));
+
+  cabinAndPhotos.setInsideCabin(worldKey === 'cabin');
+  btnExitWorld.classList.toggle('hidden', worldKey === 'town');
+  btnOpenPhotos.classList.toggle('hidden', worldKey !== 'photoWorld');
+  document.getElementById('pw-studio-bar').classList.toggle('hidden', worldKey !== 'photoWorld');
+  document.getElementById('pw-art-title').classList.toggle('hidden', worldKey !== 'photoWorld');
+
+  if (worldKey !== 'photoWorld') {
+    document.getElementById('photo-modal').classList.add('hidden');
+    document.getElementById('photo-wall-overlay').classList.add('hidden');
+    if (typeof exitMagicCanvas === 'function') exitMagicCanvas(false);
+    if (typeof handController !== 'undefined' && handController.isActive()) {
+      handController.stop();
+      document.getElementById('btn-pw-hand')?.classList.remove('active');
+    }
+  }
+  if (worldKey !== 'snowGlobe' && activePlaySource === 'star') {
+    stopActiveStagePlay();
+  }
+  if (worldKey !== 'carolStage' && activePlaySource === 'book') {
+    stopActiveStagePlay();
+  }
+  document.getElementById('carol-bio-modal')?.classList.add('hidden');
+
+  controls.minDistance = preset.minDist;
+  controls.maxDistance = preset.maxDist;
+
+  if (immediate) {
+    camera.position.copy(preset.pos);
+    controls.target.copy(preset.target);
+    camTransition = null;
+  } else {
+    camTransition = {
+      startPos: camera.position.clone(),
+      viaPos: null,
+      endPos: preset.pos.clone(),
+      startTarget: controls.target.clone(),
+      endTarget: preset.target.clone(),
+      progress: 0,
+      speed: 1.45
+    };
+  }
+}
+
+let cabinEnterDelayTimer = null;
+// Entry Way 1: Double-click Big Chimney -> follow Santa diving into chimney -> arrive in grand Cabin World & watch him crawl out of fireplace!
+function enterCabinViaChimneyWithSanta() {
+  clearTimeout(cabinEnterDelayTimer);
+  cabinAndPhotos.triggerSantaChimneyEntry();
+  camTransition = {
+    startPos: camera.position.clone(),
+    viaPos: new THREE.Vector3(-5.8, 7.6, 1.2),
+    endPos: new THREE.Vector3(-7.8, 6.2, -1.8),
+    startTarget: controls.target.clone(),
+    endTarget: new THREE.Vector3(-7.8, 4.6, -1.8),
+    progress: 0,
+    speed: 1.05
+  };
+  showToast('🎅 哇！正跟随圣诞老人一起跳进大烟囱——马上进入温暖小屋大空间看他从壁炉爬出来！', 4800);
+  cabinEnterDelayTimer = setTimeout(() => {
+    enterWorld('cabin', true);
+  }, 1220);
+}
+
+// Entry Way 2: Double-click Front Door -> swing door wide open & push through doorway into grand Cabin World!
+function enterCabinViaDoor() {
+  clearTimeout(cabinEnterDelayTimer);
+  cabinAndPhotos.openExteriorDoor();
+  camTransition = {
+    startPos: camera.position.clone(),
+    viaPos: new THREE.Vector3(-4.7, 1.35, 1.65),
+    endPos: new THREE.Vector3(-6.15, 1.15, -0.82),
+    startTarget: controls.target.clone(),
+    endTarget: new THREE.Vector3(-7.1, 1.05, -2.4),
+    progress: 0,
+    speed: 1.35
+  };
+  showToast('🚪 推开温暖小屋大门，正在步入宽敞的童话客厅大空间～', 4200);
+  cabinEnterDelayTimer = setTimeout(() => {
+    enterWorld('cabin', true);
+  }, 820);
+}
+
+navPills.forEach((pill) => {
+  pill.addEventListener('click', () => {
+    if (pill.dataset.world === 'cabin') {
+      enterCabinViaDoor();
+      return;
+    }
+    enterWorld(pill.dataset.world);
+    if (pill.dataset.world === 'carolStage') {
+      showToast('📖 点击后方《圣诞颂歌》故事书听旁白看演绎，点击任意人物可查看他的专属资料！', 4600);
+    }
+  });
+});
+btnExitWorld.addEventListener('click', () => enterWorld('town'));
+document.getElementById('btn-reset-view').addEventListener('click', () => enterWorld(currentWorld));
+document.getElementById('btn-toggle-snow').addEventListener('click', (e) => {
+  const heavy = townDecor.toggleSnow();
+  e.currentTarget.textContent = heavy ? '🌨️ 暴雪' : '❄️ 飘雪';
+});
+
+// =========================================================================
+// LIVE 3D ACTED STORY PLAY CONTROLS (Town Book Stage & Snow Globe Star)
+// =========================================================================
+const stageBanner = document.getElementById('stage-banner');
+const stageBannerText = document.getElementById('stage-banner-text');
+const starStoryPanel = document.getElementById('carol-star-story');
+const starStoryTitle = document.getElementById('star-story-title');
+const starStoryText = document.getElementById('star-story-text');
+const starStoryDots = document.getElementById('star-story-dots');
+const btnStageMute = document.getElementById('btn-stage-mute');
+
+const carolBioModal = document.getElementById('carol-bio-modal');
+const carolBioIcon = document.getElementById('carol-bio-icon');
+const carolBioName = document.getElementById('carol-bio-name');
+const carolBioSubtitle = document.getElementById('carol-bio-subtitle');
+const carolBioDesc = document.getElementById('carol-bio-desc');
+const carolBioDeeds = document.getElementById('carol-bio-deeds');
+
+let activePlaySource = null; // 'book' | 'star' | null
+
+function renderStarStoryAct(actIndex, totalActs, actInfo) {
+  if (!actInfo) return;
+  starStoryTitle.textContent = actInfo.title;
+  starStoryText.innerHTML = '';
+  const chars = Array.from(actInfo.narration);
+  chars.forEach((ch, idx) => {
+    const sp = document.createElement('span');
+    sp.className = 'star-char';
+    sp.style.animationDelay = `${Math.min(idx * 26, 2200)}ms`;
+    sp.textContent = ch;
+    starStoryText.appendChild(sp);
+  });
+  let dots = '';
+  for (let i = 0; i < totalActs; i++) {
+    dots += i === actIndex ? '★ ' : i < actIndex ? '✦ ' : '✧ ';
+  }
+  starStoryDots.textContent = dots.trim();
+  starStoryPanel.classList.remove('hidden');
+  carolStoryAudio.speakNarration(actInfo.narration);
+}
+
+function openCarolBioModal(characterId) {
+  const profile = CAROL_CHARACTER_PROFILES[characterId];
+  if (!profile) return;
+  carolBioIcon.textContent = profile.icon;
+  carolBioName.textContent = profile.name;
+  carolBioSubtitle.textContent = profile.subtitle;
+  carolBioDesc.textContent = profile.bio;
+  carolBioDeeds.innerHTML = '';
+  profile.deeds.forEach((line) => {
+    const li = document.createElement('li');
+    li.textContent = line;
+    carolBioDeeds.appendChild(li);
+  });
+  carolBioModal.classList.remove('hidden');
+}
+
+document.getElementById('carol-bio-close').addEventListener('click', () => {
+  carolBioModal.classList.add('hidden');
+});
+document.getElementById('btn-bio-watch-story').addEventListener('click', () => {
+  carolBioModal.classList.add('hidden');
+  enterWorld('carolStage');
+  launchBookStagePlay();
+});
+
+btnStageMute.addEventListener('click', () => {
+  const nextMuted = carolStoryAudio.setMuted(!carolStoryAudio.muted);
+  btnStageMute.textContent = nextMuted ? '🔇 已静音' : '🔊 声音开';
+});
+
+function launchBookStagePlay() {
+  carolBioModal.classList.add('hidden');
+  activePlaySource = 'book';
+  stageBanner.classList.remove('hidden');
+  carolStoryAudio.startAmbience();
+  carolCorner.startStoryPlay(
+    (act, label, totalActs, actInfo) => {
+      stageBannerText.textContent = label;
+      renderStarStoryAct(act, totalActs, actInfo);
+    },
+    () => {
+      stageBanner.classList.add('hidden');
+      starStoryPanel.classList.add('hidden');
+      carolStoryAudio.stopAll();
+      activePlaySource = null;
+      showToast('🎭 《圣诞颂歌》五幕演出完毕！点击故事书可再次聆听与观看～');
+    }
+  );
+}
+
+function launchSnowGlobeStarPlay() {
+  carolBioModal.classList.add('hidden');
+  activePlaySource = 'star';
+  stageBanner.classList.remove('hidden');
+  carolStoryAudio.startAmbience();
+  // Frame the snow globe clearing nicely so the Spirits & Tree are both in view
+  camTransition = {
+    startPos: camera.position.clone(),
+    endPos: new THREE.Vector3(160, 4.4, 14.5),
+    startTarget: controls.target.clone(),
+    endTarget: new THREE.Vector3(160, 2.2, 3.2),
+    progress: 0
+  };
+  treeAndGifts.startStarPlay(
+    (act, label, totalActs, actInfo) => {
+      stageBannerText.textContent = `⭐ 树顶星魔法演出 · ${label}`;
+      renderStarStoryAct(act, totalActs, actInfo);
+    },
+    () => {
+      stageBanner.classList.add('hidden');
+      starStoryPanel.classList.add('hidden');
+      carolStoryAudio.stopAll();
+      activePlaySource = null;
+      showToast('⭐ 过去、现在、未来之灵完成了他们的圣诞故事演绎！');
+    }
+  );
+}
+
+function stopActiveStagePlay() {
+  if (activePlaySource === 'book') carolCorner.stopStoryPlay();
+  if (activePlaySource === 'star') treeAndGifts.stopStarPlay();
+  carolStoryAudio.stopAll();
+  activePlaySource = null;
+  stageBanner.classList.add('hidden');
+  starStoryPanel.classList.add('hidden');
+}
+
+document.getElementById('btn-stage-replay').addEventListener('click', () => {
+  if (activePlaySource === 'star') launchSnowGlobeStarPlay();
+  else launchBookStagePlay();
+});
+document.getElementById('btn-stage-stop').addEventListener('click', stopActiveStagePlay);
+
+// =========================================================================
+// UI FEEDBACK: TOAST & GINGERBREAD TRIO BUBBLE
+// =========================================================================
+const toastEl = document.getElementById('action-toast');
+let toastTimer = null;
+function showToast(msg, ms = 3600) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), ms);
+}
+
+const gingerBubble = document.getElementById('ginger-bubble');
+const gingerBubbleText = document.getElementById('ginger-bubble-text');
+let gingerTimer = null;
+const GREETINGS = [
+  'Hello! 你好呀！我是大号姜饼人，带着小伙伴排好队出来向你招手啦～',
+  'Hello! 屋里还有大家在围着烘焙、扒窗看雪，还有一只调皮鬼爬上屋顶啦！',
+  'Hello! 再双击一下糖霜大门，我们就会排队回到温暖的姜饼屋里哦！'
+];
+
+function handleGingerGreeting(isOpen, count) {
+  clearTimeout(gingerTimer);
+  if (isOpen) {
+    playGingerbreadHello();
+    gingerBubbleText.textContent = GREETINGS[(count - 1) % GREETINGS.length];
+    gingerBubble.classList.remove('hidden');
+    gingerTimer = setTimeout(() => gingerBubble.classList.add('hidden'), 5800);
+  } else {
+    gingerBubble.classList.add('hidden');
+    showToast('🍪 大号姜饼人和小伙伴们挥挥手排队回到姜饼屋里啦～');
+  }
+}
+
+// =========================================================================
+// CUSTOM PHOTO WORLD SYSTEM (localStorage + Upload + Lightbox)
+// =========================================================================
+let photosData = loadSavedPhotos();
+cabinAndPhotos.rebuildPhotoFrames(photosData);
+
+function loadSavedPhotos() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (err) {
+    console.warn('Could not read saved photos', err);
+  }
+  return createDefaultStoryPhotos();
+}
+
+function saveAndSyncPhotos() {
+  cabinAndPhotos.rebuildPhotoFrames(photosData);
+  renderPhotoGrid();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(photosData));
+  } catch {
+    showToast('⚠️ 照片较多，本次预览已生效（超出浏览器本地存储上限部分不会持久保存）。');
+  }
+}
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 900;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.84));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+const photoModal = document.getElementById('photo-modal');
+const photoGrid = document.getElementById('photo-grid');
+const photoLightbox = document.getElementById('photo-lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCaptionInput = document.getElementById('lightbox-caption-input');
+let activeLightboxIdx = 0;
+
+function renderPhotoGrid() {
+  photoGrid.innerHTML = '';
+  photosData.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.className = 'photo-item';
+
+    const img = document.createElement('img');
+    img.src = p.dataUrl;
+    img.alt = p.caption || '圣诞照片';
+    card.appendChild(img);
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = p.caption || '';
+    input.placeholder = '输入照片标题...';
+    input.addEventListener('change', () => {
+      photosData[idx].caption = input.value;
+      saveAndSyncPhotos();
+    });
+    card.appendChild(input);
+
+    const actions = document.createElement('div');
+    actions.className = 'photo-item-actions';
+
+    const replaceLabel = document.createElement('label');
+    replaceLabel.className = 'mini-btn';
+    replaceLabel.textContent = '替换';
+    const replaceInput = document.createElement('input');
+    replaceInput.type = 'file';
+    replaceInput.accept = 'image/*';
+    replaceInput.hidden = true;
+    replaceInput.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      photosData[idx].dataUrl = await compressImageFile(f);
+      saveAndSyncPhotos();
+      showToast('🖼️ 已替换照片并同步挂上圣诞树！');
+    });
+    replaceLabel.appendChild(replaceInput);
+    actions.appendChild(replaceLabel);
+
+    if (photosData.length > 1) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'mini-btn danger';
+      delBtn.textContent = '移除';
+      delBtn.addEventListener('click', () => {
+        photosData.splice(idx, 1);
+        saveAndSyncPhotos();
+      });
+      actions.appendChild(delBtn);
+    }
+
+    card.appendChild(actions);
+    photoGrid.appendChild(card);
+  });
+}
+renderPhotoGrid();
+
+btnOpenPhotos.addEventListener('click', () => photoModal.classList.toggle('hidden'));
+document.getElementById('photo-close').addEventListener('click', () => photoModal.classList.add('hidden'));
+
+document.getElementById('photo-upload-input').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  for (const file of files) {
+    const dataUrl = await compressImageFile(file);
+    const baseName = file.name.replace(/\.[^.]+$/, '');
+    photosData.push({
+      id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      caption: baseName || '我的圣诞回忆',
+      dataUrl
+    });
+  }
+  e.target.value = '';
+  saveAndSyncPhotos();
+  showToast(`✨ 已成功添加 ${files.length} 张照片到圣诞树周围！`);
+});
+
+document.getElementById('btn-reset-photos').addEventListener('click', () => {
+  photosData = createDefaultStoryPhotos();
+  saveAndSyncPhotos();
+  showToast('🎨 已恢复默认的童话圣诞插画照片墙');
+});
+
+function openPhotoLightbox(idx) {
+  const item = photosData[idx];
+  if (!item) return;
+  activeLightboxIdx = idx;
+  lightboxImg.src = item.dataUrl;
+  lightboxCaptionInput.value = item.caption || '';
+  photoLightbox.classList.remove('hidden');
+}
+
+document.getElementById('lightbox-close').addEventListener('click', () => photoLightbox.classList.add('hidden'));
+lightboxCaptionInput.addEventListener('change', () => {
+  if (photosData[activeLightboxIdx]) {
+    photosData[activeLightboxIdx].caption = lightboxCaptionInput.value;
+    saveAndSyncPhotos();
+  }
+});
+document.getElementById('lightbox-replace-input').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file || !photosData[activeLightboxIdx]) return;
+  const dataUrl = await compressImageFile(file);
+  photosData[activeLightboxIdx].dataUrl = dataUrl;
+  lightboxImg.src = dataUrl;
+  e.target.value = '';
+  saveAndSyncPhotos();
+  showToast('🖼️ 这张照片已更新到圣诞树上了！');
+});
+
+// =========================================================================
+// 圣诞树 2.0 STUDIO CONTROLS (Explosion, Demo, Xmas/CNY, 5 BGs, Photo Wall, Magic Canvas, MP3 Beat)
+// =========================================================================
+const pwWorld = cabinAndPhotos.particleWorld;
+const pwArtTitle = document.getElementById('pw-art-title');
+const pwExplosionSlider = document.getElementById('pw-explosion-slider');
+const btnPwDemo = document.getElementById('btn-pw-demo');
+const btnPwTheme = document.getElementById('btn-pw-theme');
+const btnPwBg = document.getElementById('btn-pw-bg');
+const btnPwWall = document.getElementById('btn-pw-wall');
+const btnPwMagic = document.getElementById('btn-pw-magic');
+const photoWallOverlay = document.getElementById('photo-wall-overlay');
+const photoWallGrid = document.getElementById('photo-wall-grid');
+
+pwExplosionSlider.addEventListener('input', () => {
+  pwWorld.setDemoMode(false);
+  btnPwDemo.classList.remove('active');
+  pwWorld.setTargetExplosion(parseFloat(pwExplosionSlider.value));
+});
+
+btnPwDemo.addEventListener('click', () => {
+  const next = !pwWorld.getState().demoMode;
+  pwWorld.setDemoMode(next);
+  btnPwDemo.classList.toggle('active', next);
+  showToast(next ? '🎬 圣诞树 2.0 演示模式已开启（星河自动呼吸绽放）' : '🎬 已退出演示模式');
+});
+
+btnPwTheme.addEventListener('click', () => {
+  const cur = pwWorld.getState().style;
+  const next = cur === 'xmas' ? 'cny' : 'xmas';
+  pwWorld.setTheme(next);
+  pwArtTitle.textContent = next === 'cny' ? '新春快乐 万事如意' : 'Merry Christmas';
+  btnPwBg.textContent = next === 'cny' ? '🎨 背景：中国红' : '🎨 背景：深邃';
+  showToast(next === 'cny' ? '🧧 已切换至新春红金灯笼粒子主题！' : '🎄 已切换至圣诞星光粒子主题！');
+});
+
+const PW_BGS = [
+  ['deep', '深邃'],
+  ['black', '纯黑'],
+  ['warm', '暖冬'],
+  ['aurora', '极光'],
+  ['china', '中国红']
+];
+let pwBgIdx = 0;
+btnPwBg.addEventListener('click', () => {
+  pwBgIdx = (pwBgIdx + 1) % PW_BGS.length;
+  const [key, name] = PW_BGS[pwBgIdx];
+  pwWorld.setBackground(key);
+  btnPwBg.textContent = `🎨 背景：${name}`;
+});
+
+// Fullscreen Staggered Photo Wall ("回忆铺满")
+btnPwWall.addEventListener('click', () => {
+  photoWallGrid.innerHTML = '';
+  photosData.forEach((p, idx) => {
+    const tile = document.createElement('div');
+    tile.className = 'wall-tile';
+    tile.style.animationDelay = `${idx * 65}ms`;
+    const img = document.createElement('img');
+    img.src = p.dataUrl;
+    img.alt = p.caption || '圣诞回忆';
+    tile.appendChild(img);
+    tile.addEventListener('click', () => openPhotoLightbox(idx));
+    photoWallGrid.appendChild(tile);
+  });
+  photoWallOverlay.classList.remove('hidden');
+});
+document.getElementById('btn-close-wall').addEventListener('click', () => {
+  photoWallOverlay.classList.add('hidden');
+});
+
+// Magic Neon Drawing Canvas + Firework Burst (ported from MagicCanvas in 圣诞树2.0.py!)
+const magicCanvas = document.getElementById('magic-draw-canvas');
+const magicCtx = magicCanvas.getContext('2d');
+const NEON_COLORS = ['#ff6b6b', '#ffd700', '#69ff47', '#00e5ff', '#ee82ee', '#ff9500', '#ffffff'];
+let magicActive = false;
+let magicDrawing = false;
+let magicColorIdx = 0;
+let magicPoints = [];
+let magicFireworks = [];
+
+function resizeMagicCanvas() {
+  magicCanvas.width = window.innerWidth;
+  magicCanvas.height = window.innerHeight;
+}
+resizeMagicCanvas();
+window.addEventListener('resize', resizeMagicCanvas);
+
+function exitMagicCanvas(withFireworks = true) {
+  if (!magicActive) return;
+  magicActive = false;
+  magicDrawing = false;
+  btnPwMagic.classList.remove('active');
+  if (withFireworks && magicPoints.length > 0) {
+    magicFireworks = magicPoints.map((pt) => ({
+      x: pt.x,
+      y: pt.y,
+      vx: (Math.random() - 0.5) * 9,
+      vy: (Math.random() - 0.5) * 9 - 3,
+      color: pt.color,
+      life: 1.0,
+      size: 3 + Math.random() * 4
+    }));
+    magicPoints = [];
+    showToast('✨ 魔法画笔化作烟花绽放啦！');
+  } else {
+    magicPoints = [];
+    magicFireworks = [];
+    magicCtx.clearRect(0, 0, magicCanvas.width, magicCanvas.height);
+    magicCanvas.classList.add('hidden');
+  }
+}
+
+btnPwMagic.addEventListener('click', () => {
+  if (!magicActive) {
+    magicActive = true;
+    magicPoints = [];
+    magicFireworks = [];
+    magicCtx.clearRect(0, 0, magicCanvas.width, magicCanvas.height);
+    magicCanvas.classList.remove('hidden');
+    btnPwMagic.classList.add('active');
+    showToast('✨ 魔法画布已开启！用鼠标/手指在屏幕上画霓虹涂鸦，再点一次按钮化作烟花～', 4500);
+  } else {
+    exitMagicCanvas(true);
+  }
+});
+
+magicCanvas.addEventListener('pointerdown', (e) => {
+  if (!magicActive) return;
+  magicDrawing = true;
+  magicColorIdx = (magicColorIdx + 1) % NEON_COLORS.length;
+  magicCtx.beginPath();
+  magicCtx.moveTo(e.clientX, e.clientY);
+});
+magicCanvas.addEventListener('pointermove', (e) => {
+  if (!magicActive || !magicDrawing) return;
+  const col = NEON_COLORS[magicColorIdx];
+  magicCtx.strokeStyle = col;
+  magicCtx.shadowColor = col;
+  magicCtx.shadowBlur = 16;
+  magicCtx.lineWidth = 5;
+  magicCtx.lineCap = 'round';
+  magicCtx.lineTo(e.clientX, e.clientY);
+  magicCtx.stroke();
+  if (Math.random() < 0.35) {
+    magicPoints.push({ x: e.clientX, y: e.clientY, color: col });
+  }
+});
+window.addEventListener('pointerup', () => {
+  magicDrawing = false;
+});
+
+// MP3 Music Beat Visualizer (drives 18,000 particles' uBeat in real time!)
+let pwAudioEl = null;
+let pwAnalyser = null;
+let pwFreqBuf = null;
+document.getElementById('pw-music-input').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  if (pwAudioEl) {
+    pwAudioEl.pause();
+  }
+  pwAudioEl = new Audio(url);
+  pwAudioEl.loop = true;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (AudioCtx) {
+    const actx = new AudioCtx();
+    const src = actx.createMediaElementSource(pwAudioEl);
+    pwAnalyser = actx.createAnalyser();
+    pwAnalyser.fftSize = 256;
+    src.connect(pwAnalyser);
+    pwAnalyser.connect(actx.destination);
+    pwFreqBuf = new Uint8Array(pwAnalyser.frequencyBinCount);
+  }
+  pwAudioEl.play();
+  showToast(`🎵 正在播放「${file.name}」，18,000 颗粒子正随音乐频谱律动！`, 4500);
+  e.target.value = '';
+});
+
+// Webcam Hand Gesture Controller (Starlight Cursor -> Open Hand Moves Tree -> Fist Grabs Photo -> Open Views Photo!)
+const btnPwHand = document.getElementById('btn-pw-hand');
+const handController = createHandGestureController({
+  previewCanvas: document.getElementById('hand-cam-canvas'),
+  cursorEl: document.getElementById('hand-star-cursor'),
+  cursorLabelEl: document.getElementById('hand-star-label'),
+  onStatus: (msg) => showToast(msg, 4800),
+  onHandFrame: (info) => {
+    if (!info.detected || currentWorld !== 'photoWorld') {
+      pwWorld.setHandSteering(false);
+      pwWorld.setPhotoHighlight(null, null);
+      return null;
+    }
+    // Open hand steers/rotates the Christmas tree smoothly!
+    if (info.gesture === 'OPEN') {
+      pwWorld.setHandSteering(true, info.nx, info.ny);
+    } else {
+      pwWorld.setHandSteering(false);
+    }
+    const aimIndex = pwWorld.findClosestPhotoToScreen(
+      info.sx,
+      info.sy,
+      camera,
+      window.innerWidth,
+      window.innerHeight
+    );
+    pwWorld.setPhotoHighlight(aimIndex, info.grabbedIndex);
+    return {
+      aimIndex,
+      aimCaption: aimIndex !== null ? photosData[aimIndex]?.caption : ''
+    };
+  },
+  onGrabPhoto: (idx) => {
+    const cap = photosData[idx]?.caption || `照片 ${idx + 1}`;
+    showToast(`✊ 已抓取「${cap}」！现在张开手掌即可展开查看～`, 3200);
+  },
+  onReleaseToOpenPhoto: (idx) => {
+    openPhotoLightbox(idx);
+    const cap = photosData[idx]?.caption || `照片 ${idx + 1}`;
+    showToast(`✨ 已展开「${cap}」！（握拳再张开可关闭继续挑选）`, 3600);
+  },
+  onClosePhoto: () => {
+    photoLightbox.classList.add('hidden');
+    showToast('🖐️ 已收起照片，继续移动星光捕捉下一张回忆吧！', 2600);
+  },
+  isPhotoOpen: () => !photoLightbox.classList.contains('hidden')
+});
+
+btnPwHand.addEventListener('click', async () => {
+  if (handController.isActive()) {
+    handController.stop();
+    btnPwHand.classList.remove('active');
+    showToast('🖐️ 已关闭摄像头手势感应');
+  } else {
+    const ok = await handController.start();
+    btnPwHand.classList.toggle('active', ok);
+  }
+});
+
+// =========================================================================
+// RAYCASTING: HOVER, SINGLE-CLICK & DOUBLE-CLICK INTERACTIONS
+// =========================================================================
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let pointerDownPos = { x: 0, y: 0 };
+
+function getHitMeta(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  const hits = raycaster.intersectObjects(scene.children, true);
+  for (const hit of hits) {
+    if (hit.object.userData?.interact) {
+      return hit.object.userData.interact;
+    }
+  }
+  return null;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDownPos = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!worldUnlocked) return;
+  const meta = getHitMeta(e.clientX, e.clientY);
+  if (meta && meta.label) {
+    renderer.domElement.style.cursor = 'pointer';
+    tooltipEl.textContent = meta.label;
+    tooltipEl.style.left = `${e.clientX}px`;
+    tooltipEl.style.top = `${e.clientY}px`;
+    tooltipEl.classList.remove('hidden');
+  } else {
+    renderer.domElement.style.cursor = 'grab';
+    tooltipEl.classList.add('hidden');
+  }
+});
+
+renderer.domElement.addEventListener('click', (e) => {
+  if (!worldUnlocked) return;
+  const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  if (dist > 6) return;
+
+  const meta = getHitMeta(e.clientX, e.clientY);
+  if (!meta) return;
+
+  switch (meta.type) {
+    case 'gingerbreadDoor':
+      if (!gingerbreadHouse.state.doorOpen) {
+        showToast('🍪 提示：请【双击】姜饼屋大门，三个小姜饼人就会排成一排出来向你打招呼哦！');
+      } else {
+        showToast('🍪 提示：再【双击】一下大门，三个小姜饼人就会排队回去～');
+      }
+      break;
+    case 'gingerbreadGreeter':
+      gingerbreadHouse.waveNow(handleGingerGreeting);
+      break;
+    case 'giftBox': {
+      treeAndGifts.openGift(meta.giftId);
+      if (meta.giftId === 'snowGlobe') {
+        showToast('🔮 拆出魔法水晶球啦！再【双击】水晶球两下就能放大进入雪夜驯鹿世界！', 4800);
+      } else if (meta.giftId === 'stockings') {
+        showToast('🧦 拆出了一双暖暖的针织圣诞袜！里面还藏着拐杖糖呢～', 4200);
+      } else if (meta.giftId === 'gingerRack') {
+        showToast('🍪 拆出了一个小姜饼人挂架！四只小姜饼人正轻轻晃动着～', 4200);
+      }
+      break;
+    }
+    case 'snowGlobe':
+      showToast('🔮 提示：【双击两下】水晶球，进入里面的雪夜驯鹿世界！');
+      break;
+    case 'santaSleigh': {
+      const count = treeAndGifts.dropGiftFromSleigh();
+      showToast(`🎁 圣诞老人从雪橇抛下了一个小礼盒！雪地上当前共有 ${count} / 10 个礼盒`);
+      break;
+    }
+    case 'snowGlobeStar':
+      showToast('⭐ 提示：【双击两下】树顶星星，过去、现在、未来之灵就会出来演故事！');
+      break;
+    case 'snowGlobeTreeBody':
+      showToast('🚂 提示：【双击两下】圣诞树树体，就会打开树干隐藏小门放出童话小火车哦！');
+      break;
+    case 'carolBook':
+      enterWorld('carolStage');
+      launchBookStagePlay();
+      break;
+    case 'carolCharacter':
+      openCarolBioModal(meta.characterId);
+      break;
+    case 'cozyCabin':
+      showToast('🏡 两种进入方式：【双击大门】直接推门进屋，或【双击屋顶大烟囱】跟随圣诞老人一起钻进大空间！', 4800);
+      break;
+    case 'cozyCabinDoor':
+      showToast('🚪 提示：【双击两下】温暖小屋大门，直接推门进入宽敞的大空间客厅！', 4200);
+      break;
+    case 'cozyCabinChimney':
+      showToast('🎅 提示：【双击两下】屋顶大烟囱，跟随圣诞老人一起跳进烟囱进入温暖小屋！', 4200);
+      break;
+    case 'cabinTree':
+      enterWorld('photoWorld');
+      showToast('🖼️ 已进入圣诞树照片小世界！点击任意照片或右下角「自定义照片」上传你的图片～', 4800);
+      break;
+    case 'photoFrame':
+      openPhotoLightbox(meta.photoIndex);
+      break;
+    case 'nutcrackerBand': {
+      if (townDecor.paradeState.active) {
+        showToast('🎺 胡桃夹子乐队正在绕镇巡游演奏中，请欣赏他们的圣诞进行曲～');
+        break;
+      }
+      const dur = marchingBandAudio.playParadeMedley() || PARADE_DURATION_SEC;
+      townDecor.startParade(dur, () => {
+        showToast('🎵 曲终归位！胡桃夹子乐队完成了绕镇圣诞巡游演奏～');
+      });
+      showToast('🥁 胡桃夹子四人乐队开始列队绕镇游行并演奏《铃儿响叮当》圣诞组曲！', 5200);
+      break;
+    }
+    case 'decorToast':
+      showToast(meta.message);
+      break;
+    default:
+      break;
+  }
+});
+
+let lastTapTime = 0;
+let lastTapPos = { x: 0, y: 0 };
+
+function handleDoubleAction(clientX, clientY) {
+  if (!worldUnlocked) return;
+  const meta = getHitMeta(clientX, clientY);
+
+  if (currentWorld === 'snowGlobe') {
+    if (meta && meta.type === 'snowGlobeStar') {
+      launchSnowGlobeStarPlay();
+      return;
+    }
+    if (meta && meta.type === 'snowGlobeTreeBody') {
+      treeAndGifts.launchSnowGlobeTrain(() => {
+        showToast('⭐ 呜呜——五节童话圣诞小火车已成功驶入树顶星星里面啦！');
+      });
+      showToast('🚂 树干隐藏小门开启！童话圣诞小火车正沿金色星光轨道盘旋驶向树顶星星～', 5200);
+      return;
+    }
+    enterWorld('town');
+    showToast('✨ 已退出水晶球世界，回到圣诞小镇！');
+    return;
+  }
+
+  if (!meta) return;
+
+  if (meta.type === 'gingerbreadDoor') {
+    gingerbreadHouse.toggleDoorAndGreet(handleGingerGreeting);
+  } else if (meta.type === 'cozyCabinChimney') {
+    enterCabinViaChimneyWithSanta();
+  } else if (meta.type === 'cozyCabinDoor' || meta.type === 'cozyCabin') {
+    enterCabinViaDoor();
+  } else if (meta.type === 'snowGlobe' || (meta.type === 'giftBox' && meta.giftId === 'snowGlobe')) {
+    treeAndGifts.openGift('snowGlobe');
+    enterWorld('snowGlobe');
+    showToast('❄️ 欢迎进入水晶球世界！点雪橇掉礼盒，双击树顶星星看三灵演故事，双击别处退出～', 5600);
+  }
+}
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!worldUnlocked || e.pointerType !== 'touch') return;
+  const distDown = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  if (distDown > 12) return;
+  const now = Date.now();
+  const distPrev = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
+  if (now - lastTapTime < 340 && distPrev < 36) {
+    lastTapTime = 0;
+    handleDoubleAction(e.clientX, e.clientY);
+  } else {
+    lastTapTime = now;
+    lastTapPos = { x: e.clientX, y: e.clientY };
+  }
+});
+
+renderer.domElement.addEventListener('dblclick', (e) => {
+  handleDoubleAction(e.clientX, e.clientY);
+});
+
+// =========================================================================
+// RESIZE & ANIMATION LOOP
+// =========================================================================
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.getElapsedTime();
+
+  // Smooth camera transition between worlds (supports curved doorway fly-through via `viaPos`!)
+  if (camTransition) {
+    const spd = camTransition.speed || 1.45;
+    camTransition.progress = Math.min(1, camTransition.progress + dt * spd);
+    const t = camTransition.progress;
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    if (camTransition.viaPos) {
+      const inv = 1 - ease;
+      camera.position
+        .copy(camTransition.startPos)
+        .multiplyScalar(inv * inv)
+        .addScaledVector(camTransition.viaPos, 2 * inv * ease)
+        .addScaledVector(camTransition.endPos, ease * ease);
+    } else {
+      camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, ease);
+    }
+    controls.target.lerpVectors(camTransition.startTarget, camTransition.endTarget, ease);
+    if (t >= 1) camTransition = null;
+  }
+
+  controls.enabled = worldUnlocked && !magicActive;
+  controls.update();
+
+  // Feed live MP3 FFT bass energy into 圣诞树 2.0 particles!
+  if (pwAnalyser && pwFreqBuf && pwAudioEl && !pwAudioEl.paused) {
+    pwAnalyser.getByteFrequencyData(pwFreqBuf);
+    let sum = 0;
+    for (let i = 0; i < 15; i++) sum += pwFreqBuf[i];
+    pwWorld.setBeat(sum / (15 * 255));
+  }
+
+  // Update Magic Canvas firework burst particles
+  if (magicFireworks.length > 0) {
+    magicCtx.clearRect(0, 0, magicCanvas.width, magicCanvas.height);
+    let alive = 0;
+    for (const p of magicFireworks) {
+      if (p.life <= 0) continue;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.16;
+      p.life -= 0.018;
+      if (p.life > 0) {
+        alive += 1;
+        magicCtx.globalAlpha = p.life;
+        magicCtx.fillStyle = p.color;
+        magicCtx.shadowColor = p.color;
+        magicCtx.shadowBlur = 12;
+        magicCtx.beginPath();
+        magicCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        magicCtx.fill();
+      }
+    }
+    magicCtx.globalAlpha = 1;
+    if (alive === 0) {
+      magicFireworks = [];
+      magicCtx.clearRect(0, 0, magicCanvas.width, magicCanvas.height);
+      if (!magicActive) magicCanvas.classList.add('hidden');
+    }
+  }
+
+  townDecor.update(dt, elapsed);
+  gingerbreadHouse.update(dt, elapsed);
+  treeAndGifts.update(dt, elapsed);
+  carolCorner.update(dt, elapsed);
+  cabinAndPhotos.update(dt, elapsed);
+  europeanStreet.update(dt, elapsed);
+
+  composer.render();
+}
+
+// Hide loading screen and focus the Name Lock input
+const loadingEl = document.getElementById('loading-screen');
+setTimeout(() => {
+  loadingEl.style.opacity = '0';
+  setTimeout(() => {
+    loadingEl.classList.add('hidden');
+    lockNameInput.focus();
+  }, 480);
+}, 320);
+
+animate();

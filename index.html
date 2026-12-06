@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Name Lock Gate Overlay (must enter the configured person's name to enter!) -->
+  <section id="lock-screen" class="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+    <div class="lock-card">
+      <div class="lock-emblem">🔐🎄</div>
+      <h2 id="lock-title">童话圣诞小镇 · 专属人名锁</h2>
+      <p class="lock-subtitle">进入这个圣诞小世界前，请先输入指定的人名钥匙</p>
+      <p id="lock-hint" class="lock-hint">初次开启默认钥匙：<b>圣诞星</b>（进入后可在右上角窗口随时更改）</p>
+      <form id="lock-form" class="lock-form">
+        <input
+          id="lock-name-input"
+          type="text"
+          autocomplete="off"
+          placeholder="请输入开启小镇的人名..."
+          required
+        />
+        <button type="submit" class="btn-primary lock-submit">✨ 打开小镇大门</button>
+      </form>
+      <p id="lock-error" class="lock-error hidden">名字不太对哦，再想想是谁的圣诞小镇？</p>
+    </div>
+  </section>
+
+  <!-- Change Lock Name Modal -->
+  <aside id="lock-settings-modal" class="lock-settings-modal hidden" role="dialog" aria-labelledby="lock-settings-title">
+    <button id="lock-settings-close" class="modal-close" aria-label="关闭">✕</button>
+    <div class="story-tag">🔐 人名密码锁设置</div>
+    <h2 id="lock-settings-title">更改进入小镇的人名</h2>
+    <p class="photo-desc">当前钥匙人名：<b id="current-lock-name-display" style="color: var(--gold);">圣诞星</b></p>
+    <form id="lock-settings-form" class="lock-settings-form">
+      <input
+        id="new-lock-name-input"
+        type="text"
+        maxlength="24"
+        autocomplete="off"
+        placeholder="输入新的专属人名..."
+        required
+      />
+      <div class="lock-settings-actions">
+        <button type="submit" class="btn-primary">💾 保存人名</button>
+        <button type="button" id="btn-relock-now" class="btn-ghost">🔒 立即上锁</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Top Fairy-Tale Header & Navigation -->
+  <header class="hud-top">
+    <div class="brand-badge">
+      <span class="brand-icon">🎄</span>
+      <div>
+        <h1>童话圣诞小镇</h1>
+        <p id="world-subtitle">全镇漫游 · 拖拽旋转 · 滚轮缩放 · 点击或双击互动</p>
+      </div>
+    </div>
+
+    <nav class="world-nav" aria-label="场景视角">
+      <button class="nav-pill active" data-world="town">❄️ 小镇全景</button>
+      <button class="nav-pill" data-world="gingerbread">🍪 姜饼屋</button>
+      <button class="nav-pill" data-world="cabin">🔥 温暖小屋</button>
+      <button class="nav-pill" data-world="carolStage">📖 故事舞台</button>
+      <button class="nav-pill" data-world="snowGlobe">🔮 水晶球世界</button>
+      <button class="nav-pill" data-world="photoWorld">🖼️ 圣诞树照片世界</button>
+      <button id="btn-open-lock-settings" class="nav-pill lock-pill" title="更改进入小镇的人名锁">🔐 改名锁</button>
+    </nav>
+  </header>
+
+  <!-- Hover Tooltip -->
+  <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+
+  <!-- Live 3D Stage Play Subtitle Banner -->
+  <div id="stage-banner" class="stage-banner hidden">
+    <span id="stage-banner-text">🎭 正在演绎《圣诞颂歌》…</span>
+    <div class="stage-banner-actions">
+      <button id="btn-stage-mute" class="mini-btn">🔊 声音开</button>
+      <button id="btn-stage-replay" class="mini-btn">🔄 重播</button>
+      <button id="btn-stage-stop" class="mini-btn danger">⏹ 结束</button>
+    </div>
+  </div>
+
+  <!-- Starlight Story Narration Panel (小星星组成的文字故事旁白，随剧情同步显示在场景旁) -->
+  <aside id="carol-star-story" class="carol-star-story hidden" aria-live="polite">
+    <div class="star-story-constellation" aria-hidden="true">
+      <span class="s-dot s1">✦</span>
+      <span class="s-dot s2">✧</span>
+      <span class="s-dot s3">★</span>
+      <span class="s-dot s4">✦</span>
+      <span class="s-dot s5">✧</span>
+      <span class="s-dot s6">✦</span>
+    </div>
+    <div class="star-story-badge">✦ 星光旁白 · 《圣诞颂歌》 ✦</div>
+    <h3 id="star-story-title" class="star-story-title">第一幕 · 冰冷账本与平安夜</h3>
+    <p id="star-story-text" class="star-story-text"></p>
+    <div class="star-story-footer">
+      <span id="star-story-dots" class="star-story-dots">✦ ✧ ✧ ✧ ✧</span>
+      <span class="star-story-voice-tag">🎙️ 姜饼风旁白 · ❄️ 落雪轻音</span>
+    </div>
+  </aside>
+
+  <!-- Carol Character Profile / Bio Card (点击圣诞颂歌里的每位人物查看资料与事迹) -->
+  <aside id="carol-bio-modal" class="carol-bio-modal hidden" role="dialog" aria-labelledby="carol-bio-name">
+    <button id="carol-bio-close" class="modal-close" aria-label="关闭">✕</button>
+    <div class="carol-bio-header">
+      <span id="carol-bio-icon" class="carol-bio-icon">🎩</span>
+      <div>
+        <div class="story-tag">📜 《圣诞颂歌》人物档案</div>
+        <h2 id="carol-bio-name">人物名称</h2>
+        <p id="carol-bio-subtitle" class="carol-bio-subtitle"></p>
+      </div>
+    </div>
+    <p id="carol-bio-desc" class="carol-bio-desc"></p>
+    <div class="carol-bio-deeds-title">✨ 他在故事里做了什么</div>
+    <ul id="carol-bio-deeds" class="carol-bio-deeds"></ul>
+    <div class="carol-bio-actions">
+      <button id="btn-bio-watch-story" class="btn-primary">📖 点击故事书观看演绎</button>
+    </div>
+  </aside>
+
+  <!-- Gingerbread Man Speech Bubble -->
+  <div id="ginger-bubble" class="speech-bubble hidden">
+    <div class="bubble-title">🍪 姜饼人三兄妹</div>
+    <div id="ginger-bubble-text" class="bubble-text">你好呀！圣诞快乐！我们三个出来排成一排向你打招呼啦！</div>
+  </div>
+
+  <!-- Gift / World Action Banner -->
+  <div id="action-toast" class="action-toast hidden"></div>
+
+  <!-- Bottom Interactive Guide & Quick Controls -->
+  <footer class="hud-bottom">
+    <div class="guide-card">
+      <span class="guide-chip">🍪 <b>双击姜饼屋大门</b>：三只姜饼人排队出门/再双击回屋</span>
+      <span class="guide-chip">🎁 <b>点树下礼物盒</b>：拆开水晶球 / 圣诞袜 / 姜饼人挂架</span>
+      <span class="guide-chip">🔮 <b>双击水晶球</b>：进雪夜世界（点雪橇掉礼盒 / 双击树顶星看三灵演戏）</span>
+      <span class="guide-chip">📖 <b>点故事书</b>：听旁白看《圣诞颂歌》演绎（点人物可看资料）</span>
+      <span class="guide-chip">🎺 <b>点广场胡桃夹子乐队</b>：四人列队绕镇游行并演奏圣诞乐曲</span>
+      <span class="guide-chip">🏡 <b>点温暖小屋 → 点屋内树</b>：进入可自定义照片小世界</span>
+    </div>
+
+    <div class="bottom-actions">
+      <button id="btn-exit-world" class="btn-primary hidden">✨ 返回圣诞小镇</button>
+      <button id="btn-open-photos" class="btn-secondary hidden">🖼️ 自定义照片</button>
+      <button id="btn-toggle-snow" class="btn-ghost" title="切换雪花强度">❄️ 飘雪</button>
+      <button id="btn-reset-view" class="btn-ghost" title="重置当前视角">🧭 重置视角</button>
+    </div>
+  </footer>
+
+  <!-- Photo World Customizer Drawer -->
+  <aside id="photo-modal" class="photo-modal hidden" role="dialog" aria-labelledby="photo-modal-title">
+    <div class="photo-modal-header">
+      <div>
+        <div class="story-tag">🖼️ 圣诞树记忆小世界</div>
+        <h2 id="photo-modal-title">自定义树下照片墙</h2>
+      </div>
+      <button id="photo-close" class="modal-close" aria-label="关闭">✕</button>
+    </div>
+
+    <p class="photo-desc">上传你自己的照片，或点击照片帧直接替换，它们会挂在圣诞树周围星光里缓缓旋转～</p>
+
+    <div class="upload-bar">
+      <label class="btn-primary upload-btn">
+        📤 上传本地照片（支持多选）
+        <input id="photo-upload-input" type="file" accept="image/*" multiple hidden />
+      </label>
+      <button id="btn-reset-photos" class="btn-ghost">重置默认插画</button>
+    </div>
+
+    <div id="photo-grid" class="photo-grid"></div>
+  </aside>
+
+  <!-- Photo Lightbox (when clicking a photo inside Photo World) -->
+  <div id="photo-lightbox" class="photo-lightbox hidden">
+    <div class="lightbox-card">
+      <button id="lightbox-close" class="modal-close" aria-label="关闭">✕</button>
+      <img id="lightbox-img" src="" alt="圣诞树照片" />
+      <div class="lightbox-caption-row">
+        <input id="lightbox-caption-input" type="text" maxlength="40" placeholder="写下一句圣诞记忆..." />
+        <label class="btn-primary upload-btn small">
+          更换此照片
+          <input id="lightbox-replace-input" type="file" accept="image/*" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 圣诞树 2.0 Artistic Title Overlay (visible inside Photo World) -->
+  <div id="pw-art-title" class="pw-art-title hidden">Merry Christmas</div>
+
+  <!-- 圣诞树 2.0 Fullscreen Staggered Photo Wall ("回忆铺满") -->
+  <div id="photo-wall-overlay" class="photo-wall-overlay hidden">
+    <button id="btn-close-wall" class="btn-primary wall-close-btn">✕ 收起照片墙</button>
+    <div id="photo-wall-grid" class="photo-wall-grid"></div>
+  </div>
+
+  <!-- 圣诞树 2.0 Magic Neon Drawing Canvas -->
+  <canvas id="magic-draw-canvas" class="magic-draw-canvas hidden"></canvas>
+
+  <!-- Webcam Hand-Tracking Starlight Cursor & Mini Camera Preview -->
+  <div id="hand-star-cursor" class="hand-star-cursor hidden" aria-hidden="true">
+    <div class="star-cursor-orb">✦</div>
+    <div id="hand-star-label" class="star-cursor-label">🖐️ 移到照片上握拳抓取</div>
+  </div>
+  <div id="hand-cam-wrap" class="hand-cam-wrap hidden">
+    <canvas id="hand-cam-canvas" width="192" height="144"></canvas>
+    <div class="hand-cam-tag">🖐️ 手势感应中</div>
+  </div>
+
+  <!-- 圣诞树 2.0 Interactive Studio Bar (visible inside Photo World) -->
+  <div id="pw-studio-bar" class="pw-studio-bar hidden">
+    <button id="btn-pw-hand" class="mini-btn">🖐️ 手势感应</button>
+    <label class="pw-slider-wrap" title="拖动控制粒子星河绽放">
+      <span>💥 星河绽放</span>
+      <input id="pw-explosion-slider" type="range" min="0" max="1" step="0.01" value="0" />
+    </label>
+    <button id="btn-pw-demo" class="mini-btn">🎬 演示模式</button>
+    <button id="btn-pw-theme" class="mini-btn">🎄 圣诞 / 🧧 新春</button>
+    <button id="btn-pw-bg" class="mini-btn">🎨 背景：深邃</button>
+    <button id="btn-pw-wall" class="mini-btn">🖼️ 回忆铺满</button>
+    <button id="btn-pw-magic" class="mini-btn">✨ 魔法画布</button>
+    <label class="mini-btn">
+      🎵 音乐律动
+      <input id="pw-music-input" type="file" accept="audio/*" hidden />
+    </label>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-card">
+      <div class="loading-spinner">❄️</div>
+      <h2>正在烘烤姜饼屋与点亮圣诞小镇…</h2>
+      <p>Creating fairy-tale 3D world &amp; lighting</p>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

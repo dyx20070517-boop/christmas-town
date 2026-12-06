@@ -1,0 +1,400 @@
+/**
+ * Synthesizes a charming fairy-tale music-box & brass marching-band
+ * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
+ * using Web Audio API, with exact duration matching the Nutcracker parade loop.
+ */
+
+const NOTE_FREQ = {
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0, B5: 987.77,
+  C6: 1046.5, G3: 196.0, A3: 220.0, B3: 246.94, C3: 130.81, F3: 174.61
+};
+
+// 48 beats at 120 BPM = exactly 24.0 seconds!
+const TEMPO_BPM = 120;
+const BEAT_SEC = 60 / TEMPO_BPM; // 0.5s per beat
+
+// [note, durationInBeats]
+const MELODY = [
+  // Jingle Bells chorus (16 beats)
+  ['E5', 1], ['E5', 1], ['E5', 2],
+  ['E5', 1], ['E5', 1], ['E5', 2],
+  ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5],
+  ['E5', 4],
+  // Second half (16 beats)
+  ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
+  ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
+  ['G5', 1], ['G5', 1], ['F5', 1], ['D5', 1],
+  ['C5', 4],
+  // We Wish You a Merry Christmas finale (16 beats)
+  ['G4', 1], ['C5', 1], ['C5', 0.5], ['D5', 0.5], ['C5', 0.5], ['B4', 0.5],
+  ['A4', 1], ['A4', 1], ['A4', 1], ['D5', 1],
+  ['D5', 0.5], ['E5', 0.5], ['D5', 0.5], ['C5', 0.5], ['B4', 1], ['G4', 1],
+  ['G4', 0.5], ['A4', 0.5], ['B4', 0.5], ['D5', 0.5], ['C5', 3]
+];
+
+const BASS_LINE = [
+  ['C3', 2], ['G3', 2], ['C3', 2], ['G3', 2],
+  ['C3', 2], ['G3', 2], ['C3', 2], ['G3', 2],
+  ['F3', 2], ['C3', 2], ['G3', 2], ['C3', 2],
+  ['F3', 2], ['G3', 2], ['C3', 4],
+  ['C3', 2], ['F3', 2], ['G3', 2], ['C3', 2],
+  ['F3', 2], ['G3', 2], ['C3', 4]
+];
+
+export const PARADE_DURATION_SEC = 24.0;
+
+class MarchingBandAudio {
+  constructor() {
+    this.ctx = null;
+    this.activeNodes = [];
+  }
+
+  stop() {
+    for (const n of this.activeNodes) {
+      try {
+        n.stop();
+      } catch {
+        // already stopped
+      }
+    }
+    this.activeNodes = [];
+  }
+
+  playParadeMedley() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return PARADE_DURATION_SEC;
+
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    this.stop();
+
+    const now = this.ctx.currentTime + 0.05;
+    const master = this.ctx.createGain();
+    master.gain.setValueAtTime(0.28, now);
+    master.connect(this.ctx.destination);
+
+    // 1. Bright brass + celesta melody
+    let t = now;
+    for (const [note, beats] of MELODY) {
+      const dur = beats * BEAT_SEC;
+      const freq = NOTE_FREQ[note];
+      if (freq) {
+        // Warm brass voice
+        const osc1 = this.ctx.createOscillator();
+        const g1 = this.ctx.createGain();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, t);
+        g1.gain.setValueAtTime(0.001, t);
+        g1.gain.linearRampToValueAtTime(0.32, t + 0.025);
+        g1.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.94);
+        osc1.connect(g1).connect(master);
+        osc1.start(t);
+        osc1.stop(t + dur);
+        this.activeNodes.push(osc1);
+
+        // Sparkling glockenspiel harmonic an octave higher
+        const osc2 = this.ctx.createOscillator();
+        const g2 = this.ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, t);
+        g2.gain.setValueAtTime(0.001, t);
+        g2.gain.linearRampToValueAtTime(0.11, t + 0.01);
+        g2.gain.exponentialRampToValueAtTime(0.001, t + Math.min(dur, 0.35));
+        osc2.connect(g2).connect(master);
+        osc2.start(t);
+        osc2.stop(t + Math.min(dur, 0.38));
+        this.activeNodes.push(osc2);
+      }
+      t += dur;
+    }
+
+    // 2. Warm tuba/horn oom-pah bass accompaniment
+    let tb = now;
+    for (const [note, beats] of BASS_LINE) {
+      const dur = beats * BEAT_SEC;
+      const freq = NOTE_FREQ[note];
+      if (freq) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, tb);
+        g.gain.setValueAtTime(0.001, tb);
+        g.gain.linearRampToValueAtTime(0.24, tb + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, tb + dur * 0.88);
+        osc.connect(g).connect(master);
+        osc.start(tb);
+        osc.stop(tb + dur);
+        this.activeNodes.push(osc);
+      }
+      tb += dur;
+    }
+
+    // 3. Crisp marching snare drum & sleigh-bell pulse every beat for 48 beats (24.0s)
+    const bufferSize = this.ctx.sampleRate * 0.08;
+    const noiseBuf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+    }
+
+    for (let beat = 0; beat < 48; beat++) {
+      const bt = now + beat * BEAT_SEC;
+      const src = this.ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = beat % 2 === 0 ? 1800 : 3800; // Snare on odd/even beats
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(beat % 2 === 0 ? 0.14 : 0.08, bt);
+      g.gain.exponentialRampToValueAtTime(0.001, bt + 0.075);
+      src.connect(filter).connect(g).connect(master);
+      src.start(bt);
+      src.stop(bt + 0.08);
+      this.activeNodes.push(src);
+    }
+
+    return PARADE_DURATION_SEC;
+  }
+}
+
+export const marchingBandAudio = new MarchingBandAudio();
+
+/**
+ * Sequential "Hello!" sound library using the two uploaded video sound clips:
+ * 1st click -> hello1.mp4, 2nd click -> hello2.mp4, 3rd -> hello1.mp4, etc.
+ */
+const HELLO_CLIPS = ['./assets/audio/hello1.mp4', './assets/audio/hello2.mp4'];
+const helloAudioPool = HELLO_CLIPS.map((src) => {
+  const a = new Audio(src);
+  a.preload = 'auto';
+  a.volume = 0.95;
+  return a;
+});
+let helloClipIndex = 0;
+
+export function playGingerbreadHello() {
+  // Stop any currently playing clip so rapid clicks sound crisp
+  helloAudioPool.forEach((a) => {
+    try {
+      a.pause();
+      a.currentTime = 0;
+    } catch {
+      // ignore
+    }
+  });
+
+  const clip = helloAudioPool[helloClipIndex % helloAudioPool.length];
+  helloClipIndex += 1;
+
+  try {
+    const playPromise = clip.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Fallback chime if browser blocks media playback
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance('Hello!');
+          utter.lang = 'en-US';
+          utter.pitch = 1.6;
+          window.speechSynthesis.speak(utter);
+        }
+      });
+    }
+  } catch {
+    // ignore playback errors
+  }
+}
+
+/**
+ * Christmas Carol Storyteller Audio Engine:
+ * - Soft winter snowfall sound (gentle filtered breeze + icy crystalline snow shimmer)
+ * - Soft music-box / celesta lullaby background music
+ * - Gingerbread-man style lively warm Chinese storyteller voice narration (Web Speech API)
+ */
+const LULLABY_NOTES = [
+  523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46,
+  523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33
+];
+
+class CarolStoryAudio {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.snowSource = null;
+    this.bgmTimer = null;
+    this.noteIdx = 0;
+    this.active = false;
+    this.muted = false;
+  }
+
+  _ensureCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) this.ctx = new AudioCtx();
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  }
+
+  startAmbience() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    this.stopAmbience();
+    this.active = true;
+
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(this.muted ? 0.0001 : 1.0, now + 0.9);
+    master.connect(ctx.destination);
+    this.masterGain = master;
+
+    // 1. Gentle Snowfall Ambience (soft pink-tinted breeze + airy snow whisper)
+    const sr = ctx.sampleRate;
+    const len = sr * 3;
+    const buf = ctx.createBuffer(1, len, sr);
+    const ch = buf.getChannelData(0);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.95 * b2 + white * 0.048;
+      ch[i] = (b0 + b1 + b2 + white * 0.04) * 0.35;
+    }
+    const snowSrc = ctx.createBufferSource();
+    snowSrc.buffer = buf;
+    snowSrc.loop = true;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1350;
+    bp.Q.value = 0.7;
+
+    const snowGain = ctx.createGain();
+    snowGain.gain.value = 0.075; // Subtle, peaceful snowfall rustle
+    snowSrc.connect(bp).connect(snowGain).connect(master);
+    snowSrc.start(now);
+    this.snowSource = snowSrc;
+
+    // 2. Soft Fairy-Tale Music-Box BGM + Delicate Snow-Crystal Chime Sparkles
+    this.noteIdx = 0;
+    const playStep = () => {
+      if (!this.active || !this.ctx || !this.masterGain) return;
+      const t = this.ctx.currentTime;
+      const freq = LULLABY_NOTES[this.noteIdx % LULLABY_NOTES.length];
+      this.noteIdx += 1;
+
+      // Celesta / music-box note
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0005, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 1.15);
+      osc.connect(g).connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 1.2);
+
+      // Gentle crystalline snowfall sparkle overtone on every other step
+      if (this.noteIdx % 2 === 0) {
+        const spark = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        spark.type = 'triangle';
+        spark.frequency.setValueAtTime(freq * 2, t + 0.14);
+        sg.gain.setValueAtTime(0.0004, t + 0.14);
+        sg.gain.linearRampToValueAtTime(0.018, t + 0.17);
+        sg.gain.exponentialRampToValueAtTime(0.0004, t + 0.62);
+        spark.connect(sg).connect(this.masterGain);
+        spark.start(t + 0.14);
+        spark.stop(t + 0.65);
+      }
+    };
+
+    playStep();
+    this.bgmTimer = window.setInterval(playStep, 560);
+  }
+
+  speakNarration(text) {
+    if (this.muted || !('speechSynthesis' in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      // Cute, lively gingerbread-man storyteller timbre!
+      utter.pitch = 1.48;
+      utter.rate = 1.06;
+      utter.volume = 0.95;
+
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoice =
+        voices.find((v) => /zh|chinese/i.test(v.lang) && /xiaoxiao|xiaoyi|huihui|tingting|meijia|female|child/i.test(v.name)) ||
+        voices.find((v) => /zh-CN/i.test(v.lang)) ||
+        voices.find((v) => /zh/i.test(v.lang));
+      if (zhVoice) utter.voice = zhVoice;
+
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // ignore speech synthesis restrictions
+    }
+  }
+
+  setMuted(muted) {
+    this.muted = !!muted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0.0001 : 1.0, this.ctx.currentTime, 0.12);
+    }
+    if (this.muted && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+    return this.muted;
+  }
+
+  stopAmbience() {
+    this.active = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+    if (this.snowSource) {
+      try {
+        this.snowSource.stop();
+      } catch {
+        // ignore
+      }
+      this.snowSource = null;
+    }
+    if (this.masterGain) {
+      try {
+        this.masterGain.disconnect();
+      } catch {
+        // ignore
+      }
+      this.masterGain = null;
+    }
+  }
+
+  stopAll() {
+    this.stopAmbience();
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+export const carolStoryAudio = new CarolStoryAudio();
