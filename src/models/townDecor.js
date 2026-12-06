@@ -441,6 +441,8 @@ export function createTownDecor(haloTexture, snowTexture) {
   // =========================================================================
   // 4 ARTISAN NUTCRACKER MUSICIANS (Front Promenade -> Click to March Around Town!)
   // Instruments: 0 = Snare Drum, 1 = Golden Trumpet, 2 = Brass Cymbals, 3 = French Horn
+  // Standing left-to-right (0 at leftmost, 3 at rightmost) so on trigger all 4 turn
+  // LEFT in unison and march straight into single file with zero overlap!
   // =========================================================================
   const paradeGroup = new THREE.Group();
   const drumMat = new THREE.MeshStandardMaterial({ color: 0xf8ebcc, roughness: 0.38 });
@@ -450,13 +452,22 @@ export function createTownDecor(haloTexture, snowTexture) {
   const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3875, roughness: 0.58 });
   const bootMat = new THREE.MeshStandardMaterial({ color: 0x171a26, roughness: 0.35 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd2b5, roughness: 0.55 });
+  const gloveMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.52 });
   const whiteHairMat = new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.85 });
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf27b82, roughness: 0.6 });
+  const dizzyStarMat = new THREE.MeshStandardMaterial({
+    color: 0xffe46b,
+    emissive: 0xffc83d,
+    emissiveIntensity: 2.0,
+    roughness: 0.25
+  });
 
   const INSTRUMENT_NAMES = ['小军鼓', '金色小号', '铜钹', '金色圆号'];
   const musicians = [];
 
   for (let i = 0; i < 4; i++) {
     const soldier = new THREE.Group();
+    // Standing order: idx 0 is leftmost (-1.65), idx 3 is rightmost (+1.65)
     const homePos = new THREE.Vector3(-1.65 + i * 1.1, 0, 7.15);
     soldier.position.copy(homePos);
     soldier.rotation.y = 0;
@@ -465,104 +476,167 @@ export function createTownDecor(haloTexture, snowTexture) {
     const makeLeg = (lx) => {
       const pivot = new THREE.Group();
       pivot.position.set(lx, 0.52, 0);
+      const hip = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), pantsMat);
       const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.054, 0.26, 10), pantsMat);
       thigh.position.y = -0.13;
-      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.068, 0.26, 10), bootMat);
+      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.066, 0.26, 10), bootMat);
       boot.position.y = -0.38;
-      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.14), bootMat);
-      toe.position.set(0, -0.48, 0.03);
-      pivot.add(thigh, boot, toe);
+      const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.055, 5, 8), bootMat);
+      toe.rotation.x = Math.PI / 2;
+      toe.position.set(0, -0.475, 0.035);
+      pivot.add(hip, thigh, boot, toe);
       soldier.add(pivot);
       return pivot;
     };
     const leftLeg = makeLeg(-0.085);
     const rightLeg = makeLeg(0.085);
 
-    // Tailored uniform torso, gold epaulettes, belt & brass chest braids
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 0.52, 14), coatMat);
+    // Tailored uniform torso, smooth shoulder transition, gold epaulettes, belt & brass chest braids
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.185, 0.52, 16), coatMat);
     torso.position.y = 0.78;
     torso.castShadow = true;
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.028, 8, 16), bootMat);
+    const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.178, 14, 10), coatMat);
+    shoulderCap.scale.set(1.06, 0.48, 0.94);
+    shoulderCap.position.y = 1.01;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.075, 14), goldTrimMat);
+    collar.position.y = 1.06;
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.182, 0.028, 8, 16), bootMat);
     belt.rotation.x = Math.PI / 2;
     belt.position.y = 0.62;
     const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.065, 0.03), goldTrimMat);
-    buckle.position.set(0, 0.62, 0.195);
-    soldier.add(torso, belt, buckle);
+    buckle.position.set(0, 0.62, 0.192);
+    soldier.add(torso, shoulderCap, collar, belt, buckle);
 
-    [-0.19, 0.19].forEach((ex) => {
+    [-0.178, 0.178].forEach((ex) => {
       const ep = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), goldTrimMat);
-      ep.scale.set(1.2, 0.55, 0.9);
-      ep.position.set(ex, 1.02, 0);
+      ep.scale.set(1.18, 0.46, 0.92);
+      ep.position.set(ex, 1.035, 0);
       soldier.add(ep);
     });
     for (let b = 0; b < 3; b++) {
-      const braid = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 0.035), goldTrimMat);
-      braid.position.set(0, 0.74 + b * 0.095, 0.185);
+      const braid = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.026, 0.03), goldTrimMat);
+      braid.position.set(0, 0.74 + b * 0.092, 0.18);
       soldier.add(braid);
     }
 
     // Sculpted head with eyes, rosy cheeks, mustache, goatee & plumed tall shako hat
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), skinMat);
-    head.position.y = 1.18;
+    head.position.y = 1.19;
     [-0.048, 0.048].forEach((ex) => {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), bootMat);
-      eye.position.set(ex, 1.21, 0.135);
-      const cheek = new THREE.Mesh(
-        new THREE.SphereGeometry(0.025, 8, 8),
-        new THREE.MeshStandardMaterial({ color: 0xf27b82 })
-      );
-      cheek.position.set(ex * 1.4, 1.17, 0.125);
+      eye.position.set(ex, 1.22, 0.135);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), cheekMat);
+      cheek.position.set(ex * 1.4, 1.18, 0.125);
       soldier.add(eye, cheek);
     });
-    const beard = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.13, 0.05), whiteHairMat);
-    beard.position.set(0, 1.08, 0.135);
+    const beard = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.125, 0.048), whiteHairMat);
+    beard.position.set(0, 1.09, 0.135);
     const shako = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.145, 0.36, 14), bootMat);
-    shako.position.y = 1.47;
+    shako.position.y = 1.48;
     const shakoBand = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 6, 14), goldTrimMat);
     shakoBand.rotation.x = Math.PI / 2;
-    shakoBand.position.y = 1.33;
+    shakoBand.position.y = 1.34;
     const plume = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), goldTrimMat);
     plume.scale.set(0.8, 1.4, 0.8);
-    plume.position.set(0, 1.7, 0.04);
+    plume.position.set(0, 1.71, 0.04);
     soldier.add(head, beard, shako, shakoBand, plume);
 
-    // Articulated arms + distinct sculpted instrument per musician!
-    const leftArm = new THREE.Group();
-    leftArm.position.set(-0.22, 0.96, 0);
-    const lSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.24, 6, 10), coatMat);
-    lSleeve.position.set(0, -0.14, 0.08);
-    lSleeve.rotation.x = -0.65;
-    leftArm.add(lSleeve);
+    // Cohesive articulated arms: flush shoulder ball -> upper arm -> elbow ball -> forearm -> gold cuff -> gloved hand!
+    const makeArm = (side) => {
+      const armRoot = new THREE.Group();
+      armRoot.position.set(side * 0.182, 0.965, 0);
 
-    const rightArm = new THREE.Group();
-    rightArm.position.set(0.22, 0.96, 0);
-    const rSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.24, 6, 10), coatMat);
-    rSleeve.position.set(0, -0.14, 0.08);
-    rSleeve.rotation.x = -0.65;
-    rightArm.add(rSleeve);
+      const shoulderBall = new THREE.Mesh(new THREE.SphereGeometry(0.054, 10, 8), coatMat);
+      armRoot.add(shoulderBall);
 
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.042, 0.165, 10), coatMat);
+      upperArm.position.set(side * 0.012, -0.082, 0.01);
+      upperArm.rotation.z = side * 0.08;
+      armRoot.add(upperArm);
+
+      const elbowPos = new THREE.Vector3(side * 0.022, -0.162, 0.018);
+      const elbowBall = new THREE.Mesh(new THREE.SphereGeometry(0.043, 10, 8), coatMat);
+      elbowBall.position.copy(elbowPos);
+      armRoot.add(elbowBall);
+
+      const forearm = new THREE.Group();
+      forearm.position.copy(elbowPos);
+
+      const lowerSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.036, 0.155, 10), coatMat);
+      lowerSleeve.position.set(0, -0.078, 0);
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.032, 10), goldTrimMat);
+      cuff.position.set(0, -0.155, 0);
+
+      // Clean stylized white-gloved hand (palm + rounded fingers + inward thumb)
+      const hand = new THREE.Group();
+      hand.position.set(0, -0.195, 0);
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.039, 10, 8), gloveMat);
+      palm.scale.set(0.88, 1.05, 0.72);
+      const fingers = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.028, 4, 8), gloveMat);
+      fingers.position.set(0, -0.03, 0.008);
+      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.022, 4, 6), gloveMat);
+      thumb.position.set(-side * 0.028, -0.008, 0.022);
+      thumb.rotation.z = side * 0.55;
+      thumb.rotation.x = 0.35;
+      hand.add(palm, fingers, thumb);
+
+      forearm.add(lowerSleeve, cuff, hand);
+      armRoot.add(forearm);
+      armRoot.userData.forearm = forearm;
+      armRoot.userData.hand = hand;
+      return armRoot;
+    };
+
+    const leftArm = makeArm(-1);
+    const rightArm = makeArm(1);
     soldier.add(leftArm, rightArm);
 
+    const restPose = {
+      lArmX: -0.22,
+      lArmY: 0,
+      lArmZ: 0.12,
+      lForeX: -1.12,
+      lForeY: 0.25,
+      rArmX: -0.22,
+      rArmY: 0,
+      rArmZ: -0.12,
+      rForeX: -1.12,
+      rForeY: -0.25
+    };
+
     if (i === 0) {
-      // Instrument 0: Snare Drum + animated drumsticks!
+      // Instrument 0: Snare Drum + drumsticks gripped cleanly in the gloved hands!
       const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 16), drumMat);
-      drum.position.set(0, 0.68, 0.28);
+      drum.position.set(0, 0.68, 0.29);
       const rimTop = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.02, 6, 16), drumRimMat);
       rimTop.rotation.x = Math.PI / 2;
-      rimTop.position.set(0, 0.76, 0.28);
+      rimTop.position.set(0, 0.76, 0.29);
       const rimBot = rimTop.clone();
       rimBot.position.y = 0.6;
       soldier.add(drum, rimTop, rimBot);
 
-      const stickL = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.24, 6), drumMat);
-      stickL.rotation.x = Math.PI / 2 - 0.35;
-      stickL.position.set(0.1, -0.22, 0.24);
-      leftArm.add(stickL);
-      const stickR = stickL.clone();
-      stickR.position.x = -0.1;
-      rightArm.add(stickR);
+      const stickL = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.22, 6), drumMat);
+      stickL.position.set(0.02, -0.09, 0.03);
+      stickL.rotation.z = 0.28;
+      stickL.rotation.x = 0.25;
+      leftArm.userData.hand.add(stickL);
+
+      const stickR = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.22, 6), drumMat);
+      stickR.position.set(-0.02, -0.09, 0.03);
+      stickR.rotation.z = -0.28;
+      stickR.rotation.x = 0.25;
+      rightArm.userData.hand.add(stickR);
+
+      restPose.lArmX = -0.26;
+      restPose.lArmZ = 0.12;
+      restPose.lForeX = -1.18;
+      restPose.lForeY = 0.28;
+      restPose.rArmX = -0.26;
+      restPose.rArmZ = -0.12;
+      restPose.rForeX = -1.18;
+      restPose.rForeY = -0.28;
     } else if (i === 1) {
-      // Instrument 1: Golden Trumpet raised to lips!
+      // Instrument 1: Golden Trumpet held cleanly up to lips by both gloved hands!
       const trumpet = new THREE.Group();
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), goldTrimMat);
       tube.rotation.x = Math.PI / 2;
@@ -571,37 +645,83 @@ export function createTownDecor(haloTexture, snowTexture) {
       bell.rotation.x = -Math.PI / 2;
       bell.position.z = 0.44;
       trumpet.add(tube, bell);
-      trumpet.position.set(0, 1.13, 0.14);
+      trumpet.position.set(0, 1.13, 0.15);
       soldier.add(trumpet);
-      leftArm.rotation.x = -0.75;
-      rightArm.rotation.x = -0.75;
+
+      restPose.lArmX = -0.95;
+      restPose.lArmZ = 0.26;
+      restPose.lForeX = -1.05;
+      restPose.lForeY = 0.45;
+      restPose.rArmX = -0.95;
+      restPose.rArmZ = -0.26;
+      restPose.rForeX = -1.05;
+      restPose.rForeY = -0.45;
     } else if (i === 2) {
-      // Instrument 2: Twin Brass Cymbals clashing on the beat!
-      const cymGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.015, 16);
+      // Instrument 2: Twin Brass Cymbals mounted cleanly onto the gloved hands!
+      const cymGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.014, 16);
       const cymL = new THREE.Mesh(cymGeo, goldTrimMat);
       cymL.rotation.z = Math.PI / 2;
-      cymL.position.set(0.08, -0.18, 0.25);
-      leftArm.add(cymL);
+      cymL.position.set(0.045, -0.02, 0.02);
+      leftArm.userData.hand.add(cymL);
+
       const cymR = new THREE.Mesh(cymGeo, goldTrimMat);
       cymR.rotation.z = Math.PI / 2;
-      cymR.position.set(-0.08, -0.18, 0.25);
-      rightArm.add(cymR);
+      cymR.position.set(-0.045, -0.02, 0.02);
+      rightArm.userData.hand.add(cymR);
+
+      restPose.lArmX = -0.35;
+      restPose.lArmZ = 0.18;
+      restPose.lForeX = -1.15;
+      restPose.lForeY = 0.18;
+      restPose.rArmX = -0.35;
+      restPose.rArmZ = -0.18;
+      restPose.rForeX = -1.15;
+      restPose.rForeY = -0.18;
     } else {
-      // Instrument 3: Coiled Golden French Horn!
+      // Instrument 3: Coiled Golden French Horn cradled cleanly by both gloved hands!
       const horn = new THREE.Group();
       const coil = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.022, 8, 20), goldTrimMat);
       const hornBell = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.16, 14, 1, true), goldTrimMat);
       hornBell.rotation.z = 0.65;
       hornBell.position.set(0.14, -0.11, 0.04);
       horn.add(coil, hornBell);
-      horn.position.set(0.08, 0.88, 0.22);
-      horn.rotation.y = 0.35;
+      horn.position.set(0.06, 0.88, 0.25);
+      horn.rotation.y = 0.28;
       soldier.add(horn);
+
+      restPose.lArmX = -0.38;
+      restPose.lArmZ = 0.14;
+      restPose.lForeX = -1.12;
+      restPose.lForeY = 0.42;
+      restPose.rArmX = -0.32;
+      restPose.rArmZ = -0.16;
+      restPose.rForeX = -1.02;
+      restPose.rForeY = -0.32;
+    }
+
+    leftArm.rotation.set(restPose.lArmX, restPose.lArmY, restPose.lArmZ);
+    leftArm.userData.forearm.rotation.set(restPose.lForeX, restPose.lForeY, 0);
+    rightArm.rotation.set(restPose.rArmX, restPose.rArmY, restPose.rArmZ);
+    rightArm.userData.forearm.rotation.set(restPose.rForeX, restPose.rForeY, 0);
+
+    // Spinning golden dizzy stars (shown above the last Nutcracker when the 20% slip gag triggers!)
+    let dizzyGroup = null;
+    if (i === 3) {
+      dizzyGroup = new THREE.Group();
+      dizzyGroup.position.set(0, 1.82, 0);
+      dizzyGroup.visible = false;
+      for (let s = 0; s < 3; s++) {
+        const a = (s / 3) * Math.PI * 2;
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), dizzyStarMat);
+        star.position.set(Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22);
+        dizzyGroup.add(star);
+      }
+      soldier.add(dizzyGroup);
     }
 
     tagInteractive(soldier, {
       type: 'nutcrackerBand',
-      label: `🎺 胡桃夹子乐手（${INSTRUMENT_NAMES[i]}）· 点击让他们列队绕镇游行并演奏圣诞乐曲！`
+      label: `🎺 胡桃夹子乐手（${INSTRUMENT_NAMES[i]}）· 点击让他们向左转列队绕镇游行并演奏圣诞乐曲！`
     });
     paradeGroup.add(soldier);
     musicians.push({
@@ -611,6 +731,8 @@ export function createTownDecor(haloTexture, snowTexture) {
       rightLeg,
       leftArm,
       rightArm,
+      restPose,
+      dizzyGroup,
       instrumentIdx: i
     });
   }
@@ -632,27 +754,39 @@ export function createTownDecor(haloTexture, snowTexture) {
     noteSprites.push({ mesh: note, phase: i * 1.05 });
   }
 
-  // Smooth closed scenic loop route around the entire Christmas Town
+  // Smooth CLOCKWISE scenic loop route around the entire Christmas Town:
+  // Starts heading LEFT (-X) directly from their front promenade line (zero overlap!),
+  // loops around Cozy Cabin -> European Village Promenade -> Gingerbread House,
+  // and threads cleanly BETWEEN the Gingerbread House (z ~ 3.3) and Ice Pond (z ~ 4.82) — NEVER stepping on the ice!
   const paradeCurve = new THREE.CatmullRomCurve3(
     [
-      new THREE.Vector3(0.0, 0, 7.15),
-      new THREE.Vector3(4.8, 0, 6.2),
-      new THREE.Vector3(10.0, 0, 4.2),
-      new THREE.Vector3(10.6, 0, -2.5),
-      new THREE.Vector3(4.2, 0, -7.8),
-      new THREE.Vector3(-4.5, 0, -8.2),
-      new THREE.Vector3(-10.6, 0, -2.6),
-      new THREE.Vector3(-9.2, 0, 5.2),
-      new THREE.Vector3(-4.2, 0, 7.35)
+      new THREE.Vector3(-1.65, 0, 7.15),
+      new THREE.Vector3(-5.8, 0, 6.75),
+      new THREE.Vector3(-10.0, 0, 3.2),
+      new THREE.Vector3(-10.2, 0, -2.8),
+      new THREE.Vector3(-4.8, 0, -7.8),
+      new THREE.Vector3(4.2, 0, -7.6),
+      new THREE.Vector3(10.2, 0, -2.6),
+      new THREE.Vector3(9.6, 0, 2.75),
+      new THREE.Vector3(5.8, 0, 4.15), // Clean snowy corridor between Gingerbread House & Ice Pond!
+      new THREE.Vector3(2.2, 0, 5.95), // Wraps safely west of Ice Pond (pond x_min = 2.86)
+      new THREE.Vector3(1.65, 0, 7.15),
+      new THREE.Vector3(0.0, 0, 7.15) // Keeps front promenade straight so all 4 stand directly on the curve!
     ],
     true
   );
+
+  const totalCurveLen = paradeCurve.getLength();
+  const homeSpacingU = 1.1 / totalCurveLen;
 
   const paradeState = {
     active: false,
     elapsed: 0,
     duration: 24.0,
-    onComplete: null
+    onComplete: null,
+    slipActive: false,
+    slipStartTime: 0,
+    slipU: -1
   };
 
   function startParade(durationSec = 24.0, onComplete = null) {
@@ -660,6 +794,10 @@ export function createTownDecor(haloTexture, snowTexture) {
     paradeState.elapsed = 0;
     paradeState.duration = durationSec;
     paradeState.onComplete = onComplete;
+    // 20% random probability that the last Nutcracker (idx 3) slips mid-march and sprints to catch up!
+    paradeState.slipActive = Math.random() < 0.2;
+    paradeState.slipStartTime = durationSec * (0.22 + Math.random() * 0.42);
+    paradeState.slipU = -1;
   }
 
   // Overhead Warm Globe Festoon String Lights draped across the town street (Image 2!)
@@ -804,57 +942,145 @@ export function createTownDecor(haloTexture, snowTexture) {
     snowman2.rotation.z = Math.cos(elapsed * 1.4) * 0.03;
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
+    // All 4 turn LEFT (-PI/2) in place without overlapping, march clockwise around town
+    // (threading cleanly between Gingerbread House and Ice Pond), and the last musician
+    // has a 20% random chance to slip, realize he fell behind, and sprint to catch up!
     if (paradeState.active) {
       paradeState.elapsed += dt;
       const p = Math.min(1, paradeState.elapsed / paradeState.duration);
       const marchSpeed = elapsed * 12.566; // 120 BPM sync!
 
-      musicians.forEach((m, idx) => {
-        // Stagger spacing along the single-file curve so they walk in a crisp column
-        const fileOffset = idx * 0.024;
-        const loopT = THREE.MathUtils.clamp((p - 0.06) / 0.86, 0, 1);
-        const curveU = (loopT - fileOffset + 1) % 1;
-        const curvePos = paradeCurve.getPointAt(curveU);
-        const curveTan = paradeCurve.getTangentAt(curveU);
-        const heading = Math.atan2(curveTan.x, curveTan.z);
+      const turnStartEnd = 0.05;
+      const turnBackStart = 0.95;
 
-        if (p < 0.08) {
-          // Smoothly form single-file column onto start of route
-          const k = p / 0.08;
-          const startU = (1 - fileOffset) % 1;
-          const startPt = paradeCurve.getPointAt(startU);
-          m.mesh.position.lerpVectors(m.homePos, startPt, k);
-          m.mesh.rotation.y = THREE.MathUtils.lerp(0, heading, k);
-        } else if (p < 0.92) {
-          // March in single file around the entire town!
-          m.mesh.position.copy(curvePos);
-          m.mesh.position.y = Math.abs(Math.sin(marchSpeed + idx * 0.7)) * 0.07;
-          m.mesh.rotation.y = heading;
-        } else {
-          // Fan smoothly back onto their original front-row promenade spots
-          const k = (p - 0.92) / 0.08;
-          m.mesh.position.lerpVectors(curvePos, m.homePos, k);
-          m.mesh.position.y = 0;
-          m.mesh.rotation.y = THREE.MathUtils.lerp(heading, 0, k);
+      musicians.forEach((m, idx) => {
+        const rp = m.restPose;
+        const fileOffset = idx * homeSpacingU;
+        const loopT = THREE.MathUtils.clamp((p - turnStartEnd) / (turnBackStart - turnStartEnd), 0, 1);
+        const normalU = (loopT - fileOffset + 1) % 1;
+
+        m.mesh.rotation.x = 0;
+        m.mesh.rotation.z = 0;
+        if (m.dizzyGroup) m.dizzyGroup.visible = false;
+
+        let activeU = normalU;
+        let strideMult = 1.0;
+        let inSlip = false;
+        let inPanic = false;
+        let inSprint = false;
+
+        // 20% Random Slip & Catch-Up Gag for the LAST Nutcracker (idx === 3)
+        if (idx === 3 && paradeState.slipActive && p > turnStartEnd + 0.02 && p < turnBackStart - 0.04) {
+          const slipDt = paradeState.elapsed - paradeState.slipStartTime;
+          if (slipDt >= 0 && slipDt < 4.55) {
+            if (paradeState.slipU < 0) {
+              paradeState.slipU = normalU;
+            }
+            if (slipDt < 1.35) {
+              inSlip = true;
+              const k = Math.min(1, slipDt / 0.28);
+              activeU = (paradeState.slipU + k * 0.004) % 1;
+            } else if (slipDt < 2.05) {
+              inPanic = true;
+              activeU = (paradeState.slipU + 0.004) % 1;
+            } else {
+              inSprint = true;
+              strideMult = 2.25;
+              const sprintT = Math.min(1, (slipDt - 2.05) / 2.5);
+              const ease = sprintT < 0.5 ? 2 * sprintT * sprintT : 1 - Math.pow(-2 * sprintT + 2, 2) / 2;
+              const startU = (paradeState.slipU + 0.004) % 1;
+              let deltaU = normalU - startU;
+              if (deltaU < 0) deltaU += 1;
+              activeU = (startU + deltaU * ease) % 1;
+            }
+          }
         }
 
-        // Crisp rhythmic marching legs & instrument playing animations
-        const stride = Math.sin(marchSpeed + idx * 0.6) * 0.55;
-        m.leftLeg.rotation.x = stride;
-        m.rightLeg.rotation.x = -stride;
+        const curvePos = paradeCurve.getPointAt(activeU);
+        const curveTan = paradeCurve.getTangentAt(activeU);
+        const heading = Math.atan2(curveTan.x, curveTan.z);
 
-        if (m.instrumentIdx === 0) {
-          // Snare drum tapping
-          m.leftArm.rotation.x = -0.15 + Math.sin(marchSpeed * 2) * 0.35;
-          m.rightArm.rotation.x = -0.15 - Math.sin(marchSpeed * 2) * 0.35;
-        } else if (m.instrumentIdx === 2) {
-          // Cymbals clashing on the beat
-          const clash = Math.abs(Math.sin(marchSpeed * 0.5));
-          m.leftArm.rotation.y = -0.35 * clash;
-          m.rightArm.rotation.y = 0.35 * clash;
+        if (p < turnStartEnd) {
+          // Crisp in-place LEFT TURN (0 -> -PI/2) with ZERO overlapping!
+          const k = p / turnStartEnd;
+          const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          m.mesh.position.copy(m.homePos);
+          m.mesh.rotation.y = THREE.MathUtils.lerp(0, -Math.PI / 2, ease);
+        } else if (p < turnBackStart) {
+          if (inSlip) {
+            const slipDt = paradeState.elapsed - paradeState.slipStartTime;
+            const fallK = Math.min(1, slipDt / 0.28);
+            m.mesh.position.copy(curvePos);
+            m.mesh.position.y = 0.14 * fallK;
+            m.mesh.rotation.y = heading;
+            m.mesh.rotation.x = -1.22 * fallK;
+            m.mesh.rotation.z = Math.sin(slipDt * 14) * 0.12;
+            if (m.dizzyGroup) {
+              m.dizzyGroup.visible = true;
+              m.dizzyGroup.rotation.y = elapsed * 5.5;
+            }
+          } else if (inPanic) {
+            const panicDt = paradeState.elapsed - paradeState.slipStartTime - 1.35;
+            const standK = Math.min(1, panicDt / 0.25);
+            m.mesh.position.copy(curvePos);
+            m.mesh.position.y = (1 - standK) * 0.14 + Math.abs(Math.sin(panicDt * 16)) * 0.06;
+            m.mesh.rotation.x = -1.22 * (1 - standK);
+            m.mesh.rotation.y = heading + Math.sin(panicDt * 13) * 0.65;
+          } else {
+            m.mesh.position.copy(curvePos);
+            m.mesh.position.y = Math.abs(Math.sin(marchSpeed * strideMult + idx * 0.7)) * (inSprint ? 0.11 : 0.065);
+            m.mesh.rotation.y = heading;
+            if (inSprint) {
+              m.mesh.rotation.x = 0.24;
+            }
+          }
         } else {
-          // Trumpet / French Horn joyful bob
-          m.mesh.rotation.z = Math.sin(marchSpeed * 0.5 + idx) * 0.06;
+          // Crisp in-place RIGHT TURN (-PI/2 -> 0) back to face the viewer at exact home spots!
+          const k = (p - turnBackStart) / (1 - turnBackStart);
+          const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          m.mesh.position.lerpVectors(curvePos, m.homePos, ease);
+          m.mesh.position.y = 0;
+          m.mesh.rotation.y = THREE.MathUtils.lerp(-Math.PI / 2, 0, ease);
+        }
+
+        // Crisp rhythmic marching legs & clip-free instrument playing animations
+        if (inSlip) {
+          const flail = Math.sin(elapsed * 22);
+          m.leftLeg.rotation.x = -0.75 + flail * 0.35;
+          m.rightLeg.rotation.x = -0.75 - flail * 0.35;
+          m.leftArm.rotation.set(-2.1 + flail * 0.3, 0, 0.55);
+          m.rightArm.rotation.set(-2.1 - flail * 0.3, 0, -0.55);
+        } else if (inPanic) {
+          m.leftLeg.rotation.x = 0;
+          m.rightLeg.rotation.x = 0;
+          m.leftArm.rotation.set(-1.95, 0, 0.45);
+          m.rightArm.rotation.set(-1.95, 0, -0.45);
+        } else if (p < turnStartEnd || p >= turnBackStart) {
+          const step = Math.sin(marchSpeed * 1.1) * 0.24;
+          m.leftLeg.rotation.x = step;
+          m.rightLeg.rotation.x = -step;
+          m.leftArm.rotation.set(rp.lArmX, rp.lArmY, rp.lArmZ);
+          m.rightArm.rotation.set(rp.rArmX, rp.rArmY, rp.rArmZ);
+        } else {
+          const stride = Math.sin(marchSpeed * strideMult + idx * 0.6) * (inSprint ? 0.85 : 0.52);
+          m.leftLeg.rotation.x = stride;
+          m.rightLeg.rotation.x = -stride;
+
+          if (inSprint) {
+            m.leftArm.rotation.set(rp.lArmX - stride * 0.65, rp.lArmY, rp.lArmZ + 0.12);
+            m.rightArm.rotation.set(rp.rArmX + stride * 0.65, rp.rArmY, rp.rArmZ - 0.12);
+          } else if (m.instrumentIdx === 0) {
+            m.leftArm.rotation.set(rp.lArmX + Math.sin(marchSpeed * 2) * 0.22, rp.lArmY, rp.lArmZ);
+            m.rightArm.rotation.set(rp.rArmX - Math.sin(marchSpeed * 2) * 0.22, rp.rArmY, rp.rArmZ);
+          } else if (m.instrumentIdx === 2) {
+            const clash = Math.abs(Math.sin(marchSpeed * 0.5));
+            m.leftArm.rotation.set(rp.lArmX, rp.lArmY - 0.28 * clash, rp.lArmZ);
+            m.rightArm.rotation.set(rp.rArmX, rp.rArmY + 0.28 * clash, rp.rArmZ);
+          } else {
+            m.leftArm.rotation.set(rp.lArmX, rp.lArmY, rp.lArmZ);
+            m.rightArm.rotation.set(rp.rArmX, rp.rArmY, rp.rArmZ);
+            m.mesh.rotation.z = Math.sin(marchSpeed * 0.5 + idx) * 0.055;
+          }
         }
       });
 
@@ -874,12 +1100,14 @@ export function createTownDecor(haloTexture, snowTexture) {
       if (p >= 1) {
         paradeState.active = false;
         musicians.forEach((m) => {
+          const rp = m.restPose;
           m.mesh.position.copy(m.homePos);
           m.mesh.rotation.set(0, 0, 0);
           m.leftLeg.rotation.x = 0;
           m.rightLeg.rotation.x = 0;
-          m.leftArm.rotation.set(0, 0, 0);
-          m.rightArm.rotation.set(0, 0, 0);
+          m.leftArm.rotation.set(rp.lArmX, rp.lArmY, rp.lArmZ);
+          m.rightArm.rotation.set(rp.rArmX, rp.rArmY, rp.rArmZ);
+          if (m.dizzyGroup) m.dizzyGroup.visible = false;
         });
         noteSprites.forEach((n) => (n.mesh.visible = false));
         if (paradeState.onComplete) paradeState.onComplete();
