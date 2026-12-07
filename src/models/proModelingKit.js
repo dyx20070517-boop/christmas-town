@@ -1,0 +1,668 @@
+import * as THREE from 'three';
+
+/**
+ * =========================================================================
+ * PRO 3D MODELING KIT (Studio-Grade Procedural Geometry, PBR & Skinning)
+ * Eliminates blocky BoxGeometry edges, flat sticker windows, floating gaps,
+ * and exposed puppet joints across all buildings and playable characters!
+ * =========================================================================
+ */
+
+const _geoCache = new Map();
+const _texCache = new Map();
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+// =========================================================================
+// 1. BEVELED / ROUNDED ARCHITECTURAL SOLIDS (Zero razor-sharp 90° edges!)
+// =========================================================================
+export function createRoundedBoxGeo(w, h, d, radius = 0.045, bevelSegs = 2) {
+  const r = Math.min(radius, w * 0.22, h * 0.22, d * 0.22);
+  const key = `rb:${w.toFixed(3)}:${h.toFixed(3)}:${d.toFixed(3)}:${r.toFixed(3)}:${bevelSegs}`;
+  if (_geoCache.has(key)) return _geoCache.get(key);
+
+  const shape = new THREE.Shape();
+  const hw = w / 2 - r;
+  const hh = h / 2 - r;
+  shape.moveTo(-hw, -hh - r);
+  shape.lineTo(hw, -hh - r);
+  shape.quadraticCurveTo(hw + r, -hh - r, hw + r, -hh);
+  shape.lineTo(hw + r, hh);
+  shape.quadraticCurveTo(hw + r, hh + r, hw, hh + r);
+  shape.lineTo(-hw, hh + r);
+  shape.quadraticCurveTo(-hw - r, hh + r, -hw - r, hh);
+  shape.lineTo(-hw - r, -hh);
+  shape.quadraticCurveTo(-hw - r, -hh - r, -hw, -hh - r);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.01, d - r * 2),
+    bevelEnabled: true,
+    bevelThickness: r,
+    bevelSize: r,
+    bevelSegments: bevelSegs,
+    curveSegments: 4
+  });
+  geo.center();
+  _geoCache.set(key, geo);
+  return geo;
+}
+
+// =========================================================================
+// 2. BAKED-AO PBR PROCEDURAL TEXTURES & FLUFFY VELVET-SHEEN FUR MATERIALS
+// =========================================================================
+export function createAOPlasterTexture(baseHex, accentHex = '#000000', aoStrength = 0.24) {
+  const key = `plaster:${baseHex}:${accentHex}:${aoStrength}`;
+  if (_texCache.has(key)) return _texCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle hand-troweled European stucco grain
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const rad = 2 + Math.random() * 6;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.045)' : 'rgba(40,25,15,0.045)';
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Baked Ambient Occlusion gradient: soft darkening under eaves (top) & ground splash (bottom)
+  const aoTop = ctx.createLinearGradient(0, 0, 0, 56);
+  aoTop.addColorStop(0, `rgba(22,16,12,${aoStrength})`);
+  aoTop.addColorStop(1, 'rgba(22,16,12,0)');
+  ctx.fillStyle = aoTop;
+  ctx.fillRect(0, 0, 256, 56);
+
+  const aoBot = ctx.createLinearGradient(0, 196, 0, 256);
+  aoBot.addColorStop(0, 'rgba(22,16,12,0)');
+  aoBot.addColorStop(1, `rgba(22,16,12,${aoStrength * 1.15})`);
+  ctx.fillStyle = aoBot;
+  ctx.fillRect(0, 196, 256, 60);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _texCache.set(key, tex);
+  return tex;
+}
+
+export function createAOBrickTexture(brickHex, mortarHex, rows = 12, cols = 6) {
+  const key = `brick:${brickHex}:${mortarHex}:${rows}:${cols}`;
+  if (_texCache.has(key)) return _texCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = mortarHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const rh = 256 / rows;
+  const cw = 256 / cols;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * (cw * 0.5);
+    for (let col = -1; col <= cols; col++) {
+      const bx = col * cw + off + 2;
+      const by = r * rh + 2;
+      ctx.fillStyle = brickHex;
+      ctx.fillRect(bx, by, cw - 4, rh - 4);
+      // Natural per-brick tonal variation & subtle bevel highlight
+      const shade = ((r * 17 + col * 31) % 7) - 3;
+      ctx.fillStyle = shade > 0 ? `rgba(255,245,230,${shade * 0.032})` : `rgba(20,10,8,${-shade * 0.035})`;
+      ctx.fillRect(bx, by, cw - 4, rh - 4);
+      ctx.fillStyle = 'rgba(255,250,240,0.08)';
+      ctx.fillRect(bx, by, cw - 4, 2);
+    }
+  }
+  // Baked top & bottom ambient occlusion
+  const ao = ctx.createLinearGradient(0, 0, 0, 256);
+  ao.addColorStop(0, 'rgba(18,12,10,0.28)');
+  ao.addColorStop(0.16, 'rgba(18,12,10,0)');
+  ao.addColorStop(0.82, 'rgba(18,12,10,0)');
+  ao.addColorStop(1, 'rgba(18,12,10,0.34)');
+  ctx.fillStyle = ao;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  _texCache.set(key, tex);
+  return tex;
+}
+
+export function createShingleRoofTexture(tileHex, grooveHex) {
+  const key = `shingle:${tileHex}:${grooveHex}`;
+  if (_texCache.has(key)) return _texCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = grooveHex;
+  ctx.fillRect(0, 0, 256, 256);
+  const rows = 10;
+  const cols = 8;
+  const rh = 256 / rows;
+  const cw = 256 / cols;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * (cw * 0.5);
+    for (let col = -1; col <= cols; col++) {
+      const x = col * cw + off;
+      const y = r * rh;
+      ctx.fillStyle = tileHex;
+      ctx.beginPath();
+      ctx.roundRect?.(x + 1.5, y + 1.5, cw - 3, rh - 2.5, [2, 2, 7, 7]);
+      if (!ctx.roundRect) ctx.rect(x + 1.5, y + 1.5, cw - 3, rh - 2.5);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fillRect(x + 3, y + 2, cw - 6, 3);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  _texCache.set(key, tex);
+  return tex;
+}
+
+export function createStripedAwningTexture(colorA, colorB, label = '', textColor = '#ffffff') {
+  const key = `awn:${colorA}:${colorB}:${label}:${textColor}`;
+  if (_texCache.has(key)) return _texCache.get(key);
+  const c = makeCanvas(512, 192);
+  const ctx = c.getContext('2d');
+  const stripes = 12;
+  const sw = 512 / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
+    ctx.fillRect(i * sw, 0, sw + 1, 192);
+  }
+  // Subtle fabric fold shading
+  const fold = ctx.createLinearGradient(0, 0, 0, 192);
+  fold.addColorStop(0, 'rgba(0,0,0,0.22)');
+  fold.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+  fold.addColorStop(1, 'rgba(0,0,0,0.26)');
+  ctx.fillStyle = fold;
+  ctx.fillRect(0, 0, 512, 192);
+
+  if (label) {
+    ctx.fillStyle = colorA;
+    ctx.fillRect(0, 134, 512, 58);
+    ctx.fillStyle = textColor;
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 256, 163);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _texCache.set(key, tex);
+  return tex;
+}
+
+let _furBumpTex = null;
+export function getSoftFurBumpTexture() {
+  if (_furBumpTex) return _furBumpTex;
+  if (typeof document === 'undefined') return null;
+  const c = makeCanvas(128, 128);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 2000; i++) {
+    const x = Math.random() * 128;
+    const y = Math.random() * 128;
+    const v = 86 + Math.floor(Math.random() * 136);
+    ctx.strokeStyle = `rgb(${v},${v},${v})`;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (Math.random() - 0.5) * 2.5, y + 3.5 + Math.random() * 4.5);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  _furBumpTex = tex;
+  return tex;
+}
+
+/**
+ * Pixar/Nintendo-style Plush Velvet-Sheen Fur Material!
+ * Uses MeshPhysicalMaterial `sheen` so animal silhouettes glow with soft backlit fuzz!
+ */
+export function createPlushFurMaterial(colorHex, {
+  roughness = 0.9,
+  sheen = 0.88,
+  sheenRoughness = 0.65,
+  sheenColor = null,
+  emissive = 0x000000,
+  emissiveIntensity = 0
+} = {}) {
+  const baseCol = new THREE.Color(colorHex);
+  const rimCol = sheenColor ? new THREE.Color(sheenColor) : baseCol.clone().lerp(new THREE.Color(0xfff8ee), 0.52);
+  const bump = getSoftFurBumpTexture();
+  return new THREE.MeshPhysicalMaterial({
+    color: baseCol,
+    roughness,
+    metalness: 0.0,
+    sheen,
+    sheenRoughness,
+    sheenColor: rimCol,
+    emissive,
+    emissiveIntensity,
+    ...(bump ? { bumpMap: bump, bumpScale: 0.016 } : {})
+  });
+}
+
+// =========================================================================
+// 3. 5-LAYER TRUE RECESSED ARCHITECTURAL WINDOWS & DOORS (Zero flat stickers!)
+// =========================================================================
+export function createInteriorGlassTexture(variant = 'warm') {
+  const key = `win:${variant}`;
+  if (_texCache.has(key)) return _texCache.get(key);
+  const c = makeCanvas(192, 256);
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createRadialGradient(96, 118, 12, 96, 128, 145);
+  if (variant === 'menagerie') {
+    g.addColorStop(0, '#c8f2f5');
+    g.addColorStop(0.55, '#68b4be');
+    g.addColorStop(1, '#265864');
+  } else {
+    g.addColorStop(0, '#fff9dc');
+    g.addColorStop(0.52, '#ffd076');
+    g.addColorStop(1, '#b6621e');
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 192, 256);
+
+  // Subtle silhouetted interior storytelling props for authentic depth!
+  ctx.fillStyle = 'rgba(58, 28, 14, 0.42)';
+  if (variant === 'books') {
+    for (let row = 0; row < 4; row++) {
+      const ry = 42 + row * 52;
+      ctx.fillRect(14, ry + 34, 164, 6);
+      for (let b = 0; b < 9; b++) {
+        const bh = 22 + ((row * 7 + b * 13) % 14);
+        ctx.fillStyle = b % 3 === 0 ? 'rgba(130,36,28,0.52)' : b % 3 === 1 ? 'rgba(38,68,110,0.52)' : 'rgba(72,46,24,0.48)';
+        ctx.fillRect(18 + b * 17, ry + 34 - bh, 13, bh);
+      }
+    }
+  } else if (variant === 'robes') {
+    // Two wizard robes on dressmaker mannequins
+    ctx.fillStyle = 'rgba(52, 42, 82, 0.72)';
+    ctx.beginPath(); ctx.moveTo(62, 92); ctx.lineTo(36, 224); ctx.lineTo(88, 224); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(198, 142, 34, 0.72)';
+    ctx.beginPath(); ctx.moveTo(130, 92); ctx.lineTo(104, 224); ctx.lineTo(156, 224); ctx.closePath(); ctx.fill();
+  } else if (variant === 'owl') {
+    // Perched barn owl silhouette + hanging cages
+    ctx.fillStyle = 'rgba(64, 42, 24, 0.72)';
+    ctx.beginPath(); ctx.ellipse(98, 162, 24, 38, 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(96, 118, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(58, 196, 86, 8);
+  } else if (variant === 'bakery') {
+    for (let row = 0; row < 3; row++) {
+      const ry = 68 + row * 56;
+      ctx.fillStyle = 'rgba(84, 42, 18, 0.45)';
+      ctx.fillRect(16, ry + 18, 160, 7);
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = 'rgba(196, 108, 28, 0.65)';
+        ctx.beginPath(); ctx.ellipse(48 + k * 48, ry + 6, 20, 14, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (variant === 'menagerie') {
+    // Stylized magical creature / skeleton silhouette inside exhibition window
+    ctx.strokeStyle = 'rgba(248, 244, 232, 0.85)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(36, 115); ctx.quadraticCurveTo(96, 92, 152, 146);
+    ctx.stroke();
+    for (let r = 0; r < 5; r++) {
+      ctx.beginPath(); ctx.moveTo(72 + r * 14, 106); ctx.lineTo(68 + r * 14, 146); ctx.stroke();
+    }
+  } else {
+    // Soft draped curtains framing warm room
+    ctx.fillStyle = 'rgba(92, 34, 24, 0.35)';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(54, 0); ctx.quadraticCurveTo(22, 128, 34, 256); ctx.lineTo(0, 256); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(192, 0); ctx.lineTo(138, 0); ctx.quadraticCurveTo(170, 128, 158, 256); ctx.lineTo(192, 256); ctx.closePath(); ctx.fill();
+  }
+
+  // Soft interior window-edge AO shadow
+  const vignette = ctx.createLinearGradient(0, 0, 0, 256);
+  vignette.addColorStop(0, 'rgba(30,14,6,0.34)');
+  vignette.addColorStop(0.18, 'rgba(30,14,6,0)');
+  vignette.addColorStop(0.84, 'rgba(30,14,6,0)');
+  vignette.addColorStop(1, 'rgba(30,14,6,0.3)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, 192, 256);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _texCache.set(key, tex);
+  return tex;
+}
+
+export function addRecessedWindow(parent, {
+  x = 0,
+  y = 0,
+  z = 0,
+  w = 0.72,
+  h = 0.96,
+  arched = false,
+  variant = 'warm',
+  frameMat,
+  sillMat = null,
+  flowerBox = false,
+  awningMat = null
+}) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+
+  const fMat = frameMat;
+  const sMat = sillMat || frameMat;
+  const revealMat = new THREE.MeshStandardMaterial({ color: 0x261a14, roughness: 0.92 });
+  const glassTex = createInteriorGlassTexture(variant);
+  const glassMat = new THREE.MeshStandardMaterial({
+    map: glassTex,
+    emissive: variant === 'menagerie' ? 0x8ad8e0 : 0xffc668,
+    emissiveMap: glassTex,
+    emissiveIntensity: 0.88,
+    roughness: 0.16,
+    metalness: 0.08
+  });
+
+  const frameT = 0.068;
+  const revealD = 0.12;
+
+  // 1. Recessed dark inner wall reveal box (gives real architectural depth!)
+  const revealBack = new THREE.Mesh(new THREE.BoxGeometry(w - frameT, h - frameT, 0.02), revealMat);
+  revealBack.position.z = -0.02;
+  g.add(revealBack);
+
+  // 2. Glowing glass pane nestled inside the recess
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - frameT * 1.4, h - frameT * 1.4), glassMat);
+  glass.position.z = 0.015;
+  g.add(glass);
+
+  // 3. Outer beveled stone/wood surround rails (left, right, top, bottom)
+  [-1, 1].forEach((s) => {
+    const jamb = new THREE.Mesh(createRoundedBoxGeo(frameT, h + 0.02, revealD, 0.015, 1), fMat);
+    jamb.position.set(s * (w / 2 - frameT * 0.35), 0, revealD * 0.35);
+    g.add(jamb);
+  });
+  const headTrim = new THREE.Mesh(createRoundedBoxGeo(w + 0.08, frameT * 1.15, revealD + 0.04, 0.018, 1), fMat);
+  headTrim.position.set(0, h / 2 + 0.01, revealD * 0.42);
+  g.add(headTrim);
+
+  if (arched) {
+    const archCrown = new THREE.Mesh(
+      new THREE.TorusGeometry(w * 0.44, frameT * 0.52, 8, 16, Math.PI),
+      fMat
+    );
+    archCrown.position.set(0, h * 0.42, revealD * 0.45);
+    const keystone = new THREE.Mesh(createRoundedBoxGeo(0.11, 0.14, revealD + 0.06, 0.015, 1), sMat);
+    keystone.position.set(0, h * 0.42 + w * 0.44, revealD * 0.5);
+    g.add(archCrown, keystone);
+  }
+
+  // 4. Projecting stone windowsill
+  const sill = new THREE.Mesh(createRoundedBoxGeo(w + 0.14, 0.075, revealD + 0.09, 0.018, 1), sMat);
+  sill.position.set(0, -h / 2 - 0.02, revealD * 0.55);
+  g.add(sill);
+
+  // 5. True 3D projecting muntin cross-bars in front of glass
+  const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.026, h - frameT * 1.3, 0.032), fMat);
+  vBar.position.z = 0.042;
+  const hBar1 = new THREE.Mesh(new THREE.BoxGeometry(w - frameT * 1.3, 0.026, 0.032), fMat);
+  hBar1.position.set(0, h * 0.14, 0.042);
+  const hBar2 = new THREE.Mesh(new THREE.BoxGeometry(w - frameT * 1.3, 0.026, 0.032), fMat);
+  hBar2.position.set(0, -h * 0.16, 0.042);
+  g.add(vBar, hBar1, hBar2);
+
+  if (flowerBox) {
+    const box = new THREE.Mesh(createRoundedBoxGeo(w + 0.04, 0.13, 0.18, 0.02, 1), new THREE.MeshStandardMaterial({ color: 0x6b4528, roughness: 0.82 }));
+    box.position.set(0, -h / 2 - 0.1, revealD + 0.04);
+    const foliage = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, w * 0.72, 6, 8), new THREE.MeshStandardMaterial({ color: 0x2f683a, roughness: 0.88 }));
+    foliage.rotation.z = Math.PI / 2;
+    foliage.position.set(0, -h / 2 - 0.02, revealD + 0.05);
+    g.add(box, foliage);
+  }
+
+  if (awningMat) {
+    const awn = new THREE.Mesh(createRoundedBoxGeo(w + 0.1, 0.06, 0.34, 0.015, 1), awningMat);
+    awn.rotation.x = 0.42;
+    awn.position.set(0, h / 2 - 0.04, revealD + 0.1);
+    g.add(awn);
+  }
+
+  parent.add(g);
+  return g;
+}
+
+export function addRecessedDoor(parent, {
+  x = 0,
+  y = 0,
+  z = 0,
+  w = 0.74,
+  h = 1.38,
+  doorMat,
+  frameMat,
+  glassTop = true
+}) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+
+  const brass = new THREE.MeshStandardMaterial({ color: 0xf0c858, roughness: 0.24, metalness: 0.86 });
+  const frameT = 0.08;
+  const revealD = 0.14;
+
+  // Stone threshold step grounded cleanly at y = 0
+  const step = new THREE.Mesh(createRoundedBoxGeo(w + 0.24, 0.1, 0.28, 0.02, 1), frameMat);
+  step.position.set(0, 0.05, 0.08);
+  g.add(step);
+
+  // Recessed timber door leaf
+  const leaf = new THREE.Mesh(createRoundedBoxGeo(w - frameT, h - 0.08, 0.06, 0.015, 1), doorMat);
+  leaf.position.set(0, h / 2 + 0.02, 0.01);
+  g.add(leaf);
+
+  if (glassTop) {
+    const glTex = createInteriorGlassTexture('warm');
+    const gl = new THREE.Mesh(
+      new THREE.PlaneGeometry(w * 0.56, h * 0.36),
+      new THREE.MeshStandardMaterial({ map: glTex, emissive: 0xffc86a, emissiveMap: glTex, emissiveIntensity: 0.85, roughness: 0.2 })
+    );
+    gl.position.set(0, h * 0.66, 0.048);
+    g.add(gl);
+  }
+
+  // Outer stone/wood door surround
+  [-1, 1].forEach((s) => {
+    const col = new THREE.Mesh(createRoundedBoxGeo(frameT, h + 0.04, revealD, 0.018, 1), frameMat);
+    col.position.set(s * (w / 2 - frameT * 0.25), h / 2 + 0.02, revealD * 0.38);
+    g.add(col);
+  });
+  const lintel = new THREE.Mesh(createRoundedBoxGeo(w + 0.14, 0.11, revealD + 0.05, 0.02, 1), frameMat);
+  lintel.position.set(0, h + 0.05, revealD * 0.45);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), brass);
+  knob.position.set(w * 0.28, h * 0.46, 0.07);
+  g.add(lintel, knob);
+
+  parent.add(g);
+  return g;
+}
+
+// =========================================================================
+// 4. GROUND-HUGGING STONE PLINTH FOUNDATION (Eliminates ALL slope gaps!)
+// =========================================================================
+export function addFoundationPlinth(parent, w, d, plinthH = 0.26, mat = null) {
+  const stoneMat = mat || new THREE.MeshStandardMaterial({
+    map: createAOBrickTexture('#7a7268', '#4a443e', 3, 6),
+    roughness: 0.88
+  });
+  // Extends from y = -0.28 up to y = plinthH so sloped ground NEVER shows a gap underneath!
+  const totalH = plinthH + 0.28;
+  const plinth = new THREE.Mesh(createRoundedBoxGeo(w + 0.14, totalH, d + 0.14, 0.035, 2), stoneMat);
+  plinth.position.y = plinthH - totalH / 2;
+  plinth.receiveShadow = true;
+  parent.add(plinth);
+  return plinth;
+}
+
+// =========================================================================
+// 5. ORGANIC SEAMLESS SKINNED MESH LIMBS & TAPERED LOFTED CURVES (Zero exposed joints!)
+// =========================================================================
+
+/**
+ * Creates a TRUE 2-bone smooth-weighted THREE.SkinnedMesh limb!
+ * Upper bone (hip/shoulder) -> Lower bone (knee/elbow) with continuous Gaussian vertex skinning
+ * across the bend zone so limbs bend organically with ZERO exposed spheres or cracks!
+ */
+export function createSkinnedLimb({
+  upperLen = 0.24,
+  lowerLen = 0.22,
+  rTop = 0.088,
+  rMid = 0.068,
+  rBot = 0.056,
+  material,
+  pawMat = null,
+  radialSegs = 12,
+  heightSegs = 14
+}) {
+  const totalLen = upperLen + lowerLen;
+  const geo = new THREE.CylinderGeometry(rTop, rBot, totalLen, radialSegs, heightSegs, false);
+  // Shift geometry so y = 0 is the hip/shoulder origin and y = -totalLen is the ankle/wrist
+  geo.translate(0, -totalLen / 2, 0);
+
+  // Sculpt organic tapering & subtle muscular/plush profile + compute smooth skin weights
+  const pos = geo.attributes.position;
+  const skinIndices = [];
+  const skinWeights = [];
+  const kneeY = -upperLen;
+  const blendZone = totalLen * 0.24;
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const t = THREE.MathUtils.clamp(-y / totalLen, 0, 1);
+
+    // Organic plush profile: slightly fuller at upper thigh/shoulder so it merges invisibly into torso!
+    const targetR = t < 0.5
+      ? THREE.MathUtils.lerp(rTop, rMid, t * 2)
+      : THREE.MathUtils.lerp(rMid, rBot, (t - 0.5) * 2);
+    const curR = Math.hypot(x, z);
+    if (curR > 1e-4) {
+      const scale = targetR / curR;
+      pos.setX(i, x * scale);
+      pos.setZ(i, z * scale);
+    }
+
+    // Smooth S-curve weight transition between Bone 0 (Upper) and Bone 1 (Lower) around kneeY!
+    const d = (kneeY - y) / blendZone; // < 0 above knee, > 0 below knee
+    const wLower = THREE.MathUtils.smoothstep(d, -1, 1);
+    const wUpper = 1 - wLower;
+    skinIndices.push(0, 1, 0, 0);
+    skinWeights.push(wUpper, wLower, 0, 0);
+  }
+
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  geo.computeVertexNormals();
+
+  const upperBone = new THREE.Bone();
+  upperBone.position.set(0, 0, 0);
+  const lowerBone = new THREE.Bone();
+  lowerBone.position.set(0, -upperLen, 0);
+  upperBone.add(lowerBone);
+
+  const skeleton = new THREE.Skeleton([upperBone, lowerBone]);
+  const skinnedMesh = new THREE.SkinnedMesh(geo, material);
+  skinnedMesh.castShadow = true;
+  skinnedMesh.add(upperBone);
+  skinnedMesh.bind(skeleton);
+
+  // Attach rounded plush paw/boot directly to lowerBone so it follows ankle seamlessly!
+  if (pawMat) {
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.18, 12, 10), pawMat);
+    paw.scale.set(1.06, 0.72, 1.48);
+    paw.position.set(0, -lowerLen + rBot * 0.2, rBot * 0.45);
+    paw.castShadow = true;
+    lowerBone.add(paw);
+  }
+
+  return {
+    mesh: skinnedMesh,
+    hipPivot: upperBone,
+    kneePivot: lowerBone,
+    shoulderPivot: upperBone,
+    elbowPivot: lowerBone
+  };
+}
+
+/**
+ * Generates a smooth, organically sculpted seamless torso/body mesh via LatheGeometry + subtle oval shaping!
+ * Eliminates stacking disconnected spheres for waist, belly, chest, and neck!
+ */
+export function createOrganicLatheBody(profilePoints, {
+  segments = 20,
+  scaleX = 1.0,
+  scaleZ = 1.0
+} = {}) {
+  const pts = profilePoints.map(([r, y]) => new THREE.Vector2(Math.max(0.001, r), y));
+  const geo = new THREE.LatheGeometry(pts, segments);
+  if (scaleX !== 1.0 || scaleZ !== 1.0) {
+    geo.scale(scaleX, 1.0, scaleZ);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Variable-Radius Tapered Curve Tube Geometry (for lush organic tails, scarves, vines & ribbons!)
+ */
+export function createTaperedCurveGeo(points, radiusFn, tubularSegs = 20, radialSegs = 10) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const frames = curve.computeFrenetFrames(tubularSegs, false);
+  const verts = [];
+  const indices = [];
+
+  for (let i = 0; i <= tubularSegs; i++) {
+    const t = i / tubularSegs;
+    const pt = curve.getPointAt(t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    const r = Math.max(0.002, radiusFn(t));
+
+    for (let j = 0; j <= radialSegs; j++) {
+      const ang = (j / radialSegs) * Math.PI * 2;
+      const sin = Math.sin(ang);
+      const cos = -Math.cos(ang);
+      const vx = pt.x + r * (cos * N.x + sin * B.x);
+      const vy = pt.y + r * (cos * N.y + sin * B.y);
+      const vz = pt.z + r * (cos * N.z + sin * B.z);
+      verts.push(vx, vy, vz);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let i = 0; i < tubularSegs; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const a = i * stride + j;
+      const b = (i + 1) * stride + j;
+      const c = (i + 1) * stride + (j + 1);
+      const d = i * stride + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}

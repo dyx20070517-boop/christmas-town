@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import {
+  createOrganicLatheBody,
+  createPlushFurMaterial,
+  createSkinnedLimb,
+  createTaperedCurveGeo
+} from './proModelingKit.js?v=202612080030';
 
 /**
  * 16 Playable Third-Person Avatars (Christmas & Animal Categories)
@@ -35,48 +41,11 @@ export const FLIGHT_PROPS = [
   { id: 'none', name: '无道具', icon: '🚫' }
 ];
 
-// Shared procedural subtle fluffy-fur bump texture (makes every plush animal look soft & fuzzy!)
-let _furBumpTex = null;
-function getFluffyFurBumpTex() {
-  if (_furBumpTex) return _furBumpTex;
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 1600; i++) {
-    const x = Math.random() * 128;
-    const y = Math.random() * 128;
-    const v = 90 + Math.floor(Math.random() * 130);
-    ctx.strokeStyle = `rgb(${v},${v},${v})`;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + (Math.random() - 0.5) * 3, y + 3 + Math.random() * 4);
-    ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
-  _furBumpTex = tex;
-  return tex;
-}
-
 function furMat(color, roughness = 0.88, extra = {}) {
-  const bump = getFluffyFurBumpTex();
-  return new THREE.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness: 0.02,
-    ...(bump ? { bumpMap: bump, bumpScale: 0.018 } : {}),
-    ...extra
-  });
+  return createPlushFurMaterial(color, { roughness, ...extra });
 }
 
-function stdMat(color, roughness = 0.55, metalness = 0.06, extra = {}) {
+function stdMat(color, roughness = 0.52, metalness = 0.08, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 }
 
@@ -104,86 +73,64 @@ function addCuteFace(parent, xOff, y, z, eyeR = 0.034, blushColor = 0xff9aa6) {
   });
 }
 
-// Hidden-joint plush biped leg: rounded upper hip cuff seamlessly blends into body!
-function makePlushBipedLeg(thighMat, shinMat, pawMat, thighLen = 0.24, shinLen = 0.22, radius = 0.078) {
-  const hipPivot = new THREE.Group();
-  const hipCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.12, 12, 10), thighMat);
-  hipPivot.add(hipCap);
-
-  const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, thighLen * 0.6, 8, 12), thighMat);
-  thigh.position.y = -thighLen * 0.48;
-  thigh.castShadow = true;
-  hipPivot.add(thigh);
-
-  const kneePivot = new THREE.Group();
-  kneePivot.position.y = -thighLen;
-  hipPivot.add(kneePivot);
-
-  const shin = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.9, shinLen * 0.52, 8, 12), shinMat);
-  shin.position.y = -shinLen * 0.44;
-  shin.castShadow = true;
-  kneePivot.add(shin);
-
-  const paw = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.08, 12, 10), pawMat);
-  paw.scale.set(1.06, 0.68, 1.48);
-  paw.position.set(0, -shinLen + radius * 0.25, radius * 0.48);
-  paw.castShadow = true;
-  kneePivot.add(paw);
-
-  return { hipPivot, kneePivot };
+// TRUE Smooth-Weighted 2-Bone SkinnedMesh Biped Leg (ZERO exposed joints or seams!)
+function makePlushBipedLeg(thighMat, _shinMat, pawMat, thighLen = 0.24, shinLen = 0.22, radius = 0.078) {
+  const mount = new THREE.Group();
+  const limb = createSkinnedLimb({
+    upperLen: thighLen,
+    lowerLen: shinLen,
+    rTop: radius * 1.18,
+    rMid: radius * 0.94,
+    rBot: radius * 0.78,
+    material: thighMat,
+    pawMat
+  });
+  mount.add(limb.mesh);
+  return {
+    mount,
+    hipPivot: limb.hipPivot,
+    kneePivot: limb.kneePivot
+  };
 }
 
+// TRUE Smooth-Weighted 2-Bone SkinnedMesh Biped Arm (ZERO exposed shoulder/elbow spheres!)
 function makePlushBipedArm(sleeveMat, pawMat, upperLen = 0.2, foreLen = 0.18, radius = 0.064) {
-  const shoulderPivot = new THREE.Group();
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.14, 10, 8), sleeveMat);
-  shoulderPivot.add(cap);
-
-  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(radius, upperLen * 0.56, 8, 10), sleeveMat);
-  upper.position.y = -upperLen * 0.48;
-  upper.castShadow = true;
-  shoulderPivot.add(upper);
-
-  const elbowPivot = new THREE.Group();
-  elbowPivot.position.y = -upperLen;
-  shoulderPivot.add(elbowPivot);
-
-  const fore = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.88, foreLen * 0.48, 8, 10), sleeveMat);
-  fore.position.y = -foreLen * 0.44;
-  elbowPivot.add(fore);
-
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.05, 10, 8), pawMat);
-  hand.position.y = -foreLen;
-  elbowPivot.add(hand);
-
-  return { shoulderPivot, elbowPivot };
+  const mount = new THREE.Group();
+  const limb = createSkinnedLimb({
+    upperLen,
+    lowerLen: foreLen,
+    rTop: radius * 1.14,
+    rMid: radius * 0.92,
+    rBot: radius * 0.78,
+    material: sleeveMat,
+    pawMat
+  });
+  mount.add(limb.mesh);
+  return {
+    mount,
+    shoulderPivot: limb.shoulderPivot,
+    elbowPivot: limb.elbowPivot
+  };
 }
 
-// Hidden-joint plush quadruped leg: seamless fluffy haunch/shoulder blends into torso!
+// TRUE Smooth-Weighted 2-Bone SkinnedMesh Quadruped Leg (Seamless haunch -> knee -> paw!)
 function makePlushQuadLeg(bodyFurMat, pawMat, upperLen = 0.22, lowerLen = 0.2, radius = 0.058, isBack = false) {
-  const hipPivot = new THREE.Group();
-  const haunch = new THREE.Mesh(new THREE.SphereGeometry(radius * (isBack ? 1.42 : 1.24), 12, 10), bodyFurMat);
-  haunch.scale.set(0.92, 1.05, 1.15);
-  hipPivot.add(haunch);
-
-  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(radius, upperLen * 0.55, 8, 10), bodyFurMat);
-  upper.position.y = -upperLen * 0.48;
-  upper.castShadow = true;
-  hipPivot.add(upper);
-
-  const kneePivot = new THREE.Group();
-  kneePivot.position.y = -upperLen;
-  hipPivot.add(kneePivot);
-
-  const lower = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.84, lowerLen * 0.5, 8, 10), bodyFurMat);
-  lower.position.y = -lowerLen * 0.45;
-  kneePivot.add(lower);
-
-  const paw = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.06, 10, 8), pawMat);
-  paw.scale.set(1.05, 0.72, 1.35);
-  paw.position.set(0, -lowerLen, radius * 0.26);
-  kneePivot.add(paw);
-
-  return { hipPivot, kneePivot };
+  const mount = new THREE.Group();
+  const limb = createSkinnedLimb({
+    upperLen,
+    lowerLen,
+    rTop: radius * (isBack ? 1.48 : 1.28),
+    rMid: radius * 0.92,
+    rBot: radius * 0.76,
+    material: bodyFurMat,
+    pawMat
+  });
+  mount.add(limb.mesh);
+  return {
+    mount,
+    hipPivot: limb.hipPivot,
+    kneePivot: limb.kneePivot
+  };
 }
 
 // =========================================================================
@@ -313,10 +260,10 @@ function buildSanta() {
   root.add(pelvis);
 
   const legL = makePlushBipedLeg(redVelvet, redVelvet, bootMat, 0.25, 0.24, 0.08);
-  legL.hipPivot.position.set(-0.12, 0.02, 0);
+  legL.mount.position.set(-0.12, 0.02, 0);
   const legR = makePlushBipedLeg(redVelvet, redVelvet, bootMat, 0.25, 0.24, 0.08);
-  legR.hipPivot.position.set(0.12, 0.02, 0);
-  pelvis.add(legL.hipPivot, legR.hipPivot);
+  legR.mount.position.set(0.12, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -336,10 +283,10 @@ function buildSanta() {
   torso.add(belly, hem, belt, buckle);
 
   const armL = makePlushBipedArm(redVelvet, whiteFur, 0.2, 0.18, 0.064);
-  armL.shoulderPivot.position.set(-0.25, 0.42, 0);
+  armL.mount.position.set(-0.25, 0.42, 0);
   const armR = makePlushBipedArm(redVelvet, whiteFur, 0.2, 0.18, 0.064);
-  armR.shoulderPivot.position.set(0.25, 0.42, 0);
-  torso.add(armL.shoulderPivot, armR.shoulderPivot);
+  armR.mount.position.set(0.25, 0.42, 0);
+  torso.add(armL.mount, armR.mount);
 
   const head = new THREE.Group();
   head.position.y = 0.62;
@@ -384,10 +331,10 @@ function buildGingerbread() {
   root.add(pelvis);
 
   const legL = makePlushBipedLeg(cookieMat, cookieMat, cookieMat, 0.23, 0.22, 0.075);
-  legL.hipPivot.position.set(-0.115, 0.02, 0);
+  legL.mount.position.set(-0.115, 0.02, 0);
   const legR = makePlushBipedLeg(cookieMat, cookieMat, cookieMat, 0.23, 0.22, 0.075);
-  legR.hipPivot.position.set(0.115, 0.02, 0);
-  pelvis.add(legL.hipPivot, legR.hipPivot);
+  legR.mount.position.set(0.115, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -409,10 +356,10 @@ function buildGingerbread() {
   });
 
   const armL = makePlushBipedArm(cookieMat, icingMat, 0.19, 0.17, 0.06);
-  armL.shoulderPivot.position.set(-0.22, 0.4, 0);
+  armL.mount.position.set(-0.22, 0.4, 0);
   const armR = makePlushBipedArm(cookieMat, icingMat, 0.19, 0.17, 0.06);
-  armR.shoulderPivot.position.set(0.22, 0.4, 0);
-  torso.add(armL.shoulderPivot, armR.shoulderPivot);
+  armR.mount.position.set(0.22, 0.4, 0);
+  torso.add(armL.mount, armR.mount);
 
   const head = new THREE.Group();
   head.position.y = 0.62;
@@ -451,14 +398,14 @@ function buildReindeer() {
   root.add(pelvis);
 
   const legFL = makePlushQuadLeg(coatMat, hoofMat, 0.25, 0.22, 0.054, false);
-  legFL.hipPivot.position.set(-0.135, 0.01, 0.24);
+  legFL.mount.position.set(-0.135, 0.01, 0.24);
   const legFR = makePlushQuadLeg(coatMat, hoofMat, 0.25, 0.22, 0.054, false);
-  legFR.hipPivot.position.set(0.135, 0.01, 0.24);
+  legFR.mount.position.set(0.135, 0.01, 0.24);
   const legBL = makePlushQuadLeg(coatMat, hoofMat, 0.25, 0.22, 0.058, true);
-  legBL.hipPivot.position.set(-0.135, 0.01, -0.24);
+  legBL.mount.position.set(-0.135, 0.01, -0.24);
   const legBR = makePlushQuadLeg(coatMat, hoofMat, 0.25, 0.22, 0.058, true);
-  legBR.hipPivot.position.set(0.135, 0.01, -0.24);
-  pelvis.add(legFL.hipPivot, legFR.hipPivot, legBL.hipPivot, legBR.hipPivot);
+  legBR.mount.position.set(0.135, 0.01, -0.24);
+  pelvis.add(legFL.mount, legFR.mount, legBL.mount, legBR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -534,14 +481,14 @@ function buildFox() {
   root.add(pelvis);
 
   const legFL = makePlushQuadLeg(orangeMat, pawMat, 0.19, 0.18, 0.048, false);
-  legFL.hipPivot.position.set(-0.115, 0.01, 0.21);
+  legFL.mount.position.set(-0.115, 0.01, 0.21);
   const legFR = makePlushQuadLeg(orangeMat, pawMat, 0.19, 0.18, 0.048, false);
-  legFR.hipPivot.position.set(0.115, 0.01, 0.21);
+  legFR.mount.position.set(0.115, 0.01, 0.21);
   const legBL = makePlushQuadLeg(orangeMat, pawMat, 0.19, 0.18, 0.052, true);
-  legBL.hipPivot.position.set(-0.115, 0.01, -0.21);
+  legBL.mount.position.set(-0.115, 0.01, -0.21);
   const legBR = makePlushQuadLeg(orangeMat, pawMat, 0.19, 0.18, 0.052, true);
-  legBR.hipPivot.position.set(0.115, 0.01, -0.21);
-  pelvis.add(legFL.hipPivot, legFR.hipPivot, legBL.hipPivot, legBR.hipPivot);
+  legBR.mount.position.set(0.115, 0.01, -0.21);
+  pelvis.add(legFL.mount, legFR.mount, legBL.mount, legBR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -580,16 +527,25 @@ function buildFox() {
     head.add(ear, inner);
   });
 
+  // Sculpted organic tapered plush fox tail (variable-radius lofted curve, zero blocky segments!)
   const tail = new THREE.Group();
-  tail.position.set(0, 0.1, -0.3);
-  const tFluff = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), orangeMat);
-  tFluff.scale.set(0.95, 0.95, 1.85);
-  tFluff.rotation.x = 0.42;
-  tFluff.position.set(0, 0.1, -0.2);
-  const tTip = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), creamMat);
-  tTip.scale.set(0.85, 0.85, 1.3);
-  tTip.position.set(0, 0.19, -0.39);
-  tail.add(tFluff, tTip);
+  tail.position.set(0, 0.1, -0.28);
+  const foxTailGeo = createTaperedCurveGeo(
+    [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.06, -0.15),
+      new THREE.Vector3(0, 0.16, -0.32),
+      new THREE.Vector3(0, 0.22, -0.46)
+    ],
+    (t) => 0.055 + Math.sin(t * Math.PI) * 0.105,
+    18,
+    12
+  );
+  const foxTailMesh = new THREE.Mesh(foxTailGeo, orangeMat);
+  const tTip = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.16, 12), creamMat);
+  tTip.rotation.x = -Math.PI / 2 + 0.32;
+  tTip.position.set(0, 0.21, -0.44);
+  tail.add(foxTailMesh, tTip);
   torso.add(tail);
 
   const backSocket = new THREE.Group();
@@ -616,14 +572,14 @@ function buildFerret() {
   root.add(pelvis);
 
   const legFL = makePlushQuadLeg(snowFur, creamFur, 0.13, 0.13, 0.044, false);
-  legFL.hipPivot.position.set(-0.088, 0.01, 0.23);
+  legFL.mount.position.set(-0.088, 0.01, 0.23);
   const legFR = makePlushQuadLeg(snowFur, creamFur, 0.13, 0.13, 0.044, false);
-  legFR.hipPivot.position.set(0.088, 0.01, 0.23);
+  legFR.mount.position.set(0.088, 0.01, 0.23);
   const legBL = makePlushQuadLeg(snowFur, creamFur, 0.13, 0.13, 0.048, true);
-  legBL.hipPivot.position.set(-0.088, 0.01, -0.23);
+  legBL.mount.position.set(-0.088, 0.01, -0.23);
   const legBR = makePlushQuadLeg(snowFur, creamFur, 0.13, 0.13, 0.048, true);
-  legBR.hipPivot.position.set(0.088, 0.01, -0.23);
-  pelvis.add(legFL.hipPivot, legFR.hipPivot, legBL.hipPivot, legBR.hipPivot);
+  legBR.mount.position.set(0.088, 0.01, -0.23);
+  pelvis.add(legFL.mount, legFR.mount, legBL.mount, legBR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -687,10 +643,10 @@ function buildPenguin() {
   root.add(pelvis);
 
   const legL = makePlushBipedLeg(darkMat, orangeMat, orangeMat, 0.1, 0.1, 0.052);
-  legL.hipPivot.position.set(-0.1, 0.02, 0);
+  legL.mount.position.set(-0.1, 0.02, 0);
   const legR = makePlushBipedLeg(darkMat, orangeMat, orangeMat, 0.1, 0.1, 0.052);
-  legR.hipPivot.position.set(0.1, 0.02, 0);
-  pelvis.add(legL.hipPivot, legR.hipPivot);
+  legR.mount.position.set(0.1, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -707,10 +663,10 @@ function buildPenguin() {
   torso.add(body, belly, scarf);
 
   const armL = makePlushBipedArm(darkMat, darkMat, 0.17, 0.13, 0.048);
-  armL.shoulderPivot.position.set(-0.25, 0.44, 0);
+  armL.mount.position.set(-0.25, 0.44, 0);
   const armR = makePlushBipedArm(darkMat, darkMat, 0.17, 0.13, 0.048);
-  armR.shoulderPivot.position.set(0.25, 0.44, 0);
-  torso.add(armL.shoulderPivot, armR.shoulderPivot);
+  armR.mount.position.set(0.25, 0.44, 0);
+  torso.add(armL.mount, armR.mount);
 
   const head = new THREE.Group();
   head.position.y = 0.62;
@@ -749,14 +705,14 @@ function buildCat() {
   root.add(pelvis);
 
   const legFL = makePlushQuadLeg(peachFur, creamMat, 0.16, 0.16, 0.044, false);
-  legFL.hipPivot.position.set(-0.1, 0.01, 0.18);
+  legFL.mount.position.set(-0.1, 0.01, 0.18);
   const legFR = makePlushQuadLeg(peachFur, creamMat, 0.16, 0.16, 0.044, false);
-  legFR.hipPivot.position.set(0.1, 0.01, 0.18);
+  legFR.mount.position.set(0.1, 0.01, 0.18);
   const legBL = makePlushQuadLeg(peachFur, creamMat, 0.16, 0.16, 0.048, true);
-  legBL.hipPivot.position.set(-0.1, 0.01, -0.18);
+  legBL.mount.position.set(-0.1, 0.01, -0.18);
   const legBR = makePlushQuadLeg(peachFur, creamMat, 0.16, 0.16, 0.048, true);
-  legBR.hipPivot.position.set(0.1, 0.01, -0.18);
-  pelvis.add(legFL.hipPivot, legFR.hipPivot, legBL.hipPivot, legBR.hipPivot);
+  legBR.mount.position.set(0.1, 0.01, -0.18);
+  pelvis.add(legFL.mount, legFR.mount, legBL.mount, legBR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -825,10 +781,10 @@ function buildBearVariant(isPolar = false) {
   root.add(pelvis);
 
   const legL = makePlushBipedLeg(coatMat, coatMat, coatMat, 0.21, 0.2, 0.088);
-  legL.hipPivot.position.set(-0.14, 0.02, 0);
+  legL.mount.position.set(-0.14, 0.02, 0);
   const legR = makePlushBipedLeg(coatMat, coatMat, coatMat, 0.21, 0.2, 0.088);
-  legR.hipPivot.position.set(0.14, 0.02, 0);
-  pelvis.add(legL.hipPivot, legR.hipPivot);
+  legR.mount.position.set(0.14, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -845,10 +801,10 @@ function buildBearVariant(isPolar = false) {
   torso.add(body, belly, scarf);
 
   const armL = makePlushBipedArm(coatMat, coatMat, 0.2, 0.18, 0.072);
-  armL.shoulderPivot.position.set(-0.27, 0.44, 0);
+  armL.mount.position.set(-0.27, 0.44, 0);
   const armR = makePlushBipedArm(coatMat, coatMat, 0.2, 0.18, 0.072);
-  armR.shoulderPivot.position.set(0.27, 0.44, 0);
-  torso.add(armL.shoulderPivot, armR.shoulderPivot);
+  armR.mount.position.set(0.27, 0.44, 0);
+  torso.add(armL.mount, armR.mount);
 
   const head = new THREE.Group();
   head.position.y = 0.67;
@@ -892,10 +848,10 @@ function buildParrot() {
   root.add(pelvis);
 
   const legL = makePlushBipedLeg(footMat, footMat, footMat, 0.1, 0.1, 0.032);
-  legL.hipPivot.position.set(-0.08, 0.02, 0);
+  legL.mount.position.set(-0.08, 0.02, 0);
   const legR = makePlushBipedLeg(footMat, footMat, footMat, 0.1, 0.1, 0.032);
-  legR.hipPivot.position.set(0.08, 0.02, 0);
-  pelvis.add(legL.hipPivot, legR.hipPivot);
+  legR.mount.position.set(0.08, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -980,14 +936,14 @@ function buildUnicorn() {
   root.add(pelvis);
 
   const legFL = makePlushQuadLeg(pearlMat, hoofMat, 0.25, 0.23, 0.052, false);
-  legFL.hipPivot.position.set(-0.13, 0.01, 0.24);
+  legFL.mount.position.set(-0.13, 0.01, 0.24);
   const legFR = makePlushQuadLeg(pearlMat, hoofMat, 0.25, 0.23, 0.052, false);
-  legFR.hipPivot.position.set(0.13, 0.01, 0.24);
+  legFR.mount.position.set(0.13, 0.01, 0.24);
   const legBL = makePlushQuadLeg(pearlMat, hoofMat, 0.25, 0.23, 0.056, true);
-  legBL.hipPivot.position.set(-0.13, 0.01, -0.24);
+  legBL.mount.position.set(-0.13, 0.01, -0.24);
   const legBR = makePlushQuadLeg(pearlMat, hoofMat, 0.25, 0.23, 0.056, true);
-  legBR.hipPivot.position.set(0.13, 0.01, -0.24);
-  pelvis.add(legFL.hipPivot, legFR.hipPivot, legBL.hipPivot, legBR.hipPivot);
+  legBR.mount.position.set(0.13, 0.01, -0.24);
+  pelvis.add(legFL.mount, legFR.mount, legBL.mount, legBR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -1059,10 +1015,10 @@ function buildSquirrel() {
   root.add(pelvis);
 
   const legL = makePlushBipedLeg(russet, russet, belly, 0.12, 0.12, 0.058);
-  legL.hipPivot.position.set(-0.1, 0.02, 0);
+  legL.mount.position.set(-0.1, 0.02, 0);
   const legR = makePlushBipedLeg(russet, russet, belly, 0.12, 0.12, 0.058);
-  legR.hipPivot.position.set(0.1, 0.02, 0);
-  pelvis.add(legL.hipPivot, legR.hipPivot);
+  legR.mount.position.set(0.1, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -1086,10 +1042,10 @@ function buildSquirrel() {
   torso.add(body, front, acorn);
 
   const armL = makePlushBipedArm(russet, belly, 0.14, 0.12, 0.046);
-  armL.shoulderPivot.position.set(-0.18, 0.34, 0.04);
+  armL.mount.position.set(-0.18, 0.34, 0.04);
   const armR = makePlushBipedArm(russet, belly, 0.14, 0.12, 0.046);
-  armR.shoulderPivot.position.set(0.18, 0.34, 0.04);
-  torso.add(armL.shoulderPivot, armR.shoulderPivot);
+  armR.mount.position.set(0.18, 0.34, 0.04);
+  torso.add(armL.mount, armR.mount);
 
   const head = new THREE.Group();
   head.position.y = 0.5;
@@ -1109,19 +1065,21 @@ function buildSquirrel() {
   head.add(skull, chubbyCheeks, nose);
   addCuteFace(head, 0.07, 0.032, 0.14, 0.028);
 
-  // Huge plush curled S-tail
+  // Huge organic sculpted S-curved squirrel tail (variable-radius loft, ZERO sphere beads!)
   const tail = new THREE.Group();
-  tail.position.set(0, 0.14, -0.2);
-  [
-    [0, 0.08, -0.08, 0.13],
-    [0, 0.25, -0.18, 0.155],
-    [0, 0.46, -0.18, 0.165],
-    [0, 0.58, -0.06, 0.14]
-  ].forEach(([x, y, z, r]) => {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), russet);
-    puff.position.set(x, y, z);
-    tail.add(puff);
-  });
+  tail.position.set(0, 0.14, -0.18);
+  const sqTailGeo = createTaperedCurveGeo(
+    [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0.14, -0.15),
+      new THREE.Vector3(0, 0.42, -0.22),
+      new THREE.Vector3(0, 0.62, -0.05)
+    ],
+    (t) => 0.065 + Math.sin(Math.pow(t, 0.7) * Math.PI) * 0.13,
+    20,
+    12
+  );
+  tail.add(new THREE.Mesh(sqTailGeo, russet));
   torso.add(tail);
 
   const backSocket = new THREE.Group();
@@ -1174,10 +1132,10 @@ function buildHamsterInBall() {
   const redScarf = furMat(0xd62432, 0.82);
 
   const legL = makePlushBipedLeg(goldenFur, pinkPaw, pinkPaw, 0.09, 0.08, 0.044);
-  legL.hipPivot.position.set(-0.085, 0, 0);
+  legL.mount.position.set(-0.085, 0, 0);
   const legR = makePlushBipedLeg(goldenFur, pinkPaw, pinkPaw, 0.09, 0.08, 0.044);
-  legR.hipPivot.position.set(0.085, 0, 0);
-  hamsterPivot.add(legL.hipPivot, legR.hipPivot);
+  legR.mount.position.set(0.085, 0, 0);
+  hamsterPivot.add(legL.mount, legR.mount);
 
   const torso = new THREE.Group();
   hamsterPivot.add(torso);
@@ -1197,10 +1155,10 @@ function buildHamsterInBall() {
   torso.add(chubbyBody, whiteBelly, scarfRing, scarfTail);
 
   const armL = makePlushBipedArm(goldenFur, pinkPaw, 0.11, 0.09, 0.04);
-  armL.shoulderPivot.position.set(-0.17, 0.26, 0.04);
+  armL.mount.position.set(-0.17, 0.26, 0.04);
   const armR = makePlushBipedArm(goldenFur, pinkPaw, 0.11, 0.09, 0.04);
-  armR.shoulderPivot.position.set(0.17, 0.26, 0.04);
-  torso.add(armL.shoulderPivot, armR.shoulderPivot);
+  armR.mount.position.set(0.17, 0.26, 0.04);
+  torso.add(armL.mount, armR.mount);
 
   const head = new THREE.Group();
   head.position.y = 0.42;
@@ -1273,14 +1231,14 @@ function buildDogBreed(breed) {
   const legMat = isAlaskan ? secondaryMat : primaryMat;
 
   const legFL = makePlushQuadLeg(legMat, pawMat, legUpper, legLower, legRad, false);
-  legFL.hipPivot.position.set(-0.125, 0.01, 0.24);
+  legFL.mount.position.set(-0.125, 0.01, 0.24);
   const legFR = makePlushQuadLeg(legMat, pawMat, legUpper, legLower, legRad, false);
-  legFR.hipPivot.position.set(0.125, 0.01, 0.24);
+  legFR.mount.position.set(0.125, 0.01, 0.24);
   const legBL = makePlushQuadLeg(legMat, pawMat, legUpper, legLower, legRad * 1.06, true);
-  legBL.hipPivot.position.set(-0.125, 0.01, -0.24);
+  legBL.mount.position.set(-0.125, 0.01, -0.24);
   const legBR = makePlushQuadLeg(legMat, pawMat, legUpper, legLower, legRad * 1.06, true);
-  legBR.hipPivot.position.set(0.125, 0.01, -0.24);
-  pelvis.add(legFL.hipPivot, legFR.hipPivot, legBL.hipPivot, legBR.hipPivot);
+  legBR.mount.position.set(0.125, 0.01, -0.24);
+  pelvis.add(legFL.mount, legFR.mount, legBL.mount, legBR.mount);
 
   const torso = new THREE.Group();
   pelvis.add(torso);
@@ -1376,15 +1334,18 @@ function buildDogBreed(breed) {
     tail.add(dTail);
   } else {
     const tMat = isSamoyed ? primaryMat : secondaryMat;
-    [
-      [0, 0.06, -0.06, 0.11],
-      [0, 0.19, -0.1, 0.135],
-      [0, 0.27, 0.02, 0.125]
-    ].forEach(([x, y, z, r]) => {
-      const p = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), tMat);
-      p.position.set(x, y, z);
-      tail.add(p);
-    });
+    const plumeGeo = createTaperedCurveGeo(
+      [
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 0.14, -0.11),
+        new THREE.Vector3(0, 0.28, -0.06),
+        new THREE.Vector3(0, 0.29, 0.08)
+      ],
+      (t) => 0.06 + Math.sin(t * Math.PI) * 0.095,
+      18,
+      12
+    );
+    tail.add(new THREE.Mesh(plumeGeo, tMat));
   }
   torso.add(tail);
 

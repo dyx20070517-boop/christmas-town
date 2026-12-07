@@ -14,7 +14,7 @@ import {
   createMagicalMenagerie,
   createParisianBoulangerie,
   createSemperoperDresden
-} from './iconicLandmarks.js?v=202612080010';
+} from './iconicLandmarks.js?v=202612080030';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');

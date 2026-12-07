@@ -16,9 +16,9 @@ import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071825';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080010';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080030';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
-import { createThirdPersonController } from './thirdPersonController.js?v=202612072340';
+import { createThirdPersonController } from './thirdPersonController.js?v=202612080030';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,

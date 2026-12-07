@@ -5,7 +5,7 @@ import {
   animateAvatarPose,
   buildFlightPropMesh,
   createPlayableAvatar
-} from './models/thirdPersonAvatars.js?v=202612072340';
+} from './models/thirdPersonAvatars.js?v=202612080030';
 
 const TP_SETTINGS_KEY = 'fairy_christmas_town_tp_ui_v2';
 const TP_AVATAR_KEY = 'fairy_christmas_town_tp_avatar_v2';
