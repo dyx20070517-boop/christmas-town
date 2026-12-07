@@ -45,20 +45,18 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.set(0.4, 13.4, 26.8);
 
-const isMobile =
-  /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent) ||
-  window.innerWidth <= 820;
+const isMobile = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
 
 const renderer = new THREE.WebGLRenderer({
-  antialias: !isMobile,
+  antialias: true,
   powerPreference: 'high-performance'
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.05 : 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = isMobile ? 1.18 : 1.12;
+renderer.toneMappingExposure = isMobile ? 1.16 : 1.12;
 container.appendChild(renderer.domElement);
 
 // Procedural PMREM environment map for rich metallic highlights on bells, baubles & snow globe glass
