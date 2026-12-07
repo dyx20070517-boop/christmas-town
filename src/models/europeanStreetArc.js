@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createCandyStripeTexture, createSparklingSnowTexture } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
 import { createGabriadzeClockTower } from './gabriadzeClockTower.js';
+import { createGothicChurchTower } from './gothicChurchTower.js';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -887,35 +888,10 @@ export function createEuropeanStreetArc(haloTexture) {
     rearRow.push({ w, mesh: m });
   }
 
-  // R8: TALL RIGHT ROUND STONE LANTERN WATCHTOWER (Image 3 #8 Far-Right Landmark!)
+  // R8: GRAND MUNICH-STYLE NEO-GOTHIC CHURCH & GLOCKENSPIEL SPIRE TOWER (Far-Right Landmark!)
   {
-    const w = 2.85;
-    const m = new THREE.Group();
-    const slateMat = new THREE.MeshStandardMaterial({ map: createShingleTexture('#66564a', '#362d26'), roughness: 0.72 });
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.38, 5.7, 20), cotswoldStoneMat);
-    shaft.position.y = 2.85;
-    shaft.castShadow = true;
-    const snowRing = new THREE.Mesh(new THREE.TorusGeometry(1.34, 0.12, 8, 22), snowMat);
-    snowRing.rotation.x = Math.PI / 2;
-    snowRing.position.y = 5.75;
-    const belfry = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 1.48, 18), winMats.curtain);
-    belfry.position.y = 6.5;
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.54, 0.24), cotswoldStoneMat);
-      pil.position.set(Math.cos(a) * 1.18, 6.5, Math.sin(a) * 1.18);
-      m.add(pil);
-    }
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.48, 2.6, 18), slateMat);
-    spire.position.y = 8.55;
-    const spireSnow = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.65, 18), snowMat);
-    spireSnow.position.y = 9.1;
-    const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), goldMat);
-    finial.position.y = 10.05;
-    addDetailedDoor(m, { x: 0, y: 0, z: 1.32, w: 0.78, h: 1.34, doorMat: darkOakMat, archMat: stoneQuoinMat });
-    m.add(shaft, snowRing, belfry, spire, spireSnow, finial);
-    tagInteractive(m, { type: 'decorToast', message: '🗼 圆形石砌灯塔钟楼：石柱拱窗透出温暖灯火，守望整座蓝调圣诞小镇！' });
-    rearRow.push({ w, mesh: m });
+    const gothicChurch = createGothicChurchTower(haloTexture);
+    rearRow.push({ w: 3.1, mesh: gothicChurch.mesh });
   }
 
   // Insert the GRAND GABRIADZE LEANING PUPPET CLOCK TOWER (Image 1!) DEAD CENTER of Rear Row,
