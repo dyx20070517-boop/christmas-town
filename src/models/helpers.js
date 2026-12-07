@@ -1107,7 +1107,9 @@ export function mergeStaticMeshes(root, skipList = [], skipMaterials = []) {
   function getInteractive(obj) {
     let cur = obj;
     while (cur) {
-      if (cur.userData && cur.userData.interactive) return cur.userData.interactive;
+      if (cur.userData && (cur.userData.interact || cur.userData.interactive)) {
+        return cur.userData.interact || cur.userData.interactive;
+      }
       if (cur === root) break;
       cur = cur.parent;
     }
@@ -1245,6 +1247,7 @@ export function mergeStaticMeshes(root, skipList = [], skipMaterials = []) {
     mergedMesh.castShadow = bucket.castShadow;
     mergedMesh.receiveShadow = bucket.receiveShadow;
     if (bucket.interactive) {
+      mergedMesh.userData.interact = bucket.interactive;
       mergedMesh.userData.interactive = bucket.interactive;
     }
     root.add(mergedMesh);

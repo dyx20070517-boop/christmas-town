@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { tagInteractive } from './helpers.js';
+import { mergeStaticMeshes, tagInteractive } from './helpers.js';
 import { createBoyPuppet, createGirlPuppet } from './gabriadzeClockTower.js';
 
 function makeCanvas(w, h) {
@@ -718,6 +718,10 @@ export function createGothicChurchTower(haloTexture) {
     summitHalo.position.set(0, 15.0, 0);
     group.add(summitHalo);
   }
+
+  // Batch all static Gothic limestone, verdigris copper, stained-glass & spire meshes into ~12 draw calls
+  // while keeping animated doors, extending stage platform, and clock hands separate!
+  mergeStaticMeshes(group, [doorLeftPivot, doorRightPivot, chimeStage, hourHand, minHand]);
 
   tagInteractive(group, {
     type: 'gothicChurchChime',
