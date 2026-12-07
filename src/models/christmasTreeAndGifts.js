@@ -1318,6 +1318,24 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     }
   }
 
+  function getTrainCabCameraPose(outPos, outLook) {
+    if (!trainState.active) return false;
+    const u = THREE.MathUtils.clamp(trainState.progress, 0.012, 0.975);
+    const cabPt = trackCurve.getPointAt(u);
+    const aheadPt = trackCurve.getPointAt(Math.min(0.996, u + 0.036));
+    outPos.set(
+      cabPt.x + snowGlobeWorld.position.x,
+      cabPt.y + snowGlobeWorld.position.y + 0.44,
+      cabPt.z + snowGlobeWorld.position.z
+    );
+    outLook.set(
+      aheadPt.x + snowGlobeWorld.position.x,
+      aheadPt.y + snowGlobeWorld.position.y + 0.38,
+      aheadPt.z + snowGlobeWorld.position.z
+    );
+    return true;
+  }
+
   return {
     group,
     snowGlobeWorld,
@@ -1327,6 +1345,7 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     startStarPlay,
     stopStarPlay,
     launchSnowGlobeTrain,
+    getTrainCabCameraPose,
     trainState,
     sgCarolPlay,
     update

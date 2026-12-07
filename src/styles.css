@@ -2219,3 +2219,60 @@ canvas {
   color: #b8c9e8;
   line-height: 1.35;
 }
+
+
+/* Flight Buttons (Fly Toggle, Ascend, Descend) & Proximity Contextual Interaction Pill */
+.tp-btn-fly {
+  right: 118px;
+  bottom: 184px;
+}
+
+.tp-btn-fly-up {
+  right: 200px;
+  bottom: 184px;
+  width: 60px;
+  height: 60px;
+}
+
+.tp-btn-fly-down {
+  right: 200px;
+  bottom: 108px;
+  width: 60px;
+  height: 60px;
+}
+
+.tp-interact-btn {
+  pointer-events: auto;
+  position: fixed;
+  left: 50%;
+  bottom: 94px;
+  transform: translateX(-50%);
+  z-index: 41;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 2px solid #ffe498;
+  background: linear-gradient(135deg, rgba(214, 48, 58, 0.94), rgba(154, 24, 34, 0.96));
+  color: #fffaf0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48), 0 0 22px rgba(255, 218, 118, 0.55);
+  animation: tpInteractBounce 1.6s ease-in-out infinite;
+}
+
+@keyframes tpInteractBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-4px); }
+}
+
+.tp-prop-select {
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 224, 145, 0.35);
+  background: rgba(18, 30, 62, 0.92);
+  color: #fff6de;
+  font-size: 12.5px;
+  font-weight: 600;
+}

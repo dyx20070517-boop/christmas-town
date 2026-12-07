@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612072315" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612072340" />
   <script type="importmap">
     {
       "imports": {
@@ -159,7 +159,9 @@
 
     <div class="bottom-actions">
       <button id="btn-toggle-tp" class="btn-secondary" title="开启或关闭第三人称角色漫游模式（闪光过渡）">🚶 第三人称</button>
-      <button id="btn-tp-avatar" class="btn-secondary hidden" title="选择圣诞形象或动物形象">🎅 切换形象</button>
+      <button id="btn-tp-avatar" class="btn-secondary hidden" title="选择圣诞形象或动物形象（共16款）">🎅 切换形象</button>
+      <button id="btn-tp-hide-prop" class="btn-ghost hidden" title="显示或隐藏背部飞行道具外观">🙈 隐藏飞行道具</button>
+      <button id="btn-train-fpv" class="btn-primary hidden" title="以第一人称内置视角乘坐童话圣诞小火车">🚂 第一人称乘小火车</button>
       <button id="btn-exit-world" class="btn-primary hidden">✨ 返回圣诞小镇</button>
       <button id="btn-cabin-cam-mode" class="btn-secondary hidden" title="在编辑视角（可看周围虚空）与室内沉浸视角之间切换">👁️ 切换沉浸视角</button>
       <button id="btn-open-photos" class="btn-secondary hidden">🖼️ 自定义照片</button>
@@ -491,6 +493,24 @@
       <span class="tp-btn-ico">🧎</span>
       <span class="tp-btn-lbl">蹲下</span>
     </button>
+
+    <button id="tp-btn-fly" type="button" class="tp-draggable tp-action-btn tp-btn-fly" title="开启或关闭飞行模式（F）">
+      <span class="tp-btn-ico">🪽</span>
+      <span class="tp-btn-lbl">飞行</span>
+    </button>
+
+    <button id="tp-btn-fly-up" type="button" class="tp-draggable tp-action-btn tp-btn-fly-up hidden" title="飞行上升（E / Space）">
+      <span class="tp-btn-ico">🔼</span>
+      <span class="tp-btn-lbl">上升</span>
+    </button>
+
+    <button id="tp-btn-fly-down" type="button" class="tp-draggable tp-action-btn tp-btn-fly-down hidden" title="飞行下降（Q / C）">
+      <span class="tp-btn-ico">🔽</span>
+      <span class="tp-btn-lbl">下降</span>
+    </button>
+
+    <!-- Proximity Contextual Interaction Button (appears automatically when approaching a door/prop!) -->
+    <button id="tp-interact-btn" type="button" class="tp-interact-btn hidden">✨ 点击交互</button>
   </div>
 
   <!-- Third-Person Character Selector Modal (Christmas vs Animal Categories) -->
@@ -526,6 +546,10 @@
           <button id="tp-theme-cny" type="button" class="tp-theme-btn">🦁 新年醒狮</button>
         </div>
       </div>
+      <div class="tp-set-row">
+        <span class="tp-set-lbl">背部飞行道具</span>
+        <select id="tp-flight-prop-select" class="tp-prop-select"></select>
+      </div>
       <label class="tp-set-row">
         <span class="tp-set-lbl">透明度 <b id="tp-val-opacity">92%</b></span>
         <input id="tp-ui-opacity" type="range" min="25" max="100" step="1" value="92" />
@@ -546,6 +570,6 @@
     </div>
   </aside>
 
-  <script type="module" src="./src/main.js?v=202612072315"></script>
+  <script type="module" src="./src/main.js?v=202612072340"></script>
 </body>
 </html>

@@ -12,13 +12,13 @@ import {
 } from './textures.js';
 import { createTownDecor } from './models/townDecor.js?v=202612071825';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
-import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071825';
+import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071825';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071745';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
-import { createThirdPersonController } from './thirdPersonController.js?v=202612072315';
+import { createThirdPersonController } from './thirdPersonController.js?v=202612072340';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -436,6 +436,8 @@ function applyWorldImmediate(worldKey) {
   cabinAndPhotos.setInsideCabin(worldKey === 'cabin');
   btnExitWorld.classList.toggle('hidden', worldKey === 'town');
   if (btnCabinCamMode) btnCabinCamMode.classList.toggle('hidden', worldKey !== 'cabin');
+  if (btnTrainFpv) btnTrainFpv.classList.toggle('hidden', worldKey !== 'snowGlobe');
+  if (worldKey !== 'snowGlobe' && trainFpvActive) setTrainFpvMode(false);
   btnOpenPhotos.classList.toggle('hidden', worldKey !== 'photoWorld');
   document.getElementById('pw-studio-bar').classList.toggle('hidden', worldKey !== 'photoWorld');
   document.getElementById('btn-pw-reopen')?.classList.add('hidden');
@@ -1251,12 +1253,120 @@ const sceneBuilder = createSceneBuilder({
   showToast
 });
 
+// First-Person Built-In Locomotive Cab Camera inside Snow Globe Christmas Express Train!
+const btnTrainFpv = document.getElementById('btn-train-fpv');
+let trainFpvActive = false;
+const _trainCabPos = new THREE.Vector3();
+const _trainCabLook = new THREE.Vector3();
+
+function setTrainFpvMode(on) {
+  trainFpvActive = Boolean(on);
+  if (btnTrainFpv) {
+    btnTrainFpv.textContent = trainFpvActive ? '🔙 离开火车第一人称' : '🚂 第一人称乘小火车';
+    btnTrainFpv.classList.toggle('active', trainFpvActive);
+  }
+  if (trainFpvActive) {
+    if (!treeAndGifts.trainState.active) {
+      treeAndGifts.launchSnowGlobeTrain(() => {
+        setTrainFpvMode(false);
+        showToast('⭐ 呜呜——童话圣诞小火车已载着你抵达树顶星光啦！', 4200);
+      });
+    }
+    showToast('🚂 已进入小火车驾驶舱第一人称内置视角，沿金色星光轨道盘旋驶向树顶星星！', 4500);
+  } else if (currentWorld === 'snowGlobe' && !thirdPerson.isActive()) {
+    applyWorldImmediate('snowGlobe');
+  }
+}
+
+if (btnTrainFpv) {
+  btnTrainFpv.addEventListener('click', () => {
+    if (currentWorld !== 'snowGlobe') return;
+    setTrainFpvMode(!trainFpvActive);
+  });
+}
+
+function getThirdPersonInteractionZones(worldKey) {
+  if (worldKey === 'cabin') {
+    return [
+      { id: 'cabinTree', x: -4.2, z: -179.4, radius: 3.1, shortName: '小屋圣诞树', label: '🖼️ 轻触圣诞树进入照片小世界' },
+      { id: 'cabinExit', x: 0, z: -173.4, radius: 2.8, shortName: '小屋大门', label: '🚪 拉开大门回到圣诞小镇', walkInto: { x: 0, z: -172.9 } }
+    ];
+  }
+  if (worldKey === 'snowGlobe') {
+    return [
+      { id: 'sgTrain', x: 160, z: 3.2, radius: 3.8, shortName: '童话圣诞小火车', label: '🚂 登上小火车（第一人称驾驶舱视角）' },
+      { id: 'sgStar', x: 160, z: -3.2, radius: 3.6, shortName: '树顶星光舞台', label: '⭐ 唤出三灵演绎圣诞故事' }
+    ];
+  }
+  if (worldKey === 'photoWorld') return [];
+  return [
+    { id: 'cabinDoor', x: -5.4, z: 0.7, radius: 3.2, shortName: '温暖小屋大门', label: '🚪 拉开温暖小屋大门走进去', walkInto: { x: -6.2, z: -0.6 } },
+    { id: 'gingerDoor', x: 5.5, z: 4.3, radius: 3.4, shortName: '姜饼屋大门', label: '🍪 敲响姜饼屋大门与姜饼人打招呼' },
+    { id: 'giftSnowGlobe', x: 0.2, z: 1.0, radius: 3.2, shortName: '树下魔法水晶球', label: '🔮 轻触水晶球进入雪夜驯鹿世界' },
+    { id: 'carolBook', x: -5.2, z: 4.0, radius: 3.0, shortName: '圣诞颂歌故事书', label: '📖 翻开故事书观看童话演绎' },
+    { id: 'nutcracker', x: 0.2, z: 5.8, radius: 2.8, shortName: '胡桃夹子乐队', label: '🎺 邀请胡桃夹子乐队绕镇游行演奏' },
+    { id: 'centerClock', x: 0.2, z: -11.2, radius: 3.8, shortName: '中央斜钟楼', label: '🕰️ 拉响中央斜钟楼报点演出' },
+    { id: 'gothicClock', x: 12.2, z: -7.8, radius: 4.2, shortName: '哥特钟楼教堂', label: '⛪ 触发哥特教堂姜饼屋报点' }
+  ];
+}
+
+function executeThirdPersonInteraction(zone, phase) {
+  if (zone.id === 'cabinDoor') {
+    if (phase === 'prepare') cabinAndPhotos.openExteriorDoor();
+    else enterWorld('cabin');
+    return;
+  }
+  if (zone.id === 'cabinExit') {
+    if (phase === 'commit') enterWorld('town');
+    return;
+  }
+  if (phase !== 'commit') return;
+
+  switch (zone.id) {
+    case 'gingerDoor':
+      gingerbreadHouse.toggleDoorAndGreet(handleGingerGreeting);
+      break;
+    case 'giftSnowGlobe':
+      treeAndGifts.openGift('snowGlobe');
+      enterWorld('snowGlobe');
+      break;
+    case 'carolBook':
+      launchBookStagePlay();
+      break;
+    case 'nutcracker':
+      if (!townDecor.paradeState.active) {
+        const dur = marchingBandAudio.playParadeMedley() || PARADE_DURATION_SEC;
+        townDecor.startParade(dur, () => showToast('🎵 曲终归位！胡桃夹子乐队完成了绕镇巡游～'));
+      }
+      break;
+    case 'centerClock':
+      if (europeanStreet.triggerClockChime()) playClockTowerChime();
+      break;
+    case 'gothicClock':
+      if (europeanStreet.triggerGothicChurchChime()) playClockTowerChime();
+      break;
+    case 'cabinTree':
+      enterWorld('photoWorld');
+      break;
+    case 'sgTrain':
+      setTrainFpvMode(true);
+      break;
+    case 'sgStar':
+      launchSnowGlobeStarPlay();
+      break;
+    default:
+      break;
+  }
+}
+
 const thirdPerson = createThirdPersonController({
   scene,
   camera,
   renderer,
   controls,
   getCurrentWorld: () => currentWorld,
+  getInteractionZones: getThirdPersonInteractionZones,
+  onExecuteInteraction: executeThirdPersonInteraction,
   onFlashTransition: (onPeak) => {
     runGoldenFlashTransition(() => {
       onPeak();
@@ -1823,13 +1933,13 @@ function animate(nowTs) {
   }
 
   const tpActive = thirdPerson.isActive();
-  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging() && !tpActive;
-  if (!tpActive) {
+  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging() && !tpActive && !trainFpvActive;
+  if (!tpActive && !trainFpvActive) {
     controls.update();
   }
 
   // In Cozy Cabin Immersive Mode, clamp camera & target strictly inside the 4 walls, floor & ceiling!
-  if (!tpActive && currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
+  if (!tpActive && !trainFpvActive && currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -8.4, 8.4);
     camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.8, 9.4);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -185.6, -171.9);
@@ -1838,7 +1948,13 @@ function animate(nowTs) {
     controls.target.z = THREE.MathUtils.clamp(controls.target.z, -185.2, -172.3);
   }
 
-  if (tpActive) {
+  if (trainFpvActive && currentWorld === 'snowGlobe') {
+    if (treeAndGifts.getTrainCabCameraPose(_trainCabPos, _trainCabLook)) {
+      camera.position.lerp(_trainCabPos, Math.min(1, dt * 16));
+      controls.target.lerp(_trainCabLook, Math.min(1, dt * 16));
+      camera.lookAt(controls.target);
+    }
+  } else if (tpActive) {
     thirdPerson.update(dt, elapsed);
   }
   sceneBuilder.update(dt, elapsed);
