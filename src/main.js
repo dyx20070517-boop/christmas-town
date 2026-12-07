@@ -15,7 +15,7 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612070
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612070030';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612070030';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612070030';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071442';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071426';
 import {
   carolStoryAudio,

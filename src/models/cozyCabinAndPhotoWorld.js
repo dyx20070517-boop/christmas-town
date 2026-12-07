@@ -9,6 +9,11 @@ import {
 } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
 import { createParticlePhotoTreeWorld } from './particlePhotoTree.js';
+import {
+  createCarvedMandalaSideTable,
+  createStripedValanceWall,
+  createVintageStripedDomeLamp
+} from './cabinInteriorUpgrades.js';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -463,166 +468,67 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   cabinGroup.add(roofSanta);
 
   // =========================================================================
-  // IMAGE-1 DREAMY CLOUD-SOFA & GLOWING STAR-LAMP COZY CABIN INTERIOR:
-  // - Left-upper sky-blue & fluffy white clouds sloped attic accent + burgundy/blue/cream swags & bows
-  // - Dusty-blue pleated curtain backdrop + blue/cream scalloped valance + cream right curtain
-  // - 6 GLOWING 3D Cream Paper Star Lamps (acting as real warm interior light sources!)
+  // FRENCH VINTAGE COZY CABIN INTERIOR (Images 1–4!):
+  // - All 3 walls: Dusty-blue & cream pleated stripes + scalloped valance +
+  //   double burgundy/champagne satin swags + glowing 5-point peak stars & 4-point wall stars
   // - Plush Powder-Blue Velvet Cloud Sofa + Large Cream Crescent Moon Pillow on round cream rug
-  // - Image-1 Hero Christmas Tree + red/blue/cream gift stacks + left stone fireplace (for Santa!)
+  // - Carved Lotus-Mandala Round Side Table + Vintage Striped Dome Lamp with Toile-de-Jouy trim
+  // - Hero Christmas Tree + gift stacks + left stone fireplace (for Santa!)
   // =========================================================================
-  const burgundyVelvet = new THREE.MeshStandardMaterial({ color: 0x7d1422, roughness: 0.78 });
-  const dustyBlueMat = new THREE.MeshStandardMaterial({ color: 0x5a85ad, roughness: 0.82 });
   const cloudBlueSofaMat = new THREE.MeshStandardMaterial({ color: 0xa8d4f2, roughness: 0.84 });
   const moonPillowMat = new THREE.MeshStandardMaterial({ color: 0xf7ebd2, roughness: 0.86 });
-  const creamCurtainMat = new THREE.MeshStandardMaterial({ color: 0xe8dec9, roughness: 0.88 });
-  const glowingStarLampMat = new THREE.MeshStandardMaterial({
-    color: 0xfff8e2,
-    emissive: 0xffd97d,
-    emissiveIntensity: 1.9,
-    roughness: 0.35
-  });
 
-  // Procedural sky-blue & fluffy clouds painted attic corner texture (Image 1 upper-left!)
-  const skyCloudCanvas = document.createElement('canvas');
-  skyCloudCanvas.width = 256;
-  skyCloudCanvas.height = 256;
-  const sctx = skyCloudCanvas.getContext('2d');
-  const sg = sctx.createLinearGradient(0, 0, 0, 256);
-  sg.addColorStop(0, '#7ab4dc');
-  sg.addColorStop(1, '#c4e2f6');
-  sctx.fillStyle = sg;
-  sctx.fillRect(0, 0, 256, 256);
-  sctx.fillStyle = 'rgba(255,255,255,0.92)';
-  [
-    [55, 110, 44], [95, 95, 52], [140, 110, 40],
-    [165, 55, 38], [205, 48, 46], [40, 185, 46], [85, 175, 40]
-  ].forEach(([cx, cy, cr]) => {
-    sctx.beginPath();
-    sctx.arc(cx, cy, cr, 0, Math.PI * 2);
-    sctx.fill();
-  });
-  const skyCloudTex = new THREE.CanvasTexture(skyCloudCanvas);
-  skyCloudTex.colorSpace = THREE.SRGBColorSpace;
-
-  // 1. Dusty-Blue Pleated Curtain Backdrop + Sky-Cloud Attic Corner + Draped Swag (Image 1!)
-  const backdropGroup = new THREE.Group();
-  backdropGroup.position.set(0, 0.32, -1.52);
-
-  // Dusty-blue pleated curtains behind sofa (left/center) & cream pleated curtains behind tree (right)
-  for (let i = 0; i < 16; i++) {
-    const px = -1.85 + (i / 15) * 3.7;
-    const pleat = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.15, 2.38, 10),
-      i >= 11 ? creamCurtainMat : dustyBlueMat
-    );
-    pleat.scale.set(1, 1, 0.45);
-    pleat.position.set(px, 1.19, 0);
-    backdropGroup.add(pleat);
-  }
-
-  // Painted sky-blue & white clouds diagonal attic triangle in upper-left corner (Image 1!)
-  const atticShape = new THREE.Shape();
-  atticShape.moveTo(-2.0, 2.45);
-  atticShape.lineTo(-0.2, 2.45);
-  atticShape.lineTo(-2.0, 1.05);
-  atticShape.closePath();
-  const atticSkyMesh = new THREE.Mesh(
-    new THREE.ShapeGeometry(atticShape),
-    new THREE.MeshStandardMaterial({ map: skyCloudTex, roughness: 0.85 })
-  );
-  atticSkyMesh.position.set(0, 0, 0.16);
-  backdropGroup.add(atticSkyMesh);
-
-  // Alternating dusty-blue & cream scalloped valance tabs across upper-center wall (Image 1!)
-  for (let i = 0; i < 9; i++) {
-    const vx = -1.18 + i * 0.22;
-    const tabMat = i % 2 === 0 ? creamCurtainMat : dustyBlueMat;
-    const tab = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.46, 0.06), tabMat);
-    tab.position.set(vx, 1.98, 0.12);
-    const tabRound = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12), tabMat);
-    tabRound.rotation.x = Math.PI / 2;
-    tabRound.position.set(vx, 1.75, 0.12);
-    backdropGroup.add(tab, tabRound);
-  }
-  const valanceTrim = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.065, 0.09), burgundyVelvet);
-  valanceTrim.position.set(-0.3, 2.21, 0.14);
-  backdropGroup.add(valanceTrim);
-
-  // Sweeping diagonal burgundy/dusty-blue/cream draped swags & twin crimson velvet bows (Image 1!)
-  [
-    { y: 2.38, mat: burgundyVelvet, z: 0.18 },
-    { y: 2.26, mat: dustyBlueMat, z: 0.2 },
-    { y: 2.15, mat: creamCurtainMat, z: 0.21 }
-  ].forEach((sw) => {
-    const swagCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.95, sw.y - 1.08, sw.z),
-      new THREE.Vector3(-1.25, sw.y - 0.35, sw.z + 0.04),
-      new THREE.Vector3(-0.35, sw.y - 0.02, sw.z + 0.03),
-      new THREE.Vector3(0.68, sw.y + 0.12, sw.z)
-    ]);
-    backdropGroup.add(new THREE.Mesh(new THREE.TubeGeometry(swagCurve, 22, 0.072, 8, false), sw.mat));
-  });
-  [
-    [-1.78, 1.32],
-    [-0.92, 2.16]
-  ].forEach(([bx, by]) => {
-    const swagBow = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), burgundyVelvet);
-    swagBow.scale.set(1.4, 0.85, 0.6);
-    swagBow.position.set(bx, by, 0.26);
-    backdropGroup.add(swagBow);
-  });
-
-  // 6 GLOWING 3D Cream Origami Star LAMPS mounted on the blue curtain (REAL WARM LIGHT SOURCES!)
   const starLampLights = [];
-  const makeStarLamp = (ptsCount, rOuter) => {
-    const sh = new THREE.Shape();
-    for (let i = 0; i < ptsCount * 2; i++) {
-      const r = i % 2 === 0 ? rOuter : rOuter * 0.28;
-      const a = (i / (ptsCount * 2)) * Math.PI * 2 + Math.PI / 2;
-      if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.015 });
-    g.center();
-    return new THREE.Mesh(g, glowingStarLampMat);
-  };
-  [
-    [-0.98, 1.52, 4, 0.2],
-    [-1.08, 1.14, 6, 0.17],
-    [-0.36, 1.44, 6, 0.24],
-    [-0.68, 0.96, 4, 0.22],
-    [0.14, 1.48, 4, 0.2],
-    [0.08, 1.02, 6, 0.18]
-  ].forEach(([sx, sy, cnt, rad], idx) => {
-    const st = makeStarLamp(cnt, rad);
-    st.position.set(sx, sy, 0.16);
-    backdropGroup.add(st);
+  const wallStarMaterials = [];
+  const wallStarHalos = [];
 
-    if (haloTexture) {
-      const starHalo = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: haloTexture,
-          color: 0xffe49c,
-          transparent: true,
-          opacity: 0.72,
-          depthWrite: false
-        })
-      );
-      starHalo.scale.set(rad * 4.6, rad * 4.6, 1);
-      starHalo.position.set(sx, sy, 0.2);
-      backdropGroup.add(starHalo);
-    }
-
-    // Two warm PointLights emitted from the star lamps illuminating the cloud sofa & room!
-    if (idx === 2 || idx === 3) {
-      const pt = new THREE.PointLight(0xffdf94, 3.0, 7.2, 1.4);
-      pt.position.set(sx, sy, 0.45);
-      backdropGroup.add(pt);
-      starLampLights.push({ light: pt, phase: idx * 1.7 });
-    }
+  // 1. Apply Image-1 & Image-2 Striped Scalloped-Valance + Glowing Star Walls to Back, Left & Right walls!
+  const backCurtainWall = createStripedValanceWall({
+    width: 4.96,
+    height: 2.86,
+    swags: 4,
+    haloTexture,
+    includePointLight: true
   });
-  grandRoom.add(backdropGroup);
+  backCurtainWall.group.position.set(0, 0.32, -1.61);
+  grandRoom.add(backCurtainWall.group);
+
+  const leftCurtainWall = createStripedValanceWall({
+    width: 3.92,
+    height: 2.86,
+    swags: 3,
+    haloTexture,
+    includePointLight: false
+  });
+  leftCurtainWall.group.position.set(-2.41, 0.32, 0.28);
+  leftCurtainWall.group.rotation.y = Math.PI / 2;
+  grandRoom.add(leftCurtainWall.group);
+
+  const rightCurtainWall = createStripedValanceWall({
+    width: 3.92,
+    height: 2.86,
+    swags: 3,
+    haloTexture,
+    includePointLight: false
+  });
+  rightCurtainWall.group.position.set(2.41, 0.32, 0.28);
+  rightCurtainWall.group.rotation.y = -Math.PI / 2;
+  grandRoom.add(rightCurtainWall.group);
+
+  [backCurtainWall, leftCurtainWall, rightCurtainWall].forEach((w) => {
+    wallStarMaterials.push(...w.starMaterials);
+    wallStarHalos.push(...w.starHalos);
+    starLampLights.push(...w.wallLights);
+  });
+
+  // 1b. Image-3 Carved Lotus-Mandala Round Side Table + Image-4 Vintage Striped Dome Table Lamp!
+  const mandalaTable = createCarvedMandalaSideTable();
+  mandalaTable.group.position.set(0.66, 0.32, -0.22);
+  const stripedLamp = createVintageStripedDomeLamp(haloTexture);
+  stripedLamp.group.position.set(0, mandalaTable.topY, 0);
+  mandalaTable.group.add(stripedLamp.group);
+  grandRoom.add(mandalaTable.group);
+  starLampLights.push({ light: stripedLamp.lampLight, phase: 2.4 });
 
   // 2. Plush Powder-Blue Velvet Cloud Sofa + Large Cream Crescent Moon Pillow (Image 1!)
   const sofa = new THREE.Group();
@@ -934,12 +840,19 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
       }
       fireLight.intensity = 4.2 + Math.sin(elapsed * 11) * 0.6 + Math.cos(elapsed * 19) * 0.35;
 
-      // Twinkling lights on Cabin Tree + gentle warm breathing glow from the 6 Star Lamps!
+      // Twinkling lights on Cabin Tree + gentle warm breathing glow from wall stars & striped dome lamp!
       for (const l of cabinTreeLights) {
         l.mat.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.0 + l.phase) * 0.7;
       }
+      for (const ws of wallStarMaterials) {
+        ws.mat.emissiveIntensity = 1.65 + Math.sin(elapsed * 2.6 + ws.phase) * 0.55;
+      }
+      for (const wh of wallStarHalos) {
+        const pulse = 0.92 + Math.sin(elapsed * 2.6 + wh.phase) * 0.16;
+        wh.sprite.scale.set(wh.baseScale * pulse, wh.baseScale * pulse, 1);
+      }
       for (const sl of starLampLights) {
-        sl.light.intensity = 3.6 + Math.sin(elapsed * 2.1 + sl.phase) * 0.4;
+        sl.light.intensity = 3.2 + Math.sin(elapsed * 2.1 + sl.phase) * 0.35;
       }
     }
 
