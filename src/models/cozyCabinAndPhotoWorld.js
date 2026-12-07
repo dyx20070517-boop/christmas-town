@@ -14,7 +14,7 @@ import {
   createFrenchWhiteFireplace,
   createStripedValanceWall,
   createVintageStripedDomeLamp
-} from './cabinInteriorUpgrades.js?v=202612071458';
+} from './cabinInteriorUpgrades.js?v=202612071508';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -486,36 +486,38 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const wallStarMaterials = [];
   const wallStarHalos = [];
 
-  // 1. Apply Image-1 & Image-2 Striped Scalloped-Valance + Glowing Star Walls to Back, Left & Right walls!
+  // 1. Apply Image-1 & Image-2 Striped Scalloped-Valance + Glowing Star Walls cleanly with zero corner overlap!
   const backCurtainWall = createStripedValanceWall({
-    width: 4.96,
+    width: 4.74,
     height: 2.86,
     swags: 4,
     haloTexture,
     includePointLight: true
   });
-  backCurtainWall.group.position.set(0, 0.32, -1.61);
+  backCurtainWall.group.position.set(0, 0.32, -1.60);
   grandRoom.add(backCurtainWall.group);
 
   const leftCurtainWall = createStripedValanceWall({
-    width: 3.92,
+    width: 3.74,
     height: 2.86,
     swags: 3,
     haloTexture,
-    includePointLight: false
+    includePointLight: false,
+    // Exclude glowing stars behind the white fireplace chimney breast (z in [-0.58, +0.98])
+    starExcludeRange: [-0.85, 0.85]
   });
-  leftCurtainWall.group.position.set(-2.41, 0.32, 0.28);
+  leftCurtainWall.group.position.set(-2.40, 0.32, 0.30);
   leftCurtainWall.group.rotation.y = Math.PI / 2;
   grandRoom.add(leftCurtainWall.group);
 
   const rightCurtainWall = createStripedValanceWall({
-    width: 3.92,
+    width: 3.74,
     height: 2.86,
     swags: 3,
     haloTexture,
     includePointLight: false
   });
-  rightCurtainWall.group.position.set(2.41, 0.32, 0.28);
+  rightCurtainWall.group.position.set(2.40, 0.32, 0.30);
   rightCurtainWall.group.rotation.y = -Math.PI / 2;
   grandRoom.add(rightCurtainWall.group);
 
@@ -526,26 +528,27 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   });
 
   // 1b. Image-3 Carved Lotus-Mandala Round Side Table + Image-4 Vintage Striped Dome Table Lamp!
+  // Positioned cleanly between the Cloud Sofa (x_max ~ +0.26) and the Christmas Tree (x_min ~ +1.10) — ZERO clipping!
   const mandalaTable = createCarvedMandalaSideTable();
-  mandalaTable.group.position.set(0.66, 0.32, -0.22);
+  mandalaTable.group.position.set(0.68, 0.32, -0.58);
   const stripedLamp = createVintageStripedDomeLamp(haloTexture);
   stripedLamp.group.position.set(0, mandalaTable.topY, 0);
   mandalaTable.group.add(stripedLamp.group);
   grandRoom.add(mandalaTable.group);
   starLampLights.push({ light: stripedLamp.lampLight, phase: 2.4 });
 
-  // 2. Plush Powder-Blue Velvet Cloud Sofa + Large Cream Crescent Moon Pillow (Image 1!)
+  // 2. Plush Powder-Blue Velvet Cloud Sofa + Large Cream Crescent Moon Pillow (ZERO overlap with fireplace or table!)
   const sofa = new THREE.Group();
-  sofa.position.set(-0.55, 0.34, -0.35);
-  sofa.rotation.y = 0.14;
+  sofa.position.set(-0.68, 0.32, -0.58);
+  sofa.rotation.y = 0.06;
 
-  // Round fluffy cream rug beneath the cloud sofa (Image 1!)
+  // Round fluffy cream rug centered cleanly on the floor in front of the sofa (clear of fireplace slate!)
   const roundRug = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.18, 1.2, 0.03, 28),
+    new THREE.CylinderGeometry(1.06, 1.08, 0.024, 28),
     new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.98 })
   );
-  roundRug.position.set(0, 0.015, 0.12);
-  sofa.add(roundRug);
+  roundRug.position.set(-0.22, 0.332, 0.25);
+  grandRoom.add(roundRug);
 
   // 4 Puffy sculpted cloud seat cushions
   [-0.52, -0.18, 0.18, 0.52].forEach((sx) => {
@@ -590,7 +593,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   });
   moonGeo.center();
   const moonPillow = new THREE.Mesh(moonGeo, moonPillowMat);
-  moonPillow.position.set(-0.08, 0.58, 0.04);
+  moonPillow.position.set(-0.08, 0.56, 0.14);
   moonPillow.rotation.set(-0.18, 0.12, -0.18);
   moonPillow.castShadow = true;
   sofa.add(moonPillow);
@@ -601,26 +604,26 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   });
   grandRoom.add(sofa);
 
-  // 4. French White Carved Victorian Fireplace (matching user's photo!) on the left hearth wall
+  // 4. French White Carved Victorian Fireplace (recessed hollow firebox, flush against left wall!)
   const frenchFp = createFrenchWhiteFireplace(haloTexture);
   const fireplace = frenchFp.group;
-  fireplace.position.set(-2.22, 0.32, 0.15);
+  fireplace.position.set(-2.22, 0.32, 0.28);
   fireplace.rotation.y = Math.PI / 2;
   const flames = frenchFp.flames;
   const fireLight = frenchFp.fireLight;
   grandRoom.add(fireplace);
 
-  // 5. Image-1 Hero Indoor Christmas Tree + Burgundy/Blue/Cream Gift Stacks & Mini Nutcracker!
+  // 5. Image-1 Hero Indoor Christmas Tree + Burgundy/Blue/Cream Gift Stacks & Mini Nutcracker (Zero clipping!)
   const cabinTreeLights = [];
   const cabinTree = createFairyPineTree({
-    height: 2.15,
-    radius: 0.82,
+    height: 2.1,
+    radius: 0.62,
     layers: 5,
     decorated: true,
     lightsBucket: cabinTreeLights,
     haloTexture
   });
-  cabinTree.position.set(1.42, 0.32, -0.45);
+  cabinTree.position.set(1.68, 0.32, -0.58);
 
   tagInteractive(cabinTree, {
     type: 'cabinTree',
@@ -628,17 +631,17 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   });
   grandRoom.add(cabinTree);
 
-  // Stacked Burgundy, Dusty-Blue & Cream Ribbon-Tied Gift Boxes under the Cabin Tree (Image 1!)
+  // Stacked Burgundy, Dusty-Blue & Cream Ribbon-Tied Gift Boxes neatly arranged in front of the Cabin Tree (flush on floor!)
   [
-    [0.52, 0.48, 0.25, 0.32, 0.28, 0.32, 0x7d1422, 0xe8dec9],
-    [0.86, 0.44, 0.48, 0.26, 0.22, 0.26, 0x6f94b0, 0xf5ebd8],
-    [1.22, 0.49, 0.35, 0.36, 0.3, 0.28, 0x5c1824, 0x9ab8cf],
-    [0.64, 0.68, 0.25, 0.22, 0.2, 0.22, 0xe8dec9, 0x7d1422],
-    [1.56, 0.45, 0.12, 0.28, 0.24, 0.28, 0x8f2230, 0xfff5e4]
+    [1.18, 0.32 + 0.14, 0.24, 0.30, 0.28, 0.30, 0x7d1422, 0xe8dec9],
+    [1.18, 0.32 + 0.28 + 0.10, 0.24, 0.20, 0.20, 0.20, 0xe8dec9, 0x7d1422],
+    [1.56, 0.32 + 0.11, 0.42, 0.26, 0.22, 0.26, 0x6f94b0, 0xf5ebd8],
+    [1.92, 0.32 + 0.15, 0.22, 0.32, 0.30, 0.28, 0x5c1824, 0x9ab8cf],
+    [1.66, 0.32 + 0.12, 0.04, 0.26, 0.24, 0.26, 0x8f2230, 0xfff5e4]
   ].forEach(([gx, gy, gz, w, h, d, bCol, rCol]) => {
     const gBox = new THREE.Group();
     gBox.position.set(gx, gy, gz);
-    gBox.rotation.y = gx * 0.6;
+    gBox.rotation.y = gx * 0.55;
     const bMat = new THREE.MeshStandardMaterial({ color: bCol, roughness: 0.55 });
     const rMat = new THREE.MeshStandardMaterial({ color: rCol, roughness: 0.35 });
     gBox.add(
@@ -649,9 +652,9 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     grandRoom.add(gBox);
   });
 
-  // Mini Nutcracker standing beside the gifts (Image 1!)
+  // Mini Nutcracker standing cleanly beside the gifts on the floor
   const miniNc = new THREE.Group();
-  miniNc.position.set(0.45, 0.34, 0.55);
+  miniNc.position.set(1.16, 0.32, 0.62);
   miniNc.rotation.y = -0.3;
   const ncCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 10), burgundyVelvet);
   ncCoat.position.set(0, 0.22, 0);
