@@ -15,9 +15,10 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071538';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071630';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071645';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071630';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071630';
+import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071645';
 import {
   carolStoryAudio,
   marchingBandAudio,
@@ -25,7 +26,7 @@ import {
   playClockTowerChime,
   playGingerbreadHello
 } from './audio.js';
-import { createHandGestureController } from './handControl.js';
+import { createHandGestureController } from './handControl.js?v=202612071645';
 
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
@@ -396,6 +397,7 @@ function enterWorld(worldKey, immediate = false) {
   if (btnCabinCamMode) btnCabinCamMode.classList.toggle('hidden', worldKey !== 'cabin');
   btnOpenPhotos.classList.toggle('hidden', worldKey !== 'photoWorld');
   document.getElementById('pw-studio-bar').classList.toggle('hidden', worldKey !== 'photoWorld');
+  document.getElementById('btn-pw-reopen')?.classList.add('hidden');
   document.getElementById('pw-art-title').classList.toggle('hidden', worldKey !== 'photoWorld');
 
   if (worldKey !== 'photoWorld') {
@@ -724,7 +726,24 @@ const photoGrid = document.getElementById('photo-grid');
 const photoLightbox = document.getElementById('photo-lightbox');
 const lightboxImg = document.getElementById('lightbox-img');
 const lightboxCaptionInput = document.getElementById('lightbox-caption-input');
+const lightboxFrameShape = document.getElementById('lightbox-frame-shape');
 let activeLightboxIdx = 0;
+
+if (lightboxFrameShape) {
+  PHOTO_FRAME_SHAPES.forEach((opt) => {
+    const o = document.createElement('option');
+    o.value = opt.id;
+    o.textContent = opt.label;
+    lightboxFrameShape.appendChild(o);
+  });
+  lightboxFrameShape.addEventListener('change', () => {
+    if (photosData[activeLightboxIdx]) {
+      photosData[activeLightboxIdx].frameShape = lightboxFrameShape.value;
+      saveAndSyncPhotos();
+      showToast('✨ 已更新该照片的 3D 立体相框形状！', 2200);
+    }
+  });
+}
 
 function renderPhotoGrid() {
   photoGrid.innerHTML = '';
@@ -746,6 +765,23 @@ function renderPhotoGrid() {
       saveAndSyncPhotos();
     });
     card.appendChild(input);
+
+    // Per-photo 3D sculpted frame shape selector!
+    const shapeSel = document.createElement('select');
+    shapeSel.className = 'frame-shape-select';
+    shapeSel.title = '自选此照片的 3D 立体相框形状';
+    PHOTO_FRAME_SHAPES.forEach((opt) => {
+      const o = document.createElement('option');
+      o.value = opt.id;
+      o.textContent = opt.label;
+      if ((p.frameShape || 'heart') === opt.id) o.selected = true;
+      shapeSel.appendChild(o);
+    });
+    shapeSel.addEventListener('change', () => {
+      photosData[idx].frameShape = shapeSel.value;
+      saveAndSyncPhotos();
+    });
+    card.appendChild(shapeSel);
 
     const actions = document.createElement('div');
     actions.className = 'photo-item-actions';
@@ -816,6 +852,9 @@ function openPhotoLightbox(idx) {
   activeLightboxIdx = idx;
   lightboxImg.src = item.dataUrl;
   lightboxCaptionInput.value = item.caption || '';
+  if (lightboxFrameShape) {
+    lightboxFrameShape.value = item.frameShape || 'heart';
+  }
   photoLightbox.classList.remove('hidden');
 }
 
@@ -1030,12 +1069,8 @@ const handController = createHandGestureController({
       pwWorld.setPhotoHighlight(null, null);
       return null;
     }
-    // Open hand steers/rotates the Christmas tree smoothly!
-    if (info.gesture === 'OPEN') {
-      pwWorld.setHandSteering(true, info.nx, info.ny);
-    } else {
-      pwWorld.setHandSteering(false);
-    }
+    // Velocity-driven hand swipe physics: left/right swipe spins the tree proportionally to swipe speed!
+    pwWorld.setHandSteering(true, info.vx || 0, info.vy || 0, info.ny || 0, info.gesture || 'OPEN');
     const aimIndex = pwWorld.findClosestPhotoToScreen(
       info.sx,
       info.sy,
@@ -1075,6 +1110,69 @@ btnPwHand.addEventListener('click', async () => {
     btnPwHand.classList.toggle('active', ok);
   }
 });
+
+// Make both the Photo World Studio Bar and the Hand-Tracking Video Window freely draggable!
+function makeFloatingDraggable(el, handle) {
+  if (!el || !handle) return;
+  let dragging = false;
+  let offX = 0;
+  let offY = 0;
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    dragging = true;
+    const rect = el.getBoundingClientRect();
+    offX = e.clientX - rect.left;
+    offY = e.clientY - rect.top;
+    el.style.left = `${rect.left}px`;
+    el.style.top = `${rect.top}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.transform = 'none';
+    handle.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const maxX = Math.max(8, window.innerWidth - el.offsetWidth - 8);
+    const maxY = Math.max(8, window.innerHeight - el.offsetHeight - 8);
+    el.style.left = `${THREE.MathUtils.clamp(e.clientX - offX, 8, maxX)}px`;
+    el.style.top = `${THREE.MathUtils.clamp(e.clientY - offY, 8, maxY)}px`;
+  });
+  handle.addEventListener('pointerup', (e) => {
+    if (!dragging) return;
+    dragging = false;
+    try {
+      handle.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  });
+}
+
+const pwStudioBar = document.getElementById('pw-studio-bar');
+const pwStudioHeader = document.getElementById('pw-studio-header');
+const btnPwMinimize = document.getElementById('btn-pw-minimize');
+const btnPwClose = document.getElementById('btn-pw-close');
+const btnPwReopen = document.getElementById('btn-pw-reopen');
+makeFloatingDraggable(pwStudioBar, pwStudioHeader);
+makeFloatingDraggable(document.getElementById('hand-cam-wrap'), document.getElementById('hand-cam-handle'));
+
+if (btnPwMinimize && pwStudioBar) {
+  btnPwMinimize.addEventListener('click', () => {
+    const min = pwStudioBar.classList.toggle('minimized');
+    btnPwMinimize.textContent = min ? '▢' : '─';
+  });
+}
+if (btnPwClose && pwStudioBar && btnPwReopen) {
+  btnPwClose.addEventListener('click', () => {
+    pwStudioBar.classList.add('hidden');
+    btnPwReopen.classList.remove('hidden');
+  });
+  btnPwReopen.addEventListener('click', () => {
+    btnPwReopen.classList.add('hidden');
+    pwStudioBar.classList.remove('hidden');
+  });
+}
 
 // =========================================================================
 // RAYCASTING: HOVER, SINGLE-CLICK, DOUBLE-CLICK & FREE BUILDER MODE

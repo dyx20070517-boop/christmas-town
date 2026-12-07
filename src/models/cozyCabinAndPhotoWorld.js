@@ -8,7 +8,7 @@ import {
   createWoodLogTexture
 } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
-import { createParticlePhotoTreeWorld } from './particlePhotoTree.js';
+import { createParticlePhotoTreeWorld } from './particlePhotoTree.js?v=202612071645';
 import {
   createCarvedMandalaSideTable,
   createFrenchOrnateCeiling,

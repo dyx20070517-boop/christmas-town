@@ -1421,3 +1421,136 @@ canvas {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.18);
 }
+
+/* =========================================================================
+   PHOTO WORLD DRAGGABLE STUDIO BAR (MINIMIZE / CLOSE) & HAND-CAM DRAG HANDLE
+   ========================================================================= */
+.pw-studio-bar {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden;
+  max-width: min(760px, calc(100vw - 24px));
+}
+
+.pw-studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  background: rgba(255, 224, 145, 0.12);
+  border-bottom: 1px solid rgba(255, 224, 145, 0.22);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.pw-studio-header:active {
+  cursor: grabbing;
+}
+
+.pw-studio-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pw-studio-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffe8ad;
+  white-space: nowrap;
+}
+
+.pw-studio-win-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pw-win-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 224, 145, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff4d6;
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pw-win-btn:hover {
+  background: rgba(255, 224, 145, 0.28);
+}
+
+.pw-studio-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 10px;
+}
+
+.pw-studio-bar.minimized .pw-studio-body {
+  display: none;
+}
+
+.pw-studio-bar.minimized .pw-studio-header {
+  border-bottom: none;
+}
+
+.pw-reopen-pill {
+  position: fixed;
+  left: 16px;
+  bottom: 72px;
+  z-index: 35;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 145, 0.45);
+  background: rgba(14, 22, 46, 0.8);
+  backdrop-filter: blur(10px);
+  color: #ffe8ad;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+}
+
+.hand-cam-wrap {
+  pointer-events: auto !important;
+  user-select: none;
+}
+
+.hand-cam-handle {
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffe8ad;
+  background: rgba(15, 24, 52, 0.88);
+  border-bottom: 1px solid rgba(255, 224, 145, 0.24);
+  cursor: grab;
+  touch-action: none;
+  text-align: center;
+}
+
+.hand-cam-handle:active {
+  cursor: grabbing;
+}
+
+.frame-shape-select {
+  background: rgba(18, 28, 56, 0.9);
+  color: #ffe8ad;
+  border: 1px solid rgba(255, 224, 145, 0.36);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}

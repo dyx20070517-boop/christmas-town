@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612071630" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612071645" />
   <script type="importmap">
     {
       "imports": {
@@ -193,6 +193,7 @@
       <img id="lightbox-img" src="" alt="圣诞树照片" />
       <div class="lightbox-caption-row">
         <input id="lightbox-caption-input" type="text" maxlength="40" placeholder="写下一句圣诞记忆..." />
+        <select id="lightbox-frame-shape" class="frame-shape-select" title="选择此照片的3D立体相框形状"></select>
         <label class="btn-primary upload-btn small">
           更换此照片
           <input id="lightbox-replace-input" type="file" accept="image/*" hidden />
@@ -219,26 +220,41 @@
     <div id="hand-star-label" class="star-cursor-label">🖐️ 移到照片上握拳抓取</div>
   </div>
   <div id="hand-cam-wrap" class="hand-cam-wrap hidden">
+    <div id="hand-cam-handle" class="hand-cam-handle" title="按住可自由拖动视频窗口">⋮⋮ 🖐️ 手势感应（可拖动）</div>
     <canvas id="hand-cam-canvas" width="192" height="144"></canvas>
-    <div class="hand-cam-tag">🖐️ 手势感应中</div>
   </div>
 
-  <!-- 圣诞树 2.0 Interactive Studio Bar (visible inside Photo World) -->
+  <!-- Reopen pill shown when user closes the Photo World Studio Bar -->
+  <button id="btn-pw-reopen" class="pw-reopen-pill hidden" title="重新打开照片世界功能栏">🎛️ 功能栏</button>
+
+  <!-- 圣诞树 2.0 Interactive Studio Bar (Draggable + Top-Right Minimize & Close!) -->
   <div id="pw-studio-bar" class="pw-studio-bar hidden">
-    <button id="btn-pw-hand" class="mini-btn">🖐️ 手势感应</button>
-    <label class="pw-slider-wrap" title="拖动控制粒子星河绽放">
-      <span>💥 星河绽放</span>
-      <input id="pw-explosion-slider" type="range" min="0" max="1" step="0.01" value="0" />
-    </label>
-    <button id="btn-pw-demo" class="mini-btn">🎬 演示模式</button>
-    <button id="btn-pw-theme" class="mini-btn">🎄 圣诞 / 🧧 新春</button>
-    <button id="btn-pw-bg" class="mini-btn">🎨 背景：深邃</button>
-    <button id="btn-pw-wall" class="mini-btn">🖼️ 回忆铺满</button>
-    <button id="btn-pw-magic" class="mini-btn">✨ 魔法画布</button>
-    <label class="mini-btn">
-      🎵 音乐律动
-      <input id="pw-music-input" type="file" accept="audio/*" hidden />
-    </label>
+    <div id="pw-studio-header" class="pw-studio-header" title="按住可自由拖动功能栏">
+      <div class="pw-studio-header-left">
+        <span class="builder-drag-grip">⋮⋮</span>
+        <span class="pw-studio-title">🎄 照片世界功能栏</span>
+      </div>
+      <div class="pw-studio-win-btns">
+        <button id="btn-pw-minimize" class="pw-win-btn" title="小窗 / 展开">─</button>
+        <button id="btn-pw-close" class="pw-win-btn" title="关闭功能栏">✕</button>
+      </div>
+    </div>
+    <div id="pw-studio-body" class="pw-studio-body">
+      <button id="btn-pw-hand" class="mini-btn">🖐️ 手势感应</button>
+      <label class="pw-slider-wrap" title="拖动控制粒子星河绽放">
+        <span>💥 星河绽放</span>
+        <input id="pw-explosion-slider" type="range" min="0" max="1" step="0.01" value="0" />
+      </label>
+      <button id="btn-pw-demo" class="mini-btn">🎬 演示模式</button>
+      <button id="btn-pw-theme" class="mini-btn">🎄 圣诞 / 🧧 新春</button>
+      <button id="btn-pw-bg" class="mini-btn">🎨 背景：深邃</button>
+      <button id="btn-pw-wall" class="mini-btn">🖼️ 回忆铺满</button>
+      <button id="btn-pw-magic" class="mini-btn">✨ 魔法画布</button>
+      <label class="mini-btn">
+        🎵 音乐律动
+        <input id="pw-music-input" type="file" accept="audio/*" hidden />
+      </label>
+    </div>
   </div>
 
   <!-- Compact unobtrusive Free Builder Mode Toggle Icon (bottom-right corner) -->
@@ -347,6 +363,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=202612071630"></script>
+  <script type="module" src="./src/main.js?v=202612071645"></script>
 </body>
 </html>

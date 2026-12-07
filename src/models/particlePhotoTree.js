@@ -1,6 +1,145 @@
 import * as THREE from 'three';
 import { tagInteractive } from './helpers.js';
 
+export const PHOTO_FRAME_SHAPES = [
+  { id: 'polaroid', label: '📷 拍立得相框' },
+  { id: 'heart', label: '💖 心动爱心框' },
+  { id: 'arch', label: '🏛️ 法式拱门框' },
+  { id: 'circle', label: '🌕 圆月光环框' },
+  { id: 'rect', label: '🖼️ 法式鎏金矩形' },
+  { id: 'star', label: '⭐ 圣诞五角星框' },
+  { id: 'clover', label: '🍀 幸运四叶草框' }
+];
+
+const DEFAULT_SHAPE_CYCLE = ['heart', 'polaroid', 'arch', 'circle', 'star', 'clover', 'rect', 'heart'];
+
+/**
+ * Generates a normalized 2D THREE.Shape for each of the 7 popular aesthetic photo frame styles.
+ */
+function buildFrameShape(shapeId, scale = 1.0) {
+  const s = scale;
+  const shape = new THREE.Shape();
+
+  if (shapeId === 'circle') {
+    shape.absarc(0, 0, 0.62 * s, 0, Math.PI * 2, false);
+  } else if (shapeId === 'heart') {
+    const pts = 48;
+    for (let i = 0; i <= pts; i++) {
+      const t = (i / pts) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      const px = (hx / 24) * s;
+      const py = ((hy + 2.2) / 24) * s;
+      if (i === 0) shape.moveTo(px, py);
+      else shape.lineTo(px, py);
+    }
+    shape.closePath();
+  } else if (shapeId === 'arch') {
+    const w = 0.54 * s;
+    const hBot = -0.62 * s;
+    const archY = 0.12 * s;
+    shape.moveTo(-w, hBot);
+    shape.lineTo(w, hBot);
+    shape.lineTo(w, archY);
+    shape.absarc(0, archY, w, 0, Math.PI, false);
+    shape.closePath();
+  } else if (shapeId === 'star') {
+    for (let i = 0; i < 10; i++) {
+      const r = (i % 2 === 0 ? 0.72 : 0.34) * s;
+      const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+      if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    shape.closePath();
+  } else if (shapeId === 'clover') {
+    const pts = 64;
+    for (let i = 0; i <= pts; i++) {
+      const t = (i / pts) * Math.PI * 2;
+      const r = (0.48 + 0.18 * Math.cos(4 * t)) * s;
+      const px = Math.cos(t) * r;
+      const py = Math.sin(t) * r;
+      if (i === 0) shape.moveTo(px, py);
+      else shape.lineTo(px, py);
+    }
+    shape.closePath();
+  } else if (shapeId === 'polaroid') {
+    const w = 0.58 * s;
+    const top = 0.64 * s;
+    const bot = -0.74 * s;
+    const cr = 0.05 * s;
+    shape.moveTo(-w + cr, bot);
+    shape.lineTo(w - cr, bot);
+    shape.quadraticCurveTo(w, bot, w, bot + cr);
+    shape.lineTo(w, top - cr);
+    shape.quadraticCurveTo(w, top, w - cr, top);
+    shape.lineTo(-w + cr, top);
+    shape.quadraticCurveTo(-w, top, -w, top - cr);
+    shape.lineTo(-w, bot + cr);
+    shape.quadraticCurveTo(-w, bot, -w + cr, bot);
+  } else {
+    const w = 0.66 * s;
+    const h = 0.52 * s;
+    const cr = 0.06 * s;
+    shape.moveTo(-w + cr, -h);
+    shape.lineTo(w - cr, -h);
+    shape.quadraticCurveTo(w, -h, w, -h + cr);
+    shape.lineTo(w, h - cr);
+    shape.quadraticCurveTo(w, h, w - cr, h);
+    shape.lineTo(-w + cr, h);
+    shape.quadraticCurveTo(-w, h, -w, h - cr);
+    shape.lineTo(-w, -h + cr);
+    shape.quadraticCurveTo(-w, -h, -w + cr, -h);
+  }
+  return shape;
+}
+
+/**
+ * Creates a ShapeGeometry with clean 0..1 normalized UVs so any photo fits snugly inside custom shapes.
+ */
+function makeNormalizedShapePhotoGeo(shapeId) {
+  const innerShape =
+    shapeId === 'polaroid'
+      ? (() => {
+          const sh = new THREE.Shape();
+          sh.moveTo(-0.49, -0.44);
+          sh.lineTo(0.49, -0.44);
+          sh.lineTo(0.49, 0.54);
+          sh.lineTo(-0.49, 0.54);
+          sh.closePath();
+          return sh;
+        })()
+      : buildFrameShape(shapeId, 0.85);
+
+  const geo = new THREE.ShapeGeometry(innerShape, 28);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const sizeX = Math.max(0.001, bb.max.x - bb.min.x);
+  const sizeY = Math.max(0.001, bb.max.y - bb.min.y);
+  const pos = geo.attributes.position;
+  const uvs = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uvs[i * 2] = (pos.getX(i) - bb.min.x) / sizeX;
+    uvs[i * 2 + 1] = (pos.getY(i) - bb.min.y) / sizeY;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  return geo;
+}
+
+function makeSquarePhotoTexture(img) {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const minDim = Math.min(img.width || size, img.height || size);
+  const sx = ((img.width || size) - minDim) / 2;
+  const sy = ((img.height || size) - minDim) / 2;
+  ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const PARTICLE_COUNT = 18000;
 
 const VS_PARTICLE = `
@@ -141,8 +280,8 @@ export function createParticlePhotoTreeWorld(snowTexture) {
   let beatSense = 1.0;
   let demoMode = false;
   let handActive = false;
-  let handTargetRotY = 0;
   let handTargetTiltX = 0;
+  let swipeSpinVelY = 0;
   let highlightedPhotoIdx = null;
   let grabbedPhotoIdx = null;
 
@@ -450,39 +589,96 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     while (photoGroup.children.length > 0) photoGroup.remove(photoGroup.children[0]);
     photoMedallions.length = 0;
 
-    const ringHex = style === 'cny' ? '#ffd700' : '#ffffff';
     const hWorld = treeHeight * S;
 
     currentPhotos.forEach((photo, idx) => {
+      const shapeId = photo.frameShape || DEFAULT_SHAPE_CYCLE[idx % DEFAULT_SHAPE_CYCLE.length];
+      photo.frameShape = shapeId;
+
       const t = (idx + 0.5) / Math.max(1, currentPhotos.length);
-      const y = (0.12 + t * 0.72) * hWorld;
-      const r = (1 - y / hWorld) * (hWorld * 0.42) + 0.85;
-      const a = idx * 2.39996; // Golden-angle phyllotaxis spiral around tree!
-      const origin = new THREE.Vector3(Math.cos(a) * r, y + 0.4, Math.sin(a) * r);
-      const explodeDir = origin.clone().normalize().multiplyScalar(5.8 + (idx % 3) * 1.4);
+      const y = (0.14 + t * 0.72) * hWorld;
+      const r = (1 - y / hWorld) * (hWorld * 0.44) + 1.15;
+      const a = idx * 2.39996;
+      const origin = new THREE.Vector3(Math.cos(a) * r, y + 0.45, Math.sin(a) * r);
+      const explodeDir = origin.clone().normalize().multiplyScalar(6.0 + (idx % 3) * 1.4);
       explodeDir.y += 2.2;
 
-      const mat = new THREE.SpriteMaterial({ transparent: true, opacity: 0.96, depthWrite: false });
-      const sprite = new THREE.Sprite(mat);
-      sprite.position.copy(origin);
-      sprite.scale.set(1.45, 1.45, 1);
+      // TRUE 3D Sculpted Extruded Photo Frame (double-sided photo + thick metallic beveled bezel!)
+      const frameGroup = new THREE.Group();
+      frameGroup.position.copy(origin);
+
+      const isPolaroid = shapeId === 'polaroid';
+      const isHeart = shapeId === 'heart';
+      const frameColor = isPolaroid
+        ? 0xfbf7ee
+        : isHeart
+          ? 0xe8a0a8
+          : style === 'cny'
+            ? 0xffcf54
+            : 0xe6c36a;
+
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: frameColor,
+        roughness: isPolaroid ? 0.52 : 0.24,
+        metalness: isPolaroid ? 0.08 : 0.78,
+        emissive: isPolaroid ? 0x2a2216 : 0x5c3c0e,
+        emissiveIntensity: 0.22
+      });
+
+      const outerShape = buildFrameShape(shapeId, 1.0);
+      const frameGeo = new THREE.ExtrudeGeometry(outerShape, {
+        depth: 0.075,
+        bevelEnabled: true,
+        bevelThickness: 0.022,
+        bevelSize: 0.022,
+        bevelSegments: 2
+      });
+      frameGeo.center();
+      const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+      frameGroup.add(frameMesh);
+
+      const photoMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const photoGeo = makeNormalizedShapePhotoGeo(shapeId);
+      const frontPhoto = new THREE.Mesh(photoGeo, photoMat);
+      frontPhoto.position.z = 0.062;
+      const backPhoto = new THREE.Mesh(photoGeo, photoMat);
+      backPhoto.rotation.y = Math.PI;
+      backPhoto.position.z = -0.062;
+      frameGroup.add(frontPhoto, backPhoto);
 
       const img = new Image();
       img.onload = () => {
-        mat.map = makeCircularPhotoTexture(img, ringHex);
-        mat.needsUpdate = true;
+        photoMat.map = makeSquarePhotoTexture(img);
+        photoMat.needsUpdate = true;
         if (idx === 0) samplePrimaryPhotoOntoParticles(img);
       };
       img.src = photo.dataUrl;
 
-      tagInteractive(sprite, {
+      tagInteractive(frameGroup, {
         type: 'photoFrame',
         photoIndex: idx,
-        label: `🖼️ ${photo.caption || '圣诞记忆照片'}（点击查看大图 / 更换照片）`
+        label: `🖼️ ${photo.caption || '圣诞记忆照片'}（点击查看大图 / 更换相框形状）`
       });
 
-      photoGroup.add(sprite);
-      photoMedallions.push({ sprite, origin, explodeDir, phase: idx * 0.9 });
+      // Independent zero-gravity 360° free tumbling velocities & gentle orbital drift per frame!
+      const seed = idx * 1.73 + 0.5;
+      const spinVel = new THREE.Vector3(
+        Math.sin(seed * 3.1) * 0.45 + (idx % 2 === 0 ? 0.22 : -0.22),
+        Math.cos(seed * 2.3) * 0.55 + (idx % 3 === 0 ? 0.32 : -0.28),
+        Math.sin(seed * 4.7) * 0.35
+      );
+      frameGroup.rotation.set(seed, seed * 1.4, seed * 0.7);
+
+      photoGroup.add(frameGroup);
+      photoMedallions.push({
+        group: frameGroup,
+        frameMat,
+        origin,
+        explodeDir,
+        spinVel,
+        phase: idx * 1.15,
+        driftFreq: 0.55 + (idx % 4) * 0.16
+      });
     });
   }
 
@@ -526,11 +722,20 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     beatValue = val * beatSense;
   }
 
-  function setHandSteering(active, nx = 0, ny = 0) {
+  function setHandSteering(active, vx = 0, vy = 0, ny = 0, gesture = 'OPEN') {
     handActive = active;
     if (active) {
-      handTargetRotY = nx * Math.PI * 1.15;
-      handTargetTiltX = ny * 0.24;
+      // Velocity-driven swipe physics:
+      // Swiping left (vx < 0) spins the tree LEFT; swiping right (vx > 0) spins RIGHT;
+      // faster swipe injects proportionally faster rotational momentum!
+      if (Math.abs(vx) > 0.14) {
+        const impulse = THREE.MathUtils.clamp(vx * 3.8, -14.0, 14.0);
+        swipeSpinVelY = swipeSpinVelY * 0.45 + impulse * 0.55;
+      }
+      if (gesture === 'FIST') {
+        swipeSpinVelY *= 0.86;
+      }
+      handTargetTiltX = THREE.MathUtils.clamp(ny * 0.22 - vy * 0.08, -0.32, 0.32);
     }
   }
 
@@ -541,12 +746,12 @@ export function createParticlePhotoTreeWorld(snowTexture) {
 
   function findClosestPhotoToScreen(sx, sy, camera, width, height) {
     let bestIdx = null;
-    let bestDist = 115; // generous pixel capture radius for effortless hand aiming!
+    let bestDist = 115;
     const v = new THREE.Vector3();
     photoMedallions.forEach((m, idx) => {
-      m.sprite.getWorldPosition(v);
+      m.group.getWorldPosition(v);
       v.project(camera);
-      if (v.z > 1) return; // behind camera
+      if (v.z > 1) return;
       const px = (v.x * 0.5 + 0.5) * width;
       const py = (-v.y * 0.5 + 0.5) * height;
       const d = Math.hypot(px - sx, py - sy);
@@ -560,7 +765,6 @@ export function createParticlePhotoTreeWorld(snowTexture) {
 
   function update(dt, elapsed) {
     if (demoMode) {
-      // Automatic cinematic breathing + periodic galaxy explosion!
       const wave = Math.sin(elapsed * 0.45);
       setTargetExplosion(wave > 0.15 ? (wave - 0.15) / 0.85 : 0);
       beatValue = (0.35 + 0.35 * Math.sin(elapsed * 5.2)) * beatSense;
@@ -571,19 +775,21 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     uniforms.uExplosion.value = explosion;
     uniforms.uBeat.value = beatValue;
 
+    // Velocity-driven inertial swipe rotation + smooth aerodynamic damping!
+    const baseCruise = (rotationSpeed + explosion * 0.008) * 60;
+    treePivot.rotation.y += (baseCruise + swipeSpinVelY) * dt;
+    swipeSpinVelY *= Math.pow(0.32, dt);
+    if (Math.abs(swipeSpinVelY) < 0.01) swipeSpinVelY = 0;
+
     if (handActive) {
-      // Smoothly follow the user's open hand motion!
-      treePivot.rotation.y += (handTargetRotY - treePivot.rotation.y) * Math.min(1, dt * 4.5);
-      treePivot.rotation.x += (handTargetTiltX - treePivot.rotation.x) * Math.min(1, dt * 4.5);
+      treePivot.rotation.x += (handTargetTiltX - treePivot.rotation.x) * Math.min(1, dt * 4.2);
     } else {
-      treePivot.rotation.y += (rotationSpeed + explosion * 0.008) * (dt * 60);
       treePivot.rotation.x *= 0.92;
     }
     topGroup.rotation.y = elapsed * 0.9;
     const topScale = 1 + beatValue * 0.16;
     topGroup.scale.setScalar(topScale * (1 - explosion * 0.35));
 
-    // Expanding shockwave ring on galaxy explosion
     if (shockProgress > 0) {
       shockProgress += dt * 1.15;
       const ease = 1 - Math.pow(1 - Math.min(1, shockProgress), 3);
@@ -595,17 +801,25 @@ export function createParticlePhotoTreeWorld(snowTexture) {
       }
     }
 
-    // Morph floating circular photos outward when tree explodes + highlight aimed/grabbed photo!
+    // Zero-Gravity 360° Free Tumbling & Orbital Floating for every 3D Framed Photo!
     const easeExp = 1 - Math.pow(1 - explosion, 3);
     photoMedallions.forEach((m, idx) => {
-      m.sprite.position.lerpVectors(m.origin, m.explodeDir, easeExp);
-      m.sprite.position.y += Math.sin(elapsed * 1.8 + m.phase) * 0.12;
+      m.group.position.lerpVectors(m.origin, m.explodeDir, easeExp);
+      m.group.position.x += Math.sin(elapsed * m.driftFreq + m.phase) * 0.18;
+      m.group.position.y += Math.cos(elapsed * (m.driftFreq * 1.3) + m.phase) * 0.22;
+      m.group.position.z += Math.sin(elapsed * (m.driftFreq * 0.85) + m.phase * 1.7) * 0.18;
+
       const isGrabbed = grabbedPhotoIdx === idx;
       const isAimed = highlightedPhotoIdx === idx;
-      const boost = isGrabbed ? 0.95 : isAimed ? 0.5 : 0;
-      const sc = 1.45 + easeExp * 0.45 + beatValue * 0.15 + boost;
-      m.sprite.scale.set(sc, sc, 1);
-      m.sprite.material.color.setHex(isGrabbed ? 0xffe484 : isAimed ? 0xfff6d0 : 0xffffff);
+      const spinMult = isGrabbed ? 0.15 : isAimed ? 0.35 : 1.0;
+      m.group.rotation.x += m.spinVel.x * dt * spinMult;
+      m.group.rotation.y += m.spinVel.y * dt * spinMult;
+      m.group.rotation.z += m.spinVel.z * dt * spinMult;
+
+      const boost = isGrabbed ? 0.45 : isAimed ? 0.22 : 0;
+      const sc = 1.02 + easeExp * 0.32 + beatValue * 0.12 + boost;
+      m.group.scale.setScalar(sc);
+      m.frameMat.emissiveIntensity = isGrabbed ? 1.15 : isAimed ? 0.75 : 0.22;
     });
 
     // Rising embers
