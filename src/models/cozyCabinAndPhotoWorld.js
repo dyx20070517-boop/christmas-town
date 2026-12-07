@@ -499,10 +499,10 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const wallStarHalos = [];
 
   // 1. Apply Image-1 & Image-2 Striped Scalloped-Valance + Glowing Star Walls around the expanded 7.4x6.2x3.65 salon!
-  const wallH = roomH - 0.12;
+  const interiorWallH = roomH - 0.12;
   const backCurtainWall = createStripedValanceWall({
     width: roomW - 0.22,
-    height: wallH,
+    height: interiorWallH,
     swags: 5,
     haloTexture,
     includePointLight: true
@@ -512,7 +512,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 
   const leftCurtainWall = createStripedValanceWall({
     width: roomD - 0.22,
-    height: wallH,
+    height: interiorWallH,
     swags: 4,
     haloTexture,
     includePointLight: false,
@@ -525,7 +525,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 
   const rightCurtainWall = createStripedValanceWall({
     width: roomD - 0.22,
-    height: wallH,
+    height: interiorWallH,
     swags: 4,
     haloTexture,
     includePointLight: false
@@ -537,7 +537,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   // 4th Front Enclosing Wall: hidden in Edit Mode (open view), VISIBLE in Immersive Interior Mode (360° cozy room!)
   const frontCurtainWall = createStripedValanceWall({
     width: roomW - 0.22,
-    height: wallH,
+    height: interiorWallH,
     swags: 5,
     haloTexture,
     includePointLight: false
