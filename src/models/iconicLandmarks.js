@@ -600,3 +600,622 @@ export function createChristmasCinema(haloTexture) {
 
   return { w, mesh: m };
 }
+
+
+// =========================================================================
+// 5. F1 — PASTEL BLUE FLOWER TRUCK CAFÉ (蓝白露台花艺咖啡车 — Image 1)
+// Powder-blue vintage micro-truck, peach shuttered floral shop window, sunflowers,
+// rooftop white terrace railing with café table/chairs & blue-white striped umbrella!
+// =========================================================================
+export function createFlowerTruckCafe(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.2;
+  const pastelBlue = new THREE.MeshStandardMaterial({ color: 0xa6cbe0, roughness: 0.56 });
+  const peachWood = new THREE.MeshStandardMaterial({ color: 0xf4cfb8, roughness: 0.72 });
+  const creamWhite = new THREE.MeshStandardMaterial({ color: 0xfdf8ef, roughness: 0.65 });
+  const tireBlack = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85 });
+  const woodCrate = new THREE.MeshStandardMaterial({ color: 0xc2935e, roughness: 0.82 });
+  const leafGreen = new THREE.MeshStandardMaterial({ color: 0x4b7d4e, roughness: 0.82 });
+  const sunflowerGold = new THREE.MeshStandardMaterial({ color: 0xf2b830, roughness: 0.58 });
+  const flowerPink = new THREE.MeshStandardMaterial({ color: 0xf2a6b6, roughness: 0.72 });
+  const winMat = makeWarmArchedWindowMat();
+
+  // Vintage truck body (rear box + cute front cab)
+  const truckBox = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.75, 1.85), pastelBlue);
+  truckBox.position.set(0.32, 1.18, 0);
+  truckBox.castShadow = true;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.25, 1.68), pastelBlue);
+  cab.position.set(-1.12, 0.92, 0);
+  cab.castShadow = true;
+  const cabWind = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 1.72), winMat);
+  cabWind.position.set(-1.05, 1.15, 0);
+  m.add(truckBox, cab, cabWind);
+
+  // Rubber wheels with cream hubcaps
+  [-0.95, 0.62].forEach((wx) => {
+    [-0.9, 0.9].forEach((wz) => {
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 16), tireBlack);
+      tire.rotation.x = Math.PI / 2;
+      tire.position.set(wx, 0.32, wz);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.18, 12), creamWhite);
+      hub.rotation.x = Math.PI / 2;
+      hub.position.set(wx, 0.32, wz);
+      m.add(tire, hub);
+    });
+  });
+
+  // Peach-pink shuttered serving window + striped mini awning + glowing flower shop interior
+  const serveWin = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.78, 0.1), winMat);
+  serveWin.position.set(0.34, 1.28, 0.93);
+  [-0.36, 1.04].forEach((sx) => {
+    const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.82, 0.08), peachWood);
+    shutter.position.set(sx, 1.28, 0.95);
+    m.add(shutter);
+  });
+  const miniAwn = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.1, 0.36), creamWhite);
+  miniAwn.rotation.x = 0.32;
+  miniAwn.position.set(0.34, 1.72, 1.06);
+  // Signature golden sunflower medallions
+  [[-0.86, 1.88], [-0.12, 0.8]].forEach(([fx, fy]) => {
+    const sf = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 14), sunflowerGold);
+    sf.rotation.x = Math.PI / 2;
+    sf.position.set(fx, fy, 0.96);
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), woodCrate);
+    center.position.set(fx, fy, 0.99);
+    m.add(sf, center);
+  });
+  m.add(serveWin, miniAwn);
+
+  // Wooden ladder leaning on the right side + floral crates & terracotta pots around wheels
+  const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.48, 0.06), woodCrate);
+  ladder.rotation.z = 0.28;
+  ladder.position.set(1.52, 0.74, 0.35);
+  m.add(ladder);
+  [[-1.25, 0.24, 1.05, flowerPink], [1.18, 0.22, 1.05, flowerPink], [1.52, 0.24, 0.95, leafGreen]].forEach(([px, py, pz, fm]) => {
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.32), woodCrate);
+    crate.position.set(px, py * 0.6, pz);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), fm);
+    bush.position.set(px, py + 0.14, pz);
+    m.add(crate, bush);
+  });
+
+  // Creamy-white wooden rooftop terrace railing + café table & blue-white striped umbrella!
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.12, 1.92), creamWhite);
+  deck.position.set(0.12, 2.1, 0);
+  const railF = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.44, 0.08), creamWhite);
+  railF.position.set(0.12, 2.36, 0.92);
+  const railB = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.44, 0.08), creamWhite);
+  railB.position.set(0.12, 2.36, -0.92);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 1.45, 8), woodCrate);
+  pole.position.set(0.55, 2.86, 0);
+  const umbCanopy = new THREE.Mesh(
+    new THREE.ConeGeometry(0.95, 0.42, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8fc0dd, roughness: 0.58 })
+  );
+  umbCanopy.position.set(0.55, 3.62, 0);
+  const umbTrim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.045, 6, 16), creamWhite);
+  umbTrim.rotation.x = Math.PI / 2;
+  umbTrim.position.set(0.55, 3.42, 0);
+  m.add(deck, railF, railB, pole, umbCanopy, umbTrim);
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe4a0, transparent: true, opacity: 0.4, depthWrite: false })
+    );
+    glow.scale.set(2.0, 2.0, 1);
+    glow.position.set(0.34, 1.3, 1.25);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🚐 蓝白露台花艺咖啡车：淡蓝复古小货车、向日葵花窗、屋顶蓝白遮阳伞露台！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 6. F2 — LIBRAIRIE DES RÊVES BOOKSHOP (梦想书店 — Image 2)
+// Red-brick upper floor with white arched windows & cascading white flower vines,
+// rich cobalt-blue storefront, blue-white striped "BOOKSHOP" awning & cream scooter!
+// =========================================================================
+export function createLibrairieDesReves(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.05;
+  const redBrick = new THREE.MeshStandardMaterial({ color: 0xa44a34, roughness: 0.82 });
+  const cobaltBlue = new THREE.MeshStandardMaterial({ color: 0x164486, roughness: 0.52 });
+  const creamWhite = new THREE.MeshStandardMaterial({ color: 0xfaf5ea, roughness: 0.62 });
+  const slateRoof = new THREE.MeshStandardMaterial({ color: 0x2c333d, roughness: 0.65 });
+  const vineGreen = new THREE.MeshStandardMaterial({ color: 0x3a6e3e, roughness: 0.84 });
+  const whiteFlower = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.72 });
+  const winMat = makeWarmArchedWindowMat();
+
+  // Lower cobalt-blue shopfront + upper red-brick facade
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.92, 1.85, 2.5), cobaltBlue);
+  lower.position.y = 0.925;
+  lower.castShadow = true;
+  const upper = new THREE.Mesh(new THREE.BoxGeometry(2.92, 1.95, 2.48), redBrick);
+  upper.position.y = 1.85 + 0.975;
+  upper.castShadow = true;
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.22, 2.6), creamWhite);
+  cornice.position.y = 3.85;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.45, 2.35), slateRoof);
+  roof.position.y = 4.16;
+  m.add(lower, upper, cornice, roof);
+
+  // Upper twin white-framed tall windows
+  [-0.72, 0.72].forEach((wx) => {
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.24, 0.1), creamWhite);
+    fr.position.set(wx, 2.86, 1.25);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.06, 0.12), winMat);
+    gl.position.set(wx, 2.86, 1.26);
+    m.add(fr, gl);
+  });
+
+  // Lush cascading green ivy & white floral garlands framing the storefront!
+  for (let i = 0; i < 8; i++) {
+    const vx = -1.25 + i * 0.36;
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), i % 2 === 0 ? vineGreen : whiteFlower);
+    bush.position.set(vx, 1.94 + Math.sin(i) * 0.08, 1.34);
+    m.add(bush);
+  }
+  for (let k = 0; k < 5; k++) {
+    const sideVine = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), vineGreen);
+    sideVine.position.set(-1.38, 0.55 + k * 0.45, 1.32);
+    m.add(sideVine);
+  }
+
+  // Fascia Sign "LIBRAIRIE DES RÊVES" + Blue-White Striped Awning "BOOKSHOP"
+  const signTex = makeTextPlaqueTexture(['LIBRAIRIE DES RÊVES'], {
+    w: 512,
+    h: 112,
+    bg: '#164486',
+    border: '#79a8e6',
+    color: '#ffffff',
+    font: 'bold 38px Georgia, serif'
+  });
+  const signPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.65, 0.34),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 })
+  );
+  signPanel.position.set(0, 1.72, 1.28);
+
+  const awnTex = makeTextPlaqueTexture(['BOOKSHOP'], {
+    w: 512,
+    h: 112,
+    bg: '#1d529c',
+    border: '#ffffff',
+    color: '#ffffff',
+    font: 'bold 48px Georgia, serif'
+  });
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 0.12, 0.56),
+    new THREE.MeshStandardMaterial({ map: awnTex, roughness: 0.62 })
+  );
+  awning.rotation.x = 0.35;
+  awning.position.set(-0.36, 1.44, 1.48);
+
+  const bookWin = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.15, 0.1), winMat);
+  bookWin.position.set(-0.36, 0.72, 1.26);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.42, 0.1), winMat);
+  door.position.set(0.86, 0.72, 1.26);
+  m.add(signPanel, awning, bookWin, door);
+
+  // Cute cream-white vintage Vespa scooter parked out front!
+  const scooter = new THREE.Group();
+  scooter.position.set(-0.85, 0.22, 1.56);
+  const sBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.42, 6, 10), creamWhite);
+  sBody.rotation.z = Math.PI / 2;
+  sBody.position.y = 0.16;
+  [-0.24, 0.24].forEach((sx) => {
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12), slateRoof);
+    wh.rotation.x = Math.PI / 2;
+    wh.position.set(sx, 0, 0);
+    scooter.add(wh);
+  });
+  scooter.add(sBody);
+  m.add(scooter);
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd788, transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    glow.scale.set(2.0, 2.0, 1);
+    glow.position.set(-0.36, 0.9, 1.6);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '📚 梦想书店（Librairie des Rêves）：克莱因蓝法式门面、白花藤蔓与门口的复古奶油小摩托！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 7. F3 — MADAM MALKIN'S ROBES FOR ALL OCCASIONS (摩金夫人长袍专卖店 — Image 3)
+// Pale-stone facade, terracotta tile roof, golden tailor's scissors emblem,
+// indigo-plum signboard, curved golden bow window with wizard robes & twin lanterns!
+// =========================================================================
+export function createMadamMalkins(haloTexture) {
+  const m = new THREE.Group();
+  const w = 2.95;
+  const paleStone = new THREE.MeshStandardMaterial({ color: 0xdedad0, roughness: 0.84 });
+  const indigoPlum = new THREE.MeshStandardMaterial({ color: 0x3b385e, roughness: 0.62 });
+  const terracotta = new THREE.MeshStandardMaterial({ color: 0xb86642, roughness: 0.74 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xecc252, roughness: 0.28, metalness: 0.82 });
+  const winMat = makeWarmArchedWindowMat();
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.85, 3.45, 2.5), paleStone);
+  body.position.y = 1.725;
+  body.castShadow = true;
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.9, 0.85, 4), terracotta);
+  roof.rotation.y = Math.PI / 4;
+  roof.position.y = 3.86;
+  m.add(body, roof);
+
+  // 2nd Floor: Twin indigo-framed windows + Golden Crossed Tailor's Scissors Emblem!
+  [-0.82, 0.82].forEach((wx) => {
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.1), indigoPlum);
+    fr.position.set(wx, 2.75, 1.26);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.8, 0.12), winMat);
+    gl.position.set(wx, 2.75, 1.27);
+    m.add(fr, gl);
+  });
+  // Sculpted Golden Tailor's Scissors emblem in center niche
+  [-0.36, 0.36].forEach((rz) => {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.05), goldMat);
+    blade.rotation.z = rz;
+    blade.position.set(0, 2.78, 1.3);
+    m.add(blade);
+  });
+
+  // Indigo-Plum Signboard: "MADAM MALKIN'S / ROBES FOR ALL OCCASIONS"
+  const signTex = makeTextPlaqueTexture(["MADAM MALKIN'S", 'ROBES FOR ALL OCCASIONS'], {
+    w: 512,
+    h: 144,
+    bg: '#3b385e',
+    border: '#d6b45a',
+    color: '#f7dc84',
+    font: 'bold 44px Georgia, serif',
+    subFont: 'bold 26px Georgia, serif'
+  });
+  const fascia = new THREE.Mesh(
+    new THREE.BoxGeometry(2.94, 0.56, 0.18),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.55 })
+  );
+  fascia.position.set(0, 1.88, 1.3);
+  m.add(fascia);
+
+  // Central Curved Golden Bow Display Window + Twin Arched Indigo Doors + Side Lanterns
+  const bowWin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.56, 0.56, 1.15, 14, 1, false, -Math.PI / 2, Math.PI),
+    winMat
+  );
+  bowWin.position.set(0, 0.86, 1.18);
+  const bowBase = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.6, 0.32, 14), paleStone);
+  bowBase.position.set(0, 0.16, 1.18);
+  [-0.98, 0.98].forEach((dx) => {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.48, 0.1), indigoPlum);
+    door.position.set(dx, 0.74, 1.26);
+    const lantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xffe488, emissive: 0xffc648, emissiveIntensity: 1.8 })
+    );
+    lantern.position.set(dx * 1.45, 1.32, 1.36);
+    m.add(door, lantern);
+  });
+  m.add(bowWin, bowBase);
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe090, transparent: true, opacity: 0.44, depthWrite: false })
+    );
+    glow.scale.set(2.0, 2.0, 1);
+    glow.position.set(0, 0.92, 1.72);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🧥 摩金夫人长袍专卖店（Madam Malkin\'s）：金色裁缝剪刀徽记、弧形魔法长袍橱窗与蓝紫复古双门！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 8. F4 — EEYLOPS OWL EMPORIUM (咿啦猫头鹰商店 — Image 4)
+// Steep dark-shingle conical witch-hat spire, hanging wrought-iron birdcages,
+// charcoal-wood "EEYLOPS OWL EMPORIUM" sign & glowing golden owl window!
+// =========================================================================
+export function createEeylopsOwlEmporium(haloTexture) {
+  const m = new THREE.Group();
+  const w = 2.85;
+  const agedPlaster = new THREE.MeshStandardMaterial({ color: 0xd8d1be, roughness: 0.86 });
+  const darkTimber = new THREE.MeshStandardMaterial({ color: 0x3b362e, roughness: 0.74 });
+  const shingleBrown = new THREE.MeshStandardMaterial({ color: 0x624532, roughness: 0.76 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.45, metalness: 0.75 });
+  const winMat = makeWarmArchedWindowMat();
+
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.65, 1.85, 2.45), darkTimber);
+  lower.position.y = 0.925;
+  lower.castShadow = true;
+  const upper = new THREE.Mesh(new THREE.BoxGeometry(2.45, 1.55, 2.3), agedPlaster);
+  upper.position.y = 1.85 + 0.775;
+  upper.castShadow = true;
+
+  // Steep whimsical conical spire + glowing attic dormer!
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.75, 2.55, 8), shingleBrown);
+  spire.position.y = 3.4 + 1.25;
+  spire.castShadow = true;
+  const dormer = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.65, 0.68), darkTimber);
+  dormer.position.set(0, 4.05, 0.92);
+  const dormerWin = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.1), winMat);
+  dormerWin.position.set(0, 4.05, 1.27);
+  m.add(lower, upper, spire, dormer, dormerWin);
+
+  // Upper multi-pane window + Hanging Wrought-Iron Birdcages on both sides!
+  const upWin = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.1), darkTimber);
+  upWin.position.set(0, 2.75, 1.17);
+  const upGlass = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.12), winMat);
+  upGlass.position.set(0, 2.75, 1.18);
+  m.add(upWin, upGlass);
+
+  [[-1.36, 2.85], [-1.05, 2.55], [1.05, 2.55], [1.38, 2.75]].forEach(([cx, cy]) => {
+    const cage = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.34, 8, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x2a2d34, wireframe: true })
+    );
+    cage.position.set(cx, cy, 1.32);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 8), ironMat);
+    cap.position.set(cx, cy + 0.22, 1.32);
+    m.add(cage, cap);
+  });
+
+  // Signboard: "EEYLOPS OWL EMPORIUM"
+  const signTex = makeTextPlaqueTexture(['EEYLOPS OWL', 'EMPORIUM'], {
+    w: 512,
+    h: 144,
+    bg: '#38342c',
+    border: '#c2a668',
+    color: '#f7de94',
+    font: 'bold 46px Georgia, serif',
+    subFont: 'bold 44px Georgia, serif'
+  });
+  const fascia = new THREE.Mesh(
+    new THREE.BoxGeometry(2.74, 0.54, 0.18),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.65 })
+  );
+  fascia.position.set(0, 1.72, 1.26);
+  const owlWin = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.15, 0.12), winMat);
+  owlWin.position.set(0, 0.78, 1.24);
+  [-0.86, 0.86].forEach((dx) => {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.36, 0.1), darkTimber);
+    door.position.set(dx, 0.68, 1.24);
+    m.add(door);
+  });
+  m.add(fascia, owlWin);
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd274, transparent: true, opacity: 0.45, depthWrite: false })
+    );
+    glow.scale.set(1.9, 1.9, 1);
+    glow.position.set(0, 0.85, 1.56);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🦉 咿啦猫头鹰商店（Eeylops Owl Emporium）：巫师尖顶木瓦阁楼、铁艺吊挂鸟笼与暖光猫头鹰橱窗！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 9. F5 — MAGICAL MENAGERIE (神奇动物商店 — Image 5)
+// Warm sandstone brick, slender left conical turret + weathervane flag,
+// huge arched 2nd-floor creature exhibition window & terracotta "MAGICAL MENAGERIE" sign!
+// =========================================================================
+export function createMagicalMenagerie(haloTexture) {
+  const m = new THREE.Group();
+  const w = 2.95;
+  const sandstone = new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.82 });
+  const terracotta = new THREE.MeshStandardMaterial({ color: 0xb66e42, roughness: 0.74 });
+  const woodBrown = new THREE.MeshStandardMaterial({ color: 0x8a522d, roughness: 0.72 });
+  const slateRoof = new THREE.MeshStandardMaterial({ color: 0x625a54, roughness: 0.74 });
+  const tealGlass = new THREE.MeshStandardMaterial({
+    color: 0x8ec4cc,
+    emissive: 0xffcc78,
+    emissiveIntensity: 0.45,
+    roughness: 0.28
+  });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.65, 2.5), sandstone);
+  body.position.y = 1.825;
+  body.castShadow = true;
+
+  // Center triangular pitched gable + right chimney
+  const gable = new THREE.Mesh(new THREE.ConeGeometry(1.65, 1.35, 4), slateRoof);
+  gable.rotation.y = Math.PI / 4;
+  gable.position.set(0.15, 4.3, 0);
+  const chim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), sandstone);
+  chim.position.set(1.05, 4.35, -0.2);
+
+  // Signature Left Slender Round Turret with Conical Terracotta Spire!
+  const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 4.35, 14), sandstone);
+  turret.position.set(-1.26, 2.18, 0.68);
+  const turretRoof = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.25, 14), terracotta);
+  turretRoof.position.set(-1.26, 4.95, 0.68);
+  m.add(body, gable, chim, turret, turretRoof);
+
+  // Huge Arched 2nd-Floor Magical Creature Exhibition Window
+  const archFrame = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.25, 0.12), terracotta);
+  archFrame.position.set(0.1, 2.86, 1.26);
+  const archGlass = new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.08, 0.14), tealGlass);
+  archGlass.position.set(0.1, 2.86, 1.27);
+  m.add(archFrame, archGlass);
+
+  // Fascia Sign: "MAGICAL MENAGERIE"
+  const signTex = makeTextPlaqueTexture(['MAGICAL MENAGERIE'], {
+    w: 512,
+    h: 112,
+    bg: '#b66e42',
+    border: '#5a321a',
+    color: '#fff4d4',
+    font: 'bold 40px Georgia, serif'
+  });
+  const fascia = new THREE.Mesh(
+    new THREE.BoxGeometry(2.88, 0.44, 0.18),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6 })
+  );
+  fascia.position.set(0, 1.85, 1.28);
+
+  // Twin Pet Display Windows + Central Wooden Door
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.48, 0.12), woodBrown);
+  door.position.set(0, 0.74, 1.26);
+  [-0.86, 0.86].forEach((wx) => {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.1, 0.12), tealGlass);
+    win.position.set(wx, 0.96, 1.26);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.36, 0.16), terracotta);
+    sill.position.set(wx, 0.22, 1.28);
+    m.add(win, sill);
+  });
+  m.add(fascia, door);
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd584, transparent: true, opacity: 0.4, depthWrite: false })
+    );
+    glow.scale.set(2.0, 2.0, 1);
+    glow.position.set(0.1, 2.85, 1.58);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🐉 神奇动物商店（Magical Menagerie）：砂岩圆塔尖顶、二楼巨型魔兽拱窗与宠物魔法橱窗！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 10. F6 — WHITE GLASS-DOME GARDEN ROTUNDA PAVILION (白色玻璃穹顶花园凉亭 — Image 6)
+// 2-story white classical stone rotunda crowned with translucent latticed glass dome,
+// curved red-brick grand staircase with white iron railing & 3-tier blue courtyard fountain!
+// =========================================================================
+export function createGlassDomeGardenPavilion(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.25;
+  const marbleWhite = new THREE.MeshStandardMaterial({ color: 0xf7f4ee, roughness: 0.62 });
+  const brickStep = new THREE.MeshStandardMaterial({ color: 0xa8523e, roughness: 0.82 });
+  const domeGlass = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xfff0d0,
+    emissiveIntensity: 0.22,
+    transparent: true,
+    opacity: 0.48,
+    roughness: 0.15,
+    metalness: 0.2,
+    wireframe: false
+  });
+  const domeLattice = new THREE.MeshStandardMaterial({ color: 0xf5f2eb, wireframe: true });
+  const waterBlue = new THREE.MeshStandardMaterial({
+    color: 0x5ca4d6,
+    emissive: 0x245a88,
+    emissiveIntensity: 0.35,
+    roughness: 0.16,
+    metalness: 0.25
+  });
+  const vineGreen = new THREE.MeshStandardMaterial({ color: 0x457d44, roughness: 0.84 });
+  const roseRed = new THREE.MeshStandardMaterial({ color: 0xd94862, roughness: 0.72 });
+  const rosePink = new THREE.MeshStandardMaterial({ color: 0xf2a6be, roughness: 0.72 });
+
+  // Lower circular white stone rotunda drum
+  const baseDrum = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.18, 1.45, 20), marbleWhite);
+  baseDrum.position.set(-0.18, 0.725, -0.2);
+  baseDrum.castShadow = true;
+  const midRing = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.14, 20), marbleWhite);
+  midRing.position.set(-0.18, 1.48, -0.2);
+  m.add(baseDrum, midRing);
+
+  // Upper open classical colonnade (6 slender Corinthian columns + upper ring + translucent latticed glass dome!)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 1.65, 10), marbleWhite);
+    col.position.set(-0.18 + Math.cos(a) * 1.02, 2.32, -0.2 + Math.sin(a) * 1.02);
+    m.add(col);
+  }
+  const topRing = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.16, 0.18, 20), marbleWhite);
+  topRing.position.set(-0.18, 3.2, -0.2);
+  const glassDome = new THREE.Mesh(
+    new THREE.SphereGeometry(1.12, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    domeGlass
+  );
+  glassDome.position.set(-0.18, 3.26, -0.2);
+  const latticeDome = new THREE.Mesh(
+    new THREE.SphereGeometry(1.14, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    domeLattice
+  );
+  latticeDome.position.set(-0.18, 3.26, -0.2);
+  m.add(topRing, glassDome, latticeDome);
+
+  // Sweeping Curved Red-Brick Staircase wrapping around the right side!
+  for (let s = 0; s < 9; s++) {
+    const t = s / 8;
+    const ang = -0.35 + t * 1.65;
+    const r = 1.28;
+    const step = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.28), brickStep);
+    step.position.set(-0.18 + Math.cos(ang) * r, 0.12 + t * 1.32, -0.2 + Math.sin(ang) * r);
+    step.rotation.y = -ang;
+    m.add(step);
+  }
+
+  // Front Courtyard 3-Tier Classical Stone Water Fountain with Azure Basin!
+  const basin = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.08, 8, 18), marbleWhite);
+  basin.rotation.x = Math.PI / 2;
+  basin.position.set(-0.45, 0.1, 1.05);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.08, 18), waterBlue);
+  water.position.set(-0.45, 0.08, 1.05);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.72, 10), marbleWhite);
+  stem.position.set(-0.45, 0.42, 1.05);
+  const bowl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.14, 0.12, 14), marbleWhite);
+  bowl1.position.set(-0.45, 0.48, 1.05);
+  const bowl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.08, 0.1, 12), marbleWhite);
+  bowl2.position.set(-0.45, 0.78, 1.05);
+  m.add(basin, water, stem, bowl1, bowl2);
+
+  // Blooming climbing roses & garden flower clusters
+  [
+    [-1.18, 2.45, 0.1, roseRed],
+    [-1.15, 2.85, -0.2, roseRed],
+    [0.95, 1.85, 0.35, vineGreen],
+    [1.15, 0.32, 0.95, rosePink],
+    [-1.08, 0.26, 1.15, rosePink]
+  ].forEach(([fx, fy, fz, fm]) => {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), fm);
+    fl.position.set(fx, fy, fz);
+    m.add(fl);
+  });
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xfff0c2, transparent: true, opacity: 0.48, depthWrite: false })
+    );
+    glow.scale.set(2.1, 2.1, 1);
+    glow.position.set(-0.18, 2.6, -0.2);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '⛲ 白色玻璃穹顶花园凉亭：法式雕花镂空玻璃穹顶、红砖旋转阶梯、攀援蔷薇与庭院喷泉！'
+  });
+
+  return { w, mesh: m };
+}
