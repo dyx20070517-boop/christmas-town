@@ -17,7 +17,7 @@ import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=2
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612080135';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080135';
-import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
+import { createSceneBuilder } from './sceneBuilder.js?v=202612080150';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612080105';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
@@ -215,6 +215,12 @@ const mainTownGroups = [
     });
   }
 }
+
+let carouselFpvActive = null; // null | 'town' | 'cabin'
+const _carouselSavedCamPos = new THREE.Vector3();
+const _carouselSavedTarget = new THREE.Vector3();
+const _carouselFpPos = new THREE.Vector3();
+const _carouselFpLook = new THREE.Vector3();
 
 function syncWorldVisibility(worldKey) {
   const isMainTown = worldKey === 'town' || worldKey === 'gingerbread' || worldKey === 'carolStage';
@@ -1376,11 +1382,6 @@ const btnTrainFpv = document.getElementById('btn-train-fpv');
 let trainFpvActive = false;
 const _trainCabPos = new THREE.Vector3();
 const _trainCabLook = new THREE.Vector3();
-let carouselFpvActive = null; // null | 'town' | 'cabin'
-const _carouselSavedCamPos = new THREE.Vector3();
-const _carouselSavedTarget = new THREE.Vector3();
-const _carouselFpPos = new THREE.Vector3();
-const _carouselFpLook = new THREE.Vector3();
 
 function setTrainFpvMode(on) {
   trainFpvActive = Boolean(on);

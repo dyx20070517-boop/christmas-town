@@ -19,9 +19,89 @@ export function createSceneBuilder({
 }) {
   let enabled = false;
   let selectedObj = null;
-  let dragMode = null; // null | 'xz' | 'x' | 'y' | 'z'
+  let dragMode = null; // null | 'xz' | 'x' | 'y' | 'z' | 'free' | 'scale' | 'rotX' | 'rotY' | 'rotZ'
   let dragChanged = false;
   let dragStartSnapshot = null;
+
+  // Persistent Layout Storage (Auto-saves immediately on every change & restores on page load!)
+  const LAYOUT_STORAGE_KEY = 'christmas_town_builder_layout_v1';
+  const editableKeyMap = new WeakMap();
+  let savedLayoutCache = {};
+
+  function loadLayoutMapFromStorage() {
+    try {
+      const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {};
+  }
+
+  function flushLayoutToStorage() {
+    try {
+      localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(savedLayoutCache));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function assignEditableKeys() {
+    const counts = new Map();
+    scene.traverse((obj) => {
+      if (obj.userData && obj.userData.editable) {
+        const baseName = String(obj.userData.editable.name || 'obj').trim();
+        const c = (counts.get(baseName) || 0) + 1;
+        counts.set(baseName, c);
+        const key = c === 1 ? baseName : `${baseName}#${c}`;
+        editableKeyMap.set(obj, key);
+      }
+    });
+  }
+
+  function saveObjectTransform(obj) {
+    if (!obj) return;
+    let key = editableKeyMap.get(obj);
+    if (!key) {
+      assignEditableKeys();
+      key = editableKeyMap.get(obj);
+    }
+    if (!key) return;
+    const bs = obj.userData._builderBaseScale || obj.scale;
+    savedLayoutCache[key] = {
+      pos: [Number(obj.position.x.toFixed(4)), Number(obj.position.y.toFixed(4)), Number(obj.position.z.toFixed(4))],
+      rot: [Number(obj.rotation.x.toFixed(5)), Number(obj.rotation.y.toFixed(5)), Number(obj.rotation.z.toFixed(5))],
+      scale: [Number(bs.x.toFixed(4)), Number(bs.y.toFixed(4)), Number(bs.z.toFixed(4))]
+    };
+    flushLayoutToStorage();
+  }
+
+  function restoreSavedLayout() {
+    assignEditableKeys();
+    savedLayoutCache = loadLayoutMapFromStorage();
+    let restoredCount = 0;
+    scene.traverse((obj) => {
+      if (obj.userData && obj.userData.editable) {
+        // Cache true factory default BEFORE restoring saved user layout so "复原" always works!
+        ensureBaseTransform(obj);
+        const key = editableKeyMap.get(obj);
+        const rec = key ? savedLayoutCache[key] : null;
+        if (rec && Array.isArray(rec.pos) && Array.isArray(rec.rot) && Array.isArray(rec.scale)) {
+          obj.position.set(rec.pos[0], rec.pos[1], rec.pos[2]);
+          obj.rotation.set(rec.rot[0], rec.rot[1], rec.rot[2]);
+          obj.userData._builderBaseScale = new THREE.Vector3(rec.scale[0], rec.scale[1], rec.scale[2]);
+          obj.scale.copy(obj.userData._builderBaseScale);
+          restoredCount++;
+        }
+      }
+    });
+    if (restoredCount > 0 && renderer.shadowMap.enabled) {
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -113,6 +193,65 @@ export function createSceneBuilder({
   selectRing.renderOrder = 998;
 
   gizmoRoot.add(xArrow, yArrow, zArrow, centerOrb, selectRing);
+
+  // =========================================================================
+  // 3-AXIS INTERACTIVE ROTATION GIZMO RINGS (Red X / Green Y / Blue Z)
+  // Surrounds the selected object so dragging any ring freely rotates that axis!
+  // =========================================================================
+  const rotGizmoRoot = new THREE.Group();
+  rotGizmoRoot.visible = false;
+  scene.add(rotGizmoRoot);
+
+  const makeRotationRing = (rotAxisKey, colorHex, orientEuler) => {
+    const wrap = new THREE.Group();
+    const visMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.88,
+      depthTest: false
+    });
+    const visRing = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.026, 10, 48), visMat);
+    visRing.renderOrder = 999;
+    visRing.userData.gizmoRotAxis = rotAxisKey;
+
+    // 4 directional bead markers around the ring so rotation feels tactile & unmistakable
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), visMat);
+      bead.position.set(Math.cos(a), Math.sin(a), 0);
+      bead.renderOrder = 1000;
+      bead.userData.gizmoRotAxis = rotAxisKey;
+      wrap.add(bead);
+    }
+
+    // Generous invisible hit torus for effortless mouse/touch grabbing
+    const hitRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.0, 0.14, 8, 32),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitRing.userData.gizmoRotAxis = rotAxisKey;
+
+    wrap.add(visRing, hitRing);
+    wrap.rotation.copy(orientEuler);
+    wrap.userData.visMat = visMat;
+    wrap.userData.baseColor = colorHex;
+    return wrap;
+  };
+
+  // X-ring lies in YZ plane (normal = +X), Y-ring lies in XZ plane (normal = +Y), Z-ring lies in XY plane (normal = +Z)
+  const rotRingX = makeRotationRing('rotX', 0xff5263, new THREE.Euler(0, Math.PI / 2, 0));
+  const rotRingY = makeRotationRing('rotY', 0x3ef082, new THREE.Euler(Math.PI / 2, 0, 0));
+  const rotRingZ = makeRotationRing('rotZ', 0x4fb4ff, new THREE.Euler(0, 0, 0));
+  rotGizmoRoot.add(rotRingX, rotRingY, rotRingZ);
+  const rotRings = [rotRingX, rotRingY, rotRingZ];
+
+  // Rotation drag state
+  let rotStartAngle = 0;
+  let rotStartValue = 0;
+  const rotPlaneOrigin = new THREE.Vector3();
+  const rotBasisU = new THREE.Vector3();
+  const rotBasisV = new THREE.Vector3();
+  const tmpRotVec = new THREE.Vector3();
 
   // Full 3D Rectangular Bounding Box Frame + 8 Grabbable Corner Scale Handles!
   const bboxGroup = new THREE.Group();
@@ -277,6 +416,7 @@ export function createSceneBuilder({
   function syncGizmoToSelected() {
     if (!enabled || !selectedObj) {
       gizmoRoot.visible = false;
+      rotGizmoRoot.visible = false;
       bboxGroup.visible = false;
       gizmoDirty = false;
       return;
@@ -298,6 +438,12 @@ export function createSceneBuilder({
 
     const ringRadius = THREE.MathUtils.clamp(Math.max(tmpSize.x, tmpSize.z) * 0.56, 0.55, 3.2);
     selectRing.scale.setScalar(ringRadius);
+
+    // Sync 3-axis interactive rotation rings surrounding the selected object's center!
+    const rotRadius = THREE.MathUtils.clamp(maxDim * 0.62, 0.72, 3.8);
+    rotGizmoRoot.visible = true;
+    rotGizmoRoot.position.copy(tmpCenter);
+    rotGizmoRoot.scale.setScalar(rotRadius);
 
     // Sync enclosing 3D bounding-box wireframe & 8 corner scale handles!
     const bw = Math.max(tmpSize.x, 0.25);
@@ -364,13 +510,14 @@ export function createSceneBuilder({
       dragMode = null;
       selectedObj = null;
       gizmoRoot.visible = false;
+      rotGizmoRoot.visible = false;
       bboxGroup.visible = false;
       controls.enabled = true;
     } else {
       syncGizmoToSelected();
       syncPanelInputs();
       if (showToast) {
-        showToast('🛠️ 自由布置模式已开启：单击选中任意植物、建筑或家具，拖移 / 旋转 / 镜像摆放！', 3800);
+        showToast('🛠️ 自由布置模式已开启：单击选中物体，拖箭头移动、拖红绿蓝三色圆环自由旋转、拖角点缩放，所有改动实时自动保存！', 4600);
       }
     }
   }
@@ -385,9 +532,10 @@ export function createSceneBuilder({
     snap.obj.scale.copy(snap.scale);
     selectedObj = snap.obj;
     playElasticBounce(snap.obj, 'place');
+    saveObjectTransform(snap.obj);
     syncGizmoToSelected();
     syncPanelInputs();
-    if (showToast) showToast('↩ 已撤回上一步摆放操作', 1800);
+    if (showToast) showToast('↩ 已撤回上一步摆放操作并同步保存', 1800);
   }
 
   function mirrorAxis(axis) {
@@ -397,6 +545,7 @@ export function createSceneBuilder({
     bs[axis] *= -1;
     selectedObj.scale.copy(bs);
     playElasticBounce(selectedObj, 'place');
+    saveObjectTransform(selectedObj);
     syncGizmoToSelected();
     syncPanelInputs();
   }
@@ -406,6 +555,7 @@ export function createSceneBuilder({
     pushUndo(makeSnapshot(selectedObj));
     selectedObj.rotation.y += THREE.MathUtils.degToRad(degDelta);
     playElasticBounce(selectedObj, 'place');
+    saveObjectTransform(selectedObj);
     syncGizmoToSelected();
     syncPanelInputs();
   }
@@ -420,6 +570,11 @@ export function createSceneBuilder({
     selectedObj.userData._builderBaseScale = init.scale.clone();
     selectedObj.scale.copy(init.scale);
     playElasticBounce(selectedObj, 'place');
+    const key = editableKeyMap.get(selectedObj);
+    if (key && savedLayoutCache[key]) {
+      delete savedLayoutCache[key];
+      flushLayoutToStorage();
+    }
     syncGizmoToSelected();
     syncPanelInputs();
     if (showToast) showToast('🎯 已复原该物体的初始位置与角度', 2000);
@@ -447,6 +602,7 @@ export function createSceneBuilder({
       const val = parseFloat(el.value);
       if (Number.isNaN(val)) return;
       applyFn(selectedObj, val);
+      saveObjectTransform(selectedObj);
       syncGizmoToSelected();
     });
     el.addEventListener('change', () => {
@@ -459,6 +615,7 @@ export function createSceneBuilder({
         }
         applyFn(selectedObj, val);
         el.value = val.toFixed(2);
+        saveObjectTransform(selectedObj);
         playElasticBounce(selectedObj, 'place');
         syncGizmoToSelected();
       }
@@ -565,18 +722,66 @@ export function createSceneBuilder({
     }
   }
 
+  function beginRotationDrag(rotAxisKey, obj) {
+    dragMode = rotAxisKey; // 'rotX' | 'rotY' | 'rotZ'
+    dragChanged = false;
+    dragStartSnapshot = makeSnapshot(obj);
+    controls.enabled = false;
+
+    rotPlaneOrigin.copy(rotGizmoRoot.position);
+    let planeNormal;
+    if (rotAxisKey === 'rotX') {
+      planeNormal = new THREE.Vector3(1, 0, 0);
+      rotBasisU.set(0, 1, 0);
+      rotBasisV.set(0, 0, 1);
+      rotStartValue = obj.rotation.x;
+    } else if (rotAxisKey === 'rotY') {
+      planeNormal = new THREE.Vector3(0, 1, 0);
+      rotBasisU.set(1, 0, 0);
+      rotBasisV.set(0, 0, -1);
+      rotStartValue = obj.rotation.y;
+    } else {
+      planeNormal = new THREE.Vector3(0, 0, 1);
+      rotBasisU.set(1, 0, 0);
+      rotBasisV.set(0, 1, 0);
+      rotStartValue = obj.rotation.z;
+    }
+
+    dragPlane.setFromNormalAndCoplanarPoint(planeNormal, rotPlaneOrigin);
+    if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+      tmpRotVec.subVectors(dragHit, rotPlaneOrigin);
+      rotStartAngle = Math.atan2(tmpRotVec.dot(rotBasisV), tmpRotVec.dot(rotBasisU));
+    } else {
+      rotStartAngle = 0;
+    }
+
+    // Highlight active rotation ring
+    rotRings.forEach((r) => {
+      const isMe = r.children[0].userData.gizmoRotAxis === rotAxisKey;
+      r.userData.visMat.opacity = isMe ? 1.0 : 0.28;
+    });
+  }
+
   function handlePointerDown(e) {
     if (!enabled) return false;
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
 
-    // 1. Check 3D XYZ Gizmo handles & Bounding-Box Corner Scale Handles FIRST!
+    // 1. Check 3D XYZ Translation Arrows, 3-Axis Rotation Rings & Corner Scale Handles FIRST!
     if (selectedObj && gizmoRoot.visible) {
       const gizmoHits = raycaster.intersectObjects([xArrow, yArrow, zArrow, centerOrb], true);
       if (gizmoHits.length > 0) {
         const axis = gizmoHits[0].object.userData.gizmoAxis;
         if (axis) {
           beginAxisDrag(axis, selectedObj);
+          return true;
+        }
+      }
+      const rotHits = raycaster.intersectObjects(rotRings, true);
+      if (rotHits.length > 0) {
+        const rotAxis = rotHits[0].object.userData.gizmoRotAxis;
+        if (rotAxis) {
+          beginRotationDrag(rotAxis, selectedObj);
           return true;
         }
       }
@@ -639,6 +844,22 @@ export function createSceneBuilder({
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
 
+    // 3-Axis Free Rotation Ring Dragging (X / Y / Z)!
+    if (dragMode === 'rotX' || dragMode === 'rotY' || dragMode === 'rotZ') {
+      if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+        tmpRotVec.subVectors(dragHit, rotPlaneOrigin);
+        const curAngle = Math.atan2(tmpRotVec.dot(rotBasisV), tmpRotVec.dot(rotBasisU));
+        const deltaAngle = curAngle - rotStartAngle;
+        if (dragMode === 'rotX') selectedObj.rotation.x = rotStartValue + deltaAngle;
+        else if (dragMode === 'rotY') selectedObj.rotation.y = rotStartValue + deltaAngle;
+        else selectedObj.rotation.z = rotStartValue + deltaAngle;
+        dragChanged = true;
+        syncGizmoToSelected();
+        syncPanelInputs();
+      }
+      return true;
+    }
+
     if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
       const targetWorld = dragHit.clone().add(dragOffset);
       if (dragMode === 'x' || dragMode === 'y' || dragMode === 'z') {
@@ -667,9 +888,13 @@ export function createSceneBuilder({
     dragChanged = false;
     dragStartSnapshot = null;
     controls.enabled = true;
+    rotRings.forEach((r) => {
+      r.userData.visMat.opacity = 0.88;
+    });
 
     if (obj && didMove) {
       pushUndo(snap);
+      saveObjectTransform(obj);
       playElasticBounce(obj, 'place');
       syncGizmoToSelected();
       syncPanelInputs();
@@ -716,12 +941,16 @@ export function createSceneBuilder({
     }
   }
 
+  // Immediately restore any previously saved user layout on page startup!
+  restoreSavedLayout();
+
   return {
     isEnabled: () => enabled,
     isDragging: () => Boolean(dragMode),
     setEnabled,
     selectObject,
     undo,
+    restoreSavedLayout,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
