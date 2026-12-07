@@ -364,31 +364,101 @@ export function addRecessedWindow(parent, {
 
   const fMat = frameMat;
   const sMat = sillMat || frameMat;
-  const revealMat = new THREE.MeshStandardMaterial({ color: 0x261a14, roughness: 0.92 });
-  const glassTex = createInteriorGlassTexture(variant);
-  const glassMat = new THREE.MeshStandardMaterial({
-    map: glassTex,
-    emissive: variant === 'menagerie' ? 0x8ad8e0 : 0xffc668,
-    emissiveMap: glassTex,
-    emissiveIntensity: 0.88,
-    roughness: 0.16,
-    metalness: 0.08
-  });
-
+  const roomD = 0.42;
   const frameT = 0.068;
   const revealD = 0.12;
+  const innerW = Math.max(0.2, w - frameT * 1.4);
+  const innerH = Math.max(0.2, h - frameT * 1.4);
 
-  // 1. Recessed dark inner wall reveal box (gives real architectural depth!)
-  const revealBack = new THREE.Mesh(new THREE.BoxGeometry(w - frameT, h - frameT, 0.02), revealMat);
-  revealBack.position.z = -0.02;
-  g.add(revealBack);
+  // 1. TRUE 3D RECESSED INTERIOR ROOM BOX (visible through semi-transparent glass!)
+  const interiorWallMat = new THREE.MeshStandardMaterial({
+    color: variant === 'menagerie' ? 0x6baeb8 : 0xffdc9a,
+    emissive: variant === 'menagerie' ? 0x2c6e78 : 0xffb24c,
+    emissiveIntensity: 0.68,
+    roughness: 0.72,
+    side: THREE.BackSide
+  });
+  const roomBox = new THREE.Mesh(new THREE.BoxGeometry(innerW, innerH, roomD), interiorWallMat);
+  roomBox.position.z = -roomD * 0.5 + 0.01;
+  g.add(roomBox);
 
-  // 2. Glowing glass pane nestled inside the recess
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - frameT * 1.4, h - frameT * 1.4), glassMat);
-  glass.position.z = 0.015;
+  // Tiny warm glowing interior ceiling lamp inside the room
+  const lampBulb = new THREE.Mesh(
+    new THREE.SphereGeometry(Math.min(0.055, innerW * 0.12), 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffd268, emissiveIntensity: 2.2 })
+  );
+  lampBulb.position.set(0, innerH * 0.34, -roomD * 0.45);
+  g.add(lampBulb);
+
+  // Real 3D miniature interior props visible inside the room!
+  const woodProp = new THREE.MeshStandardMaterial({ color: 0x6b4024, roughness: 0.76 });
+  if (variant === 'books') {
+    for (let row = 0; row < 2; row++) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(innerW * 0.85, 0.025, 0.1), woodProp);
+      shelf.position.set(0, -innerH * 0.2 + row * innerH * 0.32, -roomD * 0.68);
+      g.add(shelf);
+      for (let b = -2; b <= 2; b++) {
+        const book = new THREE.Mesh(
+          new THREE.BoxGeometry(innerW * 0.12, innerH * 0.18, 0.08),
+          new THREE.MeshStandardMaterial({ color: [0xa62c2c, 0x2c568a, 0x2c784c, 0xc88e2c][(b + 4 + row) % 4], roughness: 0.7 })
+        );
+        book.position.set(b * innerW * 0.14, -innerH * 0.1 + row * innerH * 0.32, -roomD * 0.66);
+        g.add(book);
+      }
+    }
+  } else if (variant === 'bakery') {
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(innerW * 0.86, innerH * 0.22, 0.18), woodProp);
+    counter.position.set(0, -innerH * 0.34, -roomD * 0.52);
+    g.add(counter);
+    const breadMat = new THREE.MeshStandardMaterial({ color: 0xd98a36, roughness: 0.65 });
+    [-0.22, 0, 0.22].forEach((bx) => {
+      const loaf = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.075, innerW * 0.14), 8, 6), breadMat);
+      loaf.scale.set(1.2, 0.75, 0.9);
+      loaf.position.set(bx * innerW, -innerH * 0.18, -roomD * 0.5);
+      g.add(loaf);
+    });
+  } else if (variant === 'robes') {
+    [[-0.22, 0x3b345c], [0.22, 0xd49e32]].forEach(([rx, col]) => {
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(innerW * 0.18, innerH * 0.58, 8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 }));
+      robe.position.set(rx * innerW, -innerH * 0.12, -roomD * 0.52);
+      g.add(robe);
+    });
+  } else if (variant === 'owl') {
+    const perch = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, innerW * 0.75, 6), woodProp);
+    perch.rotation.z = Math.PI / 2;
+    perch.position.set(0, -innerH * 0.16, -roomD * 0.52);
+    const owlBody = new THREE.Mesh(new THREE.SphereGeometry(innerW * 0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc29e74, roughness: 0.85 }));
+    owlBody.scale.set(0.85, 1.3, 0.85);
+    owlBody.position.set(0, -innerH * 0.02, -roomD * 0.52);
+    g.add(perch, owlBody);
+  } else {
+    // Cozy warm interior table + glowing table lamp + side drapes
+    const tbl = new THREE.Mesh(new THREE.CylinderGeometry(innerW * 0.22, innerW * 0.16, innerH * 0.22, 10), woodProp);
+    tbl.position.set(0, -innerH * 0.32, -roomD * 0.55);
+    const shade = new THREE.Mesh(
+      new THREE.ConeGeometry(innerW * 0.14, innerH * 0.14, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffe49c, emissive: 0xffc048, emissiveIntensity: 1.4 })
+    );
+    shade.position.set(0, -innerH * 0.1, -roomD * 0.55);
+    g.add(tbl, shade);
+  }
+
+  // 2. TRUE SEMI-TRANSPARENT GLASS PANE (Lets you see straight into the 3D interior!)
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: variant === 'menagerie' ? 0xbef0f8 : 0xfff4d8,
+    emissive: variant === 'menagerie' ? 0x388894 : 0xffb852,
+    emissiveIntensity: 0.16,
+    transparent: true,
+    opacity: 0.28,
+    roughness: 0.08,
+    metalness: 0.18,
+    depthWrite: false
+  });
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), glassMat);
+  glass.position.z = 0.022;
   g.add(glass);
 
-  // 3. Outer beveled stone/wood surround rails (left, right, top, bottom)
+  // 3. Outer beveled stone/wood surround rails (left, right, top)
   [-1, 1].forEach((s) => {
     const jamb = new THREE.Mesh(createRoundedBoxGeo(frameT, h + 0.02, revealD, 0.015, 1), fMat);
     jamb.position.set(s * (w / 2 - frameT * 0.35), 0, revealD * 0.35);
@@ -399,44 +469,45 @@ export function addRecessedWindow(parent, {
   g.add(headTrim);
 
   if (arched) {
-    const archCrown = new THREE.Mesh(
-      new THREE.TorusGeometry(w * 0.44, frameT * 0.52, 8, 16, Math.PI),
-      fMat
-    );
+    const archCrown = new THREE.Mesh(new THREE.TorusGeometry(w * 0.44, frameT * 0.52, 8, 16, Math.PI), fMat);
     archCrown.position.set(0, h * 0.42, revealD * 0.45);
     const keystone = new THREE.Mesh(createRoundedBoxGeo(0.11, 0.14, revealD + 0.06, 0.015, 1), sMat);
     keystone.position.set(0, h * 0.42 + w * 0.44, revealD * 0.5);
     g.add(archCrown, keystone);
   }
 
-  // 4. Projecting stone windowsill
+  // 4. Projecting stone windowsill + soft winter snow dusting on top of the sill!
   const sill = new THREE.Mesh(createRoundedBoxGeo(w + 0.14, 0.075, revealD + 0.09, 0.018, 1), sMat);
   sill.position.set(0, -h / 2 - 0.02, revealD * 0.55);
   g.add(sill);
+  addSnowCap(g, { x: 0, y: -h / 2 + 0.025, z: revealD * 0.62, w: w + 0.1, h: 0.042, d: revealD + 0.05 });
 
-  // 5. True 3D projecting muntin cross-bars in front of glass
-  const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.026, h - frameT * 1.3, 0.032), fMat);
-  vBar.position.z = 0.042;
-  const hBar1 = new THREE.Mesh(new THREE.BoxGeometry(w - frameT * 1.3, 0.026, 0.032), fMat);
-  hBar1.position.set(0, h * 0.14, 0.042);
-  const hBar2 = new THREE.Mesh(new THREE.BoxGeometry(w - frameT * 1.3, 0.026, 0.032), fMat);
-  hBar2.position.set(0, -h * 0.16, 0.042);
+  // 5. True 3D projecting muntin cross-bars in front of semi-transparent glass
+  const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.024, innerH, 0.03), fMat);
+  vBar.position.z = 0.04;
+  const hBar1 = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.024, 0.03), fMat);
+  hBar1.position.set(0, h * 0.14, 0.04);
+  const hBar2 = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.024, 0.03), fMat);
+  hBar2.position.set(0, -h * 0.16, 0.04);
   g.add(vBar, hBar1, hBar2);
 
   if (flowerBox) {
-    const box = new THREE.Mesh(createRoundedBoxGeo(w + 0.04, 0.13, 0.18, 0.02, 1), new THREE.MeshStandardMaterial({ color: 0x6b4528, roughness: 0.82 }));
+    const box = new THREE.Mesh(createRoundedBoxGeo(w + 0.04, 0.13, 0.18, 0.02, 1), woodProp);
     box.position.set(0, -h / 2 - 0.1, revealD + 0.04);
-    const foliage = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, w * 0.72, 6, 8), new THREE.MeshStandardMaterial({ color: 0x2f683a, roughness: 0.88 }));
-    foliage.rotation.z = Math.PI / 2;
-    foliage.position.set(0, -h / 2 - 0.02, revealD + 0.05);
-    g.add(box, foliage);
+    // Real petal-by-petal flowers & leaf-by-leaf sprays inside every flower box!
+    const flowers = createRealFlowerCluster({ petalColor: 0xf4a8bc, leafColor: 0x3b6e3c, blossoms: 3, spread: w * 0.34, scale: 0.72 });
+    flowers.position.set(0, -h / 2 - 0.02, revealD + 0.06);
+    g.add(box, flowers);
   }
 
   if (awningMat) {
     const awn = new THREE.Mesh(createRoundedBoxGeo(w + 0.1, 0.06, 0.34, 0.015, 1), awningMat);
     awn.rotation.x = 0.42;
     awn.position.set(0, h / 2 - 0.04, revealD + 0.1);
-    g.add(awn);
+    const awnSnow = new THREE.Mesh(createRoundedBoxGeo(w + 0.06, 0.04, 0.28, 0.015, 1), getSnowDustingMat());
+    awnSnow.rotation.x = 0.42;
+    awnSnow.position.set(0, h / 2 + 0.0, revealD + 0.11);
+    g.add(awn, awnSnow);
   }
 
   parent.add(g);
@@ -665,4 +736,215 @@ export function createTaperedCurveGeo(points, radiusFn, tubularSegs = 20, radial
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
+}
+
+
+// =========================================================================
+// 6. REAL PETAL-BY-PETAL 3D FLOWERS & LEAF-BY-LEAF BOTANICAL FOLIAGE (ZERO SPHERES!)
+// =========================================================================
+let _petalGeo = null;
+function getCuppedPetalGeo() {
+  if (_petalGeo) return _petalGeo;
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(0.055, 0.03, 0.068, 0.11, 0, 0.145);
+  s.bezierCurveTo(-0.068, 0.11, -0.055, 0.03, 0, 0);
+  const geo = new THREE.ShapeGeometry(s, 6);
+  // Gently cup the petal in Z so it catches real 3D light!
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    pos.setZ(i, -(x * x) * 2.2 + Math.sin((y / 0.145) * Math.PI) * 0.022);
+  }
+  geo.computeVertexNormals();
+  _petalGeo = geo;
+  return geo;
+}
+
+let _leafGeo = null;
+function getSculptedLeafGeo() {
+  if (_leafGeo) return _leafGeo;
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(0.065, 0.05, 0.075, 0.15, 0, 0.24);
+  s.bezierCurveTo(-0.075, 0.15, -0.065, 0.05, 0, 0);
+  const geo = new THREE.ShapeGeometry(s, 6);
+  // Natural V-fold midrib + gentle downward arch along the leaf blade
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    pos.setZ(i, Math.abs(x) * 0.28 - (y * y) * 0.45);
+  }
+  geo.computeVertexNormals();
+  _leafGeo = geo;
+  return geo;
+}
+
+/**
+ * Builds a real petal-by-petal 3D blossom (5–6 individually cupped petals + golden stamen center)
+ * surrounded by real angled botanical leaves — ZERO sphere blobs!
+ */
+export function createRealFlowerCluster({
+  petalColor = 0xf5a8bc,
+  leafColor = 0x3b6e3c,
+  blossoms = 4,
+  spread = 0.22,
+  scale = 1.0
+} = {}) {
+  const g = new THREE.Group();
+  const petalGeo = getCuppedPetalGeo();
+  const leafGeo = getSculptedLeafGeo();
+  const petalMat = new THREE.MeshStandardMaterial({
+    color: petalColor,
+    roughness: 0.62,
+    side: THREE.DoubleSide
+  });
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: leafColor,
+    roughness: 0.72,
+    side: THREE.DoubleSide
+  });
+  const stamenMat = new THREE.MeshStandardMaterial({
+    color: 0xffd24c,
+    emissive: 0x9e6c10,
+    emissiveIntensity: 0.35,
+    roughness: 0.4
+  });
+
+  // Base fan of individually angled pointed leaves
+  const leafCount = Math.max(5, blossoms * 2);
+  for (let l = 0; l < leafCount; l++) {
+    const a = (l / leafCount) * Math.PI * 2 + 0.3;
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    leaf.scale.setScalar(0.85 * scale);
+    leaf.position.set(Math.cos(a) * spread * 0.35, -0.01, Math.sin(a) * spread * 0.35);
+    leaf.rotation.set(0.65 + (l % 2) * 0.25, a, 0);
+    g.add(leaf);
+  }
+
+  // Individual multi-petal blossoms
+  for (let b = 0; b < blossoms; b++) {
+    const flower = new THREE.Group();
+    const ba = (b / Math.max(1, blossoms)) * Math.PI * 2;
+    const br = b === 0 ? 0 : spread * (0.45 + (b % 2) * 0.25);
+    flower.position.set(Math.cos(ba) * br, 0.03 + (b % 3) * 0.035, Math.sin(ba) * br);
+    flower.rotation.set((b % 2 === 0 ? 0.35 : -0.25), ba, 0);
+
+    const petals = 5;
+    for (let p = 0; p < petals; p++) {
+      const pa = (p / petals) * Math.PI * 2;
+      const pm = new THREE.Mesh(petalGeo, petalMat);
+      pm.scale.setScalar(0.75 * scale);
+      pm.rotation.set(-0.55, 0, pa);
+      flower.add(pm);
+    }
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.026 * scale, 6, 6), stamenMat);
+    center.position.y = 0.01;
+    flower.add(center);
+    g.add(flower);
+  }
+  return g;
+}
+
+/**
+ * Builds a real leaf-by-leaf botanical vine / shrub / tree canopy spray (ZERO green spheres!)
+ */
+export function createRealLeafSpray({
+  leafColor = 0x457d42,
+  count = 14,
+  spreadX = 0.35,
+  spreadY = 0.24,
+  spreadZ = 0.28,
+  leafScale = 1.0,
+  berriesColor = null
+} = {}) {
+  const g = new THREE.Group();
+  const leafGeo = getSculptedLeafGeo();
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: leafColor,
+    roughness: 0.72,
+    side: THREE.DoubleSide
+  });
+
+  for (let i = 0; i < count; i++) {
+    const t = i / Math.max(1, count);
+    const phi = i * 2.39996;
+    const r = Math.sqrt(t);
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    leaf.scale.setScalar(leafScale * (0.78 + (i % 3) * 0.14));
+    leaf.position.set(
+      Math.cos(phi) * r * spreadX,
+      (Math.sin(i * 1.7) * 0.5 + 0.1) * spreadY,
+      Math.sin(phi) * r * spreadZ
+    );
+    leaf.rotation.set(
+      0.4 + Math.sin(i * 2.1) * 0.65,
+      phi + Math.PI * 0.5,
+      Math.cos(i * 1.3) * 0.45
+    );
+    g.add(leaf);
+  }
+
+  if (berriesColor) {
+    const bMat = new THREE.MeshStandardMaterial({ color: berriesColor, roughness: 0.35 });
+    for (let k = 0; k < Math.max(3, Math.floor(count / 3)); k++) {
+      const a = k * 2.1;
+      const berry = new THREE.Mesh(new THREE.SphereGeometry(0.036 * leafScale, 8, 6), bMat);
+      berry.position.set(Math.cos(a) * spreadX * 0.65, (k % 3 - 1) * spreadY * 0.35, Math.sin(a) * spreadZ * 0.65);
+      g.add(berry);
+    }
+  }
+  return g;
+}
+
+// =========================================================================
+// 7. SCULPTED SOFT WINTER SNOW DUSTING CAPS (Roofs, Ledges, Sills & Awnings)
+// =========================================================================
+let _snowDriftMat = null;
+export function getSnowDustingMat() {
+  if (_snowDriftMat) return _snowDriftMat;
+  _snowDriftMat = new THREE.MeshStandardMaterial({
+    color: 0xf7faff,
+    roughness: 0.58,
+    metalness: 0.04,
+    emissive: 0x162238,
+    emissiveIntensity: 0.18
+  });
+  return _snowDriftMat;
+}
+
+export function addSnowCap(parent, { x = 0, y = 0, z = 0, w = 1.0, h = 0.08, d = 0.3 } = {}) {
+  const cap = new THREE.Mesh(createRoundedBoxGeo(w, h, d, Math.min(h * 0.45, 0.045), 2), getSnowDustingMat());
+  cap.position.set(x, y, z);
+  cap.receiveShadow = true;
+  parent.add(cap);
+  return cap;
+}
+
+// =========================================================================
+// 8. REAL PBR RELIEF BUMP TEXTURES FOR BRICK, PLASTER & SHINGLES
+// =========================================================================
+export function createBrickBumpTexture(rows = 12, cols = 6) {
+  const key = `brickBump:${rows}:${cols}`;
+  if (_texCache.has(key)) return _texCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#282828';
+  ctx.fillRect(0, 0, 256, 256);
+  const rh = 256 / rows;
+  const cw = 256 / cols;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * (cw * 0.5);
+    for (let col = -1; col <= cols; col++) {
+      ctx.fillStyle = '#e0e0e0';
+      ctx.fillRect(col * cw + off + 3, r * rh + 3, cw - 6, rh - 6);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  _texCache.set(key, tex);
+  return tex;
 }

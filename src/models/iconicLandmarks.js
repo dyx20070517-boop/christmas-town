@@ -4,13 +4,18 @@ import {
   addFoundationPlinth,
   addRecessedDoor,
   addRecessedWindow,
+  addSnowCap,
   createAOBrickTexture,
   createAOPlasterTexture,
+  createBrickBumpTexture,
   createInteriorGlassTexture,
+  createRealFlowerCluster,
+  createRealLeafSpray,
   createRoundedBoxGeo,
   createShingleRoofTexture,
-  createStripedAwningTexture
-} from './proModelingKit.js?v=202612080030';
+  createStripedAwningTexture,
+  getSnowDustingMat
+} from './proModelingKit.js?v=202612080105';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -577,13 +582,15 @@ export function createFlowerTruckCafe(haloTexture) {
   ladder.rotation.z = 0.28;
   ladder.position.set(1.52, 0.8, 0.35);
   m.add(ladder);
-  [[-1.25, 0.3, 1.05, flowerPink], [1.18, 0.28, 1.05, flowerPink], [1.52, 0.3, 0.95, leafGreen]].forEach(([px, py, pz, fm]) => {
-    const crate = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.3, 0.32, 0.025, 1), woodCrate);
-    crate.position.set(px, py * 0.6 + 0.06, pz);
-    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), fm);
-    bush.position.set(px, py + 0.18, pz);
-    m.add(crate, bush);
+  // Real petal-by-petal flower crates & leaf-by-leaf botanical pots around the truck (ZERO spheres!)
+  [[-1.25, 0.32, 1.05, 0xf2a6b6], [1.18, 0.3, 1.05, 0xf7c2d0], [1.52, 0.32, 0.95, 0xffe07d]].forEach(([px, py, pz, col]) => {
+    const crate = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.28, 0.32, 0.025, 1), woodCrate);
+    crate.position.set(px, py * 0.55 + 0.06, pz);
+    const fl = createRealFlowerCluster({ petalColor: col, leafColor: 0x4b7d4e, blossoms: 5, spread: 0.22, scale: 0.95 });
+    fl.position.set(px, py + 0.06, pz);
+    m.add(crate, fl);
   });
+  addSnowCap(m, { x: 0.12, y: 2.24, z: 0, w: 2.58, h: 0.05, d: 1.82 });
 
   const deck = new THREE.Mesh(createRoundedBoxGeo(2.68, 0.12, 1.94, 0.03, 2), creamWhite);
   deck.position.set(0.12, 2.16, 0);
@@ -626,7 +633,12 @@ export function createFlowerTruckCafe(haloTexture) {
 export function createLibrairieDesReves(haloTexture) {
   const m = new THREE.Group();
   const w = 3.05;
-  const redBrick = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#a44a34', '#63291b', 10, 6), roughness: 0.82 });
+  const redBrick = new THREE.MeshStandardMaterial({
+    map: createAOBrickTexture('#a44a34', '#63291b', 10, 6),
+    bumpMap: createBrickBumpTexture(10, 6),
+    bumpScale: 0.032,
+    roughness: 0.82
+  });
   const cobaltBlue = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#164486', '#0a2248', 0.2), roughness: 0.5 });
   const creamWhite = new THREE.MeshStandardMaterial({ color: 0xfaf5ea, roughness: 0.62 });
   const slateRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#2f3640', '#161a20'), roughness: 0.65 });
@@ -651,17 +663,17 @@ export function createLibrairieDesReves(haloTexture) {
     addRecessedWindow(m, { x: wx, y: 3.02, z: 1.24, w: 0.8, h: 1.18, arched: true, variant: 'books', frameMat: creamWhite });
   });
 
-  for (let i = 0; i < 8; i++) {
-    const vx = -1.25 + i * 0.36;
-    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), i % 2 === 0 ? vineGreen : whiteFlower);
-    bush.position.set(vx, 2.1 + Math.sin(i) * 0.07, 1.35);
-    m.add(bush);
+  // Real leaf-by-leaf ivy vines & petal-by-petal white blossoms framing the storefront (ZERO spheres!)
+  for (let i = 0; i < 6; i++) {
+    const vx = -1.2 + i * 0.48;
+    const fl = createRealFlowerCluster({ petalColor: 0xfdfcf8, leafColor: 0x3a6e3e, blossoms: 4, spread: 0.24, scale: 0.9 });
+    fl.position.set(vx, 2.08 + Math.sin(i) * 0.06, 1.34);
+    m.add(fl);
   }
-  for (let k = 0; k < 5; k++) {
-    const sideVine = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), vineGreen);
-    sideVine.position.set(-1.4, 0.65 + k * 0.45, 1.32);
-    m.add(sideVine);
-  }
+  const sideVine = createRealLeafSpray({ leafColor: 0x3a6e3e, count: 16, spreadX: 0.18, spreadY: 0.95, spreadZ: 0.16, leafScale: 0.85 });
+  sideVine.position.set(-1.42, 1.4, 1.32);
+  m.add(sideVine);
+  addSnowCap(m, { x: 0, y: 4.58, z: 0, w: 2.94, h: 0.09, d: 2.34 });
 
   const signTex = makeTextPlaqueTexture(['LIBRAIRIE DES RÊVES'], {
     w: 512,
@@ -1027,17 +1039,20 @@ export function createGlassDomeGardenPavilion(haloTexture) {
   bowl2.position.set(-0.45, 0.86, 1.05);
   m.add(basin, water, stem, bowl1, bowl2);
 
+  // Real petal-by-petal climbing roses & garden flower beds (ZERO spheres!)
   [
-    [-1.18, 2.55, 0.1, roseRed],
-    [-1.15, 2.95, -0.2, roseRed],
-    [0.95, 1.95, 0.35, vineGreen],
-    [1.15, 0.4, 0.95, rosePink],
-    [-1.08, 0.34, 1.15, rosePink]
-  ].forEach(([fx, fy, fz, fm]) => {
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), fm);
+    [-1.18, 2.5, 0.1, 0xd94862],
+    [-1.14, 2.92, -0.2, 0xe8647c],
+    [1.15, 0.24, 0.95, 0xf2a6be],
+    [-1.08, 0.22, 1.15, 0xf7bfd2]
+  ].forEach(([fx, fy, fz, col]) => {
+    const fl = createRealFlowerCluster({ petalColor: col, leafColor: 0x457d44, blossoms: 5, spread: 0.24, scale: 0.95 });
     fl.position.set(fx, fy, fz);
     m.add(fl);
   });
+  const climbVine = createRealLeafSpray({ leafColor: 0x457d44, count: 16, spreadX: 0.26, spreadY: 0.65, spreadZ: 0.26, leafScale: 0.9 });
+  climbVine.position.set(0.95, 1.95, 0.35);
+  m.add(climbVine);
 
   if (haloTexture) {
     const glow = new THREE.Sprite(
@@ -1113,21 +1128,23 @@ export function createFrenchPergolaTerrace(haloTexture) {
   chair.position.set(-0.32, 0.8, 0.05);
   m.add(tableTop, tableLeg, chair);
 
-  // Lush cascading white lilac & pink flower clusters over pergola & steps
+  // Real petal-by-petal cascading white lilac & pink flower clusters over pergola & steps (ZERO spheres!)
   [
-    [-1.2, 3.45, 0.85, lilacWhite, 0.38],
-    [-0.55, 3.52, 0.92, lilacWhite, 0.34],
-    [0.15, 3.48, 0.88, foliageGreen, 0.3],
-    [0.95, 3.32, 0.75, lilacWhite, 0.3],
-    [-1.22, 2.55, 0.88, foliageGreen, 0.28],
-    [-0.92, 1.55, 0.72, blushPink, 0.26],
-    [-0.85, 0.42, 1.12, blushPink, 0.22],
-    [1.15, 0.52, 1.02, blushPink, 0.22]
-  ].forEach(([fx, fy, fz, fm, r]) => {
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), fm);
+    [-1.15, 3.45, 0.85, 0xfbf9f2, 1.15],
+    [-0.35, 3.5, 0.92, 0xfbf9f2, 1.05],
+    [0.85, 3.36, 0.78, 0xfbf9f2, 0.95],
+    [-0.92, 1.55, 0.72, 0xebb0be, 0.95],
+    [-0.85, 0.32, 1.12, 0xebb0be, 0.85],
+    [1.15, 0.38, 1.02, 0xf4c2cf, 0.85]
+  ].forEach(([fx, fy, fz, col, sc]) => {
+    const fl = createRealFlowerCluster({ petalColor: col, leafColor: 0x4c7442, blossoms: 5, spread: 0.28, scale: sc });
     fl.position.set(fx, fy, fz);
     m.add(fl);
   });
+  const pergolaVine = createRealLeafSpray({ leafColor: 0x4c7442, count: 18, spreadX: 0.4, spreadY: 0.65, spreadZ: 0.25, leafScale: 0.92 });
+  pergolaVine.position.set(-1.18, 2.6, 0.88);
+  m.add(pergolaVine);
+  addSnowCap(m, { x: 0, y: 3.46, z: 0, w: 3.1, h: 0.06, d: 2.0 });
 
   // Warm glowing hanging pergola lantern
   const lamp = new THREE.Mesh(
@@ -1198,20 +1215,15 @@ export function createMinModGlasshouseCafe(haloTexture) {
     m.add(step);
   }
 
-  // Tall leafy garden tree rising behind the right terrace
+  // Tall leafy garden tree built from REAL individual sculpted leaves (ZERO green spheres!)
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.3, 8), barkMat);
   trunk.position.set(0.92, 2.85, -0.45);
   trunk.rotation.z = -0.18;
   m.add(trunk);
-  [
-    [1.18, 4.2, -0.35, 0.75],
-    [0.65, 4.35, -0.42, 0.62],
-    [1.52, 3.95, -0.25, 0.56]
-  ].forEach(([tx, ty, tz, tr]) => {
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(tr, 12, 10), treeFoliage);
-    crown.position.set(tx, ty, tz);
-    m.add(crown);
-  });
+  const canopy = createRealLeafSpray({ leafColor: 0x4f8a42, count: 44, spreadX: 0.95, spreadY: 0.68, spreadZ: 0.78, leafScale: 1.45 });
+  canopy.position.set(1.12, 4.18, -0.35);
+  m.add(canopy);
+  addSnowCap(m, { x: -0.62, y: 4.5, z: -0.1, w: 1.92, h: 0.07, d: 2.12 });
 
   // Warm glowing arched doors & "Min Mod" signboard + cascading greenery
   addRecessedDoor(m, { x: -0.62, y: 0.16, z: 1.02, w: 0.86, h: 1.24, doorMat: greenhouseGreen, frameMat: stucco, glassTop: true });
@@ -1229,9 +1241,9 @@ export function createMinModGlasshouseCafe(haloTexture) {
   sign.position.set(-0.62, 1.58, 1.06);
   m.add(sign);
 
-  // Trailing vines along balcony & terrace
-  [[-1.35, 3.15, 1.08], [-0.62, 3.18, 1.08], [0.15, 3.1, 1.05], [0.95, 1.88, 0.96]].forEach(([vx, vy, vz]) => {
-    const vine = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), treeFoliage);
+  // Real leaf-by-leaf trailing vines along balcony & terrace (ZERO spheres!)
+  [[-1.25, 3.15, 1.08], [-0.45, 3.18, 1.08], [0.95, 1.88, 0.96]].forEach(([vx, vy, vz]) => {
+    const vine = createRealLeafSpray({ leafColor: 0x4f8a42, count: 14, spreadX: 0.34, spreadY: 0.18, spreadZ: 0.16, leafScale: 0.85 });
     vine.position.set(vx, vy, vz);
     m.add(vine);
   });
@@ -1461,23 +1473,23 @@ export function createAutumnPorchHouse(haloTexture) {
   can.position.set(1.02, 0.48, 1.52);
   m.add(bench, postBox, can);
 
-  // Signature Warm Autumn Persimmon Tree arching gracefully up the left side!
+  // Signature Warm Autumn Persimmon Tree built from REAL individual autumn leaves + hanging persimmons (ZERO spheres!)
   const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 3.2, 8), warmWood);
   branch.position.set(-1.32, 1.85, 1.25);
   branch.rotation.z = -0.14;
   m.add(branch);
-  [
-    [-1.25, 3.35, 1.22, autumnLeaf, 0.42],
-    [-0.78, 3.55, 1.15, autumnLeaf, 0.36],
-    [-0.25, 3.45, 1.1, autumnLeaf, 0.28],
-    [-1.12, 3.42, 1.48, persimmonOrange, 0.1],
-    [-0.68, 3.62, 1.38, persimmonOrange, 0.1],
-    [-0.38, 3.38, 1.32, persimmonOrange, 0.09]
-  ].forEach(([lx, ly, lz, lm, r]) => {
-    const lf = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), lm);
-    lf.position.set(lx, ly, lz);
-    m.add(lf);
+  const autumnSpray = createRealLeafSpray({
+    leafColor: 0xd97448,
+    count: 34,
+    spreadX: 0.85,
+    spreadY: 0.48,
+    spreadZ: 0.45,
+    leafScale: 1.15,
+    berriesColor: 0xf48824
   });
+  autumnSpray.position.set(-0.92, 3.42, 1.22);
+  m.add(autumnSpray);
+  addSnowCap(m, { x: 0, y: 3.52, z: -0.2, w: 2.74, h: 0.08, d: 2.14 });
 
   if (haloTexture) {
     const glow = new THREE.Sprite(

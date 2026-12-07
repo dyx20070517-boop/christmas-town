@@ -19,7 +19,7 @@ import {
   createMinModGlasshouseCafe,
   createParisianBoulangerie,
   createSnowdropGothicCottage
-} from './iconicLandmarks.js?v=202612080055';
+} from './iconicLandmarks.js?v=202612080105';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -610,11 +610,15 @@ export function createEuropeanStreetArc(haloTexture) {
     rearRow.push({ w, mesh: m });
   }
 
-  // R8 (9th slot, Far-Right): Powder-Blue Roof French Baroque Chateau (法式粉蓝顶巴洛克宫廷公馆)
+  // R8: Powder-Blue Roof French Baroque Chateau (法式粉蓝顶巴洛克宫廷公馆)
   rearRow.push(createBlueRoofFrenchChateau(haloTexture));
 
-  // Place ALL 8 Rear-Row buildings smoothly across the snow slope!
-  placeContinuousArcRow(rearRow, { radius: 24.2, centerZ: 5.4, yBase: 2.45, gap: 0.22 });
+  // R9 (Far-Right Preserved Landmark): GRAND MUNICH NEO-GOTHIC CLOCK TOWER (with Boy & Girl Gingerbread House Chime!)
+  const gothicChurch = createGothicChurchTower(haloTexture);
+  rearRow.push({ w: 3.1, mesh: gothicChurch.mesh });
+
+  // Place ALL 9 Rear-Row buildings smoothly across the snow slope!
+  placeContinuousArcRow(rearRow, { radius: 24.4, centerZ: 5.4, yBase: 2.45, gap: 0.18 });
 
   // =========================================================================
   // VINTAGE STREETLAMPS + WARM FESTOON LIGHTS + CLEAN SKYLINE ALPINE PINES
@@ -701,11 +705,13 @@ export function createEuropeanStreetArc(haloTexture) {
 
   // Batch all static village houses, roofs, windows, lamps, and skyline pines into minimal draw calls
   mergeStaticMeshes(group, [
+    ...gothicChurch.animatedObjects,
     animatedRefs.clockMinuteHand,
     animatedRefs.clockHourHand
   ]);
 
   function update(dt, elapsed) {
+    gothicChurch.update(dt, elapsed);
     if (animatedRefs.clockMinuteHand) {
       animatedRefs.clockMinuteHand.rotation.z = -elapsed * 0.35;
     }
@@ -717,7 +723,7 @@ export function createEuropeanStreetArc(haloTexture) {
   return {
     group,
     triggerClockChime: () => false,
-    triggerGothicChurchChime: () => false,
+    triggerGothicChurchChime: gothicChurch.triggerChimeShow,
     update
   };
 }

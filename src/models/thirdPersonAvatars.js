@@ -3,8 +3,9 @@ import {
   createOrganicLatheBody,
   createPlushFurMaterial,
   createSkinnedLimb,
-  createTaperedCurveGeo
-} from './proModelingKit.js?v=202612080030';
+  createTaperedCurveGeo,
+  getSnowDustingMat
+} from './proModelingKit.js?v=202612080105';
 
 /**
  * 16 Playable Third-Person Avatars (Christmas & Animal Categories)
@@ -1358,26 +1359,50 @@ function buildDogBreed(breed) {
 }
 
 export function createPlayableAvatar(avatarId) {
+  let av;
   switch (avatarId) {
-    case 'gingerbread': return buildGingerbread();
-    case 'reindeer': return buildReindeer();
-    case 'fox': return buildFox();
-    case 'ferret': return buildFerret();
-    case 'penguin': return buildPenguin();
-    case 'cat': return buildCat();
-    case 'bear': return buildBearVariant(false);
-    case 'polarBear': return buildBearVariant(true);
-    case 'parrot': return buildParrot();
-    case 'unicorn': return buildUnicorn();
-    case 'squirrel': return buildSquirrel();
-    case 'hamster': return buildHamsterInBall();
-    case 'alaskan': return buildDogBreed('alaskan');
-    case 'samoyed': return buildDogBreed('samoyed');
-    case 'doberman': return buildDogBreed('doberman');
+    case 'gingerbread': av = buildGingerbread(); break;
+    case 'reindeer': av = buildReindeer(); break;
+    case 'fox': av = buildFox(); break;
+    case 'ferret': av = buildFerret(); break;
+    case 'penguin': av = buildPenguin(); break;
+    case 'cat': av = buildCat(); break;
+    case 'bear': av = buildBearVariant(false); break;
+    case 'polarBear': av = buildBearVariant(true); break;
+    case 'parrot': av = buildParrot(); break;
+    case 'unicorn': av = buildUnicorn(); break;
+    case 'squirrel': av = buildSquirrel(); break;
+    case 'hamster': av = buildHamsterInBall(); break;
+    case 'alaskan': av = buildDogBreed('alaskan'); break;
+    case 'samoyed': av = buildDogBreed('samoyed'); break;
+    case 'doberman': av = buildDogBreed('doberman'); break;
     case 'santa':
     default:
-      return buildSanta();
+      av = buildSanta();
+      break;
   }
+
+  // Add subtle natural winter snow dusting on every character's head/shoulders/back!
+  const snowMat = getSnowDustingMat();
+  if (av.rig === 'hamsterBall' && av.joints.ballGroup) {
+    const ballSnow = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.35), snowMat);
+    ballSnow.position.y = av.ballRadius * 0.65;
+    av.joints.ballGroup.add(ballSnow);
+  } else {
+    if (av.joints.head) {
+      const headSnow = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), snowMat);
+      headSnow.scale.set(1.15, 0.32, 0.95);
+      headSnow.position.set(0.02, 0.155, -0.01);
+      av.joints.head.add(headSnow);
+    }
+    if (av.joints.torso) {
+      const backSnow = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), snowMat);
+      backSnow.scale.set(1.2, 0.28, 1.05);
+      backSnow.position.set(0, av.rig === 'quadruped' ? 0.25 : 0.48, av.rig === 'quadruped' ? -0.02 : -0.05);
+      av.joints.torso.add(backSnow);
+    }
+  }
+  return av;
 }
 
 /**
