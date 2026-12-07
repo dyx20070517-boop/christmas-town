@@ -10,13 +10,13 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612071825';
+import { createTownDecor } from './models/townDecor.js?v=202612080055';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071825';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080030';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080055';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612080030';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
@@ -30,8 +30,9 @@ import {
   playPhotoFlyInSound,
   playPhotoReturnSound,
   playScrollCloseSound,
-  playScrollUnfurlSound
-} from './audio.js?v=202612071730';
+  playScrollUnfurlSound,
+  townAmbienceAudio
+} from './audio.js?v=202612080055';
 import { createHandGestureController } from './handControl.js?v=202612071645';
 
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
@@ -270,6 +271,10 @@ lockForm.addEventListener('submit', (e) => {
     lockError.classList.add('hidden');
     lockScreen.classList.add('hidden');
     lockNameInput.value = '';
+    if (townAmbienceAudio.start()) {
+      const btnAmb = document.getElementById('btn-town-ambience');
+      if (btnAmb) btnAmb.textContent = '🎵 音乐风雪：开';
+    }
     showToast(`✨ 欢迎来到 ${lockName} 的童话圣诞小镇！`);
   } else {
     lockError.classList.remove('hidden');
@@ -555,6 +560,111 @@ document.getElementById('btn-toggle-snow').addEventListener('click', (e) => {
   const heavy = townDecor.toggleSnow();
   e.currentTarget.textContent = heavy ? '🌨️ 暴雪' : '❄️ 飘雪';
 });
+
+// Switchable Sky & Lighting Moods (蓝调雪夜 / 粉红晚霞 / 蓝橙撞色落日 / 极光星夜 / 暖金晨雪)
+const SKY_MOODS = [
+  {
+    key: 'blueNight',
+    label: '🌌 蓝调雪夜',
+    fog: 0x0b2466,
+    hemiSky: 0x88baff,
+    hemiGnd: 0x243b68,
+    hemiInt: 1.25,
+    sunCol: 0xb8d8ff,
+    sunInt: 1.32,
+    sunPos: [-16, 26, 18],
+    fillCol: 0xffcb8a,
+    fillInt: 0.82
+  },
+  {
+    key: 'pinkSunset',
+    label: '🌸 粉红晚霞',
+    fog: 0x6e3b68,
+    hemiSky: 0xffb6d2,
+    hemiGnd: 0x4c2e59,
+    hemiInt: 1.38,
+    sunCol: 0xff9ec0,
+    sunInt: 1.55,
+    sunPos: [-24, 14, -22],
+    fillCol: 0xffd2b8,
+    fillInt: 0.92
+  },
+  {
+    key: 'blueOrangeSunset',
+    label: '🌇 蓝橙落日',
+    fog: 0x2e4578,
+    hemiSky: 0x3b82f6,
+    hemiGnd: 0x7c3e26,
+    hemiInt: 1.35,
+    sunCol: 0xff8232,
+    sunInt: 1.85,
+    sunPos: [26, 11, -20],
+    fillCol: 0x4f95ff,
+    fillInt: 0.95
+  },
+  {
+    key: 'auroraNight',
+    label: '✨ 极光星夜',
+    fog: 0x0d2c42,
+    hemiSky: 0x6ef2cc,
+    hemiGnd: 0x242854,
+    hemiInt: 1.3,
+    sunCol: 0x88ffe0,
+    sunInt: 1.25,
+    sunPos: [-18, 24, 12],
+    fillCol: 0xb68aff,
+    fillInt: 0.78
+  },
+  {
+    key: 'goldenMorning',
+    label: '🌤️ 暖金晨雪',
+    fog: 0x7fa9d6,
+    hemiSky: 0xd8ecff,
+    hemiGnd: 0x8a7c6e,
+    hemiInt: 1.48,
+    sunCol: 0xffe4a8,
+    sunInt: 1.72,
+    sunPos: [22, 22, 16],
+    fillCol: 0xfff0d4,
+    fillInt: 0.9
+  }
+];
+let skyMoodIdx = 0;
+
+function applySkyMood(idx) {
+  skyMoodIdx = idx % SKY_MOODS.length;
+  const p = SKY_MOODS[skyMoodIdx];
+  townDecor.setSkyMood(p.key);
+  scene.fog.color.setHex(p.fog);
+  hemiLight.color.setHex(p.hemiSky);
+  hemiLight.groundColor.setHex(p.hemiGnd);
+  hemiLight.intensity = p.hemiInt;
+  moonDirLight.color.setHex(p.sunCol);
+  moonDirLight.intensity = p.sunInt;
+  moonDirLight.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
+  warmFill.color.setHex(p.fillCol);
+  warmFill.intensity = p.fillInt;
+  if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+  const btn = document.getElementById('btn-sky-mood');
+  if (btn) btn.textContent = p.label;
+}
+
+const btnSkyMood = document.getElementById('btn-sky-mood');
+if (btnSkyMood) {
+  btnSkyMood.addEventListener('click', () => {
+    applySkyMood(skyMoodIdx + 1);
+    showToast(`🌅 已切换小镇光影氛围：${SKY_MOODS[skyMoodIdx].label}`, 2400);
+  });
+}
+
+const btnTownAmbience = document.getElementById('btn-town-ambience');
+if (btnTownAmbience) {
+  btnTownAmbience.addEventListener('click', () => {
+    const on = townAmbienceAudio.toggle();
+    btnTownAmbience.textContent = on ? '🎵 音乐风雪：开' : '🎵 音乐风雪：关';
+    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微冬风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
+  });
+}
 
 // =========================================================================
 // LIVE 3D ACTED STORY PLAY CONTROLS (Town Book Stage & Snow Globe Star)

@@ -4,17 +4,22 @@ import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } f
 import { createGabriadzeClockTower } from './gabriadzeClockTower.js?v=202612071458';
 import { createGothicChurchTower } from './gothicChurchTower.js?v=202612071745';
 import {
+  createAutumnPorchHouse,
+  createBlueRoofFrenchChateau,
   createChristmasCinema,
   createEeylopsOwlEmporium,
   createFlowerTruckCafe,
+  createFrenchPergolaTerrace,
   createGlassDomeGardenPavilion,
   createGrandBudapestHotel,
   createLibrairieDesReves,
   createMadamMalkins,
+  createMagicCoffeeShop,
   createMagicalMenagerie,
+  createMinModGlasshouseCafe,
   createParisianBoulangerie,
-  createSemperoperDresden
-} from './iconicLandmarks.js?v=202612080030';
+  createSnowdropGothicCottage
+} from './iconicLandmarks.js?v=202612080055';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -556,100 +561,27 @@ export function createEuropeanStreetArc(haloTexture) {
   // =========================================================================
   const rearRow = [];
 
-  // R1: Rustic Cotswold Stone Cottage (Image 3 #1)
-  {
-    const w = 3.05, h = 3.2, d = 2.6;
-    const m = new THREE.Group();
-    const roofMat = new THREE.MeshStandardMaterial({ map: createShingleTexture('#543d30', '#2b1e16'), roughness: 0.74 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cotswoldStoneMat);
-    body.position.y = h / 2;
-    body.castShadow = true;
-    m.add(body);
-    addCleanSnowGable(m, w, h, 1.55, d, cotswoldStoneMat, roofMat, false);
-    addDetailedWindow(m, { x: -0.64, y: 2.25, z: d / 2 + 0.02, w: 0.66, h: 0.74, variant: 'curtain', frameMat: creamTrimMat });
-    addDetailedWindow(m, { x: 0.64, y: 2.25, z: d / 2 + 0.02, w: 0.66, h: 0.74, variant: 'tree', frameMat: creamTrimMat });
-    addDetailedWindow(m, { x: -0.64, y: 0.78, z: d / 2 + 0.02, w: 0.72, h: 0.84, variant: 'bakery', frameMat: creamTrimMat });
-    addDetailedDoor(m, { x: 0.64, y: 0, z: d / 2 + 0.01, w: 0.72, h: 1.24, doorMat: warmOakMat, archMat: stoneQuoinMat });
-    addGarland(m, -w / 2 + 0.1, w / 2 - 0.1, 1.56, d / 2 + 0.12, true);
-    tagInteractive(m, { type: 'decorToast', message: '🪨 科茨沃尔德石头小屋：厚实石砌墙面与雪顶山墙，温暖守望雪坡左侧！' });
-    rearRow.push({ w, mesh: m });
-  }
+  // R1 (1st): French Pergola Flower Terrace (法式木格花架露台咖啡庭院)
+  rearRow.push(createFrenchPergolaTerrace(haloTexture));
 
-  // R2: Warm Stone & Half-Timbered Bakery (replaces old left clock tower, since the Grand Gabriadze Clock Tower is now DEAD CENTER!)
-  {
-    const w = 2.95, h = 3.85, d = 2.6;
-    const m = new THREE.Group();
-    const plaster = new THREE.MeshStandardMaterial({ color: 0xdec8a4, roughness: 0.8 });
-    const roofMat = new THREE.MeshStandardMaterial({ map: createShingleTexture('#583d2e', '#2b1c14'), roughness: 0.72 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plaster);
-    body.position.y = h / 2;
-    body.castShadow = true;
-    m.add(body);
-    addCleanSnowGable(m, w, h, 1.7, d, plaster, roofMat, true);
-    [-0.64, 0.64].forEach((wx) => {
-      addDetailedWindow(m, { x: wx, y: 2.62, z: d / 2 + 0.02, w: 0.68, h: 0.84, arched: true, variant: 'curtain', frameMat: darkOakMat, flowerBox: true });
-    });
-    addDetailedDoor(m, { x: -0.6, y: 0, z: d / 2 + 0.01, w: 0.72, h: 1.24, doorMat: warmOakMat, archMat: stoneQuoinMat });
-    addDetailedWindow(m, { x: 0.6, y: 0.76, z: d / 2 + 0.02, w: 0.96, h: 0.88, variant: 'bakery', frameMat: creamTrimMat });
-    tagInteractive(m, { type: 'decorToast', message: '🥐 雪坡半木面包屋：双拱窗花箱与木构山墙，紧邻中央大钟楼！' });
-    rearRow.push({ w, mesh: m });
-  }
+  // R2 (2nd): Min Mod Botanical Glasshouse Café (森林玻璃花房咖啡屋)
+  rearRow.push(createMinModGlasshouseCafe(haloTexture));
 
-  // R3: SEMPEROPER DRESDEN (德累斯顿森帕歌剧院 — Curved Renaissance Rotunda & Bronze Quadriga!)
-  rearRow.push(createSemperoperDresden(haloTexture));
+  // R3 (3rd): Snowdrop Gothic Turret Cottage (雪落哥特白砖尖塔小屋)
+  rearRow.push(createSnowdropGothicCottage(haloTexture));
 
-  // R4: Sage-Green Gable Cottage (Image 3 #4)
-  {
-    const w = 2.95, h = 3.7, d = 2.6;
-    const m = new THREE.Group();
-    const sageBase = new THREE.MeshStandardMaterial({ color: 0x3b5954, roughness: 0.78 });
-    const warmTan = new THREE.MeshStandardMaterial({ color: 0xc9b28e, roughness: 0.78 });
-    const roofMat = new THREE.MeshStandardMaterial({ map: createShingleTexture('#2b4a46', '#142624'), roughness: 0.72 });
-    const low = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, d), sageBase);
-    low.position.y = 0.7;
-    const up = new THREE.Mesh(new THREE.BoxGeometry(w, h - 1.4, d), warmTan);
-    up.position.y = 1.4 + (h - 1.4) / 2;
-    m.add(low, up);
-    addCleanSnowGable(m, w, h, 1.65, d, sageBase, roofMat, false);
-    [-0.68, 0.68].forEach((wx) => {
-      addDetailedWindow(m, { x: wx, y: 2.55, z: d / 2 + 0.02, w: 0.68, h: 0.88, arched: true, variant: 'curtain', frameMat: creamTrimMat });
-    });
-    addDetailedWindow(m, { x: -0.62, y: 0.74, z: d / 2 + 0.02, w: 0.84, h: 0.86, variant: 'tree', frameMat: creamTrimMat });
-    addDetailedDoor(m, { x: 0.64, y: 0, z: d / 2 + 0.01, w: 0.7, h: 1.22, doorMat: darkOakMat, archMat: creamTrimMat });
-    tagInteractive(m, { type: 'decorToast', message: '🌿 灰绿山墙双拱窗屋：青灰屋顶配两扇发光拱窗，恬静典雅！' });
-    rearRow.push({ w, mesh: m });
-  }
+  // R4 (4th): Magic Coffee Shop (复古深木魔法咖啡馆)
+  rearRow.push(createMagicCoffeeShop(haloTexture));
 
-  // R5: Crimson-Red Wreath Holiday House (Image 3 #5)
-  {
-    const w = 2.85, h = 3.85, d = 2.55;
-    const m = new THREE.Group();
-    const redBrick = new THREE.MeshStandardMaterial({ map: createMasonryTexture('#b02b36', '#69151c'), roughness: 0.76 });
-    const redRoof = new THREE.MeshStandardMaterial({ map: createShingleTexture('#8c202a', '#4a0d12'), roughness: 0.7 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), redBrick);
-    body.position.y = h / 2;
-    body.castShadow = true;
-    const hip = new THREE.Mesh(new THREE.CylinderGeometry(0.42, w * 0.72, 1.75, 4), redRoof);
-    hip.rotation.y = Math.PI / 4;
-    hip.position.y = h + 0.86;
-    const hipSnow = new THREE.Mesh(new THREE.ConeGeometry(w * 0.44, 0.95, 4), snowMat);
-    hipSnow.rotation.y = Math.PI / 4;
-    hipSnow.position.y = h + 1.44;
-    m.add(body, hip, hipSnow);
-    [-0.6, 0.6].forEach((wx) => {
-      addDetailedWindow(m, { x: wx, y: 2.72, z: d / 2 + 0.02, w: 0.68, h: 0.88, variant: 'wreath', frameMat: creamTrimMat });
-    });
-    addDetailedDoor(m, { x: -0.58, y: 0, z: d / 2 + 0.01, w: 0.7, h: 1.26, doorMat: darkOakMat, archMat: creamTrimMat });
-    addDetailedWindow(m, { x: 0.58, y: 0.78, z: d / 2 + 0.02, w: 0.96, h: 0.94, variant: 'toys', frameMat: creamTrimMat });
-    addGarland(m, -w / 2 + 0.1, w / 2 - 0.1, 1.98, d / 2 + 0.12, true);
-    tagInteractive(m, { type: 'decorToast', message: '🎀 露台绯红花环屋：红砖白框配冬青花环，点亮后排中心！' });
-    rearRow.push({ w, mesh: m });
-  }
+  // (Center Clock Tower removed per user request!)
 
-  // R6: THE GRAND BUDAPEST HOTEL (布达佩斯大饭店 — Pastel-Rose Symmetrical Palace & Twin Domed Cupolas!)
+  // R5 (6th slot): Autumn Persimmon Porch House "No.3" (3号暖秋柿子树门廊小屋)
+  rearRow.push(createAutumnPorchHouse(haloTexture));
+
+  // R6 (7th slot): THE GRAND BUDAPEST HOTEL (布达佩斯大饭店)
   rearRow.push(createGrandBudapestHotel(haloTexture));
 
-  // R7: Classic Half-Timbered Bavarian Manor (Image 3 #7)
+  // R7 (8th slot): Classic Half-Timbered Bavarian Manor
   {
     const w = 3.2, h = 4.45, d = 2.65;
     const m = new THREE.Group();
@@ -660,7 +592,6 @@ export function createEuropeanStreetArc(haloTexture) {
     body.castShadow = true;
     m.add(body);
     addCleanSnowGable(m, w, h, 2.05, d, plaster, roofMat, true);
-    // Horizontal & vertical dark-oak half-timbering across the manor facade!
     [1.55, 3.1].forEach((by) => {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.11, 0.08), darkOakMat);
       beam.position.set(0, by, d / 2 + 0.02);
@@ -679,17 +610,11 @@ export function createEuropeanStreetArc(haloTexture) {
     rearRow.push({ w, mesh: m });
   }
 
-  // R8: GRAND MUNICH-STYLE NEO-GOTHIC CHURCH & GLOCKENSPIEL SPIRE TOWER (Far-Right Landmark!)
-  const gothicChurch = createGothicChurchTower(haloTexture);
-  rearRow.push({ w: 3.1, mesh: gothicChurch.mesh });
+  // R8 (9th slot, Far-Right): Powder-Blue Roof French Baroque Chateau (法式粉蓝顶巴洛克宫廷公馆)
+  rearRow.push(createBlueRoofFrenchChateau(haloTexture));
 
-  // Insert the GRAND GABRIADZE LEANING PUPPET CLOCK TOWER (Image 1!) DEAD CENTER of Rear Row,
-  // facing straight down the 1.5-house-wide central promenade between Front Left 4 & Front Right 4!
-  const gabriadzeClock = createGabriadzeClockTower(haloTexture);
-  rearRow.splice(4, 0, { w: 4.1, mesh: gabriadzeClock.mesh });
-
-  // Place ALL 9 Rear-Row buildings (4 left + Central Gabriadze Clock Tower + 4 right) shoulder-to-shoulder!
-  placeContinuousArcRow(rearRow, { radius: 24.2, centerZ: 5.4, yBase: 2.45, gap: 0.16 });
+  // Place ALL 8 Rear-Row buildings smoothly across the snow slope!
+  placeContinuousArcRow(rearRow, { radius: 24.2, centerZ: 5.4, yBase: 2.45, gap: 0.22 });
 
   // =========================================================================
   // VINTAGE STREETLAMPS + WARM FESTOON LIGHTS + CLEAN SKYLINE ALPINE PINES
@@ -776,15 +701,11 @@ export function createEuropeanStreetArc(haloTexture) {
 
   // Batch all static village houses, roofs, windows, lamps, and skyline pines into minimal draw calls
   mergeStaticMeshes(group, [
-    gabriadzeClock.mesh,
-    ...gothicChurch.animatedObjects,
     animatedRefs.clockMinuteHand,
     animatedRefs.clockHourHand
   ]);
 
   function update(dt, elapsed) {
-    gabriadzeClock.update(dt, elapsed);
-    gothicChurch.update(dt, elapsed);
     if (animatedRefs.clockMinuteHand) {
       animatedRefs.clockMinuteHand.rotation.z = -elapsed * 0.35;
     }
@@ -795,8 +716,8 @@ export function createEuropeanStreetArc(haloTexture) {
 
   return {
     group,
-    triggerClockChime: gabriadzeClock.triggerChimeShow,
-    triggerGothicChurchChime: gothicChurch.triggerChimeShow,
+    triggerClockChime: () => false,
+    triggerGothicChurchChime: () => false,
     update
   };
 }

@@ -1055,3 +1055,538 @@ export function createGlassDomeGardenPavilion(haloTexture) {
 
   return { w, mesh: m };
 }
+
+
+// =========================================================================
+// 11. R1 — FRENCH PERGOLA FLOWER TERRACE (法式木格花架露台咖啡庭院 — Image 1)
+// Rustic oak pergola beams draped in cascading white lilac/jasmine blossoms,
+// fluted white column, arched cream door, rattan chair, tea table & warm pendant lamp!
+// =========================================================================
+export function createFrenchPergolaTerrace(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.2;
+  const creamWall = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efe7d8', '#9c8f78', 0.22), roughness: 0.78 });
+  const oakBeam = new THREE.MeshStandardMaterial({ color: 0x6b472a, roughness: 0.8 });
+  const warmWood = new THREE.MeshStandardMaterial({ color: 0xd8c3a0, roughness: 0.74 });
+  const whiteStone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f8f5ee', '#b2aa9a', 0.16), roughness: 0.66 });
+  const foliageGreen = new THREE.MeshStandardMaterial({ color: 0x4c7442, roughness: 0.86 });
+  const lilacWhite = new THREE.MeshStandardMaterial({ color: 0xfbf9f2, roughness: 0.72 });
+  const blushPink = new THREE.MeshStandardMaterial({ color: 0xebb0be, roughness: 0.72 });
+
+  addFoundationPlinth(m, 3.1, 2.55, 0.22, whiteStone);
+
+  // Back & right cream stucco courtyard walls + raised wooden terrace deck & steps
+  const backWall = new THREE.Mesh(createRoundedBoxGeo(2.96, 3.15, 0.28, 0.04, 2), creamWall);
+  backWall.position.set(0, 1.78, -1.05);
+  backWall.castShadow = true;
+  const rightWall = new THREE.Mesh(createRoundedBoxGeo(0.28, 3.15, 2.35, 0.04, 2), creamWall);
+  rightWall.position.set(1.34, 1.78, 0);
+  const deck = new THREE.Mesh(createRoundedBoxGeo(2.85, 0.34, 1.85, 0.03, 2), warmWood);
+  deck.position.set(0, 0.38, -0.2);
+  const step1 = new THREE.Mesh(createRoundedBoxGeo(1.65, 0.16, 0.42, 0.02, 1), warmWood);
+  step1.position.set(0.25, 0.24, 0.92);
+  m.add(backWall, rightWall, deck, step1);
+
+  // Fluted classical left column + carved white balustrade
+  const colBase = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.95, 0.42, 0.03, 2), whiteStone);
+  colBase.position.set(-1.18, 0.86, 0.82);
+  const colShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.95, 14), whiteStone);
+  colShaft.position.set(-1.18, 2.28, 0.82);
+  const rail = new THREE.Mesh(createRoundedBoxGeo(0.95, 0.56, 0.1, 0.02, 2), whiteStone);
+  rail.position.set(-0.62, 0.72, 0.82);
+  m.add(colBase, colShaft, rail);
+
+  // Rustic dark-oak pergola rafters overhead
+  for (let i = 0; i < 5; i++) {
+    const beam = new THREE.Mesh(createRoundedBoxGeo(3.2, 0.14, 0.16, 0.02, 1), oakBeam);
+    beam.position.set(0, 3.36, -0.95 + i * 0.48);
+    m.add(beam);
+  }
+
+  // Arched cream glass door on back wall + café tea table & cozy rattan chair
+  addRecessedDoor(m, { x: -0.42, y: 0.54, z: -0.9, w: 0.92, h: 1.78, doorMat: warmWood, frameMat: oakBeam, glassTop: true });
+  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 14), whiteStone);
+  tableTop.position.set(0.38, 1.04, -0.15);
+  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.52, 8), whiteStone);
+  tableLeg.position.set(0.38, 0.78, -0.15);
+  const chair = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.46, 0.46, 0.06, 2), oakBeam);
+  chair.position.set(-0.32, 0.8, 0.05);
+  m.add(tableTop, tableLeg, chair);
+
+  // Lush cascading white lilac & pink flower clusters over pergola & steps
+  [
+    [-1.2, 3.45, 0.85, lilacWhite, 0.38],
+    [-0.55, 3.52, 0.92, lilacWhite, 0.34],
+    [0.15, 3.48, 0.88, foliageGreen, 0.3],
+    [0.95, 3.32, 0.75, lilacWhite, 0.3],
+    [-1.22, 2.55, 0.88, foliageGreen, 0.28],
+    [-0.92, 1.55, 0.72, blushPink, 0.26],
+    [-0.85, 0.42, 1.12, blushPink, 0.22],
+    [1.15, 0.52, 1.02, blushPink, 0.22]
+  ].forEach(([fx, fy, fz, fm, r]) => {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), fm);
+    fl.position.set(fx, fy, fz);
+    m.add(fl);
+  });
+
+  // Warm glowing hanging pergola lantern
+  const lamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xfff0b2, emissive: 0xffc858, emissiveIntensity: 2.0 })
+  );
+  lamp.position.set(0.1, 2.86, 0.15);
+  m.add(lamp);
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe296, transparent: true, opacity: 0.5, depthWrite: false })
+    );
+    glow.scale.set(2.2, 2.2, 1);
+    glow.position.set(0.1, 2.86, 0.35);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🌿 法式木格花架露台咖啡庭院：老橡木花架、垂瀑白丁香、古典石柱与暖灯茶座！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 12. R2 — MIN MOD BOTANICAL GLASSHOUSE CAFÉ (森林玻璃花房咖啡屋 — Image 2)
+// 3-story cream-stucco Mediterranean café crowned with a dark-green iron & glass
+// greenhouse, tall lush side tree, stepped stone garden stairs & warm arched "Min Mod" door!
+// =========================================================================
+export function createMinModGlasshouseCafe(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.55;
+  const stucco = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efe7d4', '#948668', 0.25), roughness: 0.82 });
+  const greenhouseGreen = new THREE.MeshStandardMaterial({ color: 0x244a38, roughness: 0.48, metalness: 0.35 });
+  const stoneStep = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#c2b69e', '#786e5a', 6, 4), roughness: 0.86 });
+  const treeFoliage = new THREE.MeshStandardMaterial({ color: 0x4f8a42, roughness: 0.84 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.88 });
+  const glassMat = makeWarmGlassMat('warm');
+
+  addFoundationPlinth(m, 3.45, 2.65, 0.16, stoneStep);
+
+  // Left main 2-story stucco café tower
+  const tower = new THREE.Mesh(createRoundedBoxGeo(1.95, 3.1, 2.25, 0.05, 2), stucco);
+  tower.position.set(-0.62, 1.7, -0.1);
+  tower.castShadow = true;
+  m.add(tower);
+
+  // 3rd Floor Crown: Dark-Green Iron & Glass Gable Botanical Conservatory!
+  const ghBox = new THREE.Mesh(createRoundedBoxGeo(1.92, 1.18, 2.15, 0.03, 2), glassMat);
+  ghBox.position.set(-0.62, 3.82, -0.1);
+  const ghFrame = new THREE.Mesh(createRoundedBoxGeo(1.98, 0.12, 2.22, 0.02, 1), greenhouseGreen);
+  ghFrame.position.set(-0.62, 4.42, -0.1);
+  const ghRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 1.5, 0.72, 4), greenhouseGreen);
+  ghRoof.rotation.y = Math.PI / 4;
+  ghRoof.position.set(-0.62, 4.82, -0.1);
+  m.add(ghBox, ghFrame, ghRoof);
+
+  // Right terraced stone garden + descending hillside stone steps + lush green tree!
+  const terraceBase = new THREE.Mesh(createRoundedBoxGeo(1.42, 1.65, 2.1, 0.04, 2), stucco);
+  terraceBase.position.set(0.95, 0.98, -0.15);
+  m.add(terraceBase);
+
+  for (let s = 0; s < 7; s++) {
+    const step = new THREE.Mesh(createRoundedBoxGeo(0.76, 0.22, 0.34, 0.02, 1), stoneStep);
+    step.position.set(0.55 + s * 0.08, 0.28 + (6 - s) * 0.22, 0.12 + s * 0.18);
+    m.add(step);
+  }
+
+  // Tall leafy garden tree rising behind the right terrace
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.3, 8), barkMat);
+  trunk.position.set(0.92, 2.85, -0.45);
+  trunk.rotation.z = -0.18;
+  m.add(trunk);
+  [
+    [1.18, 4.2, -0.35, 0.75],
+    [0.65, 4.35, -0.42, 0.62],
+    [1.52, 3.95, -0.25, 0.56]
+  ].forEach(([tx, ty, tz, tr]) => {
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(tr, 12, 10), treeFoliage);
+    crown.position.set(tx, ty, tz);
+    m.add(crown);
+  });
+
+  // Warm glowing arched doors & "Min Mod" signboard + cascading greenery
+  addRecessedDoor(m, { x: -0.62, y: 0.16, z: 1.02, w: 0.86, h: 1.24, doorMat: greenhouseGreen, frameMat: stucco, glassTop: true });
+  addRecessedWindow(m, { x: -0.62, y: 2.38, z: 1.02, w: 0.96, h: 1.05, arched: true, variant: 'warm', frameMat: greenhouseGreen, flowerBox: true });
+
+  const signTex = makeTextPlaqueTexture(['Min Mod'], {
+    w: 256,
+    h: 96,
+    bg: '#f5efe0',
+    border: '#687a62',
+    color: '#2c3c2e',
+    font: 'italic bold 44px Georgia, serif'
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.32), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.55 }));
+  sign.position.set(-0.62, 1.58, 1.06);
+  m.add(sign);
+
+  // Trailing vines along balcony & terrace
+  [[-1.35, 3.15, 1.08], [-0.62, 3.18, 1.08], [0.15, 3.1, 1.05], [0.95, 1.88, 0.96]].forEach(([vx, vy, vz]) => {
+    const vine = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), treeFoliage);
+    vine.position.set(vx, vy, vz);
+    m.add(vine);
+  });
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe090, transparent: true, opacity: 0.45, depthWrite: false })
+    );
+    glow.scale.set(2.3, 2.3, 1);
+    glow.position.set(-0.62, 3.8, 1.1);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🌱 森林玻璃花房咖啡屋（Min Mod）：顶层墨绿铁艺玻璃温室、山坡石阶与绿荫大树！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 13. R3 — SNOWDROP GOTHIC TURRET COTTAGE (雪落哥特白砖尖塔小屋 — Image 3)
+// Pale white-brick Victorian Gothic cottage with steep dark-shingle conical turret,
+// snow-dusted roof, pointed lancet glowing windows, porch balustrade & fairy-lit tree!
+// =========================================================================
+export function createSnowdropGothicCottage(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.4;
+  const whiteBrick = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#e6e4de', '#a6a298', 12, 8), roughness: 0.82 });
+  const trimWhite = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.64 });
+  const charcoalRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#343942', '#171a20'), roughness: 0.68 });
+  const oakDoor = new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.72 });
+  const snowWhite = new THREE.MeshStandardMaterial({ color: 0xf6f9ff, roughness: 0.65 });
+
+  addFoundationPlinth(m, 3.3, 2.65, 0.2, trimWhite);
+
+  // Main left Gothic cottage wing
+  const mainBody = new THREE.Mesh(createRoundedBoxGeo(2.05, 3.15, 2.35, 0.04, 2), whiteBrick);
+  mainBody.position.set(-0.5, 1.76, -0.1);
+  mainBody.castShadow = true;
+  const mainRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.68, 1.55, 4), charcoalRoof);
+  mainRoof.rotation.y = Math.PI / 4;
+  mainRoof.position.set(-0.5, 4.1, -0.1);
+  const snowPatch = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.65, 4), snowWhite);
+  snowPatch.rotation.y = Math.PI / 4;
+  snowPatch.position.set(-0.5, 4.65, -0.1);
+  m.add(mainBody, mainRoof, snowPatch);
+
+  // Signature Right Octagonal White-Brick Turret with Steep Snow-Dusted Conical Spire!
+  const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.78, 3.45, 8), whiteBrick);
+  turret.position.set(0.86, 1.9, 0.28);
+  turret.castShadow = true;
+  const turretSpire = new THREE.Mesh(new THREE.ConeGeometry(0.92, 2.05, 8), charcoalRoof);
+  turretSpire.position.set(0.86, 4.64, 0.28);
+  turretSpire.castShadow = true;
+  m.add(turret, turretSpire);
+
+  // Glowing tall lancet windows around the turret (1st & 2nd floor!)
+  [-0.5, 0, 0.5].forEach((ang) => {
+    const wx = 0.86 + Math.sin(ang) * 0.76;
+    const wz = 0.28 + Math.cos(ang) * 0.76;
+    [1.15, 2.75].forEach((wy) => {
+      const wg = addRecessedWindow(m, { x: wx, y: wy, z: wz, w: 0.34, h: 0.96, arched: true, variant: 'warm', frameMat: trimWhite });
+      wg.rotation.y = ang;
+    });
+  });
+
+  // Left Porch Balustrade, Recessed Arched Oak Door & Upper Gothic Gable Window
+  addRecessedDoor(m, { x: -0.5, y: 0.18, z: 1.08, w: 0.72, h: 1.38, doorMat: oakDoor, frameMat: trimWhite, glassTop: false });
+  const balcony = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.26, 0.42, 0.025, 2), trimWhite);
+  balcony.position.set(-0.5, 1.88, 1.24);
+  addRecessedWindow(m, { x: -0.5, y: 2.75, z: 1.08, w: 0.96, h: 0.92, arched: true, variant: 'warm', frameMat: trimWhite, flowerBox: true });
+  m.add(balcony);
+
+  // Twin warm porch lanterns
+  [-1.02, 0.02].forEach((lx) => {
+    const lamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xffe694, emissive: 0xffc64a, emissiveIntensity: 2.0 })
+    );
+    lamp.position.set(lx, 1.25, 1.22);
+    m.add(lamp);
+  });
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffdc88, transparent: true, opacity: 0.46, depthWrite: false })
+    );
+    glow.scale.set(2.2, 2.2, 1);
+    glow.position.set(0.86, 2.2, 1.2);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '❄️ 雪落哥特白砖尖塔小屋（Snowdrop Cottage）：八角白砖尖塔、雪覆黑瓦顶与尖拱暖光长窗！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 14. R4 — MAGIC COFFEE (复古深木魔法咖啡馆 — Image 4)
+// Dark-walnut Victorian café with faceted glass bay window, burgundy-white double doors,
+// crisp raised "MAGIC COFFEE" fascia sign, "welcome" mat & vintage black streetlamp!
+// =========================================================================
+export function createMagicCoffeeShop(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.5;
+  const darkWalnut = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#3e2e24', '#1a120d', 0.26), roughness: 0.66 });
+  const burgundyDoor = new THREE.MeshStandardMaterial({ color: 0x7a1c24, roughness: 0.56 });
+  const creamTrim = new THREE.MeshStandardMaterial({ color: 0xf5efe2, roughness: 0.6 });
+  const ironBlack = new THREE.MeshStandardMaterial({ color: 0x1c1e24, roughness: 0.42, metalness: 0.78 });
+  const cobbleStone = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#8c8276', '#4c453e', 4, 8), roughness: 0.88 });
+
+  addFoundationPlinth(m, 3.45, 2.45, 0.14, cobbleStone);
+
+  // Main dark-walnut café structure + projecting faceted right bay window
+  const leftBody = new THREE.Mesh(createRoundedBoxGeo(1.65, 2.55, 2.1, 0.04, 2), darkWalnut);
+  leftBody.position.set(-0.78, 1.4, -0.05);
+  leftBody.castShadow = true;
+  const rightBay = new THREE.Mesh(createRoundedBoxGeo(1.85, 2.55, 2.38, 0.05, 2), darkWalnut);
+  rightBay.position.set(0.76, 1.4, 0.1);
+  rightBay.castShadow = true;
+  const roofCornice = new THREE.Mesh(createRoundedBoxGeo(3.55, 0.18, 2.55, 0.03, 2), darkWalnut);
+  roofCornice.position.set(0, 2.74, 0.05);
+  m.add(leftBody, rightBay, roofCornice);
+
+  // Crisp White-Lettered "MAGIC COFFEE" Fascia + Left "MAGIC" Plaque
+  const mainSignTex = makeTextPlaqueTexture(['MAGIC COFFEE'], {
+    w: 512,
+    h: 112,
+    bg: '#34251c',
+    border: '#a68658',
+    color: '#ffffff',
+    font: 'bold 52px Georgia, serif'
+  });
+  const mainSign = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.42), new THREE.MeshStandardMaterial({ map: mainSignTex, roughness: 0.42 }));
+  mainSign.position.set(0.76, 2.36, 1.305);
+
+  const leftSignTex = makeTextPlaqueTexture(['MAGIC'], {
+    w: 256,
+    h: 96,
+    bg: '#2c1e16',
+    border: '#8c6d44',
+    color: '#d8b67a',
+    font: 'bold 46px Georgia, serif'
+  });
+  const leftSign = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.36), new THREE.MeshStandardMaterial({ map: leftSignTex, roughness: 0.48 }));
+  leftSign.position.set(-0.72, 2.34, 1.02);
+  m.add(mainSign, leftSign);
+
+  // Burgundy-and-White Double French Doors + Tall Warm-Lit Right Glass Café Bay!
+  addRecessedDoor(m, { x: -0.72, y: 0.14, z: 1.0, w: 1.02, h: 1.62, doorMat: burgundyDoor, frameMat: creamTrim, glassTop: true });
+  addRecessedWindow(m, { x: 0.76, y: 1.12, z: 1.29, w: 1.54, h: 1.68, variant: 'bakery', frameMat: darkWalnut });
+
+  // Vintage Black Streetlamp on far-left corner
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 2.25, 8), ironBlack);
+  post.position.set(-1.62, 1.26, 1.05);
+  const lampHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0xffe89e, emissive: 0xffc648, emissiveIntensity: 2.0 })
+  );
+  lampHead.position.set(-1.62, 2.42, 1.05);
+  m.add(post, lampHead);
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd278, transparent: true, opacity: 0.48, depthWrite: false })
+    );
+    glow.scale.set(2.2, 2.2, 1);
+    glow.position.set(0.76, 1.2, 1.65);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '☕ 魔法咖啡馆（MAGIC COFFEE）：深胡桃木复古门面、红白法式双门与暖光落地玻璃咖啡窗！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 15. R5 (6th slot) — AUTUMN PERSIMMON PORCH HOUSE "No.3" (3号暖秋柿子树门廊小屋 — Image 5)
+// Crisp white porch cottage with "3" plaque, carved white porch railing, wooden steps,
+// "Post" mailbox, warm autumn orange-leaf persimmon tree & silver watering can!
+// =========================================================================
+export function createAutumnPorchHouse(haloTexture) {
+  const m = new THREE.Group();
+  const w = 2.95;
+  const crispWhite = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#faf7f0', '#b2a898', 0.18), roughness: 0.7 });
+  const warmWood = new THREE.MeshStandardMaterial({ color: 0x7c5236, roughness: 0.78 });
+  const autumnLeaf = new THREE.MeshStandardMaterial({ color: 0xd97448, roughness: 0.78 });
+  const persimmonOrange = new THREE.MeshStandardMaterial({ color: 0xf48824, roughness: 0.45 });
+  const silverMetal = new THREE.MeshStandardMaterial({ color: 0xcfd6de, roughness: 0.28, metalness: 0.82 });
+
+  addFoundationPlinth(m, 2.88, 2.5, 0.24, crispWhite);
+
+  const body = new THREE.Mesh(createRoundedBoxGeo(2.75, 3.25, 2.15, 0.05, 2), crispWhite);
+  body.position.set(0, 1.85, -0.2);
+  body.castShadow = true;
+  const porchDeck = new THREE.Mesh(createRoundedBoxGeo(2.72, 0.22, 1.05, 0.03, 2), warmWood);
+  porchDeck.position.set(0, 1.12, 1.1);
+  const rail = new THREE.Mesh(createRoundedBoxGeo(1.65, 0.62, 0.08, 0.02, 2), crispWhite);
+  rail.position.set(-0.46, 1.54, 1.54);
+  m.add(body, porchDeck, rail);
+
+  // Wooden right steps descending to the garden courtyard
+  for (let s = 0; s < 4; s++) {
+    const st = new THREE.Mesh(createRoundedBoxGeo(0.92, 0.2, 0.3, 0.02, 1), warmWood);
+    st.position.set(0.84, 0.34 + (3 - s) * 0.22, 0.96 + s * 0.22);
+    m.add(st);
+  }
+
+  // Front white glass-paneled door + left porch window + "3" house number
+  addRecessedDoor(m, { x: 0.42, y: 1.22, z: 0.88, w: 0.86, h: 1.72, doorMat: crispWhite, frameMat: warmWood, glassTop: true });
+  addRecessedWindow(m, { x: -0.68, y: 2.24, z: 0.88, w: 0.84, h: 0.88, variant: 'warm', frameMat: crispWhite });
+
+  // Lower courtyard bench + "Post" mailbox + tiny silver watering can
+  const bench = new THREE.Mesh(createRoundedBoxGeo(1.25, 0.44, 0.42, 0.03, 2), warmWood);
+  bench.position.set(-0.42, 0.56, 1.25);
+  const postBox = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.28, 0.26, 0.02, 1), crispWhite);
+  postBox.position.set(-0.88, 0.72, 1.54);
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 10), silverMetal);
+  can.position.set(1.02, 0.48, 1.52);
+  m.add(bench, postBox, can);
+
+  // Signature Warm Autumn Persimmon Tree arching gracefully up the left side!
+  const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 3.2, 8), warmWood);
+  branch.position.set(-1.32, 1.85, 1.25);
+  branch.rotation.z = -0.14;
+  m.add(branch);
+  [
+    [-1.25, 3.35, 1.22, autumnLeaf, 0.42],
+    [-0.78, 3.55, 1.15, autumnLeaf, 0.36],
+    [-0.25, 3.45, 1.1, autumnLeaf, 0.28],
+    [-1.12, 3.42, 1.48, persimmonOrange, 0.1],
+    [-0.68, 3.62, 1.38, persimmonOrange, 0.1],
+    [-0.38, 3.38, 1.32, persimmonOrange, 0.09]
+  ].forEach(([lx, ly, lz, lm, r]) => {
+    const lf = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), lm);
+    lf.position.set(lx, ly, lz);
+    m.add(lf);
+  });
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd284, transparent: true, opacity: 0.44, depthWrite: false })
+    );
+    glow.scale.set(2.0, 2.0, 1);
+    glow.position.set(0.42, 2.95, 1.18);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🍊 3号暖秋柿子树门廊小屋：红叶柿枝、雕花白栏杆、Post 复古邮箱与门廊木阶！'
+  });
+
+  return { w, mesh: m };
+}
+
+// =========================================================================
+// 16. R8 (9th slot, Far-Right Grand Landmark!) — POWDER-BLUE ROOF FRENCH BAROQUE CHATEAU (法式蓝顶宫廷公馆 — Image 6)
+// Opulent cream-white & gold-gilded French Baroque palace with powder-blue shingle mansard roof,
+// left octagonal domed turret, grand arched gold-grilled entrance, balustraded balcony & streetlamps!
+// =========================================================================
+export function createBlueRoofFrenchChateau(haloTexture) {
+  const m = new THREE.Group();
+  const w = 4.4;
+  const ivoryMarble = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f9f4ea', '#b6a892', 0.18), roughness: 0.62 });
+  const powderBlueRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#7bb4d4', '#467a98'), roughness: 0.56 });
+  const goldGild = new THREE.MeshStandardMaterial({ color: 0xf4cf64, roughness: 0.24, metalness: 0.86 });
+  const ironBlack = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.42, metalness: 0.78 });
+
+  addFoundationPlinth(m, 4.3, 2.85, 0.24, ivoryMarble);
+
+  // Main 2-story opulent cream-white Baroque palace block
+  const body = new THREE.Mesh(createRoundedBoxGeo(3.35, 3.65, 2.45, 0.05, 2), ivoryMarble);
+  body.position.set(0.35, 2.05, -0.1);
+  body.castShadow = true;
+  const mansard = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 2.22, 1.38, 4), powderBlueRoof);
+  mansard.rotation.y = Math.PI / 4;
+  mansard.position.set(0.35, 4.55, -0.1);
+  mansard.castShadow = true;
+  const roofCrest = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.14, 0.14, 0.02, 1), goldGild);
+  roofCrest.position.set(0.35, 5.28, -0.1);
+  m.add(body, mansard, roofCrest);
+
+  // Left Octagonal Bay Turret with Powder-Blue Dome & White Finial!
+  const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.78, 3.45, 8), ivoryMarble);
+  turret.position.set(-1.45, 1.95, 0.22);
+  turret.castShadow = true;
+  const turretDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.78, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    powderBlueRoof
+  );
+  turretDome.position.set(-1.45, 3.68, 0.22);
+  const turretFinial = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 10), ivoryMarble);
+  turretFinial.position.set(-1.45, 4.68, 0.22);
+  m.add(turret, turretDome, turretFinial);
+
+  [-0.45, 0.45].forEach((ang) => {
+    const wx = -1.45 + Math.sin(ang) * 0.76;
+    const wz = 0.22 + Math.cos(ang) * 0.76;
+    [1.15, 2.72].forEach((wy) => {
+      const wg = addRecessedWindow(m, { x: wx, y: wy, z: wz, w: 0.38, h: 0.92, arched: true, variant: 'warm', frameMat: ivoryMarble });
+      wg.rotation.y = ang;
+    });
+  });
+
+  // Grand Central Corinthian Portico + Gold-Grilled Double Entrance + 2nd-Floor Balcony & Pediment!
+  addRecessedDoor(m, { x: 0.35, y: 0.22, z: 1.14, w: 1.18, h: 1.56, doorMat: goldGild, frameMat: ivoryMarble, glassTop: true });
+  [-0.42, -0.24, 0.94, 1.12].forEach((cx) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.08, 1.72, 10), ivoryMarble);
+    col.position.set(cx, 1.08, 1.38);
+    m.add(col);
+  });
+  const balconyDeck = new THREE.Mesh(createRoundedBoxGeo(1.88, 0.18, 0.56, 0.03, 2), ivoryMarble);
+  balconyDeck.position.set(0.35, 2.0, 1.36);
+  const balconyRail = new THREE.Mesh(createRoundedBoxGeo(1.86, 0.38, 0.1, 0.02, 2), ivoryMarble);
+  balconyRail.position.set(0.35, 2.28, 1.6);
+  m.add(balconyDeck, balconyRail);
+
+  addRecessedWindow(m, { x: 0.35, y: 2.98, z: 1.14, w: 1.12, h: 1.24, arched: true, variant: 'warm', frameMat: ivoryMarble, sillMat: goldGild });
+  addRecessedWindow(m, { x: 1.55, y: 2.95, z: 1.14, w: 0.62, h: 1.02, arched: true, variant: 'warm', frameMat: ivoryMarble });
+  addRecessedWindow(m, { x: 1.55, y: 1.08, z: 1.14, w: 0.62, h: 1.24, arched: true, variant: 'warm', frameMat: ivoryMarble });
+
+  // Flanking Vintage Courtyard Streetlamps
+  [-1.95, 1.78].forEach((lx) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 1.65, 8), ironBlack);
+    post.position.set(lx, 1.05, 1.48);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xfff0b2, emissive: 0xffc84a, emissiveIntensity: 2.0 })
+    );
+    bulb.position.set(lx, 1.92, 1.48);
+    m.add(post, bulb);
+  });
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe49a, transparent: true, opacity: 0.52, depthWrite: false })
+    );
+    glow.scale.set(2.8, 2.8, 1);
+    glow.position.set(0.35, 1.5, 1.65);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '🏰 法式粉蓝顶巴洛克宫廷公馆：天蓝瓦片曼萨德屋顶、雕花金门廊与八角穹顶塔楼！'
+  });
+
+  return { w, mesh: m };
+}

@@ -620,3 +620,180 @@ export function playPhotoReturnSound() {
     // ignore
   }
 }
+
+
+// =========================================================================
+// TOWN AMBIENCE SOUNDSCAPE: Gentle Christmas Music Box + Falling Snow + Soft Wind Breeze
+// =========================================================================
+class TownAmbienceEngine {
+  constructor() {
+    this.active = false;
+    this.masterGain = null;
+    this.windSrc = null;
+    this.snowSrc = null;
+    this.windLfo = null;
+    this.musicTimer = null;
+    this.stepIdx = 0;
+  }
+
+  start() {
+    if (this.active) return true;
+    try {
+      const ctx = getPhotoSfxCtx();
+      if (!ctx) return false;
+      this.active = true;
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 1.2);
+      master.connect(ctx.destination);
+      this.masterGain = master;
+
+      // 1. Soft Looping Noise Buffer (reused for both gentle wind & crystalline snow shimmer)
+      const bufLen = ctx.sampleRate * 4;
+      const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const white = Math.random() * 2 - 1;
+        // Pinkish smooth winter air texture
+        lastOut = (lastOut + 0.04 * white) / 1.04;
+        data[i] = lastOut * 2.4;
+      }
+
+      // 2. Gentle Winter Wind Breeze (微微的风声 — slowly undulating low-pass filter!)
+      const windSrc = ctx.createBufferSource();
+      windSrc.buffer = noiseBuf;
+      windSrc.loop = true;
+      const windFilter = ctx.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.frequency.value = 260;
+      windFilter.Q.value = 1.6;
+      const windGain = ctx.createGain();
+      windGain.gain.value = 0.085;
+
+      const windLfo = ctx.createOscillator();
+      windLfo.type = 'sine';
+      windLfo.frequency.value = 0.14; // Slow 7-second natural winter breeze swell
+      const lfoDepth = ctx.createGain();
+      lfoDepth.gain.value = 125;
+      windLfo.connect(lfoDepth);
+      lfoDepth.connect(windFilter.frequency);
+      windLfo.start();
+
+      windSrc.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(master);
+      windSrc.start();
+      this.windSrc = windSrc;
+      this.windLfo = windLfo;
+
+      // 3. Soft Falling Snow Shimmer (落雪沙沙轻响 — delicate high-band rustle)
+      const snowSrc = ctx.createBufferSource();
+      snowSrc.buffer = noiseBuf;
+      snowSrc.loop = true;
+      const snowFilter = ctx.createBiquadFilter();
+      snowFilter.type = 'highpass';
+      snowFilter.frequency.value = 3400;
+      const snowGain = ctx.createGain();
+      snowGain.gain.value = 0.018;
+      snowSrc.connect(snowFilter);
+      snowFilter.connect(snowGain);
+      snowGain.connect(master);
+      snowSrc.start();
+      this.snowSrc = snowSrc;
+
+      // 4. Dreamy Christmas Celesta / Music Box Melody (柔和圣诞八音盒背景音乐)
+      const melody = [
+        523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
+        523.25, 587.33, 659.25, 783.99, 698.46, 659.25, 587.33, 523.25,
+        783.99, 880.0, 1046.5, 880.0, 783.99, 659.25, 587.33, 659.25
+      ];
+      const bass = [261.63, 220.0, 174.61, 196.0];
+
+      const playNote = () => {
+        if (!this.active || !this.masterGain) return;
+        const now = ctx.currentTime;
+        const freq = melody[this.stepIdx % melody.length];
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        overtone.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.048, now + 0.035);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+
+        const ovGain = ctx.createGain();
+        ovGain.gain.value = 0.12;
+        osc.connect(env);
+        overtone.connect(ovGain);
+        ovGain.connect(env);
+        env.connect(master);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + 1.7);
+        overtone.stop(now + 1.7);
+
+        // Soft warm pad bass every 4 beats
+        if (this.stepIdx % 4 === 0) {
+          const bFreq = bass[Math.floor(this.stepIdx / 4) % bass.length];
+          const bOsc = ctx.createOscillator();
+          const bEnv = ctx.createGain();
+          bOsc.type = 'sine';
+          bOsc.frequency.setValueAtTime(bFreq, now);
+          bEnv.gain.setValueAtTime(0.0001, now);
+          bEnv.gain.linearRampToValueAtTime(0.032, now + 0.25);
+          bEnv.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+          bOsc.connect(bEnv);
+          bEnv.connect(master);
+          bOsc.start(now);
+          bOsc.stop(now + 2.85);
+        }
+
+        this.stepIdx += 1;
+      };
+
+      playNote();
+      this.musicTimer = window.setInterval(playNote, 760);
+      return true;
+    } catch {
+      this.active = false;
+      return false;
+    }
+  }
+
+  stop() {
+    this.active = false;
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    try { this.windSrc?.stop(); } catch { /* ignore */ }
+    try { this.snowSrc?.stop(); } catch { /* ignore */ }
+    try { this.windLfo?.stop(); } catch { /* ignore */ }
+    try { this.masterGain?.disconnect(); } catch { /* ignore */ }
+    this.windSrc = null;
+    this.snowSrc = null;
+    this.windLfo = null;
+    this.masterGain = null;
+  }
+
+  toggle() {
+    if (this.active) {
+      this.stop();
+      return false;
+    }
+    return this.start();
+  }
+
+  isPlaying() {
+    return this.active;
+  }
+}
+
+export const townAmbienceAudio = new TownAmbienceEngine();

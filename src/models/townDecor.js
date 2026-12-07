@@ -11,23 +11,23 @@ import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } f
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
 
-  // Starry twilight aurora sky dome
+  // Dynamic Switchable Sky Dome (Blue Night / Pink Sunset / Blue-Orange Sunset / Aurora / Golden Morning)
   const skyTex = createStarrySkyTexture();
+  const skyDomeMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide });
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(260, 36, 24),
-    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })
+    skyDomeMat
   );
   group.add(skyDome);
 
-  // Full moon in the winter sky
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(5.5, 24, 24),
-    new THREE.MeshBasicMaterial({ color: 0xfff5d4 })
-  );
+  // Full moon / low sunset sun in the winter sky
+  const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff5d4 });
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(5.5, 24, 24), moonMat);
   moon.position.set(-45, 58, -85);
   group.add(moon);
+  let moonHalo = null;
   if (haloTexture) {
-    const moonHalo = new THREE.Sprite(
+    moonHalo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: haloTexture,
         color: 0xffe9a6,
@@ -39,6 +39,112 @@ export function createTownDecor(haloTexture, snowTexture) {
     moonHalo.scale.set(28, 28, 1);
     moonHalo.position.copy(moon.position);
     group.add(moonHalo);
+  }
+
+  const skyMoodTexCache = { blueNight: skyTex };
+  function buildSkyMoodTexture(moodKey) {
+    if (skyMoodTexCache[moodKey]) return skyMoodTexCache[moodKey];
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+
+    if (moodKey === 'pinkSunset') {
+      // Dreamy Rose-Pink & Lavender Dusk (粉红晚霞)
+      g.addColorStop(0.0, '#2a1b4a');
+      g.addColorStop(0.32, '#7d3f7a');
+      g.addColorStop(0.58, '#e37ba4');
+      g.addColorStop(0.76, '#ffb6c8');
+      g.addColorStop(1.0, '#ffd8c4');
+    } else if (moodKey === 'blueOrangeSunset') {
+      // Dramatic Cobalt-Blue & Fiery Tangerine-Orange Contrast Sunset (蓝橙撞色落日)
+      g.addColorStop(0.0, '#0a1e5e');
+      g.addColorStop(0.34, '#1b4a9c');
+      g.addColorStop(0.54, '#5a6da8');
+      g.addColorStop(0.72, '#ff7d32');
+      g.addColorStop(0.88, '#ffab4c');
+      g.addColorStop(1.0, '#ffcf70');
+    } else if (moodKey === 'auroraNight') {
+      // Emerald-Violet Northern Lights Winter Night (极光星夜)
+      g.addColorStop(0.0, '#06132b');
+      g.addColorStop(0.32, '#0d3b4c');
+      g.addColorStop(0.55, '#1e8c78');
+      g.addColorStop(0.75, '#4b3e7c');
+      g.addColorStop(1.0, '#102042');
+    } else {
+      // Crisp Champagne-Gold Winter Sunrise (暖金晨雪)
+      g.addColorStop(0.0, '#3a6eb5');
+      g.addColorStop(0.38, '#7eb4e6');
+      g.addColorStop(0.68, '#ffe0a8');
+      g.addColorStop(1.0, '#fff3d6');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Soft painted twilight clouds
+    for (let i = 0; i < 18; i++) {
+      const cx = (i * 59) % 512;
+      const cy = 112 + ((i * 23) % 72);
+      const rx = 38 + (i % 4) * 18;
+      const ry = 8 + (i % 3) * 5;
+      const cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+      const cloudCol =
+        moodKey === 'pinkSunset'
+          ? 'rgba(255,214,228,0.42)'
+          : moodKey === 'blueOrangeSunset'
+            ? i % 2 === 0 ? 'rgba(255,148,68,0.48)' : 'rgba(120,175,255,0.3)'
+            : moodKey === 'auroraNight'
+              ? 'rgba(110,255,205,0.28)'
+              : 'rgba(255,248,225,0.42)';
+      cg.addColorStop(0, cloudCol);
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Gentle high-altitude stars for night/twilight moods
+    if (moodKey !== 'goldenMorning') {
+      ctx.fillStyle = 'rgba(255,252,240,0.75)';
+      for (let s = 0; s < 140; s++) {
+        const sx = (s * 97.3) % 512;
+        const sy = (s * 41.7) % 105;
+        ctx.fillRect(sx, sy, 1.4, 1.4);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    skyMoodTexCache[moodKey] = tex;
+    return tex;
+  }
+
+  function setSkyMood(moodKey) {
+    skyDomeMat.map = buildSkyMoodTexture(moodKey);
+    skyDomeMat.needsUpdate = true;
+    if (moodKey === 'pinkSunset') {
+      moon.position.set(-55, 26, -110);
+      moonMat.color.setHex(0xffd2d8);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xff9eb8); moonHalo.scale.set(42, 42, 1); }
+    } else if (moodKey === 'blueOrangeSunset') {
+      moon.position.set(48, 20, -112);
+      moonMat.color.setHex(0xffa44a);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xff7d2e); moonHalo.scale.set(52, 52, 1); }
+    } else if (moodKey === 'auroraNight') {
+      moon.position.set(-42, 56, -88);
+      moonMat.color.setHex(0xd6fff2);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0x62f2c8); moonHalo.scale.set(34, 34, 1); }
+    } else if (moodKey === 'goldenMorning') {
+      moon.position.set(52, 42, -98);
+      moonMat.color.setHex(0xfff5cc);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xffe08a); moonHalo.scale.set(44, 44, 1); }
+    } else {
+      moon.position.set(-45, 58, -85);
+      moonMat.color.setHex(0xfff5d4);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xffe9a6); moonHalo.scale.set(28, 28, 1); }
+    }
   }
 
   // Sculpted, thick undulating crystalline snow landscape (real snowdrifts & rolling hills OUTSIDE the town plaza!)
@@ -917,6 +1023,32 @@ export function createTownDecor(haloTexture, snowTexture) {
   // Batch static perimeter trees, terrain, plaza stones, fences, and lamps into minimal draw calls
   mergeStaticMeshes(group, [snowman1, snowman2, ...musicians.map((m) => m.mesh)]);
 
+  // Fresh wind-blown snow flecks settling & accumulating on the ground as snow falls!
+  const SETTLED_SNOW_COUNT = 850;
+  const settledSnowPos = new Float32Array(SETTLED_SNOW_COUNT * 3);
+  for (let i = 0; i < SETTLED_SNOW_COUNT; i++) {
+    const r = Math.sqrt(Math.random()) * 26;
+    const a = Math.random() * Math.PI * 2;
+    settledSnowPos[i * 3] = Math.cos(a) * r;
+    settledSnowPos[i * 3 + 1] = 0.045;
+    settledSnowPos[i * 3 + 2] = Math.sin(a) * r;
+  }
+  const settledSnowGeo = new THREE.BufferGeometry();
+  settledSnowGeo.setAttribute('position', new THREE.BufferAttribute(settledSnowPos, 3));
+  const settledSnowPoints = new THREE.Points(
+    settledSnowGeo,
+    new THREE.PointsMaterial({
+      map: snowTexture,
+      color: 0xffffff,
+      size: 0.24,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false
+    })
+  );
+  group.add(settledSnowPoints);
+  let settledCursor = 0;
+
   let snowUploadAccum = 0;
 
   function update(dt, elapsed) {
@@ -926,14 +1058,42 @@ export function createTownDecor(haloTexture, snowTexture) {
       snowUploadAccum = 0;
       const arr = snowGeo.attributes.position.array;
       const mult = heavySnow ? 1.85 : 1.0;
+      // Gentle undulating winter breeze sweeping snow diagonally across the town
+      const windX = (0.85 + Math.sin(elapsed * 0.42) * 0.65 + Math.sin(elapsed * 1.1) * 0.28) * mult;
+      const windZ = (0.3 + Math.cos(elapsed * 0.36) * 0.38) * mult;
+      let landedAny = false;
+
       for (let i = 0; i < snowCount; i++) {
-        arr[i * 3 + 1] -= stepDt * snowSpeeds[i] * mult;
-        arr[i * 3] += Math.sin(elapsed * 0.6 + i) * stepDt * 0.22;
-        if (arr[i * 3 + 1] < 0) {
-          arr[i * 3 + 1] = 22;
+        const i3 = i * 3;
+        arr[i3 + 1] -= stepDt * snowSpeeds[i] * mult;
+        arr[i3] += (windX + Math.sin(elapsed * 0.9 + i) * 0.28) * stepDt;
+        arr[i3 + 2] += (windZ + Math.cos(elapsed * 0.7 + i) * 0.22) * stepDt;
+
+        // Wrap horizontally if blown far past town bounds
+        if (arr[i3] > 32) arr[i3] = -32;
+        else if (arr[i3] < -32) arr[i3] = 32;
+        if (arr[i3 + 2] > 32) arr[i3 + 2] = -32;
+        else if (arr[i3 + 2] < -32) arr[i3 + 2] = 32;
+
+        // When a snowflake lands on the ground, deposit a fresh sparkling snow fleck on the surface!
+        if (arr[i3 + 1] <= 0.06) {
+          const sx = arr[i3];
+          const sz = arr[i3 + 2];
+          if (sx * sx + sz * sz < 28 * 28) {
+            const s3 = settledCursor * 3;
+            settledSnowPos[s3] = sx;
+            settledSnowPos[s3 + 1] = 0.045 + (settledCursor % 3) * 0.012;
+            settledSnowPos[s3 + 2] = sz;
+            settledCursor = (settledCursor + 1) % SETTLED_SNOW_COUNT;
+            landedAny = true;
+          }
+          arr[i3 + 1] = 22 + Math.random() * 2;
         }
       }
       snowGeo.attributes.position.needsUpdate = true;
+      if (landedAny) {
+        settledSnowGeo.attributes.position.needsUpdate = true;
+      }
     }
 
     snowman1.rotation.z = Math.sin(elapsed * 1.4) * 0.03;
@@ -1165,6 +1325,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   return {
     group,
     toggleSnow,
+    setSkyMood,
     startParade,
     paradeState,
     update
