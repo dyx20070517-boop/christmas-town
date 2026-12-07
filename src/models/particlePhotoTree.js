@@ -543,38 +543,308 @@ export function createParticlePhotoTreeWorld(snowTexture) {
   );
   root.add(snowPoints);
 
-  // 5. 3D Sculpted Photo Frames + Secret Side Compartment + Flying 3D Rolled Scroll!
+  // 5. 3D Sculpted Photo Frames + Center Golden Light Burst + Seamless 3D European Vintage Scroll!
   const photoGroup = new THREE.Group();
   treePivot.add(photoGroup);
   let currentPhotos = [];
   const photoMedallions = [];
 
-  // Shared 3D Rolled Parchment Scroll tied with a Crimson Silk Ribbon (flies out of the frame's secret compartment!)
-  const flyingScroll3D = new THREE.Group();
-  flyingScroll3D.visible = false;
-  const parchmentMat3D = new THREE.MeshStandardMaterial({ color: 0xf6e7c5, roughness: 0.72 });
-  const scrollKnobMat = new THREE.MeshStandardMaterial({ color: 0xd9ad4e, metalness: 0.82, roughness: 0.24 });
-  const scrollRibbonMat = new THREE.MeshStandardMaterial({ color: 0xa81322, roughness: 0.32, metalness: 0.12 });
-
-  const scrollCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.86, 18), parchmentMat3D);
-  scrollCyl.rotation.z = Math.PI / 2;
-  const scrollRibbonBand = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.13, 18), scrollRibbonMat);
-  scrollRibbonBand.rotation.z = Math.PI / 2;
-  [-0.45, 0.45].forEach((kx) => {
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), scrollKnobMat);
-    knob.position.x = kx;
-    flyingScroll3D.add(knob);
+  // 5a. Radial Golden Light Burst that blooms outward from the center of the photo on double-click!
+  const lightBurstGroup = new THREE.Group();
+  lightBurstGroup.visible = false;
+  const burstCoreMat = new THREE.MeshBasicMaterial({
+    color: 0xfff4c2,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
   });
+  const burstHaloMat = new THREE.MeshBasicMaterial({
+    color: 0xffcf5e,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const burstCore = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), burstCoreMat);
+  const burstOuter = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24), burstHaloMat);
+  burstOuter.position.z = -0.01;
+  lightBurstGroup.add(burstCore, burstOuter);
+  // 12 golden sunburst rays radiating from the photo center
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const ray = new THREE.Mesh(new THREE.PlaneGeometry(0.08, i % 2 === 0 ? 1.55 : 1.05), burstHaloMat);
+    ray.position.set(Math.cos(a) * 0.55, Math.sin(a) * 0.55, -0.005);
+    ray.rotation.z = a - Math.PI / 2;
+    lightBurstGroup.add(ray);
+  }
+  root.add(lightBurstGroup);
+
+  // 5b. True 3D European Vintage Parchment Scroll (unbroken continuous unfurl + live 1024x1280 text!)
+  const vintageScroll3D = new THREE.Group();
+  vintageScroll3D.visible = false;
+
+  const scrollCanvas = document.createElement('canvas');
+  scrollCanvas.width = 1024;
+  scrollCanvas.height = 1280;
+  const scrollCtx = scrollCanvas.getContext('2d');
+  const scrollTextTex = new THREE.CanvasTexture(scrollCanvas);
+  scrollTextTex.colorSpace = THREE.SRGBColorSpace;
+  scrollTextTex.anisotropy = 4;
+
+  function renderScrollLetterCanvas(photo) {
+    const W = 1024;
+    const H = 1280;
+    const ctx = scrollCtx;
+    // Aged warm European parchment background
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 60, W * 0.5, H * 0.5, W * 0.8);
+    bg.addColorStop(0, '#fbf3dc');
+    bg.addColorStop(0.68, '#f4e4bf');
+    bg.addColorStop(1, '#dfc28d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle vintage paper fiber grain
+    for (let i = 0; i < 2400; i++) {
+      const px = (i * 223 + (i % 19) * 37) % W;
+      const py = (i * 419 + (i % 23) * 53) % H;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(130, 88, 36, 0.04)' : 'rgba(255, 250, 236, 0.14)';
+      ctx.fillRect(px, py, 3, 2);
+    }
+
+    // Ornate European Baroque double antique-gold border frame
+    ctx.strokeStyle = '#9e7430';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(48, 58, W - 96, H - 116);
+    ctx.strokeStyle = 'rgba(158, 116, 48, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(66, 76, W - 132, H - 152);
+
+    // Four Baroque corner flourishes
+    const drawCorner = (x, y, sx, sy) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(sx, sy);
+      ctx.strokeStyle = '#966c28';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 48);
+      ctx.quadraticCurveTo(0, 0, 48, 0);
+      ctx.moveTo(14, 58);
+      ctx.quadraticCurveTo(18, 18, 58, 14);
+      ctx.stroke();
+      ctx.fillStyle = '#b48738';
+      ctx.beginPath();
+      ctx.arc(22, 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawCorner(72, 82, 1, 1);
+    drawCorner(W - 72, 82, -1, 1);
+    drawCorner(72, H - 82, 1, -1);
+    drawCorner(W - 72, H - 82, -1, -1);
+
+    // Header title ornament
+    ctx.fillStyle = '#8b5e24';
+    ctx.font = '600 32px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✦   圣诞秘密信笺   ✦', W / 2, 146);
+
+    ctx.strokeStyle = 'rgba(150, 108, 40, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(180, 174);
+    ctx.lineTo(W - 180, 174);
+    ctx.stroke();
+
+    // Render user's custom letter text with their chosen color, font, weight & italic!
+    const st = photo?.letterStyle || {};
+    const rawText =
+      photo?.letterText !== undefined
+        ? photo.letterText
+        : `${photo?.caption || '圣诞快乐'}\n\n愿这束冬日星光，\n永远珍藏我们最温暖的回忆 ✦`;
+    const fontStyle = st.italic ? 'italic' : 'normal';
+    const fontWeight = st.fontWeight || '400';
+    const fontFamily = st.fontFamily || "'KaiTi', 'STKaiti', Georgia, serif";
+    ctx.fillStyle = st.color || '#4a2818';
+    ctx.font = `${fontStyle} ${fontWeight} 44px ${fontFamily}`;
+    ctx.textAlign = 'left';
+
+    const maxLineW = W - 210;
+    const paragraphs = String(rawText).split('\n');
+    const lines = [];
+    for (const para of paragraphs) {
+      if (!para) {
+        lines.push('');
+        continue;
+      }
+      let cur = '';
+      for (const ch of Array.from(para)) {
+        const test = cur + ch;
+        if (ctx.measureText(test).width > maxLineW && cur) {
+          lines.push(cur);
+          cur = ch;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+    }
+
+    let ty = 260;
+    const lineH = 66;
+    for (let i = 0; i < Math.min(lines.length, 12); i++) {
+      ctx.fillText(lines[i], 108, ty + i * lineH);
+    }
+
+    // Bottom antique crimson wax seal emblem & subtle editing hint
+    ctx.fillStyle = '#8e1622';
+    ctx.beginPath();
+    ctx.arc(W - 165, H - 165, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d4a345';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#ffe5a3';
+    ctx.font = 'bold 28px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✦', W - 165, H - 155);
+
+    ctx.fillStyle = 'rgba(116, 78, 36, 0.72)';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('长按卷轴中心可编辑文字与字体颜色', W / 2, H - 108);
+
+    scrollTextTex.needsUpdate = true;
+  }
+
+  const parchmentRollMat = new THREE.MeshStandardMaterial({ color: 0xf0ddb4, roughness: 0.68 });
+  const mahoganyMat = new THREE.MeshStandardMaterial({ color: 0x4b2615, roughness: 0.45, metalness: 0.12 });
+  const baroqueGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xdfb454,
+    metalness: 0.84,
+    roughness: 0.24
+  });
+  const scrollRibbonMat = new THREE.MeshStandardMaterial({
+    color: 0xa41222,
+    roughness: 0.28,
+    metalness: 0.14
+  });
+
+  const SCROLL_W = 1.68;
+  const SCROLL_H = 2.08;
+
+  const makeOrnateRoller = () => {
+    const r = new THREE.Group();
+    // Rolled parchment cuff (stays rolled at top & bottom!)
+    const paperRoll = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.088, 0.088, SCROLL_W + 0.06, 20),
+      parchmentRollMat
+    );
+    paperRoll.rotation.z = Math.PI / 2;
+    // Inner mahogany wooden dowel extending out both ends
+    const woodRod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.044, 0.044, SCROLL_W + 0.34, 14),
+      mahoganyMat
+    );
+    woodRod.rotation.z = Math.PI / 2;
+    r.add(paperRoll, woodRod);
+
+    // Sculpted European Baroque gilded urn finials at left & right ends
+    [-1, 1].forEach((side) => {
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.016, 8, 16), baroqueGoldMat);
+      collar.rotation.y = Math.PI / 2;
+      collar.position.x = side * (SCROLL_W / 2 + 0.06);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), baroqueGoldMat);
+      bulb.scale.set(1.25, 0.92, 0.92);
+      bulb.position.x = side * (SCROLL_W / 2 + 0.18);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.09, 10), baroqueGoldMat);
+      tip.rotation.z = -side * (Math.PI / 2);
+      tip.position.x = side * (SCROLL_W / 2 + 0.27);
+      r.add(collar, bulb, tip);
+    });
+    return r;
+  };
+
+  const topRoller = makeOrnateRoller();
+  const bottomRoller = makeOrnateRoller();
+
+  // Gently curved 3D Parchment Sheet between top & bottom rollers
+  const sheetGeo = new THREE.PlaneGeometry(SCROLL_W, SCROLL_H, 12, 16);
+  const sPos = sheetGeo.attributes.position;
+  for (let i = 0; i < sPos.count; i++) {
+    const sy = sPos.getY(i) / (SCROLL_H * 0.5); // -1..+1
+    const sx = sPos.getX(i) / (SCROLL_W * 0.5);
+    // Natural subtle parchment curl near top/bottom rollers & gentle center wave
+    const curlZ = -Math.pow(Math.abs(sy), 3) * 0.055 + Math.cos(sx * Math.PI * 0.5) * 0.025;
+    sPos.setZ(i, curlZ);
+  }
+  sheetGeo.computeVertexNormals();
+
+  const sheetMat = new THREE.MeshStandardMaterial({
+    map: scrollTextTex,
+    roughness: 0.72,
+    metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+  const parchmentSheetMesh = new THREE.Mesh(sheetGeo, sheetMat);
+  tagInteractive(parchmentSheetMesh, {
+    type: 'scroll3D',
+    label: '📜 长按卷轴中心可编辑文字（调色盘 / 字体 / 粗细 / 斜体）'
+  });
+
+  // Crimson Satin Ribbon & Wax Seal (visible when scroll is rolled up, unties smoothly as it unfurls!)
+  const scrollTieGroup = new THREE.Group();
+  const tieBand = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.14, 18), scrollRibbonMat);
+  tieBand.rotation.z = Math.PI / 2;
+  const tieSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.025, 16), scrollRibbonMat);
+  tieSeal.rotation.x = Math.PI / 2;
+  tieSeal.position.set(0, 0, 0.115);
   [-0.08, 0.08].forEach((bx) => {
-    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 6, 12), scrollRibbonMat);
-    loop.position.set(bx, 0.14, 0.03);
-    loop.rotation.z = bx > 0 ? -0.4 : 0.4;
-    flyingScroll3D.add(loop);
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 6, 12), scrollRibbonMat);
+    loop.position.set(bx, 0.12, 0.03);
+    loop.rotation.z = bx > 0 ? -0.42 : 0.42;
+    scrollTieGroup.add(loop);
   });
-  flyingScroll3D.add(scrollCyl, scrollRibbonBand);
-  root.add(flyingScroll3D);
+  scrollTieGroup.add(tieBand, tieSeal);
 
-  // Interactive Photo Inspection & Secret Scroll State Machine
+  // 3D Crimson-and-Gold Close Button (✕) mounted on top-right corner of the 3D scroll!
+  const closeCanvas = document.createElement('canvas');
+  closeCanvas.width = 128;
+  closeCanvas.height = 128;
+  const cctx = closeCanvas.getContext('2d');
+  cctx.fillStyle = '#8e1422';
+  cctx.beginPath();
+  cctx.arc(64, 64, 58, 0, Math.PI * 2);
+  cctx.fill();
+  cctx.strokeStyle = '#ffe294';
+  cctx.lineWidth = 8;
+  cctx.stroke();
+  cctx.strokeStyle = '#fff9e6';
+  cctx.lineWidth = 11;
+  cctx.lineCap = 'round';
+  cctx.beginPath();
+  cctx.moveTo(42, 42);
+  cctx.lineTo(86, 86);
+  cctx.moveTo(86, 42);
+  cctx.lineTo(42, 86);
+  cctx.stroke();
+  const closeBtnTex = new THREE.CanvasTexture(closeCanvas);
+  closeBtnTex.colorSpace = THREE.SRGBColorSpace;
+  const closeBtn3D = new THREE.Mesh(
+    new THREE.CircleGeometry(0.145, 20),
+    new THREE.MeshBasicMaterial({ map: closeBtnTex, transparent: true })
+  );
+  closeBtn3D.position.set(SCROLL_W / 2 + 0.02, 0.12, 0.11);
+  tagInteractive(closeBtn3D, {
+    type: 'scroll3DClose',
+    label: '✕ 卷起卷轴并放回照片'
+  });
+  topRoller.add(closeBtn3D);
+
+  vintageScroll3D.add(parchmentSheetMesh, topRoller, bottomRoller, scrollTieGroup);
+  root.add(vintageScroll3D);
+
+  // Interactive Photo Inspection & Seamless 3D Scroll State Machine
   const inspect = {
     mode: 'orbit', // 'orbit' | 'flyingToCenter' | 'center' | 'scrollOpening' | 'scrollOpen' | 'scrollClosing' | 'returning'
     idx: -1,
@@ -583,11 +853,25 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     startWorldPos: new THREE.Vector3(),
     startWorldQuat: new THREE.Quaternion(),
     startScale: 1.0,
-    compartmentOpen: 0,
-    onScrollReady: null,
-    onScrollClosed: null,
     returnAfterScrollClose: false
   };
+
+  // Pre-allocated scratch math objects for update() (ZERO per-frame GC allocations!)
+  const _parentWorldQuat = new THREE.Quaternion();
+  const _invParentQuat = new THREE.Quaternion();
+  const _camForward = new THREE.Vector3();
+  const _camRight = new THREE.Vector3();
+  const _camUp = new THREE.Vector3();
+  const _centerWorld = new THREE.Vector3();
+  const _leftWorld = new THREE.Vector3();
+  const _rightWorld = new THREE.Vector3();
+  const _targetWorldPos = new THREE.Vector3();
+  const _targetWorldQuat = new THREE.Quaternion();
+  const _scrollWorld = new THREE.Vector3();
+  const _homeLocal = new THREE.Vector3();
+  const _homeWorld = new THREE.Vector3();
+  const _localPos = new THREE.Vector3();
+  const _burstWorld = new THREE.Vector3();
 
   function samplePrimaryPhotoOntoParticles(img) {
     if (!basePositions || !baseColors || !colorAttr || !img) return;
@@ -624,9 +908,25 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     }
   }
 
+  function disposeGroupGPU(g) {
+    g.traverse((o) => {
+      if (o.isMesh) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      }
+    });
+  }
+
   function rebuildPhotoFrames(photos) {
     currentPhotos = photos || [];
-    while (photoGroup.children.length > 0) photoGroup.remove(photoGroup.children[0]);
+    while (photoGroup.children.length > 0) {
+      const child = photoGroup.children[0];
+      photoGroup.remove(child);
+      disposeGroupGPU(child);
+    }
     photoMedallions.length = 0;
 
     const hWorld = treeHeight * S;
@@ -686,22 +986,9 @@ export function createParticlePhotoTreeWorld(snowTexture) {
       backPhoto.position.z = -0.062;
       frameGroup.add(frontPhoto, backPhoto);
 
-      // Secret Side Compartment on the RIGHT edge of the 3D frame (swings open to launch the rolled scroll!)
-      const compartmentRecess = new THREE.Mesh(
-        new THREE.BoxGeometry(0.05, 0.56, 0.075),
-        new THREE.MeshBasicMaterial({ color: 0xffd778 })
-      );
-      compartmentRecess.position.set(0.61, 0, 0);
-      compartmentRecess.visible = false;
-      const compartmentPivot = new THREE.Group();
-      compartmentPivot.position.set(0.63, 0, -0.045);
-      const compartmentDoor = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.58, 0.095), frameMat);
-      compartmentDoor.position.set(0, 0, 0.045);
-      compartmentPivot.add(compartmentDoor);
-      frameGroup.add(compartmentRecess, compartmentPivot);
-
       const img = new Image();
       img.onload = () => {
+        if (photoMat.map) photoMat.map.dispose();
         photoMat.map = makeSquarePhotoTexture(img);
         photoMat.needsUpdate = true;
         if (idx === 0) samplePrimaryPhotoOntoParticles(img);
@@ -711,10 +998,9 @@ export function createParticlePhotoTreeWorld(snowTexture) {
       tagInteractive(frameGroup, {
         type: 'photoFrame',
         photoIndex: idx,
-        label: `🖼️ ${photo.caption || '圣诞记忆照片'}（点击飞到镜头前 · 再次点击开启秘密卷轴信件 · 长按2秒看原图）`
+        label: `🖼️ ${photo.caption || '圣诞记忆照片'}（单击飞到镜头前 · 双击照片中心唤出 3D 卷轴 · 长按2秒看原图）`
       });
 
-      // Independent zero-gravity 360° free tumbling velocities & gentle orbital drift per frame!
       const seed = idx * 1.73 + 0.5;
       const spinVel = new THREE.Vector3(
         Math.sin(seed * 3.1) * 0.45 + (idx % 2 === 0 ? 0.22 : -0.22),
@@ -727,8 +1013,6 @@ export function createParticlePhotoTreeWorld(snowTexture) {
       photoMedallions.push({
         group: frameGroup,
         frameMat,
-        compartmentPivot,
-        compartmentRecess,
         origin,
         explodeDir,
         spinVel,
@@ -795,7 +1079,7 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     }
   }
 
-  // Public Inspection & Secret Scroll Letter Flight API
+  // Public Inspection & Seamless 3D European Scroll Flight API
   function inspectPhoto(idx, cam) {
     const m = photoMedallions[idx];
     if (!m || !cam) return false;
@@ -803,28 +1087,27 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     inspect.idx = idx;
     inspect.mode = 'flyingToCenter';
     inspect.t = 0;
-    inspect.compartmentOpen = 0;
     inspect.returnAfterScrollClose = false;
     m.group.getWorldPosition(inspect.startWorldPos);
     m.group.getWorldQuaternion(inspect.startWorldQuat);
     inspect.startScale = m.group.scale.x;
-    flyingScroll3D.visible = false;
+    vintageScroll3D.visible = false;
+    lightBurstGroup.visible = false;
     return true;
   }
 
-  function openScrollLetter(onReady) {
+  function openScrollLetter() {
     if (inspect.mode !== 'center' || inspect.idx < 0) return false;
+    renderScrollLetterCanvas(currentPhotos[inspect.idx]);
     inspect.mode = 'scrollOpening';
     inspect.t = 0;
-    inspect.onScrollReady = onReady || null;
     return true;
   }
 
-  function closeScrollLetter(onClosed, thenReturnToTree = false) {
+  function closeScrollLetter(thenReturnToTree = false) {
     if ((inspect.mode !== 'scrollOpen' && inspect.mode !== 'scrollOpening') || inspect.idx < 0) return false;
     inspect.mode = 'scrollClosing';
     inspect.t = 0;
-    inspect.onScrollClosed = onClosed || null;
     inspect.returnAfterScrollClose = thenReturnToTree;
     return true;
   }
@@ -832,7 +1115,7 @@ export function createParticlePhotoTreeWorld(snowTexture) {
   function returnPhotoToTree() {
     if (inspect.mode === 'orbit' || inspect.idx < 0) return false;
     if (inspect.mode === 'scrollOpen' || inspect.mode === 'scrollOpening') {
-      closeScrollLetter(null, true);
+      closeScrollLetter(true);
       return true;
     }
     const m = photoMedallions[inspect.idx];
@@ -840,13 +1123,16 @@ export function createParticlePhotoTreeWorld(snowTexture) {
       m.group.getWorldPosition(inspect.startWorldPos);
       m.group.getWorldQuaternion(inspect.startWorldQuat);
       inspect.startScale = m.group.scale.x;
-      m.compartmentPivot.rotation.y = 0;
-      m.compartmentRecess.visible = false;
     }
-    flyingScroll3D.visible = false;
+    vintageScroll3D.visible = false;
+    lightBurstGroup.visible = false;
     inspect.mode = 'returning';
     inspect.t = 0;
     return true;
+  }
+
+  function refreshScrollTexture(photo) {
+    if (photo) renderScrollLetterCanvas(photo);
   }
 
   function getInspectState() {
@@ -915,123 +1201,165 @@ export function createParticlePhotoTreeWorld(snowTexture) {
       }
     }
 
-    // Zero-Gravity 360° Free Tumbling & Orbital Floating + Camera-Front Inspection Flight!
+    // Zero-Gravity 360° Free Tumbling & Orbital Floating + Seamless Camera-Front 3D Scroll Flight!
     const easeExp = 1 - Math.pow(1 - explosion, 3);
     const smoothStep = (x) => x * x * (3 - 2 * x);
-    const parentWorldQuat = new THREE.Quaternion();
-    const invParentQuat = new THREE.Quaternion();
-    photoGroup.getWorldQuaternion(parentWorldQuat);
-    invParentQuat.copy(parentWorldQuat).invert();
+    photoGroup.getWorldQuaternion(_parentWorldQuat);
+    _invParentQuat.copy(_parentWorldQuat).invert();
+
+    const applyScrollUnfurl = (unfurl01) => {
+      const e = smoothStep(THREE.MathUtils.clamp(unfurl01, 0, 1));
+      const halfH = (SCROLL_H * 0.5) * e;
+      topRoller.position.y = halfH + 0.03;
+      bottomRoller.position.y = -(halfH + 0.03);
+      parchmentSheetMesh.scale.y = Math.max(0.02, e);
+      parchmentSheetMesh.visible = e > 0.04;
+      closeBtn3D.visible = e > 0.82;
+      // Crimson ribbon & wax seal smoothly untie & vanish as scroll starts unfurling!
+      const tieAlpha = 1 - smoothStep(THREE.MathUtils.clamp(unfurl01 * 2.6, 0, 1));
+      scrollTieGroup.visible = tieAlpha > 0.03;
+      scrollTieGroup.scale.setScalar(Math.max(0.01, tieAlpha));
+    };
 
     photoMedallions.forEach((m, idx) => {
       const isInspected = inspect.mode !== 'orbit' && inspect.idx === idx && inspect.camera;
       if (isInspected) {
         const cam = inspect.camera;
-        const camForward = new THREE.Vector3();
-        cam.getWorldDirection(camForward);
-        const camRight = new THREE.Vector3().crossVectors(camForward, cam.up).normalize();
-        const camUp = new THREE.Vector3().crossVectors(camRight, camForward).normalize();
+        cam.getWorldDirection(_camForward);
+        _camRight.crossVectors(_camForward, cam.up).normalize();
+        _camUp.crossVectors(_camRight, _camForward).normalize();
 
         const isNarrow = window.innerWidth < 768;
-        const dist = isNarrow ? 5.2 : 4.35;
-        const leftShift = isNarrow ? 0.95 : 1.55;
-        const rightShift = isNarrow ? 0.85 : 1.45;
-        const bobY = Math.sin(elapsed * 2.15) * 0.085;
+        const dist = isNarrow ? 5.15 : 4.25;
+        const leftShift = isNarrow ? 0.92 : 1.38;
+        const rightShift = isNarrow ? 0.88 : 1.34;
+        const photoBobY = Math.sin(elapsed * 2.15) * 0.085;
+        const scrollBobY = Math.sin(elapsed * 2.15 + 1.05) * 0.075;
 
-        const centerWorld = cam.position
-          .clone()
-          .addScaledVector(camForward, dist)
-          .addScaledVector(camUp, bobY);
-        const leftWorld = centerWorld.clone().addScaledVector(camRight, -leftShift);
-        const rightWorld = centerWorld.clone().addScaledVector(camRight, rightShift);
-        const faceCamQuat = cam.quaternion.clone();
-        const inspectedScale = isNarrow ? 1.38 : 1.62;
+        _centerWorld.copy(cam.position).addScaledVector(_camForward, dist).addScaledVector(_camUp, photoBobY);
+        _leftWorld.copy(_centerWorld).addScaledVector(_camRight, -leftShift);
+        _rightWorld.copy(cam.position).addScaledVector(_camForward, dist - 0.15).addScaledVector(_camUp, scrollBobY).addScaledVector(_camRight, rightShift);
+        _targetWorldQuat.copy(cam.quaternion);
 
-        let targetWorldPos = centerWorld;
-        let targetWorldQuat = faceCamQuat;
+        const inspectedScale = isNarrow ? 1.32 : 1.56;
+        const scrollFinalScale = isNarrow ? 0.92 : 1.12;
         let targetScale = inspectedScale;
 
         if (inspect.mode === 'flyingToCenter') {
           inspect.t = Math.min(1, inspect.t + dt * 1.75);
           const e = smoothStep(inspect.t);
-          targetWorldPos = new THREE.Vector3().lerpVectors(inspect.startWorldPos, centerWorld, e);
-          targetWorldPos.addScaledVector(camUp, Math.sin(e * Math.PI) * 0.35);
-          targetWorldQuat = inspect.startWorldQuat.clone().slerp(faceCamQuat, e);
+          _targetWorldPos.lerpVectors(inspect.startWorldPos, _centerWorld, e);
+          _targetWorldPos.addScaledVector(_camUp, Math.sin(e * Math.PI) * 0.35);
+          _targetWorldQuat.copy(inspect.startWorldQuat).slerp(cam.quaternion, e);
           targetScale = THREE.MathUtils.lerp(inspect.startScale, inspectedScale, e);
           if (inspect.t >= 1) {
             inspect.mode = 'center';
             inspect.t = 0;
           }
         } else if (inspect.mode === 'center') {
-          targetWorldPos = centerWorld;
-          m.compartmentPivot.rotation.y *= 0.82;
-          m.compartmentRecess.visible = m.compartmentPivot.rotation.y > 0.06;
+          _targetWorldPos.copy(_centerWorld);
+          lightBurstGroup.visible = false;
+          vintageScroll3D.visible = false;
         } else if (inspect.mode === 'scrollOpening') {
-          inspect.t = Math.min(1, inspect.t + dt * 0.95);
-          const slideE = smoothStep(Math.min(1, inspect.t / 0.45));
-          targetWorldPos = new THREE.Vector3().lerpVectors(centerWorld, leftWorld, slideE);
+          // Continuous 3-beat choreography (ZERO cuts!):
+          // 0.00..0.38: Golden radial light blooms from photo center
+          // 0.22..0.68: Photo glides left while 3D rolled scroll emerges from the golden light & arcs right
+          // 0.56..1.00: Crimson ribbon unties & 3D European parchment scroll unfurls smoothly in place!
+          inspect.t = Math.min(1, inspect.t + dt * 0.72);
+          const t = inspect.t;
 
-          // Open right-side secret compartment door!
-          const doorE = smoothStep(THREE.MathUtils.clamp((inspect.t - 0.18) / 0.3, 0, 1));
-          m.compartmentPivot.rotation.y = doorE * 1.95;
-          m.compartmentRecess.visible = doorE > 0.05;
-
-          // Launch 3D rolled scroll with crimson ribbon out of the compartment -> right side!
-          const flyT = THREE.MathUtils.clamp((inspect.t - 0.35) / 0.65, 0, 1);
-          if (flyT > 0 && flyT < 0.98) {
-            const fe = smoothStep(flyT);
-            const launchOrigin = leftWorld.clone().addScaledVector(camRight, 0.95);
-            const scrollWorld = new THREE.Vector3().lerpVectors(launchOrigin, rightWorld, fe);
-            scrollWorld.addScaledVector(camUp, Math.sin(fe * Math.PI) * 0.45);
-            root.worldToLocal(scrollWorld);
-            flyingScroll3D.visible = true;
-            flyingScroll3D.position.copy(scrollWorld);
-            flyingScroll3D.quaternion.copy(faceCamQuat);
-            flyingScroll3D.rotateZ(Math.sin(fe * Math.PI) * 0.45);
-            flyingScroll3D.scale.setScalar(0.55 + fe * 0.72);
-          } else {
-            flyingScroll3D.visible = false;
+          // 1. Center Golden Radial Light Burst
+          const burstEnv = Math.sin(THREE.MathUtils.clamp(t / 0.58, 0, 1) * Math.PI);
+          lightBurstGroup.visible = burstEnv > 0.02;
+          if (lightBurstGroup.visible) {
+            _burstWorld.copy(_targetWorldPos.lerpVectors(_centerWorld, _leftWorld, smoothStep(THREE.MathUtils.clamp((t - 0.2) / 0.42, 0, 1))));
+            _burstWorld.addScaledVector(_camForward, -0.14);
+            root.worldToLocal(_burstWorld);
+            lightBurstGroup.position.copy(_burstWorld);
+            lightBurstGroup.quaternion.copy(cam.quaternion);
+            lightBurstGroup.rotateZ(elapsed * 1.4);
+            lightBurstGroup.scale.setScalar(0.25 + burstEnv * 2.15);
+            burstCoreMat.opacity = burstEnv * 0.92;
+            burstHaloMat.opacity = burstEnv * 0.62;
           }
 
-          if (inspect.t >= 1) {
+          // 2. Photo glides smoothly to left
+          const slideE = smoothStep(THREE.MathUtils.clamp((t - 0.2) / 0.44, 0, 1));
+          _targetWorldPos.lerpVectors(_centerWorld, _leftWorld, slideE);
+
+          // 3. 3D European Scroll emerges from the golden light -> arcs right -> unfurls smoothly!
+          const flyT = THREE.MathUtils.clamp((t - 0.24) / 0.44, 0, 1);
+          const unfurlT = THREE.MathUtils.clamp((t - 0.58) / 0.42, 0, 1);
+          if (flyT > 0) {
+            const fe = smoothStep(flyT);
+            _scrollWorld.lerpVectors(_targetWorldPos, _rightWorld, fe);
+            _scrollWorld.addScaledVector(_camUp, Math.sin(fe * Math.PI) * 0.42);
+            _scrollWorld.addScaledVector(_camForward, -Math.sin(fe * Math.PI) * 0.35);
+            root.worldToLocal(_scrollWorld);
+            vintageScroll3D.visible = true;
+            vintageScroll3D.position.copy(_scrollWorld);
+            vintageScroll3D.quaternion.copy(cam.quaternion);
+            vintageScroll3D.rotateZ(Math.sin(fe * Math.PI) * 0.32);
+            vintageScroll3D.scale.setScalar(THREE.MathUtils.lerp(0.22, scrollFinalScale, fe));
+            applyScrollUnfurl(unfurlT);
+          }
+
+          if (t >= 1) {
             inspect.mode = 'scrollOpen';
-            flyingScroll3D.visible = false;
-            if (inspect.onScrollReady) inspect.onScrollReady(idx);
+            lightBurstGroup.visible = false;
+            applyScrollUnfurl(1);
           }
         } else if (inspect.mode === 'scrollOpen') {
-          targetWorldPos = leftWorld;
-          m.compartmentPivot.rotation.y = 1.95;
-          m.compartmentRecess.visible = true;
-          flyingScroll3D.visible = false;
+          _targetWorldPos.copy(_leftWorld);
+          lightBurstGroup.visible = false;
+          _scrollWorld.copy(_rightWorld);
+          root.worldToLocal(_scrollWorld);
+          vintageScroll3D.visible = true;
+          vintageScroll3D.position.copy(_scrollWorld);
+          vintageScroll3D.quaternion.copy(cam.quaternion);
+          vintageScroll3D.rotateY(-0.08 + Math.sin(elapsed * 1.1) * 0.03);
+          vintageScroll3D.scale.setScalar(scrollFinalScale);
+          applyScrollUnfurl(1);
         } else if (inspect.mode === 'scrollClosing') {
-          inspect.t = Math.min(1, inspect.t + dt * 1.15);
-          const flyBackT = THREE.MathUtils.clamp(inspect.t / 0.58, 0, 1);
-          const doorCloseT = THREE.MathUtils.clamp((inspect.t - 0.5) / 0.25, 0, 1);
-          const slideBackT = THREE.MathUtils.clamp((inspect.t - 0.58) / 0.42, 0, 1);
+          // Reverse seamless motion: 3D parchment rolls up -> ribbon re-ties -> arcs back into golden flash -> photo centers!
+          inspect.t = Math.min(1, inspect.t + dt * 0.88);
+          const t = inspect.t;
+          const rollT = 1 - THREE.MathUtils.clamp(t / 0.42, 0, 1);
+          const flyBackT = THREE.MathUtils.clamp((t - 0.36) / 0.44, 0, 1);
+          const slideBackT = THREE.MathUtils.clamp((t - 0.52) / 0.48, 0, 1);
 
-          targetWorldPos = new THREE.Vector3().lerpVectors(leftWorld, centerWorld, smoothStep(slideBackT));
-          m.compartmentPivot.rotation.y = (1 - smoothStep(doorCloseT)) * 1.95;
-          m.compartmentRecess.visible = m.compartmentPivot.rotation.y > 0.05;
+          _targetWorldPos.lerpVectors(_leftWorld, _centerWorld, smoothStep(slideBackT));
 
-          if (flyBackT < 0.96) {
+          if (flyBackT < 0.98) {
             const fe = smoothStep(flyBackT);
-            const launchOrigin = leftWorld.clone().addScaledVector(camRight, 0.95);
-            const scrollWorld = new THREE.Vector3().lerpVectors(rightWorld, launchOrigin, fe);
-            scrollWorld.addScaledVector(camUp, Math.sin(fe * Math.PI) * 0.38);
-            root.worldToLocal(scrollWorld);
-            flyingScroll3D.visible = true;
-            flyingScroll3D.position.copy(scrollWorld);
-            flyingScroll3D.quaternion.copy(faceCamQuat);
-            flyingScroll3D.scale.setScalar(1.25 - fe * 0.7);
+            _scrollWorld.lerpVectors(_rightWorld, _targetWorldPos, fe);
+            _scrollWorld.addScaledVector(_camUp, Math.sin(fe * Math.PI) * 0.34);
+            root.worldToLocal(_scrollWorld);
+            vintageScroll3D.visible = true;
+            vintageScroll3D.position.copy(_scrollWorld);
+            vintageScroll3D.quaternion.copy(cam.quaternion);
+            vintageScroll3D.scale.setScalar(THREE.MathUtils.lerp(scrollFinalScale, 0.22, fe));
+            applyScrollUnfurl(rollT);
           } else {
-            flyingScroll3D.visible = false;
+            vintageScroll3D.visible = false;
           }
 
-          if (inspect.t >= 1) {
-            flyingScroll3D.visible = false;
-            m.compartmentPivot.rotation.y = 0;
-            m.compartmentRecess.visible = false;
-            if (inspect.onScrollClosed) inspect.onScrollClosed();
+          // Subtle golden absorption flash as the scroll returns into the photo
+          const flashEnv = Math.sin(THREE.MathUtils.clamp((t - 0.65) / 0.35, 0, 1) * Math.PI);
+          lightBurstGroup.visible = flashEnv > 0.02;
+          if (lightBurstGroup.visible) {
+            _burstWorld.copy(_targetWorldPos).addScaledVector(_camForward, -0.14);
+            root.worldToLocal(_burstWorld);
+            lightBurstGroup.position.copy(_burstWorld);
+            lightBurstGroup.quaternion.copy(cam.quaternion);
+            lightBurstGroup.scale.setScalar(0.2 + flashEnv * 1.45);
+            burstCoreMat.opacity = flashEnv * 0.78;
+            burstHaloMat.opacity = flashEnv * 0.48;
+          }
+
+          if (t >= 1) {
+            vintageScroll3D.visible = false;
+            lightBurstGroup.visible = false;
             if (inspect.returnAfterScrollClose) {
               inspect.returnAfterScrollClose = false;
               inspect.mode = 'center';
@@ -1043,11 +1371,11 @@ export function createParticlePhotoTreeWorld(snowTexture) {
         } else if (inspect.mode === 'returning') {
           inspect.t = Math.min(1, inspect.t + dt * 1.65);
           const e = smoothStep(inspect.t);
-          const homeLocal = new THREE.Vector3().lerpVectors(m.origin, m.explodeDir, easeExp);
-          const homeWorld = homeLocal.clone();
-          photoGroup.localToWorld(homeWorld);
-          targetWorldPos = new THREE.Vector3().lerpVectors(inspect.startWorldPos, homeWorld, e);
-          targetWorldPos.addScaledVector(camUp, Math.sin(e * Math.PI) * 0.3);
+          _homeLocal.lerpVectors(m.origin, m.explodeDir, easeExp);
+          _homeWorld.copy(_homeLocal);
+          photoGroup.localToWorld(_homeWorld);
+          _targetWorldPos.lerpVectors(inspect.startWorldPos, _homeWorld, e);
+          _targetWorldPos.addScaledVector(_camUp, Math.sin(e * Math.PI) * 0.3);
           targetScale = THREE.MathUtils.lerp(inspect.startScale, 1.02 + easeExp * 0.32, e);
           if (inspect.t >= 1) {
             inspect.mode = 'orbit';
@@ -1055,18 +1383,16 @@ export function createParticlePhotoTreeWorld(snowTexture) {
           }
         }
 
-        const localPos = targetWorldPos.clone();
-        photoGroup.worldToLocal(localPos);
-        m.group.position.copy(localPos);
-        m.group.quaternion.copy(invParentQuat).multiply(targetWorldQuat);
+        _localPos.copy(_targetWorldPos);
+        photoGroup.worldToLocal(_localPos);
+        m.group.position.copy(_localPos);
+        m.group.quaternion.copy(_invParentQuat).multiply(_targetWorldQuat);
         m.group.scale.setScalar(targetScale);
         m.frameMat.emissiveIntensity = 0.55;
         return;
       }
 
       // Normal Zero-Gravity 360° Free Tumbling & Orbital Floating around the Christmas Tree!
-      m.compartmentPivot.rotation.y = 0;
-      m.compartmentRecess.visible = false;
       m.group.position.lerpVectors(m.origin, m.explodeDir, easeExp);
       m.group.position.x += Math.sin(elapsed * m.driftFreq + m.phase) * 0.18;
       m.group.position.y += Math.cos(elapsed * (m.driftFreq * 1.3) + m.phase) * 0.22;
@@ -1127,6 +1453,7 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     openScrollLetter,
     closeScrollLetter,
     returnPhotoToTree,
+    refreshScrollTexture,
     getInspectState,
     getState: () => ({ style, bgKey, explosion: targetExplosion, demoMode }),
     update

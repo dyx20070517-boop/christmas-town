@@ -404,10 +404,9 @@ export const carolStoryAudio = new CarolStoryAudio();
  * Gabriadze Clock Tower opens its upper doors for the Boy & Girl gingerbread show!
  */
 export function playClockTowerChime() {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
   try {
-    const ctx = new AudioCtx();
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
     const now = ctx.currentTime + 0.04;
     const notes = [
       { f: 659.25, t: 0.0, d: 1.4 },   // E5
@@ -582,7 +581,27 @@ export function playScrollCloseSound() {
   }
 }
 
-/** 5. Photo gently arcs back to its floating spot around the Christmas tree */
+/** 6. Golden radial light burst blooming from the center of the photo */
+export function playGoldenBurstSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playFilteredNoiseSweep(ctx, { startFreq: 600, endFreq: 3200, duration: 0.62, peakGain: 0.085 });
+    playChimeNotes(
+      ctx,
+      [
+        { f: 523.25, t: 0.0, d: 0.45 },
+        { f: 659.25, t: 0.06, d: 0.48 },
+        { f: 783.99, t: 0.12, d: 0.55 },
+        { f: 1046.5, t: 0.18, d: 0.65 },
+        { f: 1318.5, t: 0.25, d: 0.85 }
+      ],
+      0.08
+    );
+  } catch {
+    // ignore
+  }
+}
 export function playPhotoReturnSound() {
   try {
     const ctx = getPhotoSfxCtx();

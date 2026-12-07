@@ -30,6 +30,12 @@ export function createSceneBuilder({
   const dragOffset = new THREE.Vector3();
   const dragAxisDir = new THREE.Vector3();
   const dragAxisOrigin = new THREE.Vector3();
+  // Reusable scratch objects (zero per-frame GC allocation!)
+  const tmpBox = new THREE.Box3();
+  const tmpWorldPos = new THREE.Vector3();
+  const tmpSize = new THREE.Vector3();
+  const tmpCenter = new THREE.Vector3();
+  let gizmoDirty = true;
 
   // Undo stack & original transform cache
   const undoStack = [];
@@ -272,35 +278,33 @@ export function createSceneBuilder({
     if (!enabled || !selectedObj) {
       gizmoRoot.visible = false;
       bboxGroup.visible = false;
+      gizmoDirty = false;
       return;
     }
     selectedObj.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(selectedObj);
-    const worldPos = new THREE.Vector3();
-    selectedObj.getWorldPosition(worldPos);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-    const maxDim = Math.max(size.x, size.y, size.z, 1.2);
+    tmpBox.setFromObject(selectedObj);
+    selectedObj.getWorldPosition(tmpWorldPos);
+    tmpBox.getSize(tmpSize);
+    tmpBox.getCenter(tmpCenter);
+    const maxDim = Math.max(tmpSize.x, tmpSize.y, tmpSize.z, 1.2);
     const gizmoScale = THREE.MathUtils.clamp(maxDim * 0.34, 0.72, 2.4);
 
     gizmoRoot.visible = true;
-    gizmoRoot.position.set(worldPos.x, Math.max(box.min.y, worldPos.y) + 0.08, worldPos.z);
+    gizmoRoot.position.set(tmpWorldPos.x, Math.max(tmpBox.min.y, tmpWorldPos.y) + 0.08, tmpWorldPos.z);
     xArrow.scale.setScalar(gizmoScale);
     yArrow.scale.setScalar(gizmoScale);
     zArrow.scale.setScalar(gizmoScale);
     centerOrb.scale.setScalar(gizmoScale);
 
-    const ringRadius = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.56, 0.55, 3.2);
+    const ringRadius = THREE.MathUtils.clamp(Math.max(tmpSize.x, tmpSize.z) * 0.56, 0.55, 3.2);
     selectRing.scale.setScalar(ringRadius);
 
     // Sync enclosing 3D bounding-box wireframe & 8 corner scale handles!
-    const bw = Math.max(size.x, 0.25);
-    const bh = Math.max(size.y, 0.25);
-    const bd = Math.max(size.z, 0.25);
+    const bw = Math.max(tmpSize.x, 0.25);
+    const bh = Math.max(tmpSize.y, 0.25);
+    const bd = Math.max(tmpSize.z, 0.25);
     bboxGroup.visible = true;
-    bboxGroup.position.copy(center);
+    bboxGroup.position.copy(tmpCenter);
     bboxWire.scale.set(bw, bh, bd);
     const cornerVisualScale = THREE.MathUtils.clamp(maxDim * 0.22, 0.65, 1.85);
     for (const cWrap of cornerHandles) {
@@ -308,6 +312,7 @@ export function createSceneBuilder({
       cWrap.position.set(sx * bw, sy * bh, sz * bd);
       cWrap.scale.setScalar(cornerVisualScale);
     }
+    gizmoDirty = false;
   }
 
   function syncPanelInputs() {
@@ -705,7 +710,7 @@ export function createSceneBuilder({
 
     if (enabled && selectedObj && gizmoRoot.visible) {
       selectRing.material.opacity = 0.68 + Math.sin(elapsed * 4.5) * 0.22;
-      if (!dragMode) {
+      if (!dragMode && (gizmoDirty || bounceMap.has(selectedObj))) {
         syncGizmoToSelected();
       }
     }

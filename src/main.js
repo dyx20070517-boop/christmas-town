@@ -15,22 +15,22 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071538';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071710';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071730';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071630';
-import { createSceneBuilder } from './sceneBuilder.js?v=202612071630';
-import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071710';
+import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
+import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071730';
 import {
   carolStoryAudio,
   marchingBandAudio,
   PARADE_DURATION_SEC,
   playClockTowerChime,
-  playCompartmentOpenSound,
   playGingerbreadHello,
+  playGoldenBurstSound,
   playPhotoFlyInSound,
   playPhotoReturnSound,
   playScrollCloseSound,
   playScrollUnfurlSound
-} from './audio.js?v=202612071710';
+} from './audio.js?v=202612071730';
 import { createHandGestureController } from './handControl.js?v=202612071645';
 
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
@@ -1253,6 +1253,7 @@ function saveScrollLetterEdits() {
     italic: btnScrollItalic.classList.contains('active')
   };
   applyScrollStyleToTextarea(item.letterStyle);
+  pwWorld.refreshScrollTexture(item);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(photosData));
   } catch {
@@ -1299,19 +1300,21 @@ if (btnScrollItalic) {
 }
 if (btnScrollClose) {
   btnScrollClose.addEventListener('click', () => {
-    playScrollCloseSound();
     hideScrollOverlayAnimated();
-    pwWorld.closeScrollLetter();
   });
 }
 
-// 2-Second Long-Press Radial Progress Ring (holds on selected 3D photo -> opens full original image!)
+// Radial Long-Press Progress Ring:
+// - 2.0s on selected 3D photo -> view original full-resolution image
+// - 1.0s on unfurled 3D scroll -> open typography & letter editor modal
 const lpRing = document.getElementById('longpress-ring');
 const lpArc = document.getElementById('lp-arc');
+const lpLabel = lpRing ? lpRing.querySelector('.lp-label') : null;
 const LP_CIRC = 163.36;
-const LP_DURATION_MS = 2000;
 let lpTimerRaf = null;
 let lpStartTs = 0;
+let lpDurationMs = 2000;
+let lpMode = 'photo';
 let lpTargetIdx = -1;
 let lpStartPos = { x: 0, y: 0 };
 let suppressNextClick = false;
@@ -1324,11 +1327,14 @@ function cancelLongPress() {
   if (lpArc) lpArc.style.strokeDashoffset = `${LP_CIRC}`;
 }
 
-function startLongPressWatch(photoIdx, clientX, clientY) {
+function startLongPressWatch(mode, photoIdx, clientX, clientY) {
   cancelLongPress();
+  lpMode = mode;
+  lpDurationMs = mode === 'scroll' ? 1000 : 2000;
   lpTargetIdx = photoIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
+  if (lpLabel) lpLabel.textContent = mode === 'scroll' ? '编辑' : '原图';
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
     lpRing.style.top = `${clientY}px`;
@@ -1337,14 +1343,20 @@ function startLongPressWatch(photoIdx, clientX, clientY) {
   const tick = () => {
     if (lpTargetIdx < 0) return;
     const elapsedMs = performance.now() - lpStartTs;
-    const frac = Math.min(1, elapsedMs / LP_DURATION_MS);
+    const frac = Math.min(1, elapsedMs / lpDurationMs);
     if (lpArc) lpArc.style.strokeDashoffset = `${LP_CIRC * (1 - frac)}`;
     if (frac >= 1) {
       const idx = lpTargetIdx;
+      const doneMode = lpMode;
       cancelLongPress();
       suppressNextClick = true;
-      playPhotoFlyInSound();
-      openPhotoLightbox(idx);
+      if (doneMode === 'scroll') {
+        playScrollUnfurlSound();
+        openScrollOverlayForPhoto(idx);
+      } else {
+        playPhotoFlyInSound();
+        openPhotoLightbox(idx);
+      }
       return;
     }
     lpTimerRaf = requestAnimationFrame(tick);
@@ -1359,13 +1371,17 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     isDraggingCamera = false;
     return;
   }
-  // In Photo World, when a photo is selected (center or scrollOpen), holding it for 2s opens the original image!
+  // In Photo World:
+  // - Holding selected 3D photo for 2.0s -> opens full-resolution original image!
+  // - Holding unfurled 3D scroll center for 1.0s -> opens typography & letter editor!
   if (worldUnlocked && currentWorld === 'photoWorld' && !sceneBuilder.isEnabled()) {
     const st = pwWorld.getInspectState();
     if (st.mode !== 'orbit') {
       const hitMeta = getHitMeta(e.clientX, e.clientY);
       if (hitMeta && hitMeta.type === 'photoFrame') {
-        startLongPressWatch(hitMeta.photoIndex, e.clientX, e.clientY);
+        startLongPressWatch('photo', hitMeta.photoIndex, e.clientX, e.clientY);
+      } else if (hitMeta && hitMeta.type === 'scroll3D' && st.mode === 'scrollOpen') {
+        startLongPressWatch('scroll', st.idx, e.clientX, e.clientY);
       }
     }
   }
@@ -1494,14 +1510,18 @@ renderer.domElement.addEventListener('click', (e) => {
         hideScrollOverlayAnimated();
         playPhotoFlyInSound();
         pwWorld.inspectPhoto(meta.photoIndex, camera);
-      } else if (st.mode === 'center' && st.idx === meta.photoIndex) {
-        // Step 2: Click centered photo -> slides left, secret right compartment opens, ribbon-tied scroll flies out & unfurls!
-        playCompartmentOpenSound();
-        pwWorld.openScrollLetter((readyIdx) => {
-          playScrollUnfurlSound();
-          openScrollOverlayForPhoto(readyIdx);
-        });
       }
+      break;
+    }
+    case 'scroll3DClose': {
+      // Click top-right 3D ✕ medallion -> roll scroll back up, re-tie crimson ribbon & re-center photo
+      playScrollCloseSound();
+      hideScrollOverlayAnimated();
+      pwWorld.closeScrollLetter();
+      break;
+    }
+    case 'scroll3D': {
+      showToast('🖋️ 长按卷轴中心 1 秒即可打开文字排版编辑器，点击右上角 ✕ 收起卷轴～', 3200);
       break;
     }
     case 'nutcrackerBand': {
@@ -1566,6 +1586,16 @@ function handleDoubleAction(clientX, clientY) {
 
   if (!meta) return;
 
+  if (currentWorld === 'photoWorld' && meta.type === 'photoFrame') {
+    const st = pwWorld.getInspectState();
+    if (st.mode === 'center' && st.idx === meta.photoIndex) {
+      playGoldenBurstSound();
+      playScrollUnfurlSound();
+      pwWorld.openScrollLetter();
+    }
+    return;
+  }
+
   if (meta.type === 'gingerbreadDoor') {
     gingerbreadHouse.toggleDoorAndGreet(handleGingerGreeting);
   } else if (meta.type === 'cozyCabinChimney') {
@@ -1610,9 +1640,44 @@ window.addEventListener('resize', () => {
 });
 
 const clock = new THREE.Clock();
+let avgFrameMs = 16.7;
+let currentPrCap = isMobile ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 2);
+let lowFpsStreak = 0;
 
-function animate() {
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    clock.getDelta();
+    lowFpsStreak = 0;
+  }
+});
+
+let lastRafTs = performance.now();
+
+function animate(nowTs) {
   requestAnimationFrame(animate);
+  // Pause WebGL rendering when browser tab is hidden to prevent thermal throttling & battery drain
+  if (document.hidden) {
+    lastRafTs = nowTs || performance.now();
+    return;
+  }
+
+  const ts = nowTs || performance.now();
+  const rawFrameMs = ts - lastRafTs;
+  lastRafTs = ts;
+  if (rawFrameMs > 0 && rawFrameMs < 250) {
+    avgFrameMs = avgFrameMs * 0.94 + rawFrameMs * 0.06;
+    if (isMobile && avgFrameMs > 42 && currentPrCap > 1.25) {
+      lowFpsStreak += 1;
+      if (lowFpsStreak > 90) {
+        currentPrCap = Math.max(1.25, currentPrCap - 0.35);
+        renderer.setPixelRatio(currentPrCap);
+        lowFpsStreak = 0;
+      }
+    } else {
+      lowFpsStreak = Math.max(0, lowFpsStreak - 1);
+    }
+  }
+
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
 
