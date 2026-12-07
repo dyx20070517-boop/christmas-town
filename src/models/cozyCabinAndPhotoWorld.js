@@ -9,6 +9,7 @@ import {
 } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
 import { createParticlePhotoTreeWorld } from './particlePhotoTree.js?v=202612071825';
+import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
 import {
   createCarvedMandalaSideTable,
   createFrenchOrnateCeiling,
@@ -711,6 +712,11 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     grandRoom.add(gBox);
   });
 
+  // Mini Vintage Illuminated Carousel resting on the cozy round rug in the Warm Cabin!
+  const cabinCarousel = createVintageCarousel({ scale: 0.28, mode: 'cabin', haloTexture });
+  cabinCarousel.group.position.set(0.28, 0.34, 0.65);
+  grandRoom.add(cabinCarousel.group);
+
   // Mini Nutcracker standing cleanly beside the gifts on the floor
   const miniNc = new THREE.Group();
   miniNc.position.set(1.76, 0.32, 0.25);
@@ -866,6 +872,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
       for (const sl of starLampLights) {
         sl.light.intensity = 3.2 + Math.sin(elapsed * 2.1 + sl.phase) * 0.35;
       }
+      cabinCarousel.update(dt, elapsed);
     }
 
     // Only update 18,000-particle 圣诞树2.0 Photo World when actually inside it!
@@ -881,6 +888,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   return {
     cabinGroup,
     cabinWorld,
+    cabinCarousel,
     photoWorld,
     particleWorld,
     setInsideCabin,

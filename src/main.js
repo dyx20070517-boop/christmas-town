@@ -10,13 +10,13 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612080115';
+import { createTownDecor } from './models/townDecor.js?v=202612080135';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071825';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080115';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612080135';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080135';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612080105';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
@@ -222,6 +222,11 @@ function syncWorldVisibility(worldKey) {
   treeAndGifts.snowGlobeWorld.visible = worldKey === 'snowGlobe';
   cabinAndPhotos.cabinWorld.visible = worldKey === 'cabin';
   cabinAndPhotos.photoWorld.visible = worldKey === 'photoWorld';
+  if (carouselFpvActive) {
+    townDecor.townCarousel.exitFirstPerson();
+    cabinAndPhotos.cabinCarousel.exitFirstPerson();
+    carouselFpvActive = null;
+  }
   if (renderer.shadowMap.enabled) {
     renderer.shadowMap.needsUpdate = true;
   }
@@ -1371,6 +1376,11 @@ const btnTrainFpv = document.getElementById('btn-train-fpv');
 let trainFpvActive = false;
 const _trainCabPos = new THREE.Vector3();
 const _trainCabLook = new THREE.Vector3();
+let carouselFpvActive = null; // null | 'town' | 'cabin'
+const _carouselSavedCamPos = new THREE.Vector3();
+const _carouselSavedTarget = new THREE.Vector3();
+const _carouselFpPos = new THREE.Vector3();
+const _carouselFpLook = new THREE.Vector3();
 
 function setTrainFpvMode(on) {
   trainFpvActive = Boolean(on);
@@ -1896,7 +1906,70 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
 
+  // 3rd double-click anywhere while riding a carousel cleanly exits First-Person Ride!
+  if (carouselFpvActive === 'town' && currentWorld === 'town') {
+    townDecor.townCarousel.cycleStage();
+    carouselFpvActive = null;
+    playMagicChime();
+    flyCameraTo(_carouselSavedCamPos, _carouselSavedTarget, 1.35);
+    showToast('🎠 已退出旋转木马第一视角，欢迎随时再来乘坐～');
+    return;
+  }
+  if (carouselFpvActive === 'cabin' && currentWorld === 'cabin') {
+    cabinAndPhotos.cabinCarousel.cycleStage();
+    carouselFpvActive = null;
+    playMagicChime();
+    flyCameraTo(_carouselSavedCamPos, _carouselSavedTarget, 1.35);
+    showToast('🎠 已退出迷你旋转木马第一视角，回到温暖小屋～');
+    return;
+  }
+
   if (!meta) return;
+
+  if (meta.type === 'fairyLamp') {
+    playMagicChime();
+    const msg = townDecor.fairyLampVillage.triggerLampShow();
+    showToast(msg, 6500);
+    return;
+  }
+
+  if (meta.type === 'townCarousel') {
+    const st = townDecor.townCarousel.cycleStage();
+    playMagicChime();
+    if (st === 1) {
+      showToast('🎠 旋转木马欢快转起来啦！圣诞老人和姜饼人已经骑上木马玩耍，再次双击即可第一视角坐上去！', 5200);
+    } else if (st === 2) {
+      _carouselSavedCamPos.copy(camera.position);
+      _carouselSavedTarget.copy(controls.target);
+      camTransition = null;
+      carouselFpvActive = 'town';
+      showToast('🎠 已坐上小镇旋转木马（第一视角）！再次双击任意处即可退出～', 5200);
+    } else {
+      carouselFpvActive = null;
+      flyCameraTo(_carouselSavedCamPos, _carouselSavedTarget, 1.35);
+      showToast('🎠 已退出旋转木马第一视角！');
+    }
+    return;
+  }
+
+  if (meta.type === 'cabinCarousel') {
+    const st = cabinAndPhotos.cabinCarousel.cycleStage();
+    playMagicChime();
+    if (st === 1) {
+      showToast('🎠 温暖小屋迷你旋转木马转起来啦！小松鼠、小熊、小兔子和姜饼人来玩了，再次双击即可第一视角坐上去！', 5200);
+    } else if (st === 2) {
+      _carouselSavedCamPos.copy(camera.position);
+      _carouselSavedTarget.copy(controls.target);
+      camTransition = null;
+      carouselFpvActive = 'cabin';
+      showToast('🎠 已坐上迷你旋转木马（第一视角）！再次双击任意处即可退出～', 5200);
+    } else {
+      carouselFpvActive = null;
+      flyCameraTo(_carouselSavedCamPos, _carouselSavedTarget, 1.35);
+      showToast('🎠 已退出迷你旋转木马第一视角！');
+    }
+    return;
+  }
 
   if (currentWorld === 'photoWorld' && meta.type === 'photoFrame') {
     const st = pwWorld.getInspectState();
@@ -2053,13 +2126,14 @@ function animate(nowTs) {
   }
 
   const tpActive = thirdPerson.isActive();
-  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging() && !tpActive && !trainFpvActive;
-  if (!tpActive && !trainFpvActive) {
+  const anyFpv = trainFpvActive || Boolean(carouselFpvActive);
+  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging() && !tpActive && !anyFpv;
+  if (!tpActive && !anyFpv) {
     controls.update();
   }
 
   // In Cozy Cabin Immersive Mode, clamp camera & target strictly inside the 4 walls, floor & ceiling!
-  if (!tpActive && !trainFpvActive && currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
+  if (!tpActive && !anyFpv && currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -8.4, 8.4);
     camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.8, 9.4);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -185.6, -171.9);
@@ -2068,7 +2142,19 @@ function animate(nowTs) {
     controls.target.z = THREE.MathUtils.clamp(controls.target.z, -185.2, -172.3);
   }
 
-  if (trainFpvActive && currentWorld === 'snowGlobe') {
+  if (carouselFpvActive === 'town' && currentWorld === 'town') {
+    if (townDecor.townCarousel.getFirstPersonCameraPose(_carouselFpPos, _carouselFpLook)) {
+      camera.position.lerp(_carouselFpPos, Math.min(1, dt * 10));
+      controls.target.lerp(_carouselFpLook, Math.min(1, dt * 10));
+      camera.lookAt(controls.target);
+    }
+  } else if (carouselFpvActive === 'cabin' && currentWorld === 'cabin') {
+    if (cabinAndPhotos.cabinCarousel.getFirstPersonCameraPose(_carouselFpPos, _carouselFpLook)) {
+      camera.position.lerp(_carouselFpPos, Math.min(1, dt * 10));
+      controls.target.lerp(_carouselFpLook, Math.min(1, dt * 10));
+      camera.lookAt(controls.target);
+    }
+  } else if (trainFpvActive && currentWorld === 'snowGlobe') {
     if (treeAndGifts.getTrainCabCameraPose(_trainCabPos, _trainCabLook)) {
       camera.position.lerp(_trainCabPos, Math.min(1, dt * 16));
       controls.target.lerp(_trainCabLook, Math.min(1, dt * 16));

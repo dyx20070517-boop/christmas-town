@@ -931,27 +931,264 @@ export function createRealLeafSpray({
 }
 
 // =========================================================================
-// 7. SCULPTED SOFT WINTER SNOW DUSTING CAPS (Roofs, Ledges, Sills & Awnings)
+// 7. SCULPTED THICK MINIATURE-VILLAGE SNOW DRIFTS (Image 4 Reference!)
+//    Plush undulating snow pillows, overhanging eave lips & soft crystalline texture
 // =========================================================================
 let _snowDriftMat = null;
+function createSculptedSnowTex() {
+  const key = 'sculptedSnowTex';
+  if (_texCache.has(key)) return _texCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f6f9ff';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 650; i++) {
+    const x = (i * 53.7) % 256;
+    const y = (i * 97.1) % 256;
+    const r = 1.5 + (i % 5) * 1.4;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.85)' : i % 3 === 1 ? 'rgba(208,224,246,0.34)' : 'rgba(235,244,255,0.55)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _texCache.set(key, tex);
+  return tex;
+}
+
 export function getSnowDustingMat() {
   if (_snowDriftMat) return _snowDriftMat;
   _snowDriftMat = new THREE.MeshStandardMaterial({
-    color: 0xf7faff,
-    roughness: 0.58,
-    metalness: 0.04,
-    emissive: 0x162238,
-    emissiveIntensity: 0.18
+    map: createSculptedSnowTex(),
+    color: 0xf8fbff,
+    roughness: 0.68,
+    metalness: 0.03,
+    emissive: 0x1a2842,
+    emissiveIntensity: 0.22
   });
   return _snowDriftMat;
 }
 
-export function addSnowCap(parent, { x = 0, y = 0, z = 0, w = 1.0, h = 0.08, d = 0.3 } = {}) {
-  const cap = new THREE.Mesh(createRoundedBoxGeo(w, h, d, Math.min(h * 0.45, 0.045), 2), getSnowDustingMat());
-  cap.position.set(x, y, z);
+/**
+ * Builds an Image-4 thick sculpted snow drift with undulating pillowy ridges,
+ * soft rounded edges, and a natural drooping front snow lip (never a flat box!).
+ */
+export function addSnowCap(parent, { x = 0, y = 0, z = 0, w = 1.0, h = 0.08, d = 0.3, thick = false } = {}) {
+  const effH = thick ? Math.max(h * 1.65, 0.14) : Math.max(h * 1.28, 0.065);
+  const segX = w > 1.2 ? 12 : 8;
+  const segZ = d > 0.6 ? 6 : 4;
+  const geo = new THREE.BoxGeometry(w, effH, d, segX, 3, segZ);
+  const pos = geo.attributes.position;
+  const hw = w * 0.5;
+  const hh = effH * 0.5;
+  const hd = d * 0.5;
+
+  for (let i = 0; i < pos.count; i++) {
+    let vx = pos.getX(i);
+    let vy = pos.getY(i);
+    let vz = pos.getZ(i);
+
+    const nx = hw > 1e-4 ? vx / hw : 0; // -1..1
+    const nz = hd > 1e-4 ? vz / hd : 0; // -1..1
+    const edgeFade = Math.max(0, 1 - nx * nx * 0.85) * Math.max(0, 1 - nz * nz * 0.72);
+
+    // Organic pillowy snow-drift undulation across top & gentle overhanging front lip
+    const wave =
+      Math.sin(vx * 3.4 + vz * 2.1 + x * 1.7) * 0.32 +
+      Math.cos(vx * 6.1 - vz * 3.8 + z * 1.3) * 0.18;
+
+    if (vy > 0) {
+      // Plush domed top profile (thicker in middle, gently rolling hills like Image 4!)
+      vy = vy * (0.52 + edgeFade * 0.88) + Math.max(0, wave) * effH * 0.55 * (0.35 + edgeFade * 0.65);
+    } else if (nz > 0.55) {
+      // Natural thick drooping snow lip overhanging the front roof eave / sill!
+      const lipDrop = (0.35 + Math.sin(vx * 4.5 + x) * 0.3) * effH * 0.58 * (1 - nx * nx * 0.5);
+      vy -= Math.max(0, lipDrop);
+      vz += effH * 0.18;
+    }
+
+    // Softly round outer corners so there are ZERO sharp boxy edges
+    const cornerT = Math.min(1, Math.hypot(nx, nz));
+    if (cornerT > 0.85) {
+      const pull = 1 - (cornerT - 0.85) * 0.25;
+      vx *= pull;
+      vz *= pull;
+    }
+
+    pos.setXYZ(i, vx, vy, vz);
+  }
+  geo.computeVertexNormals();
+
+  const cap = new THREE.Mesh(geo, getSnowDustingMat());
+  cap.position.set(x, y + effH * 0.12, z);
   cap.receiveShadow = true;
   parent.add(cap);
   return cap;
+}
+
+// =========================================================================
+// 7B. IMAGE-2 HOUNDSTOOTH BIG-BOW CHRISTMAS WREATH (千鸟格大蝴蝶结圣诞花环)
+// =========================================================================
+let _houndstoothTex = null;
+export function createHoundstoothRibbonTexture() {
+  if (_houndstoothTex) return _houndstoothTex;
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f6eedc';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const cell = 32;
+  ctx.fillStyle = '#9e1c24';
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const x = col * cell;
+      const y = row * cell;
+      if ((row + col) % 2 === 0) {
+        // Classic houndstooth tooth silhouette
+        ctx.beginPath();
+        ctx.moveTo(x, y + cell * 0.5);
+        ctx.lineTo(x + cell * 0.5, y);
+        ctx.lineTo(x + cell, y);
+        ctx.lineTo(x + cell * 0.5, y + cell * 0.5);
+        ctx.lineTo(x + cell, y + cell * 0.5);
+        ctx.lineTo(x + cell, y + cell);
+        ctx.lineTo(x + cell * 0.5, y + cell);
+        ctx.lineTo(x, y + cell * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + cell * 0.5, y);
+        ctx.lineTo(x, y + cell * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.4, 1.2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _houndstoothTex = tex;
+  return tex;
+}
+
+/**
+ * Builds Image 2's festive Houndstooth-Bow Christmas Wreath:
+ * - Fluffy pine-needle & frosted silver tinsel ring
+ * - Large red-and-cream houndstooth ribbon bow with notched hanging tails at top
+ * - Prominent hanging golden bell inside the wreath center
+ * - Natural brown pinecone, crimson velvet berries, white snowflake, gold Merry Christmas charm,
+ *   slender red bow on the left & sage-green/red bow with twin mini brass bells at the bottom!
+ */
+export function createHoundstoothWreath({ scale = 1.0 } = {}) {
+  const w = new THREE.Group();
+  const pineMat = new THREE.MeshStandardMaterial({ color: 0x2a5438, roughness: 0.86 });
+  const frostNeedleMat = new THREE.MeshStandardMaterial({ color: 0x7c9c86, roughness: 0.72 });
+  const silverTinselMat = new THREE.MeshStandardMaterial({ color: 0xe6eef6, roughness: 0.25, metalness: 0.78 });
+  const goldBellMat = new THREE.MeshStandardMaterial({ color: 0xdfb24c, roughness: 0.24, metalness: 0.88 });
+  const berryMat = new THREE.MeshStandardMaterial({ color: 0x8f1422, roughness: 0.34 });
+  const redSilkMat = new THREE.MeshStandardMaterial({ color: 0xc81e2c, roughness: 0.42 });
+  const sageMat = new THREE.MeshStandardMaterial({ color: 0x6f8b46, roughness: 0.75 });
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0x5c3a22, roughness: 0.85 });
+  const snowFlakeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+  const bowMat = new THREE.MeshStandardMaterial({
+    map: createHoundstoothRibbonTexture(),
+    roughness: 0.68,
+    side: THREE.DoubleSide
+  });
+
+  // Base fluffy evergreen ring
+  const baseRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.068, 10, 22), pineMat);
+  w.add(baseRing);
+
+  // Layered spiky pine needles + frosted silver tinsel tufts around the ring!
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const tuft = new THREE.Mesh(
+      new THREE.ConeGeometry(0.036, 0.12, 5),
+      i % 3 === 0 ? frostNeedleMat : i % 5 === 0 ? silverTinselMat : pineMat
+    );
+    tuft.position.set(Math.cos(a) * 0.23, Math.sin(a) * 0.23, 0.035 + (i % 2) * 0.015);
+    tuft.rotation.set(0.35, 0, a - Math.PI / 2 + (i % 2 === 0 ? 0.35 : -0.35));
+    w.add(tuft);
+  }
+
+  // Prominent Center Hanging Golden Bell (Image 2 focal piece!)
+  const centerBell = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), goldBellMat);
+  centerBell.position.set(0, 0.065, 0.02);
+  w.add(centerBell);
+
+  // Oversized Top Red-White Houndstooth Bow + Hanging Notched Ribbon Tails (Image 2 signature!)
+  const topBow = new THREE.Group();
+  topBow.position.set(0, 0.24, 0.075);
+  [-1, 1].forEach((side) => {
+    const loop = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), bowMat);
+    loop.scale.set(1.25, 0.78, 0.42);
+    loop.position.set(side * 0.125, 0.02, 0);
+    loop.rotation.z = side * -0.18;
+    topBow.add(loop);
+
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.24, 0.016), bowMat);
+    tail.position.set(side * 0.135, -0.125, -0.008);
+    tail.rotation.z = side * 0.48;
+    topBow.add(tail);
+  });
+  const knot = new THREE.Mesh(createRoundedBoxGeo(0.075, 0.085, 0.055, 0.02, 1), bowMat);
+  topBow.add(knot);
+  w.add(topBow);
+
+  // Bottom Sage-Green & Red Bow + Twin Mini Golden Bells
+  [-1, 1].forEach((s) => {
+    const gLoop = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), sageMat);
+    gLoop.scale.set(1.2, 0.75, 0.45);
+    gLoop.position.set(s * 0.055, -0.21, 0.075);
+    gLoop.rotation.z = s * -0.3;
+    const mBell = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.045, 8), goldBellMat);
+    mBell.position.set(s * 0.025, -0.275, 0.07);
+    w.add(gLoop, mBell);
+  });
+  const botRedKnot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), redSilkMat);
+  botRedKnot.position.set(0, -0.22, 0.09);
+  w.add(botRedKnot);
+
+  // Right-side Natural Pinecone & Golden "Merry Christmas" Charm + Gold Baubles
+  const pinecone = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.095, 7), coneMat);
+  pinecone.rotation.set(0.3, 0, -0.45);
+  pinecone.position.set(0.175, -0.115, 0.075);
+  const goldCharm = new THREE.Mesh(createRoundedBoxGeo(0.12, 0.042, 0.014, 0.006, 1), goldBellMat);
+  goldCharm.position.set(0.165, 0.055, 0.085);
+  goldCharm.rotation.z = 0.2;
+  w.add(pinecone, goldCharm);
+
+  // Left-side White Snowflake + Thin Red Silk Ribbon Bow
+  for (let k = 0; k < 3; k++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.016, 0.014), snowFlakeMat);
+    spoke.rotation.z = (k / 3) * Math.PI;
+    spoke.position.set(-0.185, -0.055, 0.082);
+    w.add(spoke);
+  }
+  const leftRedBow = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.009, 6, 12), redSilkMat);
+  leftRedBow.position.set(-0.19, 0.055, 0.08);
+  w.add(leftRedBow);
+
+  // Crimson berry & tiny gold bead accents tucked into the needles
+  [
+    [-0.17, 0.14], [0.21, -0.02], [0.14, 0.15], [-0.12, -0.16], [0.09, -0.19]
+  ].forEach(([bx, by], i) => {
+    const bead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.022, 7, 6),
+      i % 2 === 0 ? berryMat : goldBellMat
+    );
+    bead.position.set(bx, by, 0.075);
+    w.add(bead);
+  });
+
+  w.scale.setScalar(scale);
+  return w;
 }
 
 // =========================================================================

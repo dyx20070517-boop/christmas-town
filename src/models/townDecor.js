@@ -7,6 +7,8 @@ import {
   createStarrySkyTexture
 } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
+import { createFairyLampVillage } from './fairyLampVillage.js?v=202612080135';
+import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -397,59 +399,20 @@ export function createTownDecor(haloTexture, snowTexture) {
     group.add(pine);
   });
 
-  // Glowing Victorian streetlamps with holly wreaths
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0x202636, roughness: 0.45, metalness: 0.6 });
-  const bulbMat = new THREE.MeshStandardMaterial({
-    color: 0xffe49e,
-    emissive: 0xffb845,
-    emissiveIntensity: 2.0
-  });
-  const lampPositions = [
-    [-2.5, 4.2],
-    [3.1, 4.6],
-    [-8.2, 2.6],
-    [9.4, -1.2],
-    [1.6, 9.2]
-  ];
-  lampPositions.forEach(([lx, lz], idx) => {
-    const lamp = new THREE.Group();
-    lamp.position.set(lx, 0, lz);
-    tagEditable(lamp, `🏮 小镇维多利亚路灯 #${idx + 1}`);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 2.7, 10), lampMat);
-    post.position.y = 1.35;
-    post.castShadow = true;
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.38, 6), bulbMat);
-    head.position.y = 2.78;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.22, 6), lampMat);
-    cap.position.y = 3.06;
-    const wreath = new THREE.Mesh(
-      new THREE.TorusGeometry(0.14, 0.04, 8, 12),
-      new THREE.MeshStandardMaterial({ color: 0x1f6e42 })
-    );
-    wreath.position.set(0, 2.25, 0.08);
-    lamp.add(post, head, cap, wreath);
+  // Image-1 Fairy-Forest Streetlamps (Squirrel, Bear, Rabbit & Gingerbread Residents) +
+  // Image-2 Houndstooth Wreaths + Overhead Wires + Image-5 Animal Chairlift!
+  const fairyLampVillage = createFairyLampVillage(haloTexture);
+  group.add(fairyLampVillage.group);
 
-    if (idx < 3) {
-      const pt = new THREE.PointLight(0xffcb74, 2.2, 9.5, 1.6);
-      pt.position.y = 2.8;
-      lamp.add(pt);
-    }
-    if (haloTexture) {
-      const halo = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: haloTexture,
-          color: 0xffd578,
-          transparent: true,
-          opacity: 0.65,
-          depthWrite: false
-        })
-      );
-      halo.scale.set(1.8, 1.8, 1);
-      halo.position.y = 2.78;
-      lamp.add(halo);
-    }
-    group.add(lamp);
-  });
+  // Image-3 Vintage Illuminated Carousel placed behind the rear Alpine Snow Cedars!
+  const townCarousel = createVintageCarousel({ scale: 1.28, mode: 'town', haloTexture });
+  townCarousel.group.position.set(0.0, 3.88, -26.8);
+  group.add(townCarousel.group);
+  // Sculpted snowy terrace pad underneath the hillside carousel so it sits 100% flush on the slope
+  const carouselPad = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 4.15, 1.4, 28), outerSnowMat);
+  carouselPad.position.set(0.0, 3.2, -26.8);
+  carouselPad.receiveShadow = true;
+  group.add(carouselPad);
 
   // =========================================================================
   // IMAGE-3 KAWAII SNOWMEN (ALL Town Snowmen unified to Image 3's adorable design:
@@ -1007,33 +970,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     paradeState.slipU = -1;
   }
 
-  // Overhead Warm Globe Festoon String Lights draped across the town street (Image 2!)
-  const festoonPairs = [
-    [new THREE.Vector3(-2.5, 2.75, 4.2), new THREE.Vector3(3.1, 2.75, 4.6)],
-    [new THREE.Vector3(-8.2, 2.75, 2.6), new THREE.Vector3(-2.5, 2.75, 4.2)],
-    [new THREE.Vector3(3.1, 2.75, 4.6), new THREE.Vector3(9.4, 2.75, -1.2)]
-  ];
-  const cordMat = new THREE.MeshBasicMaterial({ color: 0x2a2420 });
-  const festoonBulbMat = new THREE.MeshStandardMaterial({
-    color: 0xffefc2,
-    emissive: 0xffc65c,
-    emissiveIntensity: 2.2,
-    roughness: 0.2
-  });
-  festoonPairs.forEach(([pA, pB]) => {
-    const mid = pA.clone().lerp(pB, 0.5);
-    mid.y -= 0.72;
-    const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
-    const cord = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.014, 5, false), cordMat);
-    group.add(cord);
-
-    for (let k = 1; k <= 7; k++) {
-      const pt = curve.getPoint(k / 8);
-      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), festoonBulbMat);
-      globe.position.set(pt.x, pt.y - 0.08, pt.z);
-      group.add(globe);
-    }
-  });
+  // Overhead lamp cables, animal chairlift & festoon bulbs are now managed by fairyLampVillage!
 
   // Giant Glowing Gingerbread Star Signpost in the snowy square (Image 2!)
   const starPost = new THREE.Group();
@@ -1217,8 +1154,14 @@ export function createTownDecor(haloTexture, snowTexture) {
     return heavySnow;
   }
 
-  // Batch static perimeter trees, terrain, plaza stones, fences, and lamps into minimal draw calls
-  mergeStaticMeshes(group, [snowman1, snowman2, ...musicians.map((m) => m.mesh)]);
+  // Batch static perimeter trees, terrain, plaza stones, and fences into minimal draw calls
+  mergeStaticMeshes(group, [
+    snowman1,
+    snowman2,
+    fairyLampVillage.group,
+    townCarousel.group,
+    ...musicians.map((m) => m.mesh)
+  ]);
 
   // Fresh wind-blown snow flecks settling & accumulating on the ground as snow falls!
   const SETTLED_SNOW_COUNT = 850;
@@ -1295,6 +1238,8 @@ export function createTownDecor(haloTexture, snowTexture) {
 
     snowman1.rotation.z = Math.sin(elapsed * 1.4) * 0.03;
     snowman2.rotation.z = Math.cos(elapsed * 1.4) * 0.03;
+    fairyLampVillage.update(dt, elapsed);
+    townCarousel.update(dt, elapsed);
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
     // All 4 turn LEFT (-PI/2) in place without overlapping, march clockwise around town
@@ -1525,6 +1470,8 @@ export function createTownDecor(haloTexture, snowTexture) {
     setSkyMood,
     startParade,
     paradeState,
+    fairyLampVillage,
+    townCarousel,
     update
   };
 }

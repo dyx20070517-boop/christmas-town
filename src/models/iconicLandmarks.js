@@ -8,6 +8,7 @@ import {
   createAOBrickTexture,
   createAOPlasterTexture,
   createBrickBumpTexture,
+  createHoundstoothWreath,
   createInteriorGlassTexture,
   createRealFlowerCluster,
   createRealLeafSpray,
@@ -15,7 +16,7 @@ import {
   createShingleRoofTexture,
   createStripedAwningTexture,
   getSnowDustingMat
-} from './proModelingKit.js?v=202612080105';
+} from './proModelingKit.js?v=202612080135';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -1682,13 +1683,11 @@ export function createAFrameGlassChalet(haloTexture) {
   hatch.rotation.z = 0.52;
   m.add(hatch);
 
-  // Front Wood-Framed Glass Door + "Merry Christmas" Plaque + Hanging Wreath!
+  // Front Wood-Framed Glass Door + "Merry Christmas" Plaque + Image-2 Houndstooth Big-Bow Wreath!
   addRecessedDoor(m, { x: 0, y: 0.22, z: 1.14, w: 0.84, h: 1.56, doorMat: oakWood, frameMat: oakWood, glassTop: true });
-  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.075, 8, 18), new THREE.MeshStandardMaterial({ color: 0x3a6442, roughness: 0.82 }));
-  wreath.position.set(0, 2.48, 1.18);
-  const wreathSnow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 16, Math.PI), snowMat);
-  wreathSnow.position.set(0, 2.52, 1.22);
-  m.add(wreath, wreathSnow);
+  const wreath = createHoundstoothWreath({ scale: 1.35 });
+  wreath.position.set(0, 2.48, 1.24);
+  m.add(wreath);
 
   // Visible Glowing Cozy Interior Props: Hanging Paper Star, Stove + White Kettle, Table & Firewood!
   const paperStar = new THREE.Mesh(
