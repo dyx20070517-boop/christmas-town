@@ -833,13 +833,21 @@ export function createEeylopsOwlEmporium(haloTexture) {
   upper.position.y = 0.16 + 1.85 + 0.775;
   upper.castShadow = true;
 
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.78, 2.6, 10), shingleBrown);
-  spire.position.y = 3.56 + 1.25;
+  // Tall steep fairy-tale needle spire (尖顶) with snow-dusted eaves & gilded finial!
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.56, 3.65, 8), shingleBrown);
+  spire.position.y = 3.56 + 1.78;
   spire.castShadow = true;
+  const spireSnow = new THREE.Mesh(new THREE.ConeGeometry(1.12, 1.85, 8), getSnowDustingMat());
+  spireSnow.position.y = 3.56 + 2.7;
+  const spireFinial = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.04, 0.65, 8),
+    new THREE.MeshStandardMaterial({ color: 0xf0c858, roughness: 0.25, metalness: 0.86 })
+  );
+  spireFinial.position.y = 3.56 + 3.85;
   const dormer = new THREE.Mesh(createRoundedBoxGeo(0.66, 0.68, 0.72, 0.03, 2), darkTimber);
-  dormer.position.set(0, 4.22, 0.92);
-  addRecessedWindow(m, { x: 0, y: 4.22, z: 1.28, w: 0.48, h: 0.5, variant: 'warm', frameMat: darkTimber });
-  m.add(lower, upper, spire, dormer);
+  dormer.position.set(0, 4.28, 0.88);
+  addRecessedWindow(m, { x: 0, y: 4.28, z: 1.24, w: 0.48, h: 0.5, variant: 'warm', frameMat: darkTimber });
+  m.add(lower, upper, spire, spireSnow, spireFinial, dormer);
 
   addRecessedWindow(m, { x: 0, y: 2.9, z: 1.16, w: 0.9, h: 0.92, variant: 'warm', frameMat: darkTimber });
 
@@ -1598,6 +1606,141 @@ export function createBlueRoofFrenchChateau(haloTexture) {
   tagInteractive(m, {
     type: 'decorToast',
     message: '🏰 法式粉蓝顶巴洛克宫廷公馆：天蓝瓦片曼萨德屋顶、雕花金门廊与八角穹顶塔楼！'
+  });
+
+  return { w, mesh: m };
+}
+
+
+// =========================================================================
+// 17. R7 (7th slot) — A-FRAME GLASS CHRISTMAS CHALET (玻璃三角 A 字圣诞木屋 — Image 1)
+// Iconic triangular natural-oak timber A-Frame cabin with snow-draped beams,
+// propped-open skylight hatch, full transparent glass walls revealing glowing warm
+// interior (hanging paper star, stove & white kettle, firewood stack, wooden table),
+// front cream-cushioned bench, "Merry Christmas" wreath & snow-flocked pine trees!
+// =========================================================================
+export function createAFrameGlassChalet(haloTexture) {
+  const m = new THREE.Group();
+  const w = 3.55;
+  const oakWood = new THREE.MeshStandardMaterial({ color: 0xa47c54, roughness: 0.78 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.82 });
+  const snowMat = getSnowDustingMat();
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xfff8e6,
+    emissive: 0xffc660,
+    emissiveIntensity: 0.14,
+    transparent: true,
+    opacity: 0.24,
+    roughness: 0.08,
+    metalness: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const warmFloor = new THREE.MeshStandardMaterial({ color: 0xd6b488, roughness: 0.75 });
+  const creamCushion = new THREE.MeshStandardMaterial({ color: 0xfbf6ea, roughness: 0.9 });
+
+  addFoundationPlinth(m, 3.45, 2.75, 0.14, snowMat);
+
+  // Cozy warm wooden interior floor
+  const floor = new THREE.Mesh(createRoundedBoxGeo(3.2, 0.1, 2.5, 0.02, 1), warmFloor);
+  floor.position.set(0, 0.18, 0);
+  m.add(floor);
+
+  // Iconic Triangular A-Frame Oak Timber Rafters (Front & Back) + Thick Snow Drifts!
+  const beamLen = 4.25;
+  const peakY = 3.92;
+  [-1.12, 1.12].forEach((bz) => {
+    [-1, 1].forEach((side) => {
+      const rafter = new THREE.Mesh(createRoundedBoxGeo(0.16, beamLen, 0.16, 0.02, 1), oakWood);
+      rafter.position.set(side * 0.84, peakY * 0.52, bz);
+      rafter.rotation.z = side * 0.42;
+      rafter.castShadow = true;
+      m.add(rafter);
+
+      // Thick soft snow ribbon draped naturally along the front sloping beams!
+      if (bz > 0) {
+        const snowEdge = new THREE.Mesh(createRoundedBoxGeo(0.2, beamLen * 0.94, 0.2, 0.05, 2), snowMat);
+        snowEdge.position.set(side * 0.88, peakY * 0.54 + 0.08, bz + 0.06);
+        snowEdge.rotation.z = side * 0.42;
+        m.add(snowEdge);
+      }
+    });
+  });
+
+  // Transparent glass sloping roof panels + front/back triangular glass panes
+  [-1, 1].forEach((side) => {
+    const roofGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.32, beamLen * 0.96), glassMat);
+    roofGlass.position.set(side * 0.84, peakY * 0.52, 0);
+    roofGlass.rotation.y = side * (Math.PI / 2);
+    roofGlass.rotation.x = 0.42;
+    m.add(roofGlass);
+  });
+
+  // Propped-Open Top Skylight Hatch Frame at the apex (signature detail from Image 1!)
+  const hatch = new THREE.Mesh(createRoundedBoxGeo(1.05, 0.08, 1.15, 0.02, 1), oakWood);
+  hatch.position.set(-0.32, peakY + 0.34, 0.1);
+  hatch.rotation.z = 0.52;
+  m.add(hatch);
+
+  // Front Wood-Framed Glass Door + "Merry Christmas" Plaque + Hanging Wreath!
+  addRecessedDoor(m, { x: 0, y: 0.22, z: 1.14, w: 0.84, h: 1.56, doorMat: oakWood, frameMat: oakWood, glassTop: true });
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.075, 8, 18), new THREE.MeshStandardMaterial({ color: 0x3a6442, roughness: 0.82 }));
+  wreath.position.set(0, 2.48, 1.18);
+  const wreathSnow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 16, Math.PI), snowMat);
+  wreathSnow.position.set(0, 2.52, 1.22);
+  m.add(wreath, wreathSnow);
+
+  // Visible Glowing Cozy Interior Props: Hanging Paper Star, Stove + White Kettle, Table & Firewood!
+  const paperStar = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.22, 0),
+    new THREE.MeshStandardMaterial({ color: 0xfff4c8, emissive: 0xffcc52, emissiveIntensity: 2.0 })
+  );
+  paperStar.position.set(-0.35, 2.75, 0.15);
+  const warmCoreLight = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffe494, emissive: 0xffb838, emissiveIntensity: 1.8, transparent: true, opacity: 0.72 })
+  );
+  warmCoreLight.position.set(0, 1.25, -0.15);
+  const stove = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.56, 0.42, 0.03, 1), new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.5, metalness: 0.6 }));
+  stove.position.set(0.75, 0.52, 0.25);
+  const kettle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), creamCushion);
+  kettle.position.set(0.75, 0.9, 0.25);
+  // Front-left wooden porch bench with fluffy cream cushion + front-right stacked firewood logs!
+  const benchBase = new THREE.Mesh(createRoundedBoxGeo(0.78, 0.34, 0.42, 0.03, 1), darkWood);
+  benchBase.position.set(-0.88, 0.36, 1.32);
+  const benchPad = new THREE.Mesh(createRoundedBoxGeo(0.72, 0.12, 0.38, 0.03, 2), creamCushion);
+  benchPad.position.set(-0.88, 0.56, 1.32);
+  m.add(paperStar, warmCoreLight, stove, kettle, benchBase, benchPad);
+
+  // Stacked miniature firewood pyramid on front-right porch
+  for (let row = 0; row < 3; row++) {
+    for (let k = 0; k < 3 - row; k++) {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.32, 8), darkWood);
+      log.rotation.x = Math.PI / 2;
+      log.position.set(0.72 + (k - (2 - row) * 0.5) * 0.12, 0.28 + row * 0.1, 1.32);
+      m.add(log);
+    }
+  }
+
+  // Flanking snow-flocked pine trees outside the chalet
+  [[-1.85, 0.1, 1.65], [1.88, 0.1, 2.35]].forEach(([tx, tz, th]) => {
+    const pCone = new THREE.Mesh(new THREE.ConeGeometry(th * 0.32, th, 10), snowMat);
+    pCone.position.set(tx, th * 0.5 + 0.15, tz);
+    m.add(pCone);
+  });
+
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd678, transparent: true, opacity: 0.58, depthWrite: false })
+    );
+    glow.scale.set(2.8, 2.8, 1);
+    glow.position.set(0, 1.45, 0.65);
+    m.add(glow);
+  }
+
+  tagInteractive(m, {
+    type: 'decorToast',
+    message: '⛺ 玻璃三角 A 字圣诞木屋：积雪木梁、开启天窗、透明玻璃内暖光星灯与柴火炉灶！'
   });
 
   return { w, mesh: m };

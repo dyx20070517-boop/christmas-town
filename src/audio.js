@@ -797,3 +797,70 @@ class TownAmbienceEngine {
 }
 
 export const townAmbienceAudio = new TownAmbienceEngine();
+
+
+/** 7. Gift Box Unwrapping Sound (crisp wrapping-paper tear/rustle + sparkling surprise chime!) */
+export function playGiftUnwrapSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playFilteredNoiseSweep(ctx, { startFreq: 1600, endFreq: 4200, duration: 0.28, peakGain: 0.085 });
+    playChimeNotes(
+      ctx,
+      [
+        { f: 659.25, t: 0.1, d: 0.28 },
+        { f: 880.0, t: 0.17, d: 0.34 },
+        { f: 1174.66, t: 0.24, d: 0.42 },
+        { f: 1567.98, t: 0.32, d: 0.55 }
+      ],
+      0.085
+    );
+  } catch {
+    // ignore
+  }
+}
+
+/** 8. Wooden Door Open Sound (latch click + warm oak door creak & swing!) */
+export function playDoorOpenSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Crisp brass latch click
+    const clickOsc = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    clickOsc.type = 'triangle';
+    clickOsc.frequency.setValueAtTime(920, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(240, now + 0.055);
+    clickGain.gain.setValueAtTime(0.11, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+    clickOsc.connect(clickGain);
+    clickGain.connect(ctx.destination);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.07);
+
+    // 2. Warm wooden hinge creak sweep
+    const creakOsc = ctx.createOscillator();
+    const creakFilter = ctx.createBiquadFilter();
+    const creakGain = ctx.createGain();
+    creakOsc.type = 'sawtooth';
+    creakOsc.frequency.setValueAtTime(145, now + 0.05);
+    creakOsc.frequency.linearRampToValueAtTime(218, now + 0.24);
+    creakOsc.frequency.linearRampToValueAtTime(172, now + 0.46);
+    creakFilter.type = 'bandpass';
+    creakFilter.frequency.value = 540;
+    creakFilter.Q.value = 3.2;
+    creakGain.gain.setValueAtTime(0.0001, now + 0.05);
+    creakGain.gain.linearRampToValueAtTime(0.055, now + 0.16);
+    creakGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+
+    creakOsc.connect(creakFilter);
+    creakFilter.connect(creakGain);
+    creakGain.connect(ctx.destination);
+    creakOsc.start(now + 0.05);
+    creakOsc.stop(now + 0.54);
+  } catch {
+    // ignore
+  }
+}

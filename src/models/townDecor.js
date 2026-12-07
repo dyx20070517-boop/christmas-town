@@ -255,33 +255,143 @@ export function createTownDecor(haloTexture, snowTexture) {
   );
   group.add(groundGlints);
 
-  // Frozen ice skating pond in the front-right corner
+  // Realistic Cracked Sapphire-Blue Frozen Ice Lake with Irregular Snowy Frost Drifts (Image 3!)
+  function createCrackedIceLakeTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+
+    // Deep sapphire-cobalt to cerulean glacial ice gradient
+    const g = ctx.createRadialGradient(256, 240, 28, 256, 256, 256);
+    g.addColorStop(0.0, '#165aa4');
+    g.addColorStop(0.45, '#2b7cc2');
+    g.addColorStop(0.75, '#68b2e2');
+    g.addColorStop(1.0, '#eef6ff');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle deep-water cloudy patches under the frozen surface
+    for (let i = 0; i < 24; i++) {
+      const px = 80 + ((i * 73) % 352);
+      const py = 80 + ((i * 119) % 352);
+      const rad = 28 + (i % 4) * 18;
+      const cg = ctx.createRadialGradient(px, py, 2, px, py, rad);
+      cg.addColorStop(0, i % 2 === 0 ? 'rgba(10,48,108,0.34)' : 'rgba(180,226,255,0.26)');
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp glowing ice pressure cracks spiderwebbing across the frozen lake!
+    const cracks = [
+      [[95, 110], [185, 195], [290, 228], [395, 290]],
+      [[340, 72], [358, 175], [388, 278], [440, 345]],
+      [[105, 368], [218, 355], [322, 312], [388, 278]],
+      [[185, 195], [225, 290], [268, 395]]
+    ];
+    cracks.forEach((pts) => {
+      ctx.strokeStyle = 'rgba(225,245,255,0.78)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(12,48,96,0.35)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x + 2, y + 2) : ctx.lineTo(x + 2, y + 2)));
+      ctx.stroke();
+    });
+
+    // Organic irregular snow drifts & frosty snow patches encroaching around lake edges + center!
+    for (let i = 0; i < 65; i++) {
+      const a = (i / 65) * Math.PI * 2;
+      const edgeR = 178 + Math.sin(i * 3.1) * 38 + Math.cos(i * 1.7) * 24;
+      const sx = 256 + Math.cos(a) * edgeR;
+      const sy = 256 + Math.sin(a) * edgeR;
+      const sr = 24 + (i % 5) * 14;
+      const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sr);
+      sg.addColorStop(0, 'rgba(255,255,255,0.95)');
+      sg.addColorStop(0.65, 'rgba(242,248,255,0.65)');
+      sg.addColorStop(1, 'rgba(242,248,255,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Scattered wind-swept snow streaks across the ice surface (just like Image 3!)
+    [
+      [215, 295, 58, 22, -0.55],
+      [355, 165, 42, 16, -0.35],
+      [148, 225, 32, 14, 0.25]
+    ].forEach(([cx, cy, rx, ry, rot]) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      const sg = ctx.createRadialGradient(0, 0, 2, 0, 0, rx);
+      sg.addColorStop(0, 'rgba(255,255,255,0.92)');
+      sg.addColorStop(0.6, 'rgba(240,248,255,0.48)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const iceLakeTex = createCrackedIceLakeTexture();
   const pond = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.8, 2.8, 0.08, 28),
+    new THREE.CylinderGeometry(2.95, 2.95, 0.08, 36),
     new THREE.MeshPhysicalMaterial({
-      color: 0x99d6ff,
-      roughness: 0.12,
-      metalness: 0.1,
-      clearcoat: 1
+      map: iceLakeTex,
+      roughness: 0.09,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08
     })
   );
-  pond.scale.set(1.3, 1, 0.85);
+  pond.scale.set(1.32, 1, 0.88);
   pond.position.set(6.5, 0.05, 7.2);
   pond.receiveShadow = true;
-  tagEditable(pond, '⛸️ 冰面滑冰池');
+  tagEditable(pond, '⛸️ 裂纹蓝冰湖');
   group.add(pond);
 
-  // Ring of snow-dusted Alpine Snow Cedars framing the sides & front (rear arc is now the European Christmas Street!)
+  // Natural Organic Snow Cedar Groves: Varied Sparse & Dense Clusters, Tall, Medium & Low Saplings!
   const treeCoords = [
-    [-16.2, -4.5, 5.2],
-    [16.2, -4.5, 5.4],
-    [14.4, 2.8, 4.8],
-    [-14.2, 2.8, 4.6],
-    [-12.2, 8.6, 4.9],
-    [11.4, 9.2, 4.4]
+    // Dense left alpine copse (tall + medium + tiny sapling)
+    [-16.4, -4.6, 6.2, 0.32],
+    [-14.6, -3.4, 3.6, 0.36],
+    [-17.2, -2.5, 2.1, 0.38],
+    // Sparse mid-left clearing with one low bush cedar
+    [-14.2, 3.4, 4.8, 0.33],
+    [-13.0, 5.2, 1.85, 0.4],
+    // Front-left cozy pair
+    [-12.2, 8.8, 5.5, 0.31],
+    [-10.4, 9.6, 2.6, 0.36],
+    // Right dense towering pine grove
+    [16.4, -4.4, 6.4, 0.31],
+    [14.8, -2.8, 4.1, 0.35],
+    [16.8, -1.6, 2.3, 0.38],
+    // Mid-right sparse graceful pair
+    [14.5, 3.2, 5.1, 0.32],
+    [13.4, 4.9, 2.0, 0.39],
+    // Front-right varied height duo
+    [11.6, 9.4, 4.6, 0.34],
+    [10.2, 10.6, 1.9, 0.38]
   ];
-  treeCoords.forEach(([tx, tz, th], idx) => {
-    const pine = createFairyPineTree({ height: th, radius: th * 0.34, layers: 4 });
+  treeCoords.forEach(([tx, tz, th, radRatio], idx) => {
+    const pine = createFairyPineTree({
+      height: th,
+      radius: th * radRatio,
+      layers: th > 4.8 ? 5 : th > 2.8 ? 4 : 3
+    });
     pine.position.set(tx, 0, tz);
     tagEditable(pine, `🌲 阿尔卑斯雪松 #${idx + 1}`);
     group.add(pine);
@@ -964,28 +1074,115 @@ export function createTownDecor(haloTexture, snowTexture) {
   starPost.add(sPostPole, bigStarMesh);
   group.add(starPost);
 
-  // Decorative Candy Lollipop Trees with snowy tops (Image 2!)
+  // 4 Artisan Chocolate Cake Pop Bouquets (Image 2's 4 circled flavors: Chocolate, Red Velvet, Oreo, Peanut Butter!)
+  function createCakePopBouquet(flavor) {
+    const bq = new THREE.Group();
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, roughness: 0.45 });
+    const darkChoc = new THREE.MeshStandardMaterial({ color: 0x3b1f14, roughness: 0.28, metalness: 0.08 });
+    const milkChoc = new THREE.MeshStandardMaterial({ color: 0x5c301c, roughness: 0.3, metalness: 0.06 });
+    const whiteCream = new THREE.MeshStandardMaterial({ color: 0xfff5e4, roughness: 0.32 });
+    const redCrumb = new THREE.MeshStandardMaterial({ color: 0xb81d28, roughness: 0.72 });
+    const peanutGold = new THREE.MeshStandardMaterial({ color: 0xd99242, roughness: 0.42 });
+    const oreoDark = new THREE.MeshStandardMaterial({ color: 0x1f1918, roughness: 0.75 });
+
+    const pops = [
+      [0, 1.98, 0, 0, 0],
+      [-0.42, 1.56, 0.16, 0.24, 0.06],
+      [0.42, 1.54, -0.1, -0.24, -0.05]
+    ];
+    pops.forEach(([px, py, pz, rz, rx]) => {
+      const one = new THREE.Group();
+      one.rotation.set(rx, 0, rz);
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, py, 10), stickMat);
+      stick.position.y = py * 0.5;
+      one.add(stick);
+
+      const baseMat =
+        flavor === 'chocolate'
+          ? darkChoc
+          : flavor === 'peanutButter'
+            ? milkChoc
+            : whiteCream;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), baseMat);
+      ball.position.y = py + 0.22;
+      ball.castShadow = true;
+      one.add(ball);
+
+      // Flavor-specific drizzled ribbons, crumbs & mini Oreo toppers!
+      if (flavor === 'chocolate') {
+        for (let r = 0; r < 3; r++) {
+          const drizz = new THREE.Mesh(new THREE.TorusGeometry(0.34 - r * 0.06, 0.024, 6, 18), milkChoc);
+          drizz.rotation.x = Math.PI / 2 + 0.35;
+          drizz.position.y = py + 0.22 + r * 0.08;
+          one.add(drizz);
+        }
+      } else if (flavor === 'redVelvet') {
+        for (let c = 0; c < 14; c++) {
+          const a = c * 2.39996;
+          const el = 0.2 + (c / 14) * 1.1;
+          const crumb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.052, 0), redCrumb);
+          crumb.position.set(
+            Math.cos(a) * Math.cos(el) * 0.36,
+            py + 0.22 + Math.sin(el) * 0.36,
+            Math.sin(a) * Math.cos(el) * 0.36
+          );
+          one.add(crumb);
+        }
+      } else if (flavor === 'oreo') {
+        // Dark Oreo cookie crumbles + mini round Oreo cookie perched on top!
+        for (let c = 0; c < 10; c++) {
+          const a = c * 2.39996;
+          const el = 0.25 + (c / 10) * 0.9;
+          const crumb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.044, 0), oreoDark);
+          crumb.position.set(
+            Math.cos(a) * Math.cos(el) * 0.36,
+            py + 0.22 + Math.sin(el) * 0.36,
+            Math.sin(a) * Math.cos(el) * 0.36
+          );
+          one.add(crumb);
+        }
+        const miniOreo = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.075, 14), oreoDark);
+        miniOreo.rotation.z = 0.42;
+        miniOreo.position.set(0.08, py + 0.56, 0.06);
+        one.add(miniOreo);
+      } else {
+        // Peanut Butter drizzle swirls + crunchy roasted peanut chunks!
+        for (let r = 0; r < 2; r++) {
+          const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.35 - r * 0.07, 0.024, 6, 18), peanutGold);
+          swirl.rotation.x = Math.PI / 2 - 0.3;
+          swirl.position.y = py + 0.24 + r * 0.09;
+          one.add(swirl);
+        }
+        for (let c = 0; c < 10; c++) {
+          const a = c * 2.1;
+          const nut = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.055, 0.06), peanutGold);
+          nut.position.set(Math.cos(a) * 0.2, py + 0.52 + (c % 2) * 0.03, Math.sin(a) * 0.2);
+          one.add(nut);
+        }
+      }
+
+      // Soft dusting of winter snow on top of the bouquet
+      const snowDust = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), snowMat);
+      snowDust.scale.set(1.2, 0.28, 1.0);
+      snowDust.position.set(-0.08, py + 0.57, 0);
+      one.add(snowDust);
+
+      bq.add(one);
+    });
+    return bq;
+  }
+
   [
-    [3.8, -5.2, 0xc92c38],
-    [4.9, -4.5, 0xf28294],
-    [-4.2, -6.2, 0xc92c38]
-  ].forEach(([lx, lz, col]) => {
-    const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.09, 1.9, 8),
-      new THREE.MeshStandardMaterial({ map: candyTex })
-    );
-    stem.position.set(lx, 0.95, lz);
-    const top = new THREE.Mesh(
-      new THREE.SphereGeometry(0.52, 14, 12),
-      new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
-    );
-    top.position.set(lx, 2.05, lz);
-    const cap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.46, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45),
-      snowMat
-    );
-    cap.position.set(lx, 2.15, lz);
-    group.add(stem, top, cap);
+    [3.8, -5.2, 'chocolate', '🍫 巧克力蛋糕棒棒糖'],
+    [5.1, -4.4, 'redVelvet', '❤️ 红丝绒蛋糕棒棒糖'],
+    [-4.2, -6.2, 'oreo', '🍪 奥利奥蛋糕棒棒糖'],
+    [-5.6, -5.0, 'peanutButter', '🥜 花生酱蛋糕棒棒糖']
+  ].forEach(([lx, lz, flavor, label]) => {
+    const bq = createCakePopBouquet(flavor);
+    bq.position.set(lx, 0, lz);
+    tagEditable(bq, label);
+    tagInteractive(bq, { type: 'decorToast', message: `${label}：手工淋面蛋糕棒棒糖，点缀冬日微雪！` });
+    group.add(bq);
   });
 
   // Town-wide falling snow particle system

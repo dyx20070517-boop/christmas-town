@@ -10,13 +10,13 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612080055';
+import { createTownDecor } from './models/townDecor.js?v=202612080115';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071825';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080105';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080115';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612080105';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
@@ -25,6 +25,8 @@ import {
   marchingBandAudio,
   PARADE_DURATION_SEC,
   playClockTowerChime,
+  playDoorOpenSound,
+  playGiftUnwrapSound,
   playGingerbreadHello,
   playGoldenBurstSound,
   playPhotoFlyInSound,
@@ -32,7 +34,7 @@ import {
   playScrollCloseSound,
   playScrollUnfurlSound,
   townAmbienceAudio
-} from './audio.js?v=202612080055';
+} from './audio.js?v=202612080115';
 import { createHandGestureController } from './handControl.js?v=202612071645';
 
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
@@ -535,6 +537,7 @@ function enterCabinViaChimneyWithSanta() {
 // Entry Way 2: Double-click Front Door -> swing door open -> golden starlight flash into Cabin World!
 function enterCabinViaDoor() {
   clearTimeout(cabinEnterDelayTimer);
+  playDoorOpenSound();
   cabinAndPhotos.openExteriorDoor();
   showToast('🚪 推开温暖小屋大门，金色星光流转间步入温暖客厅～', 3800);
   cabinEnterDelayTimer = setTimeout(() => {
@@ -1422,11 +1425,14 @@ function getThirdPersonInteractionZones(worldKey) {
 
 function executeThirdPersonInteraction(zone, phase) {
   if (zone.id === 'cabinDoor') {
-    if (phase === 'prepare') cabinAndPhotos.openExteriorDoor();
-    else enterWorld('cabin');
+    if (phase === 'prepare') {
+      playDoorOpenSound();
+      cabinAndPhotos.openExteriorDoor();
+    } else enterWorld('cabin');
     return;
   }
   if (zone.id === 'cabinExit') {
+    if (phase === 'prepare') playDoorOpenSound();
     if (phase === 'commit') enterWorld('town');
     return;
   }
@@ -1434,9 +1440,11 @@ function executeThirdPersonInteraction(zone, phase) {
 
   switch (zone.id) {
     case 'gingerDoor':
+      playDoorOpenSound();
       gingerbreadHouse.toggleDoorAndGreet(handleGingerGreeting);
       break;
     case 'giftSnowGlobe':
+      playGiftUnwrapSound();
       treeAndGifts.openGift('snowGlobe');
       enterWorld('snowGlobe');
       break;
@@ -1762,6 +1770,7 @@ renderer.domElement.addEventListener('click', (e) => {
       gingerbreadHouse.waveNow(handleGingerGreeting);
       break;
     case 'giftBox': {
+      playGiftUnwrapSound();
       treeAndGifts.openGift(meta.giftId);
       if (meta.giftId === 'snowGlobe') {
         showToast('🔮 拆出魔法水晶球啦！再【双击】水晶球两下就能放大进入雪夜驯鹿世界！', 4800);
@@ -1900,6 +1909,7 @@ function handleDoubleAction(clientX, clientY) {
   }
 
   if (meta.type === 'gingerbreadDoor') {
+    playDoorOpenSound();
     gingerbreadHouse.toggleDoorAndGreet(handleGingerGreeting);
   } else if (meta.type === 'cozyCabinChimney') {
     enterCabinViaChimneyWithSanta();

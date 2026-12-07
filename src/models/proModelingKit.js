@@ -443,6 +443,37 @@ export function addRecessedWindow(parent, {
     g.add(tbl, shade);
   }
 
+  // Cute miniature 3D interior person + festive mini Christmas tree visible inside the warm room!
+  if (innerW >= 0.36 && innerH >= 0.45) {
+    const person = new THREE.Group();
+    const coatCol = [0x9e2a34, 0x2a5478, 0x3b6e44, 0x7a482c][Math.abs(Math.round(x * 10 + y * 10)) % 4];
+    const pCoat = new THREE.Mesh(
+      new THREE.CylinderGeometry(innerW * 0.07, innerW * 0.11, innerH * 0.24, 8),
+      new THREE.MeshStandardMaterial({ color: coatCol, roughness: 0.72 })
+    );
+    const pHead = new THREE.Mesh(
+      new THREE.SphereGeometry(innerW * 0.072, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xffd2b3, roughness: 0.6 })
+    );
+    pHead.position.y = innerH * 0.16;
+    person.add(pCoat, pHead);
+    person.position.set(innerW * 0.22, -innerH * 0.2, -roomD * 0.58);
+    g.add(person);
+
+    // Tiny glowing Christmas tree / festive star ornament inside the room!
+    const miniTree = new THREE.Mesh(
+      new THREE.ConeGeometry(innerW * 0.11, innerH * 0.28, 7),
+      new THREE.MeshStandardMaterial({ color: 0x246238, roughness: 0.8 })
+    );
+    miniTree.position.set(-innerW * 0.26, -innerH * 0.26, -roomD * 0.62);
+    const miniStar = new THREE.Mesh(
+      new THREE.SphereGeometry(0.025, 6, 6),
+      new THREE.MeshStandardMaterial({ color: 0xffe488, emissive: 0xffcc44, emissiveIntensity: 2.0 })
+    );
+    miniStar.position.set(-innerW * 0.26, -innerH * 0.1, -roomD * 0.62);
+    g.add(miniTree, miniStar);
+  }
+
   // 2. TRUE SEMI-TRANSPARENT GLASS PANE (Lets you see straight into the 3D interior!)
   const glassMat = new THREE.MeshStandardMaterial({
     color: variant === 'menagerie' ? 0xbef0f8 : 0xfff4d8,

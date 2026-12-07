@@ -4,6 +4,7 @@ import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } f
 import { createGabriadzeClockTower } from './gabriadzeClockTower.js?v=202612071458';
 import { createGothicChurchTower } from './gothicChurchTower.js?v=202612071745';
 import {
+  createAFrameGlassChalet,
   createAutumnPorchHouse,
   createBlueRoofFrenchChateau,
   createChristmasCinema,
@@ -19,7 +20,7 @@ import {
   createMinModGlasshouseCafe,
   createParisianBoulangerie,
   createSnowdropGothicCottage
-} from './iconicLandmarks.js?v=202612080105';
+} from './iconicLandmarks.js?v=202612080115';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -581,34 +582,8 @@ export function createEuropeanStreetArc(haloTexture) {
   // R6 (7th slot): THE GRAND BUDAPEST HOTEL (布达佩斯大饭店)
   rearRow.push(createGrandBudapestHotel(haloTexture));
 
-  // R7 (8th slot): Classic Half-Timbered Bavarian Manor
-  {
-    const w = 3.2, h = 4.45, d = 2.65;
-    const m = new THREE.Group();
-    const plaster = new THREE.MeshStandardMaterial({ color: 0xe6d4b5, roughness: 0.8 });
-    const roofMat = new THREE.MeshStandardMaterial({ map: createShingleTexture('#522f1e', '#26140b'), roughness: 0.72 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plaster);
-    body.position.y = h / 2;
-    body.castShadow = true;
-    m.add(body);
-    addCleanSnowGable(m, w, h, 2.05, d, plaster, roofMat, true);
-    [1.55, 3.1].forEach((by) => {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.11, 0.08), darkOakMat);
-      beam.position.set(0, by, d / 2 + 0.02);
-      m.add(beam);
-    });
-    [-w / 2 + 0.08, 0, w / 2 - 0.08].forEach((bx) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, h, 0.08), darkOakMat);
-      post.position.set(bx, h / 2, d / 2 + 0.02);
-      m.add(post);
-    });
-    addDetailedWindow(m, { x: 0, y: 4.95, z: d / 2 + 0.04, w: 0.78, h: 0.82, arched: true, variant: 'curtain', frameMat: darkOakMat });
-    addDetailedWindow(m, { x: 0, y: 2.35, z: d / 2 + 0.04, w: 1.72, h: 0.96, variant: 'curtain', frameMat: darkOakMat, flowerBox: true });
-    addDetailedWindow(m, { x: -0.78, y: 0.78, z: d / 2 + 0.04, w: 0.82, h: 0.86, variant: 'bakery', frameMat: darkOakMat });
-    addDetailedDoor(m, { x: 0.72, y: 0, z: d / 2 + 0.01, w: 0.76, h: 1.28, doorMat: warmOakMat, archMat: darkOakMat });
-    tagInteractive(m, { type: 'decorToast', message: '🏔️ 巴伐利亚半木大庄园：交叉深橡木梁架、大横窗与拱形顶楼暖光！' });
-    rearRow.push({ w, mesh: m });
-  }
+  // R7 (7th slot): A-FRAME GLASS CHRISTMAS CHALET (玻璃三角 A 字圣诞木屋 — Image 1!)
+  rearRow.push(createAFrameGlassChalet(haloTexture));
 
   // R8: Powder-Blue Roof French Baroque Chateau (法式粉蓝顶巴洛克宫廷公馆)
   rearRow.push(createBlueRoofFrenchChateau(haloTexture));
@@ -685,19 +660,25 @@ export function createEuropeanStreetArc(haloTexture) {
     );
   }
 
-  // Clean snowy Alpine Cedars framing the snowy hillside skyline behind the rear row!
+  // Natural varied-density snowy Alpine Cedars behind the rear row (sparse/dense, tall/medium/low!)
   const skylineCedars = [
-    [-18.8, -11.8, 0.6, 6.4],
-    [-16.8, -19.2, 2.55, 7.8],
-    [-11.8, -24.0, 3.6, 8.2],
-    [-4.2, -25.0, 3.9, 8.6],
-    [4.4, -25.0, 3.9, 8.4],
+    [-20.2, -11.4, 0.6, 6.8],
+    [-18.4, -12.6, 0.7, 3.8],
+    [-17.2, -11.2, 0.6, 2.2],
+    [-16.4, -19.0, 2.55, 8.2],
+    [-14.6, -20.2, 2.75, 4.6],
+    [-11.4, -24.2, 3.6, 8.8],
+    [-4.2, -25.2, 3.9, 6.2],
+    [4.4, -25.0, 3.9, 8.6],
+    [6.4, -24.4, 3.7, 4.4],
     [11.8, -24.0, 3.6, 8.0],
-    [16.8, -19.2, 2.55, 7.6],
-    [18.8, -11.8, 0.6, 6.4]
+    [16.6, -19.2, 2.55, 7.6],
+    [18.6, -11.8, 0.6, 6.6],
+    [20.2, -10.8, 0.6, 3.1]
   ];
   skylineCedars.forEach(([tx, tz, ty, th], idx) => {
-    const cedar = createFairyPineTree({ height: th, radius: th * 0.28, layers: 4 });
+    const radRatio = 0.25 + (idx % 3) * 0.045;
+    const cedar = createFairyPineTree({ height: th, radius: th * radRatio, layers: th > 5.5 ? 5 : 3 });
     cedar.position.set(tx, ty, tz);
     tagEditable(cedar, `🌲 后排天际线雪松 #${idx + 1}`);
     group.add(cedar);
