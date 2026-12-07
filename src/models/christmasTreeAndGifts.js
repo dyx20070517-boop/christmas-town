@@ -1054,6 +1054,10 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     twinklingLights.map((l) => l.mat)
   );
 
+  const _tailWorld = new THREE.Vector3();
+  const _trainLookTarget = new THREE.Vector3();
+  let sgSnowUploadAccum = 0;
+
   function update(dt, elapsed) {
     if (group.visible) {
       // Twinkle town tree fairy lights
@@ -1109,9 +1113,10 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
 
     // Update long iridescent Stardust Ribbon + Twinkling 4-point Star Sparkles behind Santa's sleigh
     sgSleighOrbit.updateMatrixWorld(true);
-    const tailWorld = new THREE.Vector3(-0.78, 0.14, 0);
-    sgSantaTeam.localToWorld(tailWorld);
-    tailWorld.sub(snowGlobeWorld.position);
+    _tailWorld.set(-0.78, 0.14, 0);
+    sgSantaTeam.localToWorld(_tailWorld);
+    _tailWorld.sub(snowGlobeWorld.position);
+    const tailWorld = _tailWorld;
 
     ribbonSampleAccum += dt;
     if (ribbonSampleAccum >= 0.045 || ribbonHistory.length === 0) {
@@ -1244,10 +1249,15 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
           anyCarVisible = true;
           const pos = trackCurve.getPointAt(carU);
           const lookPt = trackCurve.getPointAt(Math.min(1, carU + 0.008));
-          car.position.copy(pos).add(new THREE.Vector3(0, 0.04, 0));
-          car.lookAt(lookPt.clone().add(new THREE.Vector3(0, 0.04, 0)).add(snowGlobeWorld.position));
+          car.position.set(pos.x, pos.y + 0.04, pos.z);
+          _trainLookTarget.set(
+            lookPt.x + snowGlobeWorld.position.x,
+            lookPt.y + 0.04 + snowGlobeWorld.position.y,
+            lookPt.z + snowGlobeWorld.position.z
+          );
+          car.lookAt(_trainLookTarget);
           if (idx === 0) {
-            trainHeadLight.position.copy(pos).add(new THREE.Vector3(0, 0.55, 0));
+            trainHeadLight.position.set(pos.x, pos.y + 0.55, pos.z);
             trainHeadLight.intensity = 4.2;
           }
         } else {
@@ -1291,16 +1301,21 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
       }
     }
 
-    // Snow falling inside the Snow Globe World
-    const arr = sgSnowGeo.attributes.position.array;
-    for (let i = 0; i < sgSnowCount; i++) {
-      arr[i * 3 + 1] -= dt * (1.2 + (i % 5) * 0.25);
-      arr[i * 3] += Math.sin(elapsed * 0.8 + i) * dt * 0.25;
-      if (arr[i * 3 + 1] < 0) {
-        arr[i * 3 + 1] = 15.5;
+    // Snow falling inside the Snow Globe World (throttled GPU buffer upload to 30Hz)
+    sgSnowUploadAccum += dt;
+    if (sgSnowUploadAccum >= 0.032) {
+      const stepDt = sgSnowUploadAccum;
+      sgSnowUploadAccum = 0;
+      const arr = sgSnowGeo.attributes.position.array;
+      for (let i = 0; i < sgSnowCount; i++) {
+        arr[i * 3 + 1] -= stepDt * (1.2 + (i % 5) * 0.25);
+        arr[i * 3] += Math.sin(elapsed * 0.8 + i) * stepDt * 0.25;
+        if (arr[i * 3 + 1] < 0) {
+          arr[i * 3 + 1] = 15.5;
+        }
       }
+      sgSnowGeo.attributes.position.needsUpdate = true;
     }
-    sgSnowGeo.attributes.position.needsUpdate = true;
   }
 
   return {

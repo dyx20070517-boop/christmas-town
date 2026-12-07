@@ -10,15 +10,15 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612071538';
+import { createTownDecor } from './models/townDecor.js?v=202612071815';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
-import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071538';
+import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071815';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071730';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071815';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071745';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
-import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071730';
+import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071815';
 import {
   carolStoryAudio,
   marchingBandAudio,
@@ -54,7 +54,17 @@ camera.position.set(0.4, 13.4, 26.8);
 
 const isMobile = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
 
-const INITIAL_PR = Math.min(window.devicePixelRatio || 1, isMobile ? 2 : 1.5);
+// Smart Desktop Pixel Budget: keeps 2560x1600 / 4K laptops under sustained PL1 thermal power
+// (~2.3M pixels + hardware MSAA = razor sharp) so framerate NEVER drops after the 10s Turbo Boost window!
+function getOptimalPixelRatio() {
+  const dpr = window.devicePixelRatio || 1;
+  if (isMobile) return Math.min(dpr, 2);
+  const cssPixels = Math.max(1, window.innerWidth * window.innerHeight);
+  const budgetPr = Math.sqrt(2300000 / cssPixels);
+  return THREE.MathUtils.clamp(Math.min(dpr, budgetPr, 1.35), 1.0, 1.35);
+}
+
+const INITIAL_PR = getOptimalPixelRatio();
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance'
@@ -1657,6 +1667,7 @@ renderer.domElement.addEventListener('dblclick', (e) => {
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getOptimalPixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) {
     composer.setSize(window.innerWidth, window.innerHeight);

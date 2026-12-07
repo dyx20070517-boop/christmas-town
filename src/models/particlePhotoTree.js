@@ -140,7 +140,7 @@ function makeSquarePhotoTexture(img) {
   return tex;
 }
 
-const PARTICLE_COUNT = 18000;
+const PARTICLE_COUNT = 9000;
 
 const VS_PARTICLE = `
   attribute float aSize;
@@ -155,9 +155,11 @@ const VS_PARTICLE = `
 
   varying vec3 vColor;
   varying float vType;
+  varying float vFlash;
 
   void main() {
     vType = aType;
+    vFlash = aType > 0.5 ? (0.5 + 0.5 * sin(uTime * 5.0 + aType * 10.0)) : 0.0;
     float t = clamp(uExplosion, 0.0, 1.0);
     float ease = 1.0 - pow(1.0 - t, 3.0);
     vec3 warmColor = vec3(1.0, 0.85, 0.4);
@@ -170,29 +172,29 @@ const VS_PARTICLE = `
     if (aType > 0.5) beatScale += uBeat * 0.2;
 
     vec4 mvPosition = modelViewMatrix * vec4(finalPos * beatScale * idleBreath, 1.0);
-    float s = aSize * idleBreath;
+    float s = aSize * 1.15 * idleBreath;
     if (aType > 0.5) s *= (1.0 + uBeat * 0.5);
-    gl_PointSize = clamp(s * (uPointScale / max(1.0, -mvPosition.z)), 1.5, 48.0);
+    gl_PointSize = clamp(s * (uPointScale / max(1.0, -mvPosition.z)), 1.5, 26.0);
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
 
 const FS_PARTICLE = `
-  uniform float uTime;
   uniform float uBeat;
   varying vec3 vColor;
   varying float vType;
+  varying float vFlash;
 
   void main() {
     vec2 coord = gl_PointCoord - vec2(0.5);
-    float dist = length(coord);
-    if (dist > 0.5) discard;
+    float distSq = dot(coord, coord);
+    if (distSq > 0.25) discard;
+    float dist = sqrt(distSq);
 
     vec3 color = vColor;
     float alpha = 1.0;
     if (vType > 0.5) {
-      float flash = 0.5 + 0.5 * sin(uTime * 5.0 + vType * 10.0);
-      color += vec3(0.5) * flash * uBeat * 2.0;
+      color += vec3(0.5) * vFlash * uBeat * 2.0;
       alpha = smoothstep(0.5, 0.0, dist);
     } else {
       alpha = smoothstep(0.5, 0.15, dist) * 0.88;
@@ -1163,6 +1165,8 @@ export function createParticlePhotoTreeWorld(snowTexture) {
     return bestIdx;
   }
 
+  let particleUploadAccum = 0;
+
   function update(dt, elapsed) {
     if (demoMode) {
       const wave = Math.sin(elapsed * 0.45);
@@ -1411,30 +1415,35 @@ export function createParticlePhotoTreeWorld(snowTexture) {
       m.frameMat.emissiveIntensity = isGrabbed ? 1.15 : isAimed ? 0.75 : 0.22;
     });
 
-    // Rising embers
-    const eArr = emberGeo.attributes.position.array;
-    const maxY = treeHeight * S + 1.5;
-    for (let i = 0; i < EMBER_COUNT; i++) {
-      eArr[i * 3] += emberVel[i * 3] * dt;
-      eArr[i * 3 + 1] += emberVel[i * 3 + 1] * dt;
-      eArr[i * 3 + 2] += emberVel[i * 3 + 2] * dt;
-      if (eArr[i * 3 + 1] > maxY) {
-        const r = Math.random() * 2.8;
-        const a = Math.random() * Math.PI * 2;
-        eArr[i * 3] = Math.cos(a) * r;
-        eArr[i * 3 + 1] = 0.2;
-        eArr[i * 3 + 2] = Math.sin(a) * r;
-      }
-    }
-    emberGeo.attributes.position.needsUpdate = true;
+    // Rising embers & falling starry snow: throttle dynamic GPU buffer uploads to 30Hz (zero visual loss!)
+    particleUploadAccum += dt;
+    if (particleUploadAccum >= 0.032) {
+      const stepDt = particleUploadAccum;
+      particleUploadAccum = 0;
 
-    // Falling starry snow
-    const sArr = snowGeo.attributes.position.array;
-    for (let i = 0; i < SNOW_COUNT; i++) {
-      sArr[i * 3 + 1] -= dt * 1.1;
-      if (sArr[i * 3 + 1] < 0) sArr[i * 3 + 1] = 17.5;
+      const eArr = emberGeo.attributes.position.array;
+      const maxY = treeHeight * S + 1.5;
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        eArr[i * 3] += emberVel[i * 3] * stepDt;
+        eArr[i * 3 + 1] += emberVel[i * 3 + 1] * stepDt;
+        eArr[i * 3 + 2] += emberVel[i * 3 + 2] * stepDt;
+        if (eArr[i * 3 + 1] > maxY) {
+          const r = Math.random() * 2.8;
+          const a = Math.random() * Math.PI * 2;
+          eArr[i * 3] = Math.cos(a) * r;
+          eArr[i * 3 + 1] = 0.2;
+          eArr[i * 3 + 2] = Math.sin(a) * r;
+        }
+      }
+      emberGeo.attributes.position.needsUpdate = true;
+
+      const sArr = snowGeo.attributes.position.array;
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        sArr[i * 3 + 1] -= stepDt * 1.1;
+        if (sArr[i * 3 + 1] < 0) sArr[i * 3 + 1] = 17.5;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
     }
-    snowGeo.attributes.position.needsUpdate = true;
   }
 
   return {

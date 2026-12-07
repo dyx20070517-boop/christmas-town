@@ -917,17 +917,24 @@ export function createTownDecor(haloTexture, snowTexture) {
   // Batch static perimeter trees, terrain, plaza stones, fences, and lamps into minimal draw calls
   mergeStaticMeshes(group, [snowman1, snowman2, ...musicians.map((m) => m.mesh)]);
 
+  let snowUploadAccum = 0;
+
   function update(dt, elapsed) {
-    const arr = snowGeo.attributes.position.array;
-    const mult = heavySnow ? 1.85 : 1.0;
-    for (let i = 0; i < snowCount; i++) {
-      arr[i * 3 + 1] -= dt * snowSpeeds[i] * mult;
-      arr[i * 3] += Math.sin(elapsed * 0.6 + i) * dt * 0.22;
-      if (arr[i * 3 + 1] < 0) {
-        arr[i * 3 + 1] = 22;
+    snowUploadAccum += dt;
+    if (snowUploadAccum >= 0.032) {
+      const stepDt = snowUploadAccum;
+      snowUploadAccum = 0;
+      const arr = snowGeo.attributes.position.array;
+      const mult = heavySnow ? 1.85 : 1.0;
+      for (let i = 0; i < snowCount; i++) {
+        arr[i * 3 + 1] -= stepDt * snowSpeeds[i] * mult;
+        arr[i * 3] += Math.sin(elapsed * 0.6 + i) * stepDt * 0.22;
+        if (arr[i * 3 + 1] < 0) {
+          arr[i * 3 + 1] = 22;
+        }
       }
+      snowGeo.attributes.position.needsUpdate = true;
     }
-    snowGeo.attributes.position.needsUpdate = true;
 
     snowman1.rotation.z = Math.sin(elapsed * 1.4) * 0.03;
     snowman2.rotation.z = Math.cos(elapsed * 1.4) * 0.03;
