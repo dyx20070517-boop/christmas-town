@@ -10,7 +10,7 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612080135';
+import { createTownDecor } from './models/townDecor.js?v=202612080220';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
@@ -31,10 +31,11 @@ import {
   playGoldenBurstSound,
   playPhotoFlyInSound,
   playPhotoReturnSound,
+  playSantaReindeerHoHoHo,
   playScrollCloseSound,
   playScrollUnfurlSound,
   townAmbienceAudio
-} from './audio.js?v=202612080115';
+} from './audio.js?v=202612080220';
 import { createHandGestureController } from './handControl.js?v=202612071645';
 
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
@@ -46,7 +47,7 @@ const DEFAULT_LOCK_NAME = '圣诞星';
 // =========================================================================
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0b2466, 0.0056);
+scene.fog = new THREE.FogExp2(0x0b1a44, 0.0036);
 
 const camera = new THREE.PerspectiveCamera(
   48,
@@ -115,7 +116,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.maxPolarAngle = Math.PI * 0.485;
 controls.minDistance = 2.5;
-controls.maxDistance = 52;
+controls.maxDistance = 88;
 controls.target.set(0, 2.1, -2.5);
 
 // =========================================================================
@@ -578,69 +579,82 @@ document.getElementById('btn-toggle-snow').addEventListener('click', (e) => {
 // Switchable Sky & Lighting Moods (蓝调雪夜 / 粉红晚霞 / 蓝橙撞色落日 / 极光星夜 / 暖金晨雪)
 const SKY_MOODS = [
   {
-    key: 'blueNight',
-    label: '🌌 蓝调雪夜',
-    fog: 0x0b2466,
-    hemiSky: 0x88baff,
-    hemiGnd: 0x243b68,
-    hemiInt: 1.25,
-    sunCol: 0xb8d8ff,
-    sunInt: 1.32,
-    sunPos: [-16, 26, 18],
+    key: 'blueMilkyWay',
+    label: '✨ 蓝紫银河',
+    fog: 0x0b1a44,
+    hemiSky: 0x90b4ff,
+    hemiGnd: 0x262958,
+    hemiInt: 1.28,
+    sunCol: 0xc2d8ff,
+    sunInt: 1.38,
+    sunPos: [16, 28, -22],
     fillCol: 0xffcb8a,
+    fillInt: 0.85
+  },
+  {
+    key: 'auroraSnow',
+    label: '🌌 极光粉雪',
+    fog: 0x453b6e,
+    hemiSky: 0x8ef5d4,
+    hemiGnd: 0x5c3e68,
+    hemiInt: 1.38,
+    sunCol: 0xffb8d0,
+    sunInt: 1.48,
+    sunPos: [14, 24, -26],
+    fillCol: 0x88ffe0,
+    fillInt: 0.88
+  },
+  {
+    key: 'purpleGalaxy',
+    label: '🌠 紫韵星河',
+    fog: 0x260d3d,
+    hemiSky: 0xc47cff,
+    hemiGnd: 0x3b1a46,
+    hemiInt: 1.24,
+    sunCol: 0xe2a8ff,
+    sunInt: 1.35,
+    sunPos: [22, 26, -24],
+    fillCol: 0xff9a76,
     fillInt: 0.82
   },
   {
-    key: 'pinkSunset',
-    label: '🌸 粉红晚霞',
-    fog: 0x6e3b68,
-    hemiSky: 0xffb6d2,
-    hemiGnd: 0x4c2e59,
-    hemiInt: 1.38,
-    sunCol: 0xff9ec0,
-    sunInt: 1.55,
-    sunPos: [-24, 14, -22],
-    fillCol: 0xffd2b8,
+    key: 'cologneDusk',
+    label: '🌇 蓝粉暮霞',
+    fog: 0x2f4b7e,
+    hemiSky: 0x6ea2e8,
+    hemiGnd: 0x683c56,
+    hemiInt: 1.36,
+    sunCol: 0xff98a4,
+    sunInt: 1.58,
+    sunPos: [-18, 18, -26],
+    fillCol: 0xffc49c,
     fillInt: 0.92
   },
   {
-    key: 'blueOrangeSunset',
-    label: '🌇 蓝橙落日',
-    fog: 0x2e4578,
-    hemiSky: 0x3b82f6,
-    hemiGnd: 0x7c3e26,
-    hemiInt: 1.35,
-    sunCol: 0xff8232,
-    sunInt: 1.85,
-    sunPos: [26, 11, -20],
-    fillCol: 0x4f95ff,
-    fillInt: 0.95
-  },
-  {
-    key: 'auroraNight',
-    label: '✨ 极光星夜',
-    fog: 0x0d2c42,
-    hemiSky: 0x6ef2cc,
-    hemiGnd: 0x242854,
-    hemiInt: 1.3,
-    sunCol: 0x88ffe0,
-    sunInt: 1.25,
-    sunPos: [-18, 24, 12],
-    fillCol: 0xb68aff,
-    fillInt: 0.78
-  },
-  {
-    key: 'goldenMorning',
-    label: '🌤️ 暖金晨雪',
-    fog: 0x7fa9d6,
-    hemiSky: 0xd8ecff,
-    hemiGnd: 0x8a7c6e,
-    hemiInt: 1.48,
-    sunCol: 0xffe4a8,
-    sunInt: 1.72,
-    sunPos: [22, 22, 16],
-    fillCol: 0xfff0d4,
+    key: 'violetDawn',
+    label: '☁️ 紫霞云海',
+    fog: 0x4d2f6e,
+    hemiSky: 0xb876d8,
+    hemiGnd: 0x6e3a48,
+    hemiInt: 1.42,
+    sunCol: 0xffa668,
+    sunInt: 1.68,
+    sunPos: [16, 16, -26],
+    fillCol: 0x8ac4ff,
     fillInt: 0.9
+  },
+  {
+    key: 'fierySunset',
+    label: '🔥 火烧晚霞',
+    fog: 0x38385c,
+    hemiSky: 0x3b7ad6,
+    hemiGnd: 0x8c3a18,
+    hemiInt: 1.38,
+    sunCol: 0xff7824,
+    sunInt: 1.88,
+    sunPos: [0, 12, -28],
+    fillCol: 0x5c9eff,
+    fillInt: 0.92
   }
 ];
 let skyMoodIdx = 0;
@@ -1926,6 +1940,13 @@ function handleDoubleAction(clientX, clientY) {
   }
 
   if (!meta) return;
+
+  if (meta.type === 'santaMoonSleigh') {
+    playSantaReindeerHoHoHo();
+    townDecor.alpineBackdrop.triggerSleighGreet();
+    showToast('🦌 驯鹿发出欢快鸣叫！🎅 圣诞老人乘雪橇掠过圆月大笑：“吼——吼——吼—— Merry Christmas!”', 5600);
+    return;
+  }
 
   if (meta.type === 'fairyLamp') {
     playMagicChime();

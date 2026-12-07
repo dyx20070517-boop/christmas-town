@@ -864,3 +864,106 @@ export function playDoorOpenSound() {
     // ignore
   }
 }
+
+/**
+ * Reindeer joyful bugle call + shimmering sleigh bells + Santa's iconic "Ho! Ho! Ho! (吼吼吼)"!
+ */
+export function playSantaReindeerHoHoHo() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Lively Reindeer Bugle Call (warm nasal formant glide 320Hz -> 560Hz -> 295Hz)
+    const deerOsc = ctx.createOscillator();
+    const deerVib = ctx.createOscillator();
+    const deerVibGain = ctx.createGain();
+    const deerFormant = ctx.createBiquadFilter();
+    const deerGain = ctx.createGain();
+
+    deerOsc.type = 'sawtooth';
+    deerOsc.frequency.setValueAtTime(320, now);
+    deerOsc.frequency.exponentialRampToValueAtTime(560, now + 0.14);
+    deerOsc.frequency.exponentialRampToValueAtTime(295, now + 0.42);
+
+    deerVib.frequency.value = 18;
+    deerVibGain.gain.value = 14;
+    deerVib.connect(deerVibGain);
+    deerVibGain.connect(deerOsc.frequency);
+
+    deerFormant.type = 'bandpass';
+    deerFormant.frequency.setValueAtTime(980, now);
+    deerFormant.frequency.linearRampToValueAtTime(1320, now + 0.16);
+    deerFormant.frequency.linearRampToValueAtTime(760, now + 0.42);
+    deerFormant.Q.value = 2.6;
+
+    deerGain.gain.setValueAtTime(0.0001, now);
+    deerGain.gain.linearRampToValueAtTime(0.12, now + 0.06);
+    deerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+
+    deerOsc.connect(deerFormant);
+    deerFormant.connect(deerGain);
+    deerGain.connect(ctx.destination);
+    deerOsc.start(now);
+    deerVib.start(now);
+    deerOsc.stop(now + 0.48);
+    deerVib.stop(now + 0.48);
+
+    // 2. Crisp Sleigh Bell Jingles
+    playChimeNotes(
+      ctx,
+      [
+        { f: 1567.98, t: 0.08, d: 0.22 },
+        { f: 2093.0, t: 0.14, d: 0.24 },
+        { f: 1760.0, t: 0.22, d: 0.22 },
+        { f: 2349.32, t: 0.3, d: 0.28 },
+        { f: 2093.0, t: 0.42, d: 0.35 }
+      ],
+      0.06
+    );
+
+    // 3. Santa's Iconic Jolly Deep "Ho! Ho! Ho!" (3 booming formant-shaped bass-baritone bursts!)
+    const hos = [
+      { start: 0.52, f0: 132, f1: 108, dur: 0.28 },
+      { start: 0.88, f0: 124, f1: 98, dur: 0.28 },
+      { start: 1.24, f0: 118, f1: 88, dur: 0.40 }
+    ];
+    hos.forEach(({ start, f0, f1, dur }) => {
+      const t0 = now + start;
+      // Breathy "H-" onset burst
+      playFilteredNoiseSweep(ctx, { startFreq: 950, endFreq: 520, duration: 0.07, peakGain: 0.065, delay: start });
+
+      // Deep chest voice oscillator routed through dual vowel-"O" formants (480Hz + 880Hz)
+      const voice = ctx.createOscillator();
+      voice.type = 'sawtooth';
+      voice.frequency.setValueAtTime(f0, t0 + 0.03);
+      voice.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+
+      const f1Filt = ctx.createBiquadFilter();
+      f1Filt.type = 'bandpass';
+      f1Filt.frequency.value = 480;
+      f1Filt.Q.value = 3.6;
+
+      const f2Filt = ctx.createBiquadFilter();
+      f2Filt.type = 'bandpass';
+      f2Filt.frequency.value = 880;
+      f2Filt.Q.value = 4.2;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t0 + 0.02);
+      env.gain.linearRampToValueAtTime(0.22, t0 + 0.07);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.04);
+
+      voice.connect(f1Filt);
+      voice.connect(f2Filt);
+      f1Filt.connect(env);
+      f2Filt.connect(env);
+      env.connect(ctx.destination);
+
+      voice.start(t0 + 0.02);
+      voice.stop(t0 + dur + 0.06);
+    });
+  } catch {
+    // ignore
+  }
+}

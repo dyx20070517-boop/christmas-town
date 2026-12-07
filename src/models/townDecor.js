@@ -9,6 +9,7 @@ import {
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
 import { createFairyLampVillage } from './fairyLampVillage.js?v=202612080135';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
+import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612080220';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -22,10 +23,10 @@ export function createTownDecor(haloTexture, snowTexture) {
   );
   group.add(skyDome);
 
-  // Full moon / low sunset sun in the winter sky
-  const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff5d4 });
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(5.5, 24, 24), moonMat);
-  moon.position.set(-45, 58, -85);
+  // Full luminous moon in the winter sky (positioned majestically above the Christmas Tree & Meili peaks!)
+  const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(7.2, 28, 24), moonMat);
+  moon.position.set(16, 40, -82);
   group.add(moon);
   let moonHalo = null;
   if (haloTexture) {
@@ -34,87 +35,217 @@ export function createTownDecor(haloTexture, snowTexture) {
         map: haloTexture,
         color: 0xffe9a6,
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.58,
         depthWrite: false
       })
     );
-    moonHalo.scale.set(28, 28, 1);
+    moonHalo.scale.set(38, 38, 1);
     moonHalo.position.copy(moon.position);
     group.add(moonHalo);
   }
 
-  const skyMoodTexCache = { blueNight: skyTex };
+  // Image 7 Santa Moon Sleigh + Image 10 Meili Snow Mountain Range + Images 8-9 Nordic Hillside Cottages!
+  const alpineBackdrop = createAlpineWorldBackdrop(haloTexture);
+  alpineBackdrop.setMoonAnchor(moon.position);
+  group.add(alpineBackdrop.group);
+
+  const skyMoodTexCache = {};
   function buildSkyMoodTexture(moodKey) {
     if (skyMoodTexCache[moodKey]) return skyMoodTexCache[moodKey];
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 256;
+    c.width = 1024;
+    c.height = 512;
     const ctx = c.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
 
-    if (moodKey === 'pinkSunset') {
-      // Dreamy Rose-Pink & Lavender Dusk (粉红晚霞)
-      g.addColorStop(0.0, '#2a1b4a');
-      g.addColorStop(0.32, '#7d3f7a');
-      g.addColorStop(0.58, '#e37ba4');
-      g.addColorStop(0.76, '#ffb6c8');
-      g.addColorStop(1.0, '#ffd8c4');
-    } else if (moodKey === 'blueOrangeSunset') {
-      // Dramatic Cobalt-Blue & Fiery Tangerine-Orange Contrast Sunset (蓝橙撞色落日)
-      g.addColorStop(0.0, '#0a1e5e');
-      g.addColorStop(0.34, '#1b4a9c');
-      g.addColorStop(0.54, '#5a6da8');
-      g.addColorStop(0.72, '#ff7d32');
-      g.addColorStop(0.88, '#ffab4c');
-      g.addColorStop(1.0, '#ffcf70');
-    } else if (moodKey === 'auroraNight') {
-      // Emerald-Violet Northern Lights Winter Night (极光星夜)
-      g.addColorStop(0.0, '#06132b');
-      g.addColorStop(0.32, '#0d3b4c');
-      g.addColorStop(0.55, '#1e8c78');
-      g.addColorStop(0.75, '#4b3e7c');
-      g.addColorStop(1.0, '#102042');
-    } else {
-      // Crisp Champagne-Gold Winter Sunrise (暖金晨雪)
-      g.addColorStop(0.0, '#3a6eb5');
-      g.addColorStop(0.38, '#7eb4e6');
-      g.addColorStop(0.68, '#ffe0a8');
-      g.addColorStop(1.0, '#fff3d6');
-    }
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 512, 256);
+    if (moodKey === 'auroraSnow') {
+      // Image 1: Lights over Snow — Deep Indigo-Violet Zenith + Emerald Aurora + Pastel Rose-Pink & Peach Horizon!
+      g.addColorStop(0.0, '#1e1a4a');
+      g.addColorStop(0.28, '#46377a');
+      g.addColorStop(0.54, '#8b5d9a');
+      g.addColorStop(0.72, '#e68fb2');
+      g.addColorStop(0.88, '#ffd4b8');
+      g.addColorStop(1.0, '#8ba8d4');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
 
-    // Soft painted twilight clouds
-    for (let i = 0; i < 18; i++) {
-      const cx = (i * 59) % 512;
-      const cy = 112 + ((i * 23) % 72);
-      const rx = 38 + (i % 4) * 18;
-      const ry = 8 + (i % 3) * 5;
-      const cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
-      const cloudCol =
-        moodKey === 'pinkSunset'
-          ? 'rgba(255,214,228,0.42)'
-          : moodKey === 'blueOrangeSunset'
-            ? i % 2 === 0 ? 'rgba(255,148,68,0.48)' : 'rgba(120,175,255,0.3)'
-            : moodKey === 'auroraNight'
-              ? 'rgba(110,255,205,0.28)'
-              : 'rgba(255,248,225,0.42)';
-      cg.addColorStop(0, cloudCol);
-      cg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = cg;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Gentle high-altitude stars for night/twilight moods
-    if (moodKey !== 'goldenMorning') {
-      ctx.fillStyle = 'rgba(255,252,240,0.75)';
-      for (let s = 0; s < 140; s++) {
-        const sx = (s * 97.3) % 512;
-        const sy = (s * 41.7) % 105;
-        ctx.fillRect(sx, sy, 1.4, 1.4);
+      // Sweeping diagonal mint-emerald & turquoise Aurora Borealis curtains!
+      for (let a = 0; a < 5; a++) {
+        ctx.save();
+        ctx.translate(220 + a * 180, 165 + (a % 2) * 35);
+        ctx.rotate(-0.42 + (a % 3) * 0.08);
+        const ag = ctx.createLinearGradient(-220, 0, 220, 0);
+        ag.addColorStop(0, 'rgba(60,255,190,0)');
+        ag.addColorStop(0.35, 'rgba(72,245,195,0.42)');
+        ag.addColorStop(0.6, 'rgba(130,255,220,0.34)');
+        ag.addColorStop(1, 'rgba(255,160,210,0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 240, 34 + (a % 2) * 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
+    } else if (moodKey === 'purpleGalaxy') {
+      // Image 2: Under the Galaxy — Deep Mulberry-Purple Starry Night + Purple Milky Way + Coral Horizon + Shooting Star!
+      g.addColorStop(0.0, '#0a0418');
+      g.addColorStop(0.34, '#240b3a');
+      g.addColorStop(0.62, '#5a1e68');
+      g.addColorStop(0.80, '#b84a7c');
+      g.addColorStop(0.92, '#ff9868');
+      g.addColorStop(1.0, '#1a0a24');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Vertical-diagonal glowing mulberry Milky Way column
+      for (let m = 0; m < 14; m++) {
+        const mx = 160 + m * 24 + Math.sin(m) * 18;
+        const my = 40 + m * 22;
+        const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 95);
+        mg.addColorStop(0, 'rgba(218,132,255,0.28)');
+        mg.addColorStop(0.5, 'rgba(142,58,195,0.16)');
+        mg.addColorStop(1, 'rgba(40,10,60,0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mx, my, 95, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Crisp silver shooting star streak across the center sky!
+      ctx.strokeStyle = 'rgba(255,245,255,0.88)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(430, 195);
+      ctx.lineTo(590, 212);
+      ctx.stroke();
+    } else if (moodKey === 'cologneDusk') {
+      // Image 3: Cologne Dusk — Deep Sapphire-Cobalt Sky + Layered Rose-Pink & Coral Twilight Cloud Ribbons!
+      g.addColorStop(0.0, '#10356e');
+      g.addColorStop(0.32, '#24589c');
+      g.addColorStop(0.58, '#6e76a8');
+      g.addColorStop(0.76, '#d97c8e');
+      g.addColorStop(0.90, '#ff9d7a');
+      g.addColorStop(1.0, '#2c3d68');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Layered horizontal pink-magenta & slate-blue wispy dusk cloud bands
+      for (let i = 0; i < 42; i++) {
+        const cx = (i * 89) % 1024;
+        const cy = 140 + ((i * 31) % 210);
+        const rx = 80 + (i % 5) * 44;
+        const ry = 10 + (i % 4) * 7;
+        const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+        const col = i % 3 === 0 ? 'rgba(255,134,158,0.52)' : i % 3 === 1 ? 'rgba(255,176,142,0.44)' : 'rgba(66,94,148,0.48)';
+        cg.addColorStop(0, col);
+        cg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (moodKey === 'violetDawn') {
+      // Image 4: Violet & Tangerine Cloudscape — Dramatic Billowing Violet-Magenta Clouds + Sky-Blue Rift + Golden Horizon!
+      g.addColorStop(0.0, '#2b1b5c');
+      g.addColorStop(0.28, '#5e388a');
+      g.addColorStop(0.52, '#a65ba6');
+      g.addColorStop(0.70, '#ff927a');
+      g.addColorStop(0.84, '#ffd468');
+      g.addColorStop(1.0, '#3a2458');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Luminous sky-blue break in the clouds + dramatic violet-magenta & tangerine cumulus billows!
+      const blueRift = ctx.createRadialGradient(560, 210, 20, 560, 210, 220);
+      blueRift.addColorStop(0, 'rgba(110,185,255,0.62)');
+      blueRift.addColorStop(1, 'rgba(110,185,255,0)');
+      ctx.fillStyle = blueRift;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      for (let i = 0; i < 48; i++) {
+        const cx = (i * 73) % 1024;
+        const cy = 95 + ((i * 37) % 250);
+        const rx = 68 + (i % 5) * 32;
+        const ry = 22 + (i % 4) * 12;
+        const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+        const col =
+          i % 4 === 0
+            ? 'rgba(255,130,96,0.58)'
+            : i % 4 === 1
+              ? 'rgba(176,88,188,0.54)'
+              : i % 4 === 2
+                ? 'rgba(64,42,108,0.52)'
+                : 'rgba(255,210,120,0.45)';
+        cg.addColorStop(0, col);
+        cg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (moodKey === 'fierySunset') {
+      // Image 5: Fiery Mackerel Sunset — Deep Clear Cerulean Zenith + Blazing Vermilion-Orange & Gold 火烧云!
+      g.addColorStop(0.0, '#072a5e');
+      g.addColorStop(0.32, '#165296');
+      g.addColorStop(0.56, '#4876a8');
+      g.addColorStop(0.72, '#ff6d1c');
+      g.addColorStop(0.86, '#ff9f2e');
+      g.addColorStop(1.0, '#c8340e');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Scattered glowing fiery orange-gold altocumulus cloud tufts across the blue-orange sky!
+      for (let i = 0; i < 64; i++) {
+        const cx = (i * 67) % 1024;
+        const cy = 90 + ((i * 29) % 270);
+        const rx = 44 + (i % 5) * 26;
+        const ry = 10 + (i % 3) * 7;
+        const cg = ctx.createRadialGradient(cx, cy, 3, cx, cy, rx);
+        const col = i % 2 === 0 ? 'rgba(255,152,48,0.68)' : 'rgba(255,96,28,0.56)';
+        cg.addColorStop(0, col);
+        cg.addColorStop(1, 'rgba(255,120,30,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Image 6 (Default): Blue-Violet Milky Way Night — Deep Sapphire Sky + Diagonal Galactic Core + Warm Left Horizon!
+      g.addColorStop(0.0, '#060c24');
+      g.addColorStop(0.35, '#131d4a');
+      g.addColorStop(0.65, '#3a2c6e');
+      g.addColorStop(0.84, '#6b3b7c');
+      g.addColorStop(1.0, '#121c38');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Diagonal Sapphire-Lavender Milky Way Arc across the heavens (Image 6!)
+      for (let m = 0; m < 22; m++) {
+        const mx = 420 + m * 22;
+        const my = 40 + m * 18;
+        const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 115);
+        mg.addColorStop(0, m % 2 === 0 ? 'rgba(182,198,255,0.34)' : 'rgba(196,122,255,0.28)');
+        mg.addColorStop(0.55, 'rgba(92,104,196,0.16)');
+        mg.addColorStop(1, 'rgba(15,20,50,0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mx, my, 115, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Faint warm amber-peach twilight whisper on the far left horizon (Image 6!)
+      const leftGlow = ctx.createRadialGradient(90, 380, 10, 90, 380, 260);
+      leftGlow.addColorStop(0, 'rgba(255,156,96,0.44)');
+      leftGlow.addColorStop(1, 'rgba(255,156,96,0)');
+      ctx.fillStyle = leftGlow;
+      ctx.fillRect(0, 0, 1024, 512);
+    }
+
+    // Crisp multi-brightness starfield for night / aurora / galaxy skies
+    const starCount = moodKey === 'purpleGalaxy' || moodKey === 'blueMilkyWay' ? 520 : moodKey === 'auroraSnow' ? 240 : 90;
+    for (let s = 0; s < starCount; s++) {
+      const sx = (s * 137.5) % 1024;
+      const sy = (s * 53.3) % (moodKey === 'fierySunset' ? 140 : 320);
+      const sz = s % 9 === 0 ? 2.2 : 1.2;
+      ctx.fillStyle = s % 5 === 0 ? 'rgba(210,232,255,0.9)' : 'rgba(255,252,240,0.82)';
+      ctx.fillRect(sx, sy, sz, sz);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -126,28 +257,35 @@ export function createTownDecor(haloTexture, snowTexture) {
   function setSkyMood(moodKey) {
     skyDomeMat.map = buildSkyMoodTexture(moodKey);
     skyDomeMat.needsUpdate = true;
-    if (moodKey === 'pinkSunset') {
-      moon.position.set(-55, 26, -110);
-      moonMat.color.setHex(0xffd2d8);
-      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xff9eb8); moonHalo.scale.set(42, 42, 1); }
-    } else if (moodKey === 'blueOrangeSunset') {
-      moon.position.set(48, 20, -112);
-      moonMat.color.setHex(0xffa44a);
-      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xff7d2e); moonHalo.scale.set(52, 52, 1); }
-    } else if (moodKey === 'auroraNight') {
-      moon.position.set(-42, 56, -88);
-      moonMat.color.setHex(0xd6fff2);
-      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0x62f2c8); moonHalo.scale.set(34, 34, 1); }
-    } else if (moodKey === 'goldenMorning') {
-      moon.position.set(52, 42, -98);
-      moonMat.color.setHex(0xfff5cc);
-      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xffe08a); moonHalo.scale.set(44, 44, 1); }
+    if (moodKey === 'auroraSnow') {
+      moon.position.set(14, 42, -82);
+      moonMat.color.setHex(0xfff8e6);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0x9effe0); moonHalo.scale.set(42, 42, 1); }
+    } else if (moodKey === 'purpleGalaxy') {
+      moon.position.set(22, 44, -84);
+      moonMat.color.setHex(0xf6e4ff);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xd48cff); moonHalo.scale.set(40, 40, 1); }
+    } else if (moodKey === 'cologneDusk') {
+      moon.position.set(-18, 34, -84);
+      moonMat.color.setHex(0xffd8d2);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xff9cb2); moonHalo.scale.set(46, 46, 1); }
+    } else if (moodKey === 'violetDawn') {
+      moon.position.set(16, 32, -84);
+      moonMat.color.setHex(0xffd896);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xff9668); moonHalo.scale.set(50, 50, 1); }
+    } else if (moodKey === 'fierySunset') {
+      moon.position.set(0, 26, -86);
+      moonMat.color.setHex(0xffcf64);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xff7824); moonHalo.scale.set(58, 58, 1); }
     } else {
-      moon.position.set(-45, 58, -85);
-      moonMat.color.setHex(0xfff5d4);
-      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xffe9a6); moonHalo.scale.set(28, 28, 1); }
+      moon.position.set(16, 40, -82);
+      moonMat.color.setHex(0xfff6dc);
+      if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xffe9a6); moonHalo.scale.set(38, 38, 1); }
     }
+    alpineBackdrop.setMoonAnchor(moon.position);
   }
+  // Initialize default Image-6 Milky Way & Moon sky!
+  setSkyMood('blueMilkyWay');
 
   // Sculpted, thick undulating crystalline snow landscape (real snowdrifts & rolling hills OUTSIDE the town plaza!)
   const sparklingSnowTex = createSparklingSnowTexture();
@@ -159,17 +297,17 @@ export function createTownDecor(haloTexture, snowTexture) {
   });
   const snowMat = outerSnowMat;
 
-  // Thick contoured snowy terrain mesh (flat under walkable town plaza, plush rolling snowdrifts & hills around it!)
-  const terrainGeo = new THREE.PlaneGeometry(78, 72, 72, 68);
+  // Expanded thick contoured snowy terrain mesh (156x146!) framing the Nordic cottages & Meili Snow Mountains!
+  const terrainGeo = new THREE.PlaneGeometry(156, 146, 96, 92);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
-    const z = tPos.getZ(i) - 5.5;
+    const z = tPos.getZ(i) - 16.0;
     tPos.setZ(i, z);
 
     // Compute radial distance from central walkable plaza
-    const plazaDist = Math.hypot(x / 14.5, (z + 1.5) / 12.2);
+    const plazaDist = Math.hypot(x / 14.8, (z + 1.5) / 12.6);
     let y = 0;
 
     // Gentle natural snowy slope rising smoothly underneath & behind the Rear Row (z < -13.5)!
@@ -177,19 +315,19 @@ export function createTownDecor(haloTexture, snowTexture) {
       const slopeT = Math.min(1, (-13.5 - z) / 4.8);
       const smoothSlope = slopeT * slopeT * (3 - 2 * slopeT);
       y = smoothSlope * 2.55;
-      // Behind the rear row (z < -21), rise gently into soft rolling snowy hills framing the skyline!
+      // Behind the rear row (z < -20.5), rise gently into alpine foothills connecting cleanly into Meili Snow Mountains!
       if (z < -20.5) {
-        const backT = Math.min(1, (-20.5 - z) / 14.0);
-        y += backT * 3.8 + Math.sin(x * 0.16) * 0.75 * backT + Math.cos(x * 0.09 + z * 0.1) * 0.6 * backT;
+        const backT = Math.min(1, (-20.5 - z) / 28.0);
+        y += backT * 4.4 + Math.sin(x * 0.14) * 0.85 * backT + Math.cos(x * 0.08 + z * 0.09) * 0.65 * backT;
       }
     } else if (plazaDist > 0.92) {
-      // Soft natural undulating snowdrifts around the left, right & front outer snowfields (never flat!)
-      const edgeT = Math.min(1, (plazaDist - 0.92) / 0.55);
+      // Soft natural undulating snowdrifts & Nordic cottage hillsides around the expanded outer snowfields!
+      const edgeT = Math.min(1, (plazaDist - 0.92) / 0.85);
       const driftWave =
-        0.55 +
-        Math.sin(x * 0.24 + z * 0.18) * 0.38 +
-        Math.cos(x * 0.14 - z * 0.26) * 0.32;
-      y = edgeT * edgeT * Math.max(0.12, driftWave * 1.15);
+        0.65 +
+        Math.sin(x * 0.18 + z * 0.15) * 0.45 +
+        Math.cos(x * 0.11 - z * 0.21) * 0.38;
+      y = edgeT * edgeT * Math.max(0.18, driftWave * 1.45);
     }
 
     tPos.setY(i, y);
@@ -1160,6 +1298,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     snowman2,
     fairyLampVillage.group,
     townCarousel.group,
+    alpineBackdrop.group,
     ...musicians.map((m) => m.mesh)
   ]);
 
@@ -1240,6 +1379,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     snowman2.rotation.z = Math.cos(elapsed * 1.4) * 0.03;
     fairyLampVillage.update(dt, elapsed);
     townCarousel.update(dt, elapsed);
+    alpineBackdrop.update(dt, elapsed);
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
     // All 4 turn LEFT (-PI/2) in place without overlapping, march clockwise around town
@@ -1472,6 +1612,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     paradeState,
     fairyLampVillage,
     townCarousel,
+    alpineBackdrop,
     update
   };
 }
