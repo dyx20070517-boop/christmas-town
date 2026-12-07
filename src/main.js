@@ -63,11 +63,11 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(INITIAL_PR);
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-// Static-baked shadow map: avoid re-rendering 300+ shadow casters every single frame (up to 240Hz)!
+// Static-baked shadow map: avoid re-rendering 300+ shadow casters every single frame!
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = isMobile ? 1.16 : 1.12;
+renderer.toneMappingExposure = 1.16;
 container.appendChild(renderer.domElement);
 
 // Procedural PMREM environment map for rich metallic highlights on bells, baubles & snow globe glass
@@ -88,22 +88,12 @@ envScene.add(envWarmPanel, envCoolPanel);
 scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
 pmremGenerator.dispose();
 
-let useBloom = !isMobile;
-const composer = useBloom ? new EffectComposer(renderer) : null;
-let bloomPass = null;
-if (useBloom) {
-  composer.setPixelRatio(INITIAL_PR);
-  composer.addPass(new RenderPass(scene, camera));
-  // Half-resolution Bloom is visually indistinguishable (soft Gaussian glow) while cutting GPU fill-rate by 75%!
-  bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
-    0.30,
-    0.62,
-    0.78
-  );
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
-}
+// Direct Hardware-MSAA Single-Pass Rendering on BOTH Desktop & Mobile:
+// Eliminates Windows ANGLE/D3D11 11-pass offscreen FBO ping-pong stalls while giving SHARPER
+// hardware MSAA anti-aliased edges and preserving 100% of PMREM reflections, soft shadows & halo glow!
+const useBloom = false;
+const composer = null;
+const bloomPass = null;
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -1217,13 +1207,31 @@ const sceneBuilder = createSceneBuilder({
   showToast
 });
 
-function getHitMeta(clientX, clientY) {
+const hoverCache = new Map();
+function getInteractiveRaycastMeshes(worldKey) {
+  if (worldKey === 'photoWorld') return [cabinAndPhotos.photoWorld];
+  let list = hoverCache.get(worldKey);
+  if (!list) {
+    list = [];
+    const roots = getActiveRaycastTargets();
+    for (const r of roots) {
+      r.traverse((obj) => {
+        if (obj.isMesh && obj.userData?.interact) list.push(obj);
+      });
+    }
+    hoverCache.set(worldKey, list);
+  }
+  return list;
+}
+
+function getHitMeta(clientX, clientY, hoverOnly = false) {
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
 
-  const hits = raycaster.intersectObjects(getActiveRaycastTargets(), true);
+  const targets = hoverOnly ? getInteractiveRaycastMeshes(currentWorld) : getActiveRaycastTargets();
+  const hits = raycaster.intersectObjects(targets, !hoverOnly || currentWorld === 'photoWorld');
   for (const hit of hits) {
     if (hit.object.userData?.interact) {
       return hit.object.userData.interact;
@@ -1414,12 +1422,15 @@ window.addEventListener('pointerup', () => {
   isDraggingCamera = false;
 });
 
+const lastCamPosForHover = new THREE.Vector3();
+let cameraIsMoving = false;
+
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!worldUnlocked || isDraggingCamera || e.buttons !== 0 || sceneBuilder.isEnabled()) return;
+  if (!worldUnlocked || isDraggingCamera || cameraIsMoving || e.buttons !== 0 || sceneBuilder.isEnabled()) return;
   const now = performance.now();
-  if (now - lastHoverCheck < 75) return;
+  if (now - lastHoverCheck < 150) return;
   lastHoverCheck = now;
-  const meta = getHitMeta(e.clientX, e.clientY);
+  const meta = getHitMeta(e.clientX, e.clientY, true);
   if (meta && meta.label) {
     renderer.domElement.style.cursor = 'pointer';
     tooltipEl.textContent = meta.label;
@@ -1659,21 +1670,23 @@ window.addEventListener('resize', () => {
 });
 
 const clock = new THREE.Clock();
-let avgFrameMs = 16.7;
-let currentPrCap = INITIAL_PR;
-let lowFpsStreak = 0;
-let bloomFallbackStreak = 0;
-let lastRenderTs = 0;
 let lastShadowRefreshTs = 0;
-// Cap high-refresh monitors (120Hz/165Hz/240Hz) to silky 60fps so laptop GPUs don't burn 4x power/heat!
-const MIN_RENDER_INTERVAL_MS = 15.2;
+
+// Zero-Jitter Integer VSync Divider:
+// Measures native monitor rAF rate during the first 24 ticks.
+// - 60Hz/75Hz/90Hz -> stride = 1 (NEVER drops a frame, ZERO VSync beat jitter!)
+// - 120Hz/144Hz    -> stride = 2 (exact locked 60-72fps)
+// - 240Hz          -> stride = 4 (exact locked 60.000fps, 75% less laptop GPU load!)
+let vsyncStride = 1;
+let vsyncSampleCount = 0;
+let vsyncIntervalSum = 0;
+let lastRafRawTs = 0;
+let rafTickCounter = 0;
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     clock.getDelta();
-    lowFpsStreak = 0;
-    bloomFallbackStreak = 0;
-    lastRenderTs = performance.now();
+    lastRafRawTs = 0;
   }
 });
 
@@ -1681,51 +1694,38 @@ function animate(nowTs) {
   requestAnimationFrame(animate);
   // Pause WebGL rendering when browser tab is hidden to prevent thermal throttling & battery drain
   if (document.hidden) {
-    lastRenderTs = nowTs || performance.now();
+    lastRafRawTs = 0;
     return;
   }
 
   const ts = nowTs || performance.now();
-  const elapsedSinceRender = ts - lastRenderTs;
-  if (lastRenderTs > 0 && elapsedSinceRender < MIN_RENDER_INTERVAL_MS) {
-    return;
+  if (lastRafRawTs > 0 && vsyncSampleCount < 24) {
+    const gap = ts - lastRafRawTs;
+    if (gap > 2 && gap < 30) {
+      vsyncIntervalSum += gap;
+      vsyncSampleCount += 1;
+      if (vsyncSampleCount === 24) {
+        const avgRafMs = vsyncIntervalSum / 24;
+        if (avgRafMs < 5.2) vsyncStride = 4; // 240Hz -> exact 60fps
+        else if (avgRafMs < 7.2) vsyncStride = 3; // 165Hz -> exact 55fps
+        else if (avgRafMs < 10.2) vsyncStride = 2; // 120Hz/144Hz -> exact 60-72fps
+        else vsyncStride = 1; // 60Hz/75Hz/90Hz -> native 1:1
+      }
+    }
   }
-  lastRenderTs = ts;
+  lastRafRawTs = ts;
 
-  if (elapsedSinceRender > 0 && elapsedSinceRender < 250) {
-    avgFrameMs = avgFrameMs * 0.92 + elapsedSinceRender * 0.08;
-    // Adaptive performance guard for BOTH Desktop (integrated GPUs / HiDPI) & Mobile:
-    // Step 1: Smoothly lower pixelRatio if sustained FPS < ~34fps
-    const prThresholdMs = isMobile ? 42 : 30;
-    const minPr = isMobile ? 1.2 : 1.05;
-    if (avgFrameMs > prThresholdMs && currentPrCap > minPr) {
-      lowFpsStreak += 1;
-      if (lowFpsStreak > 75) {
-        currentPrCap = Math.max(minPr, Number((currentPrCap - 0.25).toFixed(2)));
-        renderer.setPixelRatio(currentPrCap);
-        if (composer) composer.setPixelRatio(currentPrCap);
-        lowFpsStreak = 0;
-      }
-    } else {
-      lowFpsStreak = Math.max(0, lowFpsStreak - 1);
-    }
-
-    // Step 2: If desktop iGPU STILL drops below ~26fps even after PR reduction, switch to crisp
-    // single-pass rendering with slightly boosted exposure so lighting & textures stay vibrant & silky!
-    if (useBloom && currentPrCap <= minPr + 0.05 && avgFrameMs > 38) {
-      bloomFallbackStreak += 1;
-      if (bloomFallbackStreak > 90) {
-        useBloom = false;
-        renderer.toneMappingExposure = 1.18;
-        bloomFallbackStreak = 0;
-      }
-    } else {
-      bloomFallbackStreak = Math.max(0, bloomFallbackStreak - 1);
-    }
+  rafTickCounter += 1;
+  if (vsyncStride > 1 && rafTickCounter % vsyncStride !== 0) {
+    return;
   }
 
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
+
+  // Track whether camera is currently orbiting/damping so hover raycasting stays 0ms during motion
+  cameraIsMoving = camera.position.distanceToSquared(lastCamPosForHover) > 1e-6;
+  lastCamPosForHover.copy(camera.position);
 
   // Refresh static-baked shadow map at 10Hz ONLY when a moving shadow-casting hero animation is active!
   if (renderer.shadowMap.enabled && ts - lastShadowRefreshTs > 100) {
