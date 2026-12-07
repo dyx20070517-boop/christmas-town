@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createCandyStripeTexture, createSparklingSnowTexture } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
 import { createGabriadzeClockTower } from './gabriadzeClockTower.js?v=202612071458';
-import { createGothicChurchTower } from './gothicChurchTower.js?v=202612071612';
+import { createGothicChurchTower } from './gothicChurchTower.js?v=202612071630';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');

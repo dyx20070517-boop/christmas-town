@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612071612" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612071630" />
   <script type="importmap">
     {
       "imports": {
@@ -307,6 +307,22 @@
           </label>
         </div>
 
+        <div class="bld-section-label">缩放 Scale (SX / SY / SZ · 拖边框角亦可缩放)</div>
+        <div class="bld-axis-grid">
+          <label class="bld-axis-field axis-x">
+            <span>SX</span>
+            <input id="bld-sx" type="number" step="0.05" value="1.00" />
+          </label>
+          <label class="bld-axis-field axis-y">
+            <span>SY</span>
+            <input id="bld-sy" type="number" step="0.05" value="1.00" />
+          </label>
+          <label class="bld-axis-field axis-z">
+            <span>SZ</span>
+            <input id="bld-sz" type="number" step="0.05" value="1.00" />
+          </label>
+        </div>
+
         <div class="bld-btn-row">
           <button id="bld-rot-minus" class="bld-action-btn">↺ -15°</button>
           <button id="bld-rot-plus" class="bld-action-btn">↻ +15°</button>
@@ -331,6 +347,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=202612071612"></script>
+  <script type="module" src="./src/main.js?v=202612071630"></script>
 </body>
 </html>

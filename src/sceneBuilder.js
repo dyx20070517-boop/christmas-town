@@ -108,6 +108,47 @@ export function createSceneBuilder({
 
   gizmoRoot.add(xArrow, yArrow, zArrow, centerOrb, selectRing);
 
+  // Full 3D Rectangular Bounding Box Frame + 8 Grabbable Corner Scale Handles!
+  const bboxGroup = new THREE.Group();
+  bboxGroup.visible = false;
+  scene.add(bboxGroup);
+
+  const bboxWire = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+    new THREE.LineBasicMaterial({
+      color: 0xffe07a,
+      transparent: true,
+      opacity: 0.88,
+      depthTest: false
+    })
+  );
+  bboxWire.renderOrder = 997;
+  bboxGroup.add(bboxWire);
+
+  const cornerMat = new THREE.MeshBasicMaterial({ color: 0xfff6d1, depthTest: false });
+  const cornerHitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const cornerHandles = [];
+  const cornerSigns = [
+    [-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [-0.5, 0.5, -0.5], [0.5, 0.5, -0.5],
+    [-0.5, -0.5, 0.5],  [0.5, -0.5, 0.5],  [-0.5, 0.5, 0.5],  [0.5, 0.5, 0.5]
+  ];
+  cornerSigns.forEach(([sx, sy, sz]) => {
+    const cWrap = new THREE.Group();
+    const vis = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), cornerMat);
+    vis.renderOrder = 1001;
+    vis.userData.gizmoCorner = true;
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), cornerHitMat);
+    hit.userData.gizmoCorner = true;
+    cWrap.add(vis, hit);
+    cWrap.userData.cornerSign = [sx, sy, sz];
+    bboxGroup.add(cWrap);
+    cornerHandles.push(cWrap);
+  });
+
+  // Corner-drag scaling state (invisible horizontal line at grabbed point: above = grow, below = shrink!)
+  let scaleStartY = 0;
+  let scaleStartBase = new THREE.Vector3(1, 1, 1);
+
   // =========================================================================
   // UI ELEMENTS (Toggle Icon Button + Draggable 2-Decimal Inspector Panel)
   // =========================================================================
@@ -124,6 +165,9 @@ export function createSceneBuilder({
   const inputRX = document.getElementById('bld-rx');
   const inputRY = document.getElementById('bld-ry');
   const inputRZ = document.getElementById('bld-rz');
+  const inputSX = document.getElementById('bld-sx');
+  const inputSY = document.getElementById('bld-sy');
+  const inputSZ = document.getElementById('bld-sz');
 
   const btnRotMinus = document.getElementById('bld-rot-minus');
   const btnRotPlus = document.getElementById('bld-rot-plus');
@@ -227,6 +271,7 @@ export function createSceneBuilder({
   function syncGizmoToSelected() {
     if (!enabled || !selectedObj) {
       gizmoRoot.visible = false;
+      bboxGroup.visible = false;
       return;
     }
     selectedObj.updateMatrixWorld(true);
@@ -234,7 +279,9 @@ export function createSceneBuilder({
     const worldPos = new THREE.Vector3();
     selectedObj.getWorldPosition(worldPos);
     const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
     box.getSize(size);
+    box.getCenter(center);
     const maxDim = Math.max(size.x, size.y, size.z, 1.2);
     const gizmoScale = THREE.MathUtils.clamp(maxDim * 0.34, 0.72, 2.4);
 
@@ -247,6 +294,20 @@ export function createSceneBuilder({
 
     const ringRadius = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.56, 0.55, 3.2);
     selectRing.scale.setScalar(ringRadius);
+
+    // Sync enclosing 3D bounding-box wireframe & 8 corner scale handles!
+    const bw = Math.max(size.x, 0.25);
+    const bh = Math.max(size.y, 0.25);
+    const bd = Math.max(size.z, 0.25);
+    bboxGroup.visible = true;
+    bboxGroup.position.copy(center);
+    bboxWire.scale.set(bw, bh, bd);
+    const cornerVisualScale = THREE.MathUtils.clamp(maxDim * 0.22, 0.65, 1.85);
+    for (const cWrap of cornerHandles) {
+      const [sx, sy, sz] = cWrap.userData.cornerSign;
+      cWrap.position.set(sx * bw, sy * bh, sz * bd);
+      cWrap.scale.setScalar(cornerVisualScale);
+    }
   }
 
   function syncPanelInputs() {
@@ -273,6 +334,11 @@ export function createSceneBuilder({
     if (inputRX && activeEl !== inputRX) inputRX.value = (selectedObj.rotation.x * radToDeg).toFixed(2);
     if (inputRY && activeEl !== inputRY) inputRY.value = (selectedObj.rotation.y * radToDeg).toFixed(2);
     if (inputRZ && activeEl !== inputRZ) inputRZ.value = (selectedObj.rotation.z * radToDeg).toFixed(2);
+
+    const bs = selectedObj.userData._builderBaseScale || selectedObj.scale;
+    if (inputSX && activeEl !== inputSX) inputSX.value = bs.x.toFixed(2);
+    if (inputSY && activeEl !== inputSY) inputSY.value = bs.y.toFixed(2);
+    if (inputSZ && activeEl !== inputSZ) inputSZ.value = bs.z.toFixed(2);
   }
 
   function selectObject(obj) {
@@ -293,6 +359,7 @@ export function createSceneBuilder({
       dragMode = null;
       selectedObj = null;
       gizmoRoot.visible = false;
+      bboxGroup.visible = false;
       controls.enabled = true;
     } else {
       syncGizmoToSelected();
@@ -399,6 +466,24 @@ export function createSceneBuilder({
   bindNumericInput(inputRX, (obj, v) => { obj.rotation.x = THREE.MathUtils.degToRad(v); });
   bindNumericInput(inputRY, (obj, v) => { obj.rotation.y = THREE.MathUtils.degToRad(v); });
   bindNumericInput(inputRZ, (obj, v) => { obj.rotation.z = THREE.MathUtils.degToRad(v); });
+  bindNumericInput(inputSX, (obj, v) => {
+    ensureBaseTransform(obj);
+    const clamped = Math.abs(v) < 0.05 ? (v < 0 ? -0.05 : 0.05) : THREE.MathUtils.clamp(v, -5, 5);
+    obj.userData._builderBaseScale.x = clamped;
+    obj.scale.x = clamped;
+  });
+  bindNumericInput(inputSY, (obj, v) => {
+    ensureBaseTransform(obj);
+    const clamped = Math.abs(v) < 0.05 ? (v < 0 ? -0.05 : 0.05) : THREE.MathUtils.clamp(v, -5, 5);
+    obj.userData._builderBaseScale.y = clamped;
+    obj.scale.y = clamped;
+  });
+  bindNumericInput(inputSZ, (obj, v) => {
+    ensureBaseTransform(obj);
+    const clamped = Math.abs(v) < 0.05 ? (v < 0 ? -0.05 : 0.05) : THREE.MathUtils.clamp(v, -5, 5);
+    obj.userData._builderBaseScale.z = clamped;
+    obj.scale.z = clamped;
+  });
 
   // Ctrl+Z / Cmd+Z shortcut while in Edit Mode
   window.addEventListener('keydown', (e) => {
@@ -480,7 +565,7 @@ export function createSceneBuilder({
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
 
-    // 1. Check 3D XYZ Gizmo handles FIRST so axis dragging always takes priority!
+    // 1. Check 3D XYZ Gizmo handles & Bounding-Box Corner Scale Handles FIRST!
     if (selectedObj && gizmoRoot.visible) {
       const gizmoHits = raycaster.intersectObjects([xArrow, yArrow, zArrow, centerOrb], true);
       if (gizmoHits.length > 0) {
@@ -489,6 +574,16 @@ export function createSceneBuilder({
           beginAxisDrag(axis, selectedObj);
           return true;
         }
+      }
+      const cornerHits = raycaster.intersectObjects(cornerHandles, true);
+      if (cornerHits.length > 0 && cornerHits[0].object.userData.gizmoCorner) {
+        dragMode = 'scale';
+        dragChanged = false;
+        dragStartSnapshot = makeSnapshot(selectedObj);
+        scaleStartY = e.clientY;
+        scaleStartBase.copy(selectedObj.userData._builderBaseScale);
+        controls.enabled = false;
+        return true;
       }
     }
 
@@ -516,6 +611,26 @@ export function createSceneBuilder({
 
   function handlePointerMove(e) {
     if (!enabled || !dragMode || !selectedObj) return false;
+
+    // Bounding-Box Corner Drag Scaling:
+    // Invisible horizontal line passes through the grabbed corner (y = scaleStartY):
+    // dragging anywhere ABOVE that horizontal line grows larger; anywhere BELOW shrinks smaller!
+    if (dragMode === 'scale') {
+      const dy = scaleStartY - e.clientY; // > 0 above horizontal line, < 0 below horizontal line
+      const mult = THREE.MathUtils.clamp(Math.exp(dy * 0.0075), 0.15, 4.0);
+      const bs = selectedObj.userData._builderBaseScale;
+      bs.set(
+        THREE.MathUtils.clamp(scaleStartBase.x * mult, -5, 5),
+        THREE.MathUtils.clamp(scaleStartBase.y * mult, -5, 5),
+        THREE.MathUtils.clamp(scaleStartBase.z * mult, -5, 5)
+      );
+      selectedObj.scale.copy(bs);
+      dragChanged = true;
+      syncGizmoToSelected();
+      syncPanelInputs();
+      return true;
+    }
+
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
 

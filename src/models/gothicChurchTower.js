@@ -377,44 +377,47 @@ export function createGothicChurchTower(haloTexture) {
   });
 
   // =========================================================================
-  // FULL-HEIGHT CHRISTMAS-RED DOUBLE WINDOW-DOORS + EXTENDING STAGE PLATFORM!
-  // Clicking triggers chime -> Christmas-Red double doors swing wide open ->
-  // an ornate balcony platform glides out with Boy & Girl building a Gingerbread House!
-  // Strictly non-interruptible until the platform retracts & doors close!
+  // HARMONIOUS NEO-GOTHIC PATINATED VERDIGRIS-BRONZE & LIMESTONE DOUBLE WINDOW-DOORS
+  // + EXTENDING STAGE PLATFORM (matching the limestone & verdigris tower body!)
   // =========================================================================
-  const christmasRedDoorMat = new THREE.MeshStandardMaterial({
-    color: 0xb91524,
-    roughness: 0.34,
-    metalness: 0.08
+  const doorOuterMat = new THREE.MeshStandardMaterial({
+    color: 0x355d4f, // Harmonizes seamlessly with the oxidized verdigris-copper bay!
+    roughness: 0.44,
+    metalness: 0.34
   });
-  const christmasRedInsetMat = new THREE.MeshStandardMaterial({
-    color: 0x99101d,
-    roughness: 0.42
+  const doorInsetMat = new THREE.MeshStandardMaterial({
+    color: 0x26463b,
+    roughness: 0.52,
+    metalness: 0.28
+  });
+  const doorStoneTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xdfd6c3, // Warm carved limestone trim matching the Gothic tower shaft
+    roughness: 0.62
   });
 
-  const makeChristmasRedDoor = (side) => {
+  const makeGothicWindowDoor = (side) => {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.72, 1.48, 0.54);
     const dx = -side * 0.36;
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.71, 1.76, 0.065), christmasRedDoorMat);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.71, 1.76, 0.065), doorOuterMat);
     panel.position.x = dx;
-    // Upper & lower recessed gold-framed molded door panels
+    // Upper & lower Gothic molded limestone-and-brass recessed panels
     [0.42, -0.42].forEach((py) => {
-      const goldFrame = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.078), goldMat);
-      goldFrame.position.set(dx, py, 0);
-      const redInset = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.6, 0.084), christmasRedInsetMat);
-      redInset.position.set(dx, py, 0);
-      pivot.add(goldFrame, redInset);
+      const stoneFrame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.68, 0.078), doorStoneTrimMat);
+      stoneFrame.position.set(dx, py, 0);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.58, 0.084), doorInsetMat);
+      inset.position.set(dx, py, 0);
+      pivot.add(stoneFrame, inset);
     });
-    // Gleaming brass door handle near the center seam
-    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), goldMat);
-    handle.position.set(dx - side * 0.26, -0.02, 0.06);
+    // Antique brass ring handle near center seam
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 8, 14), goldMat);
+    handle.position.set(dx - side * 0.26, -0.02, 0.062);
     pivot.add(panel, handle);
     return pivot;
   };
 
-  const doorLeftPivot = makeChristmasRedDoor(-1);
-  const doorRightPivot = makeChristmasRedDoor(1);
+  const doorLeftPivot = makeGothicWindowDoor(-1);
+  const doorRightPivot = makeGothicWindowDoor(1);
   bay.add(doorLeftPivot, doorRightPivot);
 
   // Extending Stage Platform + Boy & Girl building a miniature Gingerbread House together!
@@ -422,17 +425,17 @@ export function createGothicChurchTower(haloTexture) {
   chimeStage.position.set(0, 0.68, 0.06);
   chimeStage.visible = false;
 
-  // Sculpted extendable wooden & gold-trimmed platform deck that glides forward out of the window!
+  // Harmonious carved limestone, aged oak & verdigris-bronze extending stage deck!
   const platformDeck = new THREE.Mesh(
     new THREE.BoxGeometry(1.36, 0.12, 0.96),
-    new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.72 })
+    new THREE.MeshStandardMaterial({ color: 0x6b4b32, roughness: 0.74 })
   );
   platformDeck.position.set(0, -0.02, 0.05);
-  const platformTrim = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.055, 1.0), christmasRedDoorMat);
+  const platformTrim = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.055, 1.0), doorOuterMat);
   platformTrim.position.set(0, -0.06, 0.05);
-  const platformGoldLip = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.028, 1.02), goldMat);
-  platformGoldLip.position.set(0, 0.035, 0.05);
-  chimeStage.add(platformDeck, platformTrim, platformGoldLip);
+  const platformStoneLip = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.028, 1.02), doorStoneTrimMat);
+  platformStoneLip.position.set(0, 0.035, 0.05);
+  chimeStage.add(platformDeck, platformTrim, platformStoneLip);
 
   // Decorative low golden safety railing along the front edge of the extending platform
   [-0.64, -0.22, 0.22, 0.64].forEach((rx) => {

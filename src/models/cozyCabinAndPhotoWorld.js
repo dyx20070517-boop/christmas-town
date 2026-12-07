@@ -17,7 +17,7 @@ import {
   createStripedValanceWall,
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
-} from './cabinInteriorUpgrades.js?v=202612071612';
+} from './cabinInteriorUpgrades.js?v=202612071630';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
