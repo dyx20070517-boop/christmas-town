@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { tagInteractive } from './helpers.js';
+import { createBoyPuppet, createGirlPuppet } from './gabriadzeClockTower.js';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -407,6 +408,121 @@ export function createGothicChurchTower(haloTexture) {
     bay.add(knight);
   });
 
+  // =========================================================================
+  // INTERACTIVE CHIME SHOW STAGE (Upper Glockenspiel Bay!):
+  // Twin ornate verdigris-copper chime doors open -> Boy & Girl glide out with
+  // a craft table to build & decorate a miniature GINGERBREAD HOUSE together!
+  // Strictly non-interruptible until the show finishes & doors close!
+  // =========================================================================
+  const doorLeftPivot = new THREE.Group();
+  doorLeftPivot.position.set(-0.62, 1.92, 0.54);
+  const doorLeftMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.055), verdigrisDarkMat);
+  doorLeftMesh.position.x = 0.31;
+  const doorLeftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.78, 0.068), goldMat);
+  doorLeftTrim.position.x = 0.31;
+  const doorLeftInset = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.7, 0.074), verdigrisMat);
+  doorLeftInset.position.x = 0.31;
+  doorLeftPivot.add(doorLeftMesh, doorLeftTrim, doorLeftInset);
+
+  const doorRightPivot = new THREE.Group();
+  doorRightPivot.position.set(0.62, 1.92, 0.54);
+  const doorRightMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.055), verdigrisDarkMat);
+  doorRightMesh.position.x = -0.31;
+  const doorRightTrim = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.78, 0.068), goldMat);
+  doorRightTrim.position.x = -0.31;
+  const doorRightInset = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.7, 0.074), verdigrisMat);
+  doorRightInset.position.x = -0.31;
+  doorRightPivot.add(doorRightMesh, doorRightTrim, doorRightInset);
+  bay.add(doorLeftPivot, doorRightPivot);
+
+  // Automaton Chime Stage: Boy & Girl building a miniature Gingerbread House together!
+  const chimeStage = new THREE.Group();
+  chimeStage.position.set(0, 1.56, 0.12);
+  chimeStage.visible = false;
+
+  const boyPuppet = createBoyPuppet();
+  boyPuppet.scale.setScalar(0.95);
+  boyPuppet.position.set(-0.34, 0.02, 0.06);
+  boyPuppet.rotation.y = 0.42;
+
+  const girlPuppet = createGirlPuppet();
+  girlPuppet.scale.setScalar(0.95);
+  girlPuppet.position.set(0.34, 0.02, 0.06);
+  girlPuppet.rotation.y = -0.42;
+
+  // Cozy wooden craft table between them
+  const craftTableMat = new THREE.MeshStandardMaterial({ color: 0x7c4e2b, roughness: 0.78 });
+  const trayMat = new THREE.MeshStandardMaterial({ color: 0xd9dee6, metalness: 0.55, roughness: 0.32 });
+  const craftTable = new THREE.Group();
+  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.34), craftTableMat);
+  tableTop.position.y = 0.33;
+  craftTable.add(tableTop);
+  [-0.2, 0.2].forEach((lx) => {
+    [-0.12, 0.12].forEach((lz) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.32, 0.032), craftTableMat);
+      leg.position.set(lx, 0.16, lz);
+      craftTable.add(leg);
+    });
+  });
+
+  // Miniature GINGERBREAD HOUSE being built & decorated on the baking tray!
+  const gbMat = new THREE.MeshStandardMaterial({ color: 0x8b4d24, roughness: 0.8 });
+  const icingWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.48 });
+  const candyRedMat = new THREE.MeshStandardMaterial({ color: 0xcf1e2e, roughness: 0.35 });
+  const miniWinMat = new THREE.MeshStandardMaterial({
+    color: 0xffdf82,
+    emissive: 0xffb338,
+    emissiveIntensity: 1.5
+  });
+
+  const miniTray = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.014, 0.26), trayMat);
+  miniTray.position.y = 0.357;
+  craftTable.add(miniTray);
+
+  const miniHouse = new THREE.Group();
+  miniHouse.position.set(0, 0.365, 0);
+  const mhWalls = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.16), gbMat);
+  mhWalls.position.y = 0.075;
+  // Pitched gingerbread roof
+  const roofShape = new THREE.Shape();
+  roofShape.moveTo(-0.13, 0);
+  roofShape.lineTo(0, 0.115);
+  roofShape.lineTo(0.13, 0);
+  roofShape.closePath();
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 0.19, bevelEnabled: false });
+  roofGeo.translate(0, 0, -0.095);
+  const mhRoof = new THREE.Mesh(roofGeo, gbMat);
+  mhRoof.position.y = 0.145;
+  // White royal-icing roof snow & ridge trim
+  const mhSnowL = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.018, 0.195), icingWhiteMat);
+  mhSnowL.position.set(-0.068, 0.21, 0);
+  mhSnowL.rotation.z = 0.72;
+  const mhSnowR = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.018, 0.195), icingWhiteMat);
+  mhSnowR.position.set(0.068, 0.21, 0);
+  mhSnowR.rotation.z = -0.72;
+  const mhRidge = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 8), icingWhiteMat);
+  mhRidge.rotation.x = Math.PI / 2;
+  mhRidge.position.y = 0.265;
+  // Miniature frosted door, glowing window & red gumdrops
+  const mhDoor = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.085, 0.012), icingWhiteMat);
+  mhDoor.position.set(0, 0.044, 0.082);
+  const mhWin = new THREE.Mesh(new THREE.CircleGeometry(0.025, 10), miniWinMat);
+  mhWin.position.set(0, 0.19, 0.097);
+  [-0.07, 0, 0.07].forEach((gx) => {
+    const gum = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), candyRedMat);
+    gum.position.set(gx, 0.155, 0.095);
+    miniHouse.add(gum);
+  });
+  // Tiny frosting piping cone held hovering over the roof!
+  const pipingCone = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.08, 8), icingWhiteMat);
+  pipingCone.rotation.z = -0.55;
+  pipingCone.position.set(0.11, 0.27, 0.04);
+  miniHouse.add(mhWalls, mhRoof, mhSnowL, mhSnowR, mhRidge, mhDoor, mhWin, pipingCone);
+  craftTable.add(miniHouse);
+
+  chimeStage.add(boyPuppet, girlPuppet, craftTable);
+  bay.add(chimeStage);
+
   group.add(bay);
 
   // Flanking Octagonal Colonnaded Corner Turrets (Image 1 left & right!)
@@ -597,9 +713,85 @@ export function createGothicChurchTower(haloTexture) {
   }
 
   tagInteractive(group, {
-    type: 'decorToast',
-    message: '⛪ 慕尼黑风新哥特钟楼教堂：双层花箱拱廊、氧化绿铜双层木偶窗阁、蓝心罗马大钟与镂空哥特高尖塔！'
+    type: 'gothicChurchChime',
+    label: '⛪ 慕尼黑新哥特钟楼教堂（点击报点：铜门缓缓打开，小男孩和小女孩出来一起搭建姜饼屋！）'
   });
 
-  return { mesh: group };
+  // =========================================================================
+  // NON-INTERRUPTIBLE CHIME SHOW ANIMATION LOOP
+  // Once started, clicking again is ignored until the full show finishes & doors close!
+  // =========================================================================
+  const SHOW_TOTAL = 13.5;
+  const chimeState = {
+    active: false,
+    timer: 0
+  };
+
+  function triggerChimeShow() {
+    if (chimeState.active) return false; // Strictly non-interruptible while playing!
+    chimeState.active = true;
+    chimeState.timer = 0;
+    chimeStage.visible = true;
+    return true;
+  }
+
+  function update(dt, elapsed) {
+    // Live rotating gilded hands on the blue-center Roman clock
+    minHand.rotation.z = -elapsed * 0.32;
+    hourHand.rotation.z = -elapsed * 0.045;
+
+    if (!chimeState.active) return;
+
+    chimeState.timer += dt;
+    const t = chimeState.timer;
+
+    // 1. Twin verdigris-copper chime doors swing open -> stay open -> swing shut
+    let doorAlpha = 0;
+    if (t < 1.3) doorAlpha = t / 1.3;
+    else if (t < SHOW_TOTAL - 1.3) doorAlpha = 1;
+    else doorAlpha = Math.max(0, (SHOW_TOTAL - t) / 1.3);
+    const doorEase = doorAlpha * doorAlpha * (3 - 2 * doorAlpha);
+    doorLeftPivot.rotation.y = -doorEase * 2.05;
+    doorRightPivot.rotation.y = doorEase * 2.05;
+
+    // 2. Boy & Girl + Gingerbread House craft table glide out & back inside!
+    let stageAlpha = 0;
+    if (t >= 1.0 && t < 2.4) stageAlpha = (t - 1.0) / 1.4;
+    else if (t >= 2.4 && t < SHOW_TOTAL - 2.4) stageAlpha = 1;
+    else if (t >= SHOW_TOTAL - 2.4 && t < SHOW_TOTAL - 1.0) stageAlpha = (SHOW_TOTAL - 1.0 - t) / 1.4;
+    const stageEase = stageAlpha * stageAlpha * (3 - 2 * stageAlpha);
+    chimeStage.position.z = 0.08 + stageEase * 0.72;
+
+    // 3. Boy & Girl cheerfully building & frosting the miniature Gingerbread House together!
+    const work = Math.sin(t * 5.2);
+    boyPuppet.userData.rightArm.rotation.x = -0.95 + work * 0.34;
+    boyPuppet.userData.leftArm.rotation.x = -0.68 - work * 0.2;
+    boyPuppet.rotation.z = Math.sin(t * 2.5) * 0.05;
+
+    girlPuppet.userData.leftArm.rotation.x = -0.95 - work * 0.34;
+    girlPuppet.userData.rightArm.rotation.x = -0.68 + work * 0.2;
+    girlPuppet.rotation.z = -Math.sin(t * 2.5) * 0.05;
+
+    // Miniature Gingerbread House subtly pops/bounces as they pipe frosting onto its roof!
+    const buildProgress = THREE.MathUtils.clamp((t - 2.4) / 4.5, 0, 1);
+    const houseScale = 0.72 + buildProgress * 0.28 + Math.abs(Math.sin(t * 4.5)) * 0.04;
+    miniHouse.scale.setScalar(houseScale);
+    pipingCone.position.x = 0.06 + Math.sin(t * 6.5) * 0.07;
+    pipingCone.position.y = 0.265 + Math.cos(t * 6.5) * 0.02;
+
+    if (t >= SHOW_TOTAL) {
+      chimeState.active = false;
+      chimeState.timer = 0;
+      chimeStage.visible = false;
+      doorLeftPivot.rotation.y = 0;
+      doorRightPivot.rotation.y = 0;
+    }
+  }
+
+  return {
+    mesh: group,
+    animatedObjects: [doorLeftPivot, doorRightPivot, chimeStage, hourHand, minHand],
+    triggerChimeShow,
+    update
+  };
 }

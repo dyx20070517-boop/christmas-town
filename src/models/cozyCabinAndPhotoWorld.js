@@ -11,9 +11,10 @@ import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helper
 import { createParticlePhotoTreeWorld } from './particlePhotoTree.js';
 import {
   createCarvedMandalaSideTable,
+  createFrenchWhiteFireplace,
   createStripedValanceWall,
   createVintageStripedDomeLamp
-} from './cabinInteriorUpgrades.js';
+} from './cabinInteriorUpgrades.js?v=202612071458';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -600,68 +601,13 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   });
   grandRoom.add(sofa);
 
-  // 4. Cozy Stone Fireplace tucked cleanly on the left hearth wall (keeps crackling fire & knitted stockings!)
-  const fireplace = new THREE.Group();
+  // 4. French White Carved Victorian Fireplace (matching user's photo!) on the left hearth wall
+  const frenchFp = createFrenchWhiteFireplace(haloTexture);
+  const fireplace = frenchFp.group;
   fireplace.position.set(-2.22, 0.32, 0.15);
   fireplace.rotation.y = Math.PI / 2;
-
-  const fpBody = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.2, 0.45), stoneMat);
-  fpBody.position.y = 0.6;
-  const fpMantel = new THREE.Mesh(
-    new THREE.BoxGeometry(1.32, 0.12, 0.56),
-    new THREE.MeshStandardMaterial({ color: 0x5c341b, roughness: 0.65 })
-  );
-  fpMantel.position.y = 1.24;
-  const hearthHole = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.65, 0.28),
-    new THREE.MeshStandardMaterial({ color: 0x1a110e, roughness: 0.95 })
-  );
-  hearthHole.position.set(0, 0.35, 0.15);
-  fireplace.add(fpBody, fpMantel, hearthHole);
-
-  const flames = [];
-  [
-    { x: -0.12, h: 0.3, c: 0xff6a1a },
-    { x: 0, h: 0.42, c: 0xffb32c },
-    { x: 0.12, h: 0.28, c: 0xff7b22 }
-  ].forEach((f, idx) => {
-    const flame = new THREE.Mesh(
-      new THREE.ConeGeometry(0.095, f.h, 8),
-      new THREE.MeshStandardMaterial({
-        color: f.c,
-        emissive: f.c,
-        emissiveIntensity: 2.2,
-        transparent: true,
-        opacity: 0.92
-      })
-    );
-    flame.position.set(f.x, 0.26, 0.18);
-    fireplace.add(flame);
-    flames.push({ mesh: flame, baseScaleY: 1, phase: idx * 1.9 });
-  });
-  const fireLight = new THREE.PointLight(0xff8e36, 3.6, 7.5, 1.5);
-  fireLight.position.set(0, 0.55, 0.42);
-  fireplace.add(fireLight);
-
-  // Knitted stockings hanging on the fireplace mantel
-  const knitRed = new THREE.MeshStandardMaterial({ map: createKnittedTexture('#8a1c28', '#f5ebd8'), roughness: 0.85 });
-  const knitBlue = new THREE.MeshStandardMaterial({ map: createKnittedTexture('#5f87a6', '#f5ebd8'), roughness: 0.85 });
-  [-0.36, 0, 0.36].forEach((sx, idx) => {
-    const sk = new THREE.Group();
-    sk.position.set(sx, 1.22, 0.28);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.18, 10), idx % 2 === 0 ? knitRed : knitBlue);
-    leg.position.y = -0.11;
-    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.06, 6, 8), idx % 2 === 0 ? knitRed : knitBlue);
-    foot.rotation.z = Math.PI / 2;
-    foot.position.set(0.035, -0.2, 0);
-    sk.add(leg, foot);
-    fireplace.add(sk);
-  });
-
-  tagInteractive(fireplace, {
-    type: 'cabinFeature',
-    label: '🔥 温暖的壁炉（炉火劈啪燃烧，挂着针织圣诞袜）'
-  });
+  const flames = frenchFp.flames;
+  const fireLight = frenchFp.fireLight;
   grandRoom.add(fireplace);
 
   // 5. Image-1 Hero Indoor Christmas Tree + Burgundy/Blue/Cream Gift Stacks & Mini Nutcracker!

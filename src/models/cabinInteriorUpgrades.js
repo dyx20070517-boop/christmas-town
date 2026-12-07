@@ -685,3 +685,271 @@ export function createVintageStripedDomeLamp(haloTexture = null) {
 
   return { group: lamp, lampLight };
 }
+
+/**
+ * Builds the French White Carved Victorian Fireplace matching the user's photo:
+ *  - Tall white overmantel chimney-breast with raised French rectangular frame molding & corner scrolls
+ *  - Lush evergreen Christmas wreath with crimson velvet bow, red berries & tiny warm lights
+ *  - Carved white classical mantel surround with central cartouche & floral pilaster rosettes
+ *  - Cascading evergreen pine & red berry mantel garland draped across the shelf & down both sides
+ *  - 4 antique brass candlesticks (2 left, 2 right) with glowing white taper candles
+ *  - Matte-black cast-iron surround & arched Victorian hood + iron grate + glowing logs & dancing flames
+ *  - 2 chunky ivory pillar candles on the right side of the black hearth slate
+ */
+export function createFrenchWhiteFireplace(haloTexture = null) {
+  const fp = new THREE.Group();
+
+  const whitePlasterMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.52 });
+  const trimPlasterMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42 });
+  const castIronMat = new THREE.MeshStandardMaterial({ color: 0x1d1d21, roughness: 0.56, metalness: 0.45 });
+  const slateHearthMat = new THREE.MeshStandardMaterial({ color: 0x222328, roughness: 0.48, metalness: 0.15 });
+  const firebackMat = new THREE.MeshStandardMaterial({ color: 0x110d0c, roughness: 0.96 });
+  const pineMat = new THREE.MeshStandardMaterial({ color: 0x234c2b, roughness: 0.88 });
+  const pineLightMat = new THREE.MeshStandardMaterial({ color: 0x33663a, roughness: 0.86 });
+  const berryRedMat = new THREE.MeshStandardMaterial({ color: 0xb81826, roughness: 0.36 });
+  const velvetBowMat = new THREE.MeshStandardMaterial({ color: 0x9e1120, roughness: 0.65 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a148, metalness: 0.84, roughness: 0.26 });
+  const candleWaxMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.45 });
+  const logBarkMat = new THREE.MeshStandardMaterial({ color: 0x3a2417, roughness: 0.92 });
+  const emberMat = new THREE.MeshStandardMaterial({
+    color: 0xff5a18,
+    emissive: 0xff4500,
+    emissiveIntensity: 2.0,
+    roughness: 0.8
+  });
+
+  // 1. Black slate hearth base slab
+  const hearthSlate = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.045, 0.62), slateHearthMat);
+  hearthSlate.position.set(0, 0.0225, 0.12);
+  hearthSlate.receiveShadow = true;
+  fp.add(hearthSlate);
+
+  // 2. Tall White Chimney-Breast Overmantel Panel + French Plaster Frame Molding
+  const chimneyBreast = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.82, 0.28), whitePlasterMat);
+  chimneyBreast.position.set(0, 1.41, -0.06);
+  fp.add(chimneyBreast);
+
+  // Raised rectangular French molding frame on the upper overmantel (y = 1.38..2.66)
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.04, 0.03), trimPlasterMat);
+  frameTop.position.set(0, 2.62, 0.09);
+  const frameBot = frameTop.clone();
+  frameBot.position.y = 1.42;
+  const frameLeft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.24, 0.03), trimPlasterMat);
+  frameLeft.position.set(-0.56, 2.02, 0.09);
+  const frameRight = frameLeft.clone();
+  frameRight.position.x = 0.56;
+  fp.add(frameTop, frameBot, frameLeft, frameRight);
+
+  // Corner carved plaster scroll medallions inside top corners of overmantel frame
+  [-0.49, 0.49].forEach((cx) => {
+    const cornerOrn = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 1), trimPlasterMat);
+    cornerOrn.scale.set(1.2, 1.2, 0.35);
+    cornerOrn.position.set(cx, 2.55, 0.095);
+    fp.add(cornerOrn);
+  });
+
+  // 3. Lush Evergreen Christmas Wreath + Crimson Velvet Bow centered on overmantel!
+  const wreath = new THREE.Group();
+  wreath.position.set(0, 2.08, 0.12);
+  const wreathBase = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.055, 10, 24), pineMat);
+  wreath.add(wreathBase);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const sprig = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.052, 0),
+      i % 2 === 0 ? pineMat : pineLightMat
+    );
+    sprig.scale.set(1.2, 0.85, 0.7);
+    sprig.position.set(Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0.035);
+    wreath.add(sprig);
+    if (i % 3 === 0) {
+      const berry = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), berryRedMat);
+      berry.position.set(Math.cos(a + 0.15) * 0.23, Math.sin(a + 0.15) * 0.23, 0.068);
+      wreath.add(berry);
+    }
+  }
+  // Crimson velvet bow at top of wreath
+  [-0.065, 0.065].forEach((bx) => {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.022, 6, 12), velvetBowMat);
+    loop.position.set(bx, 0.24, 0.075);
+    loop.rotation.z = bx > 0 ? -0.35 : 0.35;
+    wreath.add(loop);
+  });
+  const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), velvetBowMat);
+  bowKnot.position.set(0, 0.23, 0.085);
+  [-0.032, 0.032].forEach((tx) => {
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.015), velvetBowMat);
+    tail.position.set(tx, 0.15, 0.072);
+    tail.rotation.z = tx > 0 ? 0.22 : -0.22;
+    wreath.add(tail);
+  });
+  wreath.add(bowKnot);
+  fp.add(wreath);
+
+  // 4. White Carved Classical Fireplace Surround (Pilasters, Frieze, Relief Cartouche, Mantel Shelf)
+  [-0.58, 0.58].forEach((px) => {
+    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.12, 0.24), whitePlasterMat);
+    pilaster.position.set(px, 0.58, 0.12);
+    const pilBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.28), trimPlasterMat);
+    pilBase.position.set(px, 0.09, 0.12);
+    const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.032, 12), trimPlasterMat);
+    rosette.rotation.x = Math.PI / 2;
+    rosette.position.set(px, 1.0, 0.245);
+    fp.add(pilaster, pilBase, rosette);
+  });
+
+  // Upper white frieze & central sculpted French cartouche relief plaque
+  const frieze = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.24, 0.24), whitePlasterMat);
+  frieze.position.set(0, 1.08, 0.12);
+  const cartouche = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), trimPlasterMat);
+  cartouche.scale.set(2.1, 0.85, 0.28);
+  cartouche.position.set(0, 1.08, 0.245);
+  const mantelShelf = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.075, 0.34), trimPlasterMat);
+  mantelShelf.position.set(0, 1.235, 0.15);
+  fp.add(frieze, cartouche, mantelShelf);
+
+  // 5. Lush Evergreen Pine & Red Berry Mantel Garland cascading down BOTH sides!
+  for (let i = 0; i < 15; i++) {
+    const gx = -0.74 + (i / 14) * 1.48;
+    const tuft = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.072, 0),
+      i % 2 === 0 ? pineMat : pineLightMat
+    );
+    tuft.scale.set(1.25, 0.88, 0.95);
+    tuft.position.set(gx, 1.31 + Math.sin(i * 1.4) * 0.015, 0.22);
+    fp.add(tuft);
+    if (i % 3 === 1) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), berryRedMat);
+      b.position.set(gx + 0.02, 1.33, 0.285);
+      fp.add(b);
+    }
+  }
+  // Cascading side pine tails hanging down left & right of the mantel!
+  [-0.78, 0.78].forEach((sx) => {
+    for (let k = 0; k < 5; k++) {
+      const drop = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.062 - k * 0.006, 0),
+        k % 2 === 0 ? pineMat : pineLightMat
+      );
+      drop.position.set(sx + (sx > 0 ? 0.02 : -0.02), 1.24 - k * 0.09, 0.22);
+      fp.add(drop);
+    }
+  });
+
+  // 6. Four Antique Brass Candlesticks with Glowing Taper Candles on the Mantel (2 left, 2 right!)
+  const flames = [];
+  const addCandle = (x, y, z, baseH, waxH, waxR, isBrass) => {
+    const cGroup = new THREE.Group();
+    cGroup.position.set(x, y, z);
+    if (isBrass) {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.048, baseH * 0.32, 12), brassMat);
+      foot.position.y = baseH * 0.16;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, baseH * 0.56, 10), brassMat);
+      stem.position.y = baseH * 0.58;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.016, baseH * 0.16, 12), brassMat);
+      cup.position.y = baseH * 0.92;
+      cGroup.add(foot, stem, cup);
+    }
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(waxR, waxR, waxH, 12), candleWaxMat);
+    wax.position.y = baseH + waxH / 2;
+    const flame = new THREE.Mesh(
+      new THREE.ConeGeometry(waxR * 0.65, 0.058, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe485 })
+    );
+    flame.position.y = baseH + waxH + 0.03;
+    cGroup.add(wax, flame);
+    flames.push({ mesh: flame, baseScaleY: 1, phase: x * 5.2 + z * 3.1 });
+
+    if (haloTexture) {
+      const ch = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: haloTexture,
+          color: 0xffda82,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false
+        })
+      );
+      ch.scale.set(0.26, 0.26, 1);
+      ch.position.y = baseH + waxH + 0.035;
+      cGroup.add(ch);
+    }
+    fp.add(cGroup);
+  };
+
+  // Left pair & Right pair of brass candlesticks on the mantel
+  addCandle(-0.62, 1.275, 0.16, 0.19, 0.14, 0.02, true);
+  addCandle(-0.48, 1.275, 0.18, 0.14, 0.12, 0.018, true);
+  addCandle(0.46, 1.275, 0.18, 0.15, 0.13, 0.019, true);
+  addCandle(0.62, 1.275, 0.16, 0.2, 0.15, 0.02, true);
+
+  // Two chunky ivory pillar candles glowing on the right side of the black hearth slate (matching photo!)
+  addCandle(0.56, 0.045, 0.28, 0, 0.19, 0.048, false);
+  addCandle(0.7, 0.045, 0.2, 0, 0.26, 0.052, false);
+
+  // 7. Matte-Black Cast-Iron Surround + Sculpted Arched Victorian Hood + Glowing Firewood Grate
+  const ironBackplate = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.94, 0.08), castIronMat);
+  ironBackplate.position.set(0, 0.51, 0.09);
+  const fireboxVoid = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.64, 0.18), firebackMat);
+  fireboxVoid.position.set(0, 0.36, 0.11);
+  const archFrame = new THREE.Mesh(
+    new THREE.TorusGeometry(0.32, 0.042, 10, 24, Math.PI),
+    castIronMat
+  );
+  archFrame.position.set(0, 0.56, 0.155);
+  const archCrest = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), castIronMat);
+  archCrest.scale.set(1.2, 0.9, 0.6);
+  archCrest.position.set(0, 0.88, 0.175);
+  // Left & right iron arch legs
+  [-0.32, 0.32].forEach((ax) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.52, 0.08), castIronMat);
+    leg.position.set(ax, 0.3, 0.155);
+    fp.add(leg);
+  });
+  // Black cast-iron grate basket & charred glowing logs
+  const grateFront = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.11, 14, 1, true, -Math.PI / 2, Math.PI), castIronMat);
+  grateFront.position.set(0, 0.14, 0.18);
+  const emberBed = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), emberMat);
+  emberBed.scale.set(1.2, 0.35, 0.75);
+  emberBed.position.set(0, 0.14, 0.15);
+  const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.36, 8), logBarkMat);
+  log1.rotation.set(0.12, 0.25, Math.PI / 2 + 0.18);
+  log1.position.set(-0.02, 0.2, 0.16);
+  const log2 = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.34, 8), logBarkMat);
+  log2.rotation.set(-0.1, -0.3, Math.PI / 2 - 0.24);
+  log2.position.set(0.04, 0.23, 0.15);
+  fp.add(ironBackplate, fireboxVoid, archFrame, archCrest, grateFront, emberBed, log1, log2);
+
+  // Layered dancing hearth flames
+  [
+    { x: -0.11, h: 0.28, c: 0xff6212 },
+    { x: 0, h: 0.4, c: 0xffb830 },
+    { x: 0.1, h: 0.26, c: 0xff7a1f },
+    { x: -0.04, h: 0.32, c: 0xffd75e }
+  ].forEach((f, idx) => {
+    const flame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.082, f.h, 8),
+      new THREE.MeshStandardMaterial({
+        color: f.c,
+        emissive: f.c,
+        emissiveIntensity: 2.3,
+        transparent: true,
+        opacity: 0.92
+      })
+    );
+    flame.position.set(f.x, 0.28, 0.17);
+    fp.add(flame);
+    flames.push({ mesh: flame, baseScaleY: 1, phase: idx * 1.9 });
+  });
+
+  const fireLight = new THREE.PointLight(0xff8e36, 3.8, 7.8, 1.45);
+  fireLight.position.set(0, 0.56, 0.46);
+  fp.add(fireLight);
+
+  tagInteractive(fp, {
+    type: 'cabinFeature',
+    label: '🔥 法式白色雕花圣诞壁炉：常青红果花环、四支黄铜烛台、拱形黑铁炉膛与噼啪暖火！'
+  });
+
+  return { group: fp, flames, fireLight };
+}

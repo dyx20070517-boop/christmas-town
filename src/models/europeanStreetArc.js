@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { createCandyStripeTexture, createSparklingSnowTexture } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
-import { createGabriadzeClockTower } from './gabriadzeClockTower.js';
-import { createGothicChurchTower } from './gothicChurchTower.js';
+import { createGabriadzeClockTower } from './gabriadzeClockTower.js?v=202612071458';
+import { createGothicChurchTower } from './gothicChurchTower.js?v=202612071458';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -889,10 +889,8 @@ export function createEuropeanStreetArc(haloTexture) {
   }
 
   // R8: GRAND MUNICH-STYLE NEO-GOTHIC CHURCH & GLOCKENSPIEL SPIRE TOWER (Far-Right Landmark!)
-  {
-    const gothicChurch = createGothicChurchTower(haloTexture);
-    rearRow.push({ w: 3.1, mesh: gothicChurch.mesh });
-  }
+  const gothicChurch = createGothicChurchTower(haloTexture);
+  rearRow.push({ w: 3.1, mesh: gothicChurch.mesh });
 
   // Insert the GRAND GABRIADZE LEANING PUPPET CLOCK TOWER (Image 1!) DEAD CENTER of Rear Row,
   // facing straight down the 1.5-house-wide central promenade between Front Left 4 & Front Right 4!
@@ -986,12 +984,14 @@ export function createEuropeanStreetArc(haloTexture) {
   // Batch all static village houses, roofs, windows, lamps, and skyline pines into minimal draw calls
   mergeStaticMeshes(group, [
     gabriadzeClock.mesh,
+    ...gothicChurch.animatedObjects,
     animatedRefs.clockMinuteHand,
     animatedRefs.clockHourHand
   ]);
 
   function update(dt, elapsed) {
     gabriadzeClock.update(dt, elapsed);
+    gothicChurch.update(dt, elapsed);
     if (animatedRefs.clockMinuteHand) {
       animatedRefs.clockMinuteHand.rotation.z = -elapsed * 0.35;
     }
@@ -1003,6 +1003,7 @@ export function createEuropeanStreetArc(haloTexture) {
   return {
     group,
     triggerClockChime: gabriadzeClock.triggerChimeShow,
+    triggerGothicChurchChime: gothicChurch.triggerChimeShow,
     update
   };
 }

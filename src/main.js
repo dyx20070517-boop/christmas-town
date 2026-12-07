@@ -15,8 +15,8 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612070
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612070030';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612070030';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071442';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071426';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071458';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071458';
 import {
   carolStoryAudio,
   marchingBandAudio,
@@ -1153,9 +1153,20 @@ renderer.domElement.addEventListener('click', (e) => {
       break;
     }
     case 'clockTowerChime':
-      playClockTowerChime();
-      europeanStreet.triggerClockChime();
-      showToast('🕰️ 铛——钟楼报点啦！顶层双开门缓缓打开，小男孩和小女孩正推着烘焙桌出来一起做姜饼人呢！', 5600);
+      if (europeanStreet.triggerClockChime()) {
+        playClockTowerChime();
+        showToast('🕰️ 铛——中央斜钟楼报点啦！顶层双开门缓缓打开，小男孩和小女孩正推着烘焙桌出来一起做姜饼人呢！', 5600);
+      } else {
+        showToast('🕰️ 中央斜钟楼正在报点演出中，等本次报点结束关门后才可以再次触发哦～', 2800);
+      }
+      break;
+    case 'gothicChurchChime':
+      if (europeanStreet.triggerGothicChurchChime()) {
+        playClockTowerChime();
+        showToast('⛪ 铛——右侧高大钟楼教堂报点啦！绿铜双门打开，小男孩和小女孩正出来一起搭建姜饼屋呢！', 5600);
+      } else {
+        showToast('⛪ 钟楼教堂正在报点搭建姜饼屋中，等本次报点结束关门后才可以再次触发哦～', 2800);
+      }
       break;
     case 'decorToast':
       showToast(meta.message);

@@ -166,7 +166,7 @@ function createDiamondSockTexture() {
  * Builds the Boy from Image 2 (Right):
  * Fluffy dark curly hair, acid-wash bleached blue denim jacket open over white T-shirt & jeans.
  */
-function createBoyPuppet() {
+export function createBoyPuppet() {
   const boy = new THREE.Group();
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4c7a8, roughness: 0.68 });
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x1b1716, roughness: 0.92 });
@@ -252,7 +252,7 @@ function createBoyPuppet() {
  * Long dark flowing hair, pastel sky-blue collared shirt with dark tie, charcoal pleated skirt,
  * black diamond-patterned knee-high socks & chunky black sneakers.
  */
-function createGirlPuppet() {
+export function createGirlPuppet() {
   const girl = new THREE.Group();
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xfbe0ce, roughness: 0.65 });
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x18171c, roughness: 0.72 });
@@ -643,10 +643,13 @@ export function createGabriadzeClockTower(haloTexture) {
   };
 
   function triggerChimeShow() {
+    // Non-interruptible: cannot be restarted or cut short until the current chime show finishes!
+    if (chimeState.active) return false;
     chimeState.active = true;
     chimeState.timer = 0;
     chimeState.autoCooldown = 34.0;
     chimeStage.visible = true;
+    return true;
   }
 
   function update(dt, elapsed) {
