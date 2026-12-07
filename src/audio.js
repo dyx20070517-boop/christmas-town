@@ -439,3 +439,165 @@ export function playClockTowerChime() {
     // ignore Web Audio restrictions
   }
 }
+
+// =========================================================================
+// PHOTO WORLD CINEMATIC SOUND EFFECTS (Fly-In, Secret Latch, Scroll Unfurl/Close, Return)
+// =========================================================================
+let photoSfxCtx = null;
+function getPhotoSfxCtx() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!photoSfxCtx) photoSfxCtx = new AudioCtx();
+  if (photoSfxCtx.state === 'suspended') photoSfxCtx.resume().catch(() => {});
+  return photoSfxCtx;
+}
+
+function playFilteredNoiseSweep(ctx, { startFreq, endFreq, duration, peakGain, delay = 0 }) {
+  const sampleRate = ctx.sampleRate;
+  const len = Math.floor(sampleRate * duration);
+  const buf = ctx.createBuffer(1, len, sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 1.8;
+  const t0 = ctx.currentTime + delay;
+  filter.frequency.setValueAtTime(startFreq, t0);
+  filter.frequency.exponentialRampToValueAtTime(endFreq, t0 + duration);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0008, t0);
+  gain.gain.linearRampToValueAtTime(peakGain, t0 + duration * 0.35);
+  gain.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  src.start(t0);
+  src.stop(t0 + duration + 0.02);
+}
+
+function playChimeNotes(ctx, notes, peakGain = 0.1) {
+  const now = ctx.currentTime;
+  notes.forEach(({ f, t, d }) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, now + t);
+    gain.gain.setValueAtTime(0.0008, now + t);
+    gain.gain.linearRampToValueAtTime(peakGain, now + t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + t + d);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + t);
+    osc.stop(now + t + d + 0.03);
+  });
+}
+
+/** 1. Photo flies forward from the Christmas tree to center of camera (magical ascending whoosh + harp) */
+export function playPhotoFlyInSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playFilteredNoiseSweep(ctx, { startFreq: 380, endFreq: 1650, duration: 0.42, peakGain: 0.065 });
+    playChimeNotes(
+      ctx,
+      [
+        { f: 523.25, t: 0.02, d: 0.38 },
+        { f: 659.25, t: 0.09, d: 0.42 },
+        { f: 783.99, t: 0.16, d: 0.48 },
+        { f: 1046.5, t: 0.24, d: 0.65 }
+      ],
+      0.085
+    );
+  } catch {
+    // ignore
+  }
+}
+
+/** 2. Secret compartment latch clicks open on right side of frame */
+export function playCompartmentOpenSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(92, now + 0.07);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+
+    playChimeNotes(ctx, [{ f: 880, t: 0.06, d: 0.32 }], 0.06);
+  } catch {
+    // ignore
+  }
+}
+
+/** 3. Scroll flies out, ribbon unties & parchment unfurls smoothly */
+export function playScrollUnfurlSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playFilteredNoiseSweep(ctx, { startFreq: 950, endFreq: 2600, duration: 0.55, peakGain: 0.08, delay: 0.05 });
+    playChimeNotes(
+      ctx,
+      [
+        { f: 587.33, t: 0.08, d: 0.4 },
+        { f: 739.99, t: 0.18, d: 0.45 },
+        { f: 880.0, t: 0.28, d: 0.6 }
+      ],
+      0.075
+    );
+  } catch {
+    // ignore
+  }
+}
+
+/** 4. Scroll rolls up, ribbon ties & zips back into the frame compartment */
+export function playScrollCloseSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playFilteredNoiseSweep(ctx, { startFreq: 2200, endFreq: 720, duration: 0.42, peakGain: 0.07 });
+    playChimeNotes(
+      ctx,
+      [
+        { f: 783.99, t: 0.04, d: 0.3 },
+        { f: 587.33, t: 0.14, d: 0.35 },
+        { f: 440.0, t: 0.26, d: 0.38 }
+      ],
+      0.065
+    );
+  } catch {
+    // ignore
+  }
+}
+
+/** 5. Photo gently arcs back to its floating spot around the Christmas tree */
+export function playPhotoReturnSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playFilteredNoiseSweep(ctx, { startFreq: 1450, endFreq: 420, duration: 0.46, peakGain: 0.055 });
+    playChimeNotes(
+      ctx,
+      [
+        { f: 880.0, t: 0.02, d: 0.34 },
+        { f: 659.25, t: 0.12, d: 0.42 },
+        { f: 523.25, t: 0.22, d: 0.55 }
+      ],
+      0.07
+    );
+  } catch {
+    // ignore
+  }
+}

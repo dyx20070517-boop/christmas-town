@@ -1554,3 +1554,255 @@ canvas {
   outline: none;
   cursor: pointer;
 }
+
+/* =========================================================================
+   SECRET UNFURLED PARCHMENT SCROLL LETTER (ROLLED TOP & BOTTOM CYLINDERS)
+   ========================================================================= */
+.photo-scroll-overlay {
+  position: fixed;
+  right: max(22px, 6vw);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 42;
+  width: min(350px, 46vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.58));
+  animation: scrollUnfurlAnim 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.photo-scroll-overlay.closing {
+  animation: scrollRollUpAnim 0.36s ease-in forwards;
+}
+
+@keyframes scrollUnfurlAnim {
+  from { opacity: 0; transform: translateY(-50%) scaleY(0.18) scaleX(0.88); }
+  to { opacity: 1; transform: translateY(-50%) scaleY(1) scaleX(1); }
+}
+
+@keyframes scrollRollUpAnim {
+  from { opacity: 1; transform: translateY(-50%) scaleY(1); }
+  to { opacity: 0; transform: translateY(-50%) scaleY(0.14); }
+}
+
+.scroll-roller {
+  position: relative;
+  width: 108%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+
+.scroll-cylinder {
+  flex: 1;
+  height: 26px;
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    #c6a36b 0%,
+    #f7e8c4 28%,
+    #fff7e0 48%,
+    #dec28d 76%,
+    #9f7c46 100%
+  );
+  border: 1px solid rgba(122, 86, 36, 0.55);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.55), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.scroll-knob {
+  width: 16px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff2b2, #d4a33d 55%, #7c5616 100%);
+  border: 1px solid rgba(105, 70, 18, 0.6);
+  flex-shrink: 0;
+}
+
+.scroll-close-btn {
+  position: absolute;
+  right: 10px;
+  top: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid #ffe49c;
+  background: linear-gradient(135deg, #9d1724, #630c15);
+  color: #fff8e2;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.16s ease;
+}
+
+.scroll-close-btn:hover {
+  transform: scale(1.12);
+}
+
+.scroll-parchment-body {
+  width: 96%;
+  margin: -6px 0;
+  padding: 16px 15px 14px;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 252, 240, 0.72), transparent 68%),
+    linear-gradient(180deg, #e7d1a4 0%, #f8eed4 12%, #f9f0d8 88%, #e4cb9b 100%);
+  border-left: 2px solid rgba(168, 128, 70, 0.55);
+  border-right: 2px solid rgba(168, 128, 70, 0.55);
+  box-shadow: inset 0 12px 18px -12px rgba(96, 64, 24, 0.55), inset 0 -12px 18px -12px rgba(96, 64, 24, 0.55);
+  color: #4a2818;
+}
+
+.scroll-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed rgba(138, 96, 44, 0.35);
+}
+
+.scroll-color-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 7px;
+  background: rgba(138, 96, 44, 0.12);
+  border: 1px solid rgba(138, 96, 44, 0.32);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.scroll-color-wrap input[type='color'] {
+  width: 22px;
+  height: 20px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scroll-tool-select {
+  background: rgba(255, 250, 236, 0.85);
+  color: #4a2d18;
+  border: 1px solid rgba(138, 96, 44, 0.35);
+  border-radius: 7px;
+  padding: 3px 5px;
+  font-size: 11.5px;
+  outline: none;
+  cursor: pointer;
+}
+
+.scroll-tool-select.narrow {
+  width: 56px;
+}
+
+.scroll-tool-btn {
+  width: 26px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(138, 96, 44, 0.38);
+  background: rgba(255, 250, 236, 0.85);
+  color: #4a2d18;
+  font-size: 13px;
+  font-family: Georgia, serif;
+  cursor: pointer;
+}
+
+.scroll-tool-btn.active {
+  background: #8d1a26;
+  color: #fff6de;
+  border-color: #6b111b;
+}
+
+.scroll-ornament-line {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: rgba(128, 84, 34, 0.72);
+  margin-bottom: 6px;
+}
+
+.scroll-letter-input {
+  width: 100%;
+  min-height: 145px;
+  resize: vertical;
+  border: 1px dashed rgba(154, 114, 58, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 253, 245, 0.42);
+  padding: 8px 10px;
+  font-size: 15px;
+  line-height: 1.72;
+  color: #4a2818;
+  font-family: 'KaiTi', 'STKaiti', serif;
+  outline: none;
+}
+
+.scroll-letter-input:focus {
+  border-color: rgba(154, 114, 58, 0.65);
+  background: rgba(255, 253, 245, 0.68);
+}
+
+.scroll-hint-foot {
+  margin-top: 6px;
+  font-size: 10.5px;
+  text-align: center;
+  color: rgba(112, 76, 36, 0.72);
+}
+
+/* 2-Second Long-Press Radial Progress Ring */
+.longpress-ring {
+  position: fixed;
+  z-index: 65;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.longpress-ring svg {
+  transform: rotate(-90deg);
+}
+
+.lp-track {
+  fill: rgba(12, 20, 42, 0.55);
+  stroke: rgba(255, 224, 145, 0.28);
+  stroke-width: 5;
+}
+
+.lp-arc {
+  fill: none;
+  stroke: #ffd866;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 163.36;
+  stroke-dashoffset: 163.36;
+}
+
+.lp-label {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff4cc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+@media (max-width: 768px) {
+  .photo-scroll-overlay {
+    right: 10px;
+    width: min(230px, 56vw);
+  }
+  .scroll-letter-input {
+    min-height: 115px;
+    font-size: 13.5px;
+  }
+}

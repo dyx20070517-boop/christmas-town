@@ -15,17 +15,22 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071538';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071645';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071710';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071630';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071630';
-import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071645';
+import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071710';
 import {
   carolStoryAudio,
   marchingBandAudio,
   PARADE_DURATION_SEC,
   playClockTowerChime,
-  playGingerbreadHello
-} from './audio.js';
+  playCompartmentOpenSound,
+  playGingerbreadHello,
+  playPhotoFlyInSound,
+  playPhotoReturnSound,
+  playScrollCloseSound,
+  playScrollUnfurlSound
+} from './audio.js?v=202612071710';
 import { createHandGestureController } from './handControl.js?v=202612071645';
 
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
@@ -403,6 +408,8 @@ function enterWorld(worldKey, immediate = false) {
   if (worldKey !== 'photoWorld') {
     document.getElementById('photo-modal').classList.add('hidden');
     document.getElementById('photo-wall-overlay').classList.add('hidden');
+    document.getElementById('photo-scroll-overlay')?.classList.add('hidden');
+    if (typeof pwWorld !== 'undefined') pwWorld.returnPhotoToTree();
     if (typeof exitMagicCanvas === 'function') exitMagicCanvas(false);
     if (typeof handController !== 'undefined' && handController.isActive()) {
       handController.stop();
@@ -1214,6 +1221,137 @@ function getHitMeta(clientX, clientY) {
   return null;
 }
 
+// =========================================================================
+// SECRET PARCHMENT SCROLL LETTER UI + TYPOGRAPHY EDITOR + 2s LONG-PRESS
+// =========================================================================
+const scrollOverlay = document.getElementById('photo-scroll-overlay');
+const scrollLetterInput = document.getElementById('scroll-letter-input');
+const scrollColorPicker = document.getElementById('scroll-color-picker');
+const scrollFontSelect = document.getElementById('scroll-font-select');
+const scrollWeightSelect = document.getElementById('scroll-weight-select');
+const btnScrollItalic = document.getElementById('btn-scroll-italic');
+const btnScrollClose = document.getElementById('btn-scroll-close');
+let activeScrollIdx = -1;
+
+function applyScrollStyleToTextarea(st) {
+  if (!scrollLetterInput) return;
+  const s = st || {};
+  scrollLetterInput.style.color = s.color || '#4a2818';
+  scrollLetterInput.style.fontFamily = s.fontFamily || "'KaiTi', 'STKaiti', 'BiauKai', serif";
+  scrollLetterInput.style.fontWeight = s.fontWeight || '400';
+  scrollLetterInput.style.fontStyle = s.italic ? 'italic' : 'normal';
+}
+
+function saveScrollLetterEdits() {
+  const item = photosData[activeScrollIdx];
+  if (!item) return;
+  item.letterText = scrollLetterInput.value;
+  item.letterStyle = {
+    color: scrollColorPicker.value,
+    fontFamily: scrollFontSelect.value,
+    fontWeight: scrollWeightSelect.value,
+    italic: btnScrollItalic.classList.contains('active')
+  };
+  applyScrollStyleToTextarea(item.letterStyle);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(photosData));
+  } catch {
+    // ignore storage quota
+  }
+}
+
+function openScrollOverlayForPhoto(idx) {
+  const item = photosData[idx];
+  if (!item || !scrollOverlay) return;
+  activeScrollIdx = idx;
+  const st = item.letterStyle || {};
+  scrollLetterInput.value =
+    item.letterText !== undefined
+      ? item.letterText
+      : `${item.caption || '圣诞快乐'}\n\n愿这束冬日星光，永远珍藏我们最温暖的回忆 ✦`;
+  scrollColorPicker.value = st.color || '#4a2818';
+  scrollFontSelect.value = st.fontFamily || "'KaiTi', 'STKaiti', 'BiauKai', serif";
+  scrollWeightSelect.value = st.fontWeight || '400';
+  btnScrollItalic.classList.toggle('active', Boolean(st.italic));
+  applyScrollStyleToTextarea(st);
+
+  scrollOverlay.classList.remove('hidden', 'closing');
+}
+
+function hideScrollOverlayAnimated() {
+  if (!scrollOverlay || scrollOverlay.classList.contains('hidden')) return;
+  scrollOverlay.classList.add('closing');
+  setTimeout(() => {
+    scrollOverlay.classList.add('hidden');
+    scrollOverlay.classList.remove('closing');
+  }, 340);
+}
+
+if (scrollLetterInput) scrollLetterInput.addEventListener('input', saveScrollLetterEdits);
+if (scrollColorPicker) scrollColorPicker.addEventListener('input', saveScrollLetterEdits);
+if (scrollFontSelect) scrollFontSelect.addEventListener('change', saveScrollLetterEdits);
+if (scrollWeightSelect) scrollWeightSelect.addEventListener('change', saveScrollLetterEdits);
+if (btnScrollItalic) {
+  btnScrollItalic.addEventListener('click', () => {
+    btnScrollItalic.classList.toggle('active');
+    saveScrollLetterEdits();
+  });
+}
+if (btnScrollClose) {
+  btnScrollClose.addEventListener('click', () => {
+    playScrollCloseSound();
+    hideScrollOverlayAnimated();
+    pwWorld.closeScrollLetter();
+  });
+}
+
+// 2-Second Long-Press Radial Progress Ring (holds on selected 3D photo -> opens full original image!)
+const lpRing = document.getElementById('longpress-ring');
+const lpArc = document.getElementById('lp-arc');
+const LP_CIRC = 163.36;
+const LP_DURATION_MS = 2000;
+let lpTimerRaf = null;
+let lpStartTs = 0;
+let lpTargetIdx = -1;
+let lpStartPos = { x: 0, y: 0 };
+let suppressNextClick = false;
+
+function cancelLongPress() {
+  if (lpTimerRaf) cancelAnimationFrame(lpTimerRaf);
+  lpTimerRaf = null;
+  lpTargetIdx = -1;
+  if (lpRing) lpRing.classList.add('hidden');
+  if (lpArc) lpArc.style.strokeDashoffset = `${LP_CIRC}`;
+}
+
+function startLongPressWatch(photoIdx, clientX, clientY) {
+  cancelLongPress();
+  lpTargetIdx = photoIdx;
+  lpStartTs = performance.now();
+  lpStartPos = { x: clientX, y: clientY };
+  if (lpRing) {
+    lpRing.style.left = `${clientX}px`;
+    lpRing.style.top = `${clientY}px`;
+    lpRing.classList.remove('hidden');
+  }
+  const tick = () => {
+    if (lpTargetIdx < 0) return;
+    const elapsedMs = performance.now() - lpStartTs;
+    const frac = Math.min(1, elapsedMs / LP_DURATION_MS);
+    if (lpArc) lpArc.style.strokeDashoffset = `${LP_CIRC * (1 - frac)}`;
+    if (frac >= 1) {
+      const idx = lpTargetIdx;
+      cancelLongPress();
+      suppressNextClick = true;
+      playPhotoFlyInSound();
+      openPhotoLightbox(idx);
+      return;
+    }
+    lpTimerRaf = requestAnimationFrame(tick);
+  };
+  lpTimerRaf = requestAnimationFrame(tick);
+}
+
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
   tooltipEl.classList.add('hidden');
@@ -1221,14 +1359,28 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     isDraggingCamera = false;
     return;
   }
+  // In Photo World, when a photo is selected (center or scrollOpen), holding it for 2s opens the original image!
+  if (worldUnlocked && currentWorld === 'photoWorld' && !sceneBuilder.isEnabled()) {
+    const st = pwWorld.getInspectState();
+    if (st.mode !== 'orbit') {
+      const hitMeta = getHitMeta(e.clientX, e.clientY);
+      if (hitMeta && hitMeta.type === 'photoFrame') {
+        startLongPressWatch(hitMeta.photoIndex, e.clientX, e.clientY);
+      }
+    }
+  }
   isDraggingCamera = true;
 });
 window.addEventListener('pointermove', (e) => {
+  if (lpTargetIdx >= 0 && Math.hypot(e.clientX - lpStartPos.x, e.clientY - lpStartPos.y) > 14) {
+    cancelLongPress();
+  }
   if (sceneBuilder.isDragging()) {
     sceneBuilder.handlePointerMove(e);
   }
 });
 window.addEventListener('pointerup', () => {
+  cancelLongPress();
   if (sceneBuilder.isDragging()) {
     sceneBuilder.handlePointerUp();
   }
@@ -1255,11 +1407,29 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 
 renderer.domElement.addEventListener('click', (e) => {
   if (!worldUnlocked || sceneBuilder.isEnabled()) return;
+  if (suppressNextClick) {
+    suppressNextClick = false;
+    return;
+  }
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (dist > 6) return;
 
   const meta = getHitMeta(e.clientX, e.clientY);
-  if (!meta) return;
+  if (!meta) {
+    // Clicking empty background space in Photo World returns the inspected photo back to the Christmas Tree!
+    if (currentWorld === 'photoWorld') {
+      const st = pwWorld.getInspectState();
+      if (st.mode !== 'orbit') {
+        if (st.mode === 'scrollOpen' || st.mode === 'scrollOpening') {
+          playScrollCloseSound();
+          hideScrollOverlayAnimated();
+        }
+        playPhotoReturnSound();
+        pwWorld.returnPhotoToTree();
+      }
+    }
+    return;
+  }
 
   switch (meta.type) {
     case 'gingerbreadDoor':
@@ -1317,9 +1487,23 @@ renderer.domElement.addEventListener('click', (e) => {
       enterWorld('photoWorld');
       showToast('🖼️ 已进入圣诞树照片小世界！点击任意照片或右下角「自定义照片」上传你的图片～', 4800);
       break;
-    case 'photoFrame':
-      openPhotoLightbox(meta.photoIndex);
+    case 'photoFrame': {
+      const st = pwWorld.getInspectState();
+      if (st.mode === 'orbit' || st.idx !== meta.photoIndex) {
+        // Step 1: Fly 3D photo straight to center of camera (floating gently, ZERO text box!)
+        hideScrollOverlayAnimated();
+        playPhotoFlyInSound();
+        pwWorld.inspectPhoto(meta.photoIndex, camera);
+      } else if (st.mode === 'center' && st.idx === meta.photoIndex) {
+        // Step 2: Click centered photo -> slides left, secret right compartment opens, ribbon-tied scroll flies out & unfurls!
+        playCompartmentOpenSound();
+        pwWorld.openScrollLetter((readyIdx) => {
+          playScrollUnfurlSound();
+          openScrollOverlayForPhoto(readyIdx);
+        });
+      }
       break;
+    }
     case 'nutcrackerBand': {
       if (townDecor.paradeState.active) {
         showToast('🎺 胡桃夹子乐队正在绕镇巡游演奏中，请欣赏他们的圣诞进行曲～');

@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612071645" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612071710" />
   <script type="importmap">
     {
       "imports": {
@@ -202,6 +202,64 @@
     </div>
   </div>
 
+  <!-- Secret Unfurled Parchment Scroll Letter (floats on right side of camera with rolled top & bottom rods!) -->
+  <aside id="photo-scroll-overlay" class="photo-scroll-overlay hidden" aria-label="秘密卷轴信件">
+    <div class="scroll-roller scroll-roller-top">
+      <span class="scroll-knob left"></span>
+      <div class="scroll-cylinder"></div>
+      <span class="scroll-knob right"></span>
+      <button id="btn-scroll-close" class="scroll-close-btn" title="卷起卷轴放回照片暗格">✕</button>
+    </div>
+
+    <div class="scroll-parchment-body">
+      <div class="scroll-toolbar">
+        <label class="scroll-color-wrap" title="调色盘：自由选择任意文字颜色">
+          <span>🎨</span>
+          <input id="scroll-color-picker" type="color" value="#4a2818" />
+        </label>
+        <select id="scroll-font-select" class="scroll-tool-select" title="选择字体">
+          <option value="'KaiTi', 'STKaiti', 'BiauKai', serif">楷体手写</option>
+          <option value="'Songti SC', 'SimSun', Georgia, serif">古典宋体</option>
+          <option value="Georgia, 'Times New Roman', serif">浪漫衬线</option>
+          <option value="'YouYuan', 'Hiragino Maru Gothic ProN', sans-serif">温柔圆体</option>
+          <option value="'PingFang SC', 'Microsoft YaHei', sans-serif">现代黑体</option>
+        </select>
+        <select id="scroll-weight-select" class="scroll-tool-select narrow" title="文字粗细">
+          <option value="300">细</option>
+          <option value="400" selected>常规</option>
+          <option value="700">加粗</option>
+        </select>
+        <button id="btn-scroll-italic" class="scroll-tool-btn" title="切换斜体"><i>I</i></button>
+      </div>
+
+      <div class="scroll-ornament-line">✦ ━━━ 圣诞秘密信笺 ━━━ ✦</div>
+
+      <textarea
+        id="scroll-letter-input"
+        class="scroll-letter-input"
+        rows="7"
+        placeholder="在这里写下只属于这张照片的秘密信件与圣诞祝福……（自动保存）"
+      ></textarea>
+
+      <div class="scroll-hint-foot">💡 长按左侧照片 2 秒可随时查看高清原图 · 点空白处放回圣诞树</div>
+    </div>
+
+    <div class="scroll-roller scroll-roller-bottom">
+      <span class="scroll-knob left"></span>
+      <div class="scroll-cylinder"></div>
+      <span class="scroll-knob right"></span>
+    </div>
+  </aside>
+
+  <!-- 2-Second Long-Press Radial Progress Ring (appears when holding selected photo to view original) -->
+  <div id="longpress-ring" class="longpress-ring hidden" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="64" height="64">
+      <circle class="lp-track" cx="32" cy="32" r="26" />
+      <circle id="lp-arc" class="lp-arc" cx="32" cy="32" r="26" />
+    </svg>
+    <span class="lp-label">原图</span>
+  </div>
+
   <!-- 圣诞树 2.0 Artistic Title Overlay (visible inside Photo World) -->
   <div id="pw-art-title" class="pw-art-title hidden">Merry Christmas</div>
 
@@ -363,6 +421,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=202612071645"></script>
+  <script type="module" src="./src/main.js?v=202612071710"></script>
 </body>
 </html>
