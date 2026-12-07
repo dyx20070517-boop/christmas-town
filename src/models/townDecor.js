@@ -6,7 +6,7 @@ import {
   createSparklingSnowTexture,
   createStarrySkyTexture
 } from '../textures.js';
-import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
+import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();

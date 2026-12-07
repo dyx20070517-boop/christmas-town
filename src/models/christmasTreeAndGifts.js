@@ -12,7 +12,7 @@ import {
   mergeStaticMeshes,
   tagEditable,
   tagInteractive
-} from './helpers.js';
+} from './helpers.js?v=202612071825';
 import { createCarolCastAndPlay } from './carolStagePlay.js';
 import { createChristmasExpressTrain } from './christmasTrain.js';
 

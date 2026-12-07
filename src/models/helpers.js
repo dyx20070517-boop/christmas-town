@@ -447,6 +447,7 @@ export function createFairyPineTree({
 
   const garlandPoints = [];
   const totalTiers = Math.max(5, layers + 1);
+  let treeApexY = height;
 
   // Core textured conical body + dense radiating feathery pine branch sprays (ZERO smooth spheres!)
   for (let i = 0; i < totalTiers; i++) {
@@ -457,6 +458,7 @@ export function createFairyPineTree({
 
     const coreCone = new THREE.Mesh(new THREE.ConeGeometry(tierR * 0.86, tierH, 16), lushPineMat);
     coreCone.position.y = y + tierH * 0.22;
+    treeApexY = Math.max(treeApexY, coreCone.position.y + tierH * 0.5);
     coreCone.castShadow = true;
     coreCone.receiveShadow = true;
     group.add(coreCone);
@@ -576,57 +578,138 @@ export function createFairyPineTree({
     group.add(garlandMesh);
   }
 
-  // Upright glowing 5-point golden star topper (proportionally scaled!)
-  const starShape = new THREE.Shape();
-  const spikes = 5;
-  const outerR = radius * 0.28;
-  const innerR = outerR * 0.44;
-  for (let i = 0; i < spikes * 2; i++) {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const a = (i / (spikes * 2)) * Math.PI * 2 + Math.PI / 2;
-    const sx = Math.cos(a) * r;
-    const sy = Math.sin(a) * r;
-    if (i === 0) starShape.moveTo(sx, sy);
-    else starShape.lineTo(sx, sy);
-  }
-  starShape.closePath();
-
-  const starGeo = new THREE.ExtrudeGeometry(starShape, {
-    depth: 0.08 * ornScale,
-    bevelEnabled: true,
-    bevelThickness: 0.028 * ornScale,
-    bevelSize: 0.022 * ornScale,
-    bevelSegments: 2
+  // Exquisite faceted 3D Champagne-Gold & Crystal Christmas Star Topper resting cleanly on treeApexY (ZERO clipping!)
+  const star = createLuxuryChristmasStar({
+    outerR: radius * 0.30,
+    haloTexture
   });
-  starGeo.center();
-  const starMat = new THREE.MeshStandardMaterial({
-    color: 0xffe885,
-    emissive: 0xffc645,
-    emissiveIntensity: 1.9,
-    roughness: 0.18,
-    metalness: 0.6
-  });
-  const star = new THREE.Mesh(starGeo, starMat);
-  star.position.y = height * 1.02;
+  star.position.y = treeApexY;
   group.add(star);
   group.userData.star = star;
 
+  return group;
+}
+
+/**
+ * Museum-grade faceted 3D Champagne-Gold & Crystal Bethlehem/Moravian Christmas Star Topper.
+ * Built with true 20-facet raised-ridge diamond geometry, delicate starburst rays, crystal core,
+ * and a coiled brass spiral tree-topper spring finial whose base starts at y = 0 so it rests
+ * cleanly on top of any tree apex with ZERO foliage clipping!
+ */
+export function createLuxuryChristmasStar({
+  outerR = 0.35,
+  haloTexture = null,
+  selfLit = false
+} = {}) {
+  const starGroup = new THREE.Group();
+  const springH = outerR * 0.52;
+  const starCenterY = springH + outerR * 0.85; // Bottom star tips sit at +0.04*outerR above spring top -> ZERO clipping!
+
+  const champagneGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xf7d88b,
+    emissive: 0xffbe42,
+    emissiveIntensity: selfLit ? 1.35 : 0.72,
+    roughness: 0.16,
+    metalness: 0.88,
+    flatShading: true
+  });
+  const warmBrassMat = new THREE.MeshStandardMaterial({
+    color: 0xdba748,
+    emissive: 0x9e6714,
+    emissiveIntensity: selfLit ? 0.8 : 0.32,
+    roughness: 0.26,
+    metalness: 0.9
+  });
+  const crystalCoreMat = new THREE.MeshStandardMaterial({
+    color: 0xfffdf2,
+    emissive: 0xffe49e,
+    emissiveIntensity: selfLit ? 2.2 : 1.55,
+    roughness: 0.08,
+    metalness: 0.15
+  });
+
+  // 1. Coiled brass spiral tree-topper spring finial (y = 0 -> y = springH)
+  const springPts = [];
+  const springTurns = 3.2;
+  const springSteps = 28;
+  for (let i = 0; i <= springSteps; i++) {
+    const t = i / springSteps;
+    const ang = t * Math.PI * 2 * springTurns;
+    const sr = outerR * (0.20 * (1 - t * 0.68));
+    springPts.push(new THREE.Vector3(Math.cos(ang) * sr, t * springH, Math.sin(ang) * sr));
+  }
+  const springCurve = new THREE.CatmullRomCurve3(springPts);
+  const springMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(springCurve, 28, Math.max(0.008, outerR * 0.032), 6, false),
+    warmBrassMat
+  );
+  starGroup.add(springMesh);
+
+  // Small decorative collar bead where the star mounts onto the finial
+  const collar = new THREE.Mesh(
+    new THREE.SphereGeometry(outerR * 0.10, 10, 8),
+    warmBrassMat
+  );
+  collar.position.y = springH + outerR * 0.04;
+  starGroup.add(collar);
+
+  // 2. True 3D Faceted Diamond-Ridge 5-Pointed Star Geometry (front & back raised apexes!)
+  function buildFacetedStarGeo(R, innerRatio, zDepth) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? R : R * innerRatio;
+      const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+      pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    const verts = [];
+    for (let i = 0; i < 10; i++) {
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % 10];
+      // Front facet (CCW facing +Z)
+      verts.push(0, 0, zDepth, p1[0], p1[1], 0, p2[0], p2[1], 0);
+      // Back facet (CCW facing -Z)
+      verts.push(0, 0, -zDepth, p2[0], p2[1], 0, p1[0], p1[1], 0);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const mainStar = new THREE.Mesh(buildFacetedStarGeo(outerR, 0.38, outerR * 0.30), champagneGoldMat);
+  mainStar.position.y = starCenterY;
+  starGroup.add(mainStar);
+
+  // 3. Delicate 5-point secondary gilded starburst rays tucked behind the valleys
+  const rayStar = new THREE.Mesh(buildFacetedStarGeo(outerR * 0.68, 0.22, outerR * 0.14), warmBrassMat);
+  rayStar.position.y = starCenterY;
+  rayStar.rotation.z = Math.PI / 5;
+  starGroup.add(rayStar);
+
+  // 4. Sparkling faceted crystal diamond jewel at the star's heart (front & back glow)
+  const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(outerR * 0.22, 0), crystalCoreMat);
+  jewel.scale.set(1, 1, 1.45);
+  jewel.position.y = starCenterY;
+  starGroup.add(jewel);
+
+  // 5. Soft warm starlight aura halo
   if (haloTexture) {
     const halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: haloTexture,
-        color: 0xffe08a,
+        color: 0xffe49a,
         transparent: true,
-        opacity: 0.68,
+        opacity: selfLit ? 0.78 : 0.56,
+        blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
-    halo.scale.set(radius * 1.25, radius * 1.25, 1);
-    halo.position.copy(star.position);
-    group.add(halo);
+    halo.scale.set(outerR * 3.6, outerR * 3.6, 1);
+    halo.position.y = starCenterY;
+    starGroup.add(halo);
   }
 
-  return group;
+  return starGroup;
 }
 
 /**

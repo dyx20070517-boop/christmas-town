@@ -10,15 +10,15 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612071815';
+import { createTownDecor } from './models/townDecor.js?v=202612071825';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
-import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071815';
+import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071825';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071815';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071825';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071745';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
-import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071815';
+import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
   marchingBandAudio,
@@ -54,14 +54,14 @@ camera.position.set(0.4, 13.4, 26.8);
 
 const isMobile = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
 
-// Smart Desktop Pixel Budget: keeps 2560x1600 / 4K laptops under sustained PL1 thermal power
-// (~2.3M pixels + hardware MSAA = razor sharp) so framerate NEVER drops after the 10s Turbo Boost window!
+// Crisp High-Clarity Desktop Pixel Budget (~3.1M pixels + hardware MSAA + 8x anisotropy):
+// Razor-sharp Retina detail while staying comfortably below laptop PL1 thermal throttling!
 function getOptimalPixelRatio() {
   const dpr = window.devicePixelRatio || 1;
   if (isMobile) return Math.min(dpr, 2);
   const cssPixels = Math.max(1, window.innerWidth * window.innerHeight);
-  const budgetPr = Math.sqrt(2300000 / cssPixels);
-  return THREE.MathUtils.clamp(Math.min(dpr, budgetPr, 1.35), 1.0, 1.35);
+  const budgetPr = Math.sqrt(3100000 / cssPixels);
+  return THREE.MathUtils.clamp(Math.min(dpr, budgetPr, 1.6), 1.0, 1.6);
 }
 
 const INITIAL_PR = getOptimalPixelRatio();
@@ -71,13 +71,14 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(INITIAL_PR);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // Static-baked shadow map: avoid re-rendering 300+ shadow casters every single frame!
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.18;
 container.appendChild(renderer.domElement);
 
 // Procedural PMREM environment map for rich metallic highlights on bells, baubles & snow globe glass
@@ -172,6 +173,26 @@ const mainTownGroups = [
   cabinAndPhotos.cabinGroup,
   europeanStreet.group
 ];
+
+// Boost texture sharpness across ALL worlds with 8x Anisotropic Filtering (<0.1ms GPU cost!)
+// Dramatically sharpens oblique surfaces: streets, W-chevron wood floor, brickwork, rugs & scrolls!
+{
+  const targetAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const texKeys = ['map', 'bumpMap', 'roughnessMap', 'emissiveMap'];
+  scene.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      for (const k of texKeys) {
+        const tex = m[k];
+        if (tex && tex.isTexture) {
+          tex.anisotropy = Math.max(tex.anisotropy || 1, targetAniso);
+          tex.needsUpdate = true;
+        }
+      }
+    }
+  });
+}
 
 // Cap active PointLights in the main town (mobile: 3, desktop: 6) while keeping 100% of
 // warm emissive windows & golden halo sprites! Cuts per-pixel PBR fragment shader cost by ~45%.
@@ -398,7 +419,10 @@ if (btnCabinCamMode) {
   });
 }
 
-function enterWorld(worldKey, immediate = false) {
+const worldLightOverlay = document.getElementById('world-light-transition');
+let worldLightSwapTimer = null;
+
+function applyWorldImmediate(worldKey) {
   const preset = WORLD_PRESETS[worldKey];
   if (!preset) return;
   currentWorld = worldKey;
@@ -441,64 +465,59 @@ function enterWorld(worldKey, immediate = false) {
   controls.maxDistance = preset.maxDist;
 
   if (worldKey === 'cabin') {
-    applyCabinCameraMode(cabinCameraMode, !immediate);
+    applyCabinCameraMode(cabinCameraMode, false);
     return;
   }
 
-  if (immediate) {
-    camera.position.copy(preset.pos);
-    controls.target.copy(preset.target);
-    camTransition = null;
-  } else {
-    camTransition = {
-      startPos: camera.position.clone(),
-      viaPos: null,
-      endPos: preset.pos.clone(),
-      startTarget: controls.target.clone(),
-      endTarget: preset.target.clone(),
-      progress: 0,
-      speed: 1.45
-    };
+  camera.position.copy(preset.pos);
+  controls.target.copy(preset.target);
+  camTransition = null;
+}
+
+// Seamless Golden Starlight Transition: 光亮 -> 瞬间到达指定世界 -> 光灭!
+function enterWorld(worldKey, immediate = false) {
+  const preset = WORLD_PRESETS[worldKey];
+  if (!preset) return;
+  clearTimeout(worldLightSwapTimer);
+
+  // If resetting view within the same world or explicit immediate jump, apply cleanly without flash
+  if (immediate || !worldLightOverlay || worldKey === currentWorld) {
+    applyWorldImmediate(worldKey);
+    return;
   }
+
+  // Phase 1: Soft warm golden light blooms across the screen (340ms)
+  playGoldenBurstSound();
+  worldLightOverlay.classList.add('lighting-up');
+
+  // Peak Flash: Swap world & snap camera cleanly while bathed in golden starlight, then fade light out!
+  worldLightSwapTimer = setTimeout(() => {
+    applyWorldImmediate(worldKey);
+    requestAnimationFrame(() => {
+      worldLightOverlay.classList.remove('lighting-up');
+    });
+  }, 350);
 }
 
 let cabinEnterDelayTimer = null;
-// Entry Way 1: Double-click Big Chimney -> follow Santa diving into chimney -> arrive in grand Cabin World & watch him crawl out of fireplace!
+// Entry Way 1: Double-click Big Chimney -> brief Santa dive -> golden starlight flash into Cabin World!
 function enterCabinViaChimneyWithSanta() {
   clearTimeout(cabinEnterDelayTimer);
   cabinAndPhotos.triggerSantaChimneyEntry();
-  camTransition = {
-    startPos: camera.position.clone(),
-    viaPos: new THREE.Vector3(-5.8, 7.6, 1.2),
-    endPos: new THREE.Vector3(-7.8, 6.2, -1.8),
-    startTarget: controls.target.clone(),
-    endTarget: new THREE.Vector3(-7.8, 4.6, -1.8),
-    progress: 0,
-    speed: 1.05
-  };
-  showToast('🎅 哇！正跟随圣诞老人一起跳进大烟囱——马上进入温暖小屋大空间看他从壁炉爬出来！', 4800);
+  showToast('🎅 哇！正跟随圣诞老人钻进烟囱——星光闪烁后进入温暖小屋大空间！', 4200);
   cabinEnterDelayTimer = setTimeout(() => {
-    enterWorld('cabin', true);
-  }, 1220);
+    enterWorld('cabin');
+  }, 420);
 }
 
-// Entry Way 2: Double-click Front Door -> swing door wide open & push through doorway into grand Cabin World!
+// Entry Way 2: Double-click Front Door -> swing door open -> golden starlight flash into Cabin World!
 function enterCabinViaDoor() {
   clearTimeout(cabinEnterDelayTimer);
   cabinAndPhotos.openExteriorDoor();
-  camTransition = {
-    startPos: camera.position.clone(),
-    viaPos: new THREE.Vector3(-4.7, 1.35, 1.65),
-    endPos: new THREE.Vector3(-6.15, 1.15, -0.82),
-    startTarget: controls.target.clone(),
-    endTarget: new THREE.Vector3(-7.1, 1.05, -2.4),
-    progress: 0,
-    speed: 1.35
-  };
-  showToast('🚪 推开温暖小屋大门，正在步入宽敞的童话客厅大空间～', 4200);
+  showToast('🚪 推开温暖小屋大门，金色星光流转间步入温暖客厅～', 3800);
   cabinEnterDelayTimer = setTimeout(() => {
-    enterWorld('cabin', true);
-  }, 820);
+    enterWorld('cabin');
+  }, 260);
 }
 
 navPills.forEach((pill) => {

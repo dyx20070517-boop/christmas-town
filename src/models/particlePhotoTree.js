@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { tagInteractive } from './helpers.js';
+import { createLuxuryChristmasStar, tagInteractive } from './helpers.js?v=202612071825';
 
 export const PHOTO_FRAME_SHAPES = [
   { id: 'polaroid', label: '📷 拍立得相框' },
@@ -418,25 +418,18 @@ export function createParticlePhotoTreeWorld(snowTexture) {
 
   function buildTopObject() {
     while (topGroup.children.length > 0) topGroup.remove(topGroup.children[0]);
-    topGroup.position.set(0, (treeHeight + 4.5) * S, 0);
 
     if (style === 'xmas') {
-      const shape = new THREE.Shape();
-      for (let i = 0; i < 10; i++) {
-        const r = (i % 2 === 0 ? 4.2 : 2.0) * S;
-        const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
-        if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      shape.closePath();
-      const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03 });
-      starGeo.center();
-      const star = new THREE.Mesh(
-        starGeo,
-        new THREE.MeshBasicMaterial({ color: 0xffdf33 })
-      );
-      topGroup.add(star);
+      // Rest the Luxury Faceted 3D Star cleanly on top of the exact particle cone apex (ZERO clipping!)
+      topGroup.position.set(0, treeHeight * S + 0.30, 0);
+      const luxStar = createLuxuryChristmasStar({
+        outerR: 4.3 * S,
+        haloTexture: snowTexture,
+        selfLit: true
+      });
+      topGroup.add(luxStar);
     } else {
+      topGroup.position.set(0, (treeHeight + 4.5) * S, 0);
       // CNY Red & Gold Lantern with 3 Tassels (from 圣诞树2.0!)
       const lSphere = new THREE.Mesh(
         new THREE.SphereGeometry(3.5 * S, 24, 18),
