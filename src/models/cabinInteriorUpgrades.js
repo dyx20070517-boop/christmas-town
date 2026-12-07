@@ -272,16 +272,78 @@ export function createStripedValanceWall({
   const dustyBlueFabric = new THREE.MeshStandardMaterial({ color: 0x5c7c9c, roughness: 0.84 });
   const creamStripeFabric = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.86 });
   const valanceBlueMat = new THREE.MeshStandardMaterial({ color: 0x62809d, roughness: 0.82 });
-  const burgundySatin = new THREE.MeshStandardMaterial({
-    color: 0x7a0f1c,
-    roughness: 0.28,
-    metalness: 0.16
+  const burgundySatin = new THREE.MeshPhysicalMaterial({
+    color: 0x6f0a17,
+    roughness: 0.22,
+    metalness: 0.08,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.28,
+    sheen: 1.0,
+    sheenColor: new THREE.Color(0xc82c42),
+    sheenRoughness: 0.32,
+    side: THREE.DoubleSide
   });
-  const champagneSatin = new THREE.MeshStandardMaterial({
-    color: 0xf8ecd2,
-    roughness: 0.26,
-    metalness: 0.12
+  const champagneSatin = new THREE.MeshPhysicalMaterial({
+    color: 0xf4e3bd,
+    roughness: 0.20,
+    metalness: 0.05,
+    clearcoat: 0.48,
+    clearcoatRoughness: 0.26,
+    sheen: 1.0,
+    sheenColor: new THREE.Color(0xfff9ea),
+    sheenRoughness: 0.28,
+    side: THREE.DoubleSide
   });
+
+  // Helper: True flat-draped satin ribbon BufferGeometry following a natural gravity catenary!
+  // Pinches narrow & gathered at both peaks (t=0, t=1) and flares wide & softly cupped at the sag belly (t=0.5).
+  const createSatinSwagGeometry = (x0, x1, topY, sagDepth, zBase, maxWidth) => {
+    const segU = 28;
+    const segV = 5;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let i = 0; i <= segU; i++) {
+      const u = i / segU;
+      const x = THREE.MathUtils.lerp(x0, x1, u);
+      const sag = Math.pow(Math.sin(u * Math.PI), 1.25);
+      const cy = topY - sag * sagDepth;
+      // Ribbon narrows at pinched gather knots & widens smoothly along the drape
+      const halfW = maxWidth * (0.24 + 0.76 * Math.sin(u * Math.PI));
+      // Subtle silk twist & forward drape projection
+      const cz = zBase + sag * 0.045;
+
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV; // 0..1 across ribbon width
+        const vn = (v - 0.5) * 2; // -1..+1
+        // Cupped silk fold cross-section (edges curl slightly forward, center softly creased)
+        const cupZ = (1 - vn * vn) * 0.018 * sag + Math.sin(u * Math.PI * 3 + vn * 1.4) * 0.004;
+        const py = cy + vn * halfW;
+        const pz = cz + cupZ + vn * 0.012 * sag;
+        positions.push(x, py, pz);
+        uvs.push(u, v);
+      }
+    }
+
+    const row = segV + 1;
+    for (let i = 0; i < segU; i++) {
+      for (let j = 0; j < segV; j++) {
+        const a = i * row + j;
+        const b = (i + 1) * row + j;
+        const c = (i + 1) * row + (j + 1);
+        const d = i * row + (j + 1);
+        indices.push(a, b, d, b, c, d);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  };
 
   // 1. Alternating Dusty-Blue & Cream Vertical Pleated Stripes (Image 1!)
   const stripeCount = Math.max(12, Math.round(width * 5.2));
@@ -313,34 +375,21 @@ export function createStripedValanceWall({
     wall.add(lappet);
   }
 
-  // 3. Double Draped Burgundy & Champagne Satin Swag Ribbons (Image 1!)
+  // 3. Double Draped Realistic Glossy Burgundy & Champagne Satin Swag Ribbons (Image 1 blue circle!)
   const swagSpan = width / swags;
   const peakXs = [];
   for (let i = 0; i < swags; i++) {
     const x0 = -width / 2 + i * swagSpan;
-    const xMid = x0 + swagSpan * 0.5;
     const x1 = x0 + swagSpan;
     if (i > 0) peakXs.push(x0);
 
-    // Upper Burgundy Wine-Red Satin Swag
-    const redCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(x0, height - 0.24, 0.15),
-      new THREE.Vector3(xMid, height - 0.54, 0.185),
-      new THREE.Vector3(x1, height - 0.24, 0.15)
-    ]);
-    const redSwag = new THREE.Mesh(new THREE.TubeGeometry(redCurve, 18, 0.046, 8, false), burgundySatin);
-    redSwag.scale.set(1, 1, 0.55);
-    wall.add(redSwag);
+    // Upper Deep Burgundy Satin Ribbon (true flat-draped silk catenary!)
+    const redGeo = createSatinSwagGeometry(x0, x1, height - 0.23, 0.34, 0.155, 0.072);
+    wall.add(new THREE.Mesh(redGeo, burgundySatin));
 
-    // Lower Champagne-Cream Satin Swag (draped gracefully underneath!)
-    const creamCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(x0, height - 0.30, 0.145),
-      new THREE.Vector3(xMid, height - 0.67, 0.175),
-      new THREE.Vector3(x1, height - 0.30, 0.145)
-    ]);
-    const creamSwag = new THREE.Mesh(new THREE.TubeGeometry(creamCurve, 18, 0.042, 8, false), champagneSatin);
-    creamSwag.scale.set(1, 1, 0.55);
-    wall.add(creamSwag);
+    // Lower Champagne-Ivory Satin Ribbon (draped slightly deeper underneath with luminous silk sheen!)
+    const creamGeo = createSatinSwagGeometry(x0, x1, height - 0.29, 0.43, 0.145, 0.068);
+    wall.add(new THREE.Mesh(creamGeo, champagneSatin));
   }
 
   // Helper to attach a glowing star + radial halo (respecting optional exclude range, e.g. behind fireplace)
@@ -986,4 +1035,599 @@ export function createFrenchWhiteFireplace(haloTexture = null) {
   });
 
   return { group: fp, flames, fireLight };
+}
+
+/**
+ * Builds the Image-2 French Ornate PU Relief Ceiling with Stepped Cornice & Recessed Warm Cove Light:
+ *  - Stepped cream-beige perimeter cornice frames
+ *  - Glowing warm indirect LED cove-light channel around all 4 inner edges
+ *  - 1024x1024 procedural French Baroque/Rococo PU plaster relief texture + bump map
+ *    (outer corner acanthus flourishes, inner scalloped Rococo scroll border, 8-point central medallion!)
+ */
+export function createFrenchOrnateCeiling(width = 5.04, depth = 4.04) {
+  const ceil = new THREE.Group();
+
+  // Procedural 1024x1024 French PU Relief Ceiling Texture & Bump Map
+  const c = makeCanvas(1024, 1024);
+  const ctx = c.getContext('2d');
+  const cx = 512;
+  const cy = 512;
+
+  // Warm ivory-cream plaster field with subtle recessed cove edge glow
+  const bgGrad = ctx.createRadialGradient(cx, cy, 80, cx, cy, 680);
+  bgGrad.addColorStop(0, '#f4ede2');
+  bgGrad.addColorStop(0.76, '#f0e7da');
+  bgGrad.addColorStop(0.92, '#fbf1dc');
+  bgGrad.addColorStop(1, '#fff6df');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  const drawReliefStroke = (drawFn, widthPx = 4) => {
+    // Soft shadow offset for genuine 3D PU plaster relief depth
+    ctx.save();
+    ctx.translate(3, 3);
+    ctx.strokeStyle = 'rgba(135, 118, 96, 0.36)';
+    ctx.lineWidth = widthPx;
+    drawFn();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = '#fcf8f1';
+    ctx.lineWidth = widthPx * 0.85;
+    drawFn();
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // Outer crisp rectangular PU molding frame (matching Image 2!)
+  drawReliefStroke(() => {
+    ctx.beginPath();
+    ctx.rect(86, 86, 852, 852);
+  }, 8);
+  drawReliefStroke(() => {
+    ctx.beginPath();
+    ctx.rect(108, 108, 808, 808);
+  }, 3.5);
+
+  // Inner scalloped French Rococo scroll border dipping gracefully inward on all 4 sides!
+  drawReliefStroke(() => {
+    ctx.beginPath();
+    ctx.moveTo(188, 188);
+    // Top edge: twin sweeping Rococo curves meeting at center fleur-de-lis cartouche
+    ctx.bezierCurveTo(280, 145, 380, 235, 512, 174);
+    ctx.bezierCurveTo(644, 235, 744, 145, 836, 188);
+    // Right edge
+    ctx.bezierCurveTo(879, 280, 789, 380, 850, 512);
+    ctx.bezierCurveTo(789, 644, 879, 744, 836, 836);
+    // Bottom edge
+    ctx.bezierCurveTo(744, 879, 644, 789, 512, 850);
+    ctx.bezierCurveTo(380, 789, 280, 879, 188, 836);
+    // Left edge
+    ctx.bezierCurveTo(145, 744, 235, 644, 174, 512);
+    ctx.bezierCurveTo(235, 380, 145, 280, 188, 188);
+    ctx.closePath();
+  }, 5);
+
+  // Corner Baroque acanthus scroll flourishes (4 outer corners + 4 inner corner bouquets)
+  const drawFlourish = (fx, fy, rot, scale = 1) => {
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(rot);
+    ctx.scale(scale, scale);
+    drawReliefStroke(() => {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(24, -18, 52, -12, 68, 8);
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-18, 24, -12, 52, 8, 68);
+      ctx.moveTo(10, 10);
+      ctx.bezierCurveTo(36, 12, 48, 36, 36, 52);
+      ctx.moveTo(10, 10);
+      ctx.bezierCurveTo(12, 36, 36, 48, 52, 36);
+    }, 4.5);
+    // Sculpted floral rosette buds
+    [
+      [18, 18, 10],
+      [42, 16, 7],
+      [16, 42, 7],
+      [34, 34, 8]
+    ].forEach(([bx, by, br]) => {
+      ctx.fillStyle = 'rgba(138, 122, 100, 0.25)';
+      ctx.beginPath();
+      ctx.arc(bx + 2, by + 2, br, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fbf7ef';
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  };
+
+  drawFlourish(92, 92, 0, 1.35);
+  drawFlourish(932, 92, Math.PI / 2, 1.35);
+  drawFlourish(932, 932, Math.PI, 1.35);
+  drawFlourish(92, 932, -Math.PI / 2, 1.35);
+
+  drawFlourish(172, 172, 0, 0.9);
+  drawFlourish(852, 172, Math.PI / 2, 0.9);
+  drawFlourish(852, 852, Math.PI, 0.9);
+  drawFlourish(172, 852, -Math.PI / 2, 0.9);
+
+  // Midpoint side cartouches
+  [
+    [512, 174, 0],
+    [850, 512, Math.PI / 2],
+    [512, 850, Math.PI],
+    [174, 512, -Math.PI / 2]
+  ].forEach(([mx, my, rot]) => {
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(rot);
+    drawReliefStroke(() => {
+      ctx.beginPath();
+      ctx.moveTo(-36, 6);
+      ctx.quadraticCurveTo(0, -24, 36, 6);
+      ctx.moveTo(-22, 12);
+      ctx.quadraticCurveTo(0, -10, 22, 12);
+    }, 3.8);
+    ctx.restore();
+  });
+
+  // Exquisite 8-pointed Central Baroque Medallion Rosette (Image 2 centerpiece!)
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const isMajor = i % 2 === 0;
+    const len = isMajor ? 168 : 138;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    drawReliefStroke(() => {
+      ctx.beginPath();
+      ctx.moveTo(24, 0);
+      ctx.bezierCurveTo(64, -34, len * 0.72, -26, len, 0);
+      ctx.bezierCurveTo(len * 0.72, 26, 64, 34, 24, 0);
+      // Inner filigree vine & side curls
+      ctx.moveTo(42, 0);
+      ctx.lineTo(len - 18, 0);
+      ctx.moveTo(len * 0.52, -16);
+      ctx.quadraticCurveTo(len * 0.65, -38, len * 0.78, -22);
+      ctx.moveTo(len * 0.52, 16);
+      ctx.quadraticCurveTo(len * 0.65, 38, len * 0.78, 22);
+    }, isMajor ? 4.2 : 3.2);
+    ctx.restore();
+  }
+
+  // Concentric central carved rosette blossom
+  drawReliefStroke(() => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+  }, 4.5);
+  drawReliefStroke(() => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+  }, 3.5);
+  ctx.fillStyle = '#fcf8f0';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+  ctx.fill();
+
+  const ceilTex = new THREE.CanvasTexture(c);
+  ceilTex.colorSpace = THREE.SRGBColorSpace;
+
+  const moldingMat = new THREE.MeshStandardMaterial({ color: 0xe5ddd0, roughness: 0.58 });
+  const innerMoldingMat = new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.52 });
+  const coveGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff0cc });
+  const panelMat = new THREE.MeshStandardMaterial({
+    map: ceilTex,
+    bumpMap: ceilTex,
+    bumpScale: 0.022,
+    roughness: 0.62
+  });
+
+  // Recessed central French relief ceiling panel
+  const centerPanel = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.52, depth - 0.52), panelMat);
+  centerPanel.rotation.x = Math.PI / 2;
+  centerPanel.position.y = 0.04;
+  ceil.add(centerPanel);
+
+  // Stepped perimeter cornice box beams (4 sides) framing the recessed tray
+  const rimT = 0.28;
+  const rimH = 0.14;
+  const sideF = new THREE.Mesh(new THREE.BoxGeometry(width, rimH, rimT), moldingMat);
+  sideF.position.set(0, -0.02, depth / 2 - rimT / 2);
+  const sideB = sideF.clone();
+  sideB.position.z = -(depth / 2 - rimT / 2);
+  const sideL = new THREE.Mesh(new THREE.BoxGeometry(rimT, rimH, depth - rimT * 2), moldingMat);
+  sideL.position.set(-(width / 2 - rimT / 2), -0.02, 0);
+  const sideR = sideL.clone();
+  sideR.position.x = width / 2 - rimT / 2;
+  ceil.add(sideF, sideB, sideL, sideR);
+
+  // Inner stepped crown lip + warm glowing indirect LED cove-light strips (Image 2!)
+  const iw = width - rimT * 2;
+  const id = depth - rimT * 2;
+  const stripF = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.035, 0.03), coveGlowMat);
+  stripF.position.set(0, 0.02, id / 2 - 0.02);
+  const stripB = stripF.clone();
+  stripB.position.z = -(id / 2 - 0.02);
+  const stripL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, id), coveGlowMat);
+  stripL.position.set(-(iw / 2 - 0.02), 0.02, 0);
+  const stripR = stripL.clone();
+  stripR.position.x = iw / 2 - 0.02;
+  ceil.add(stripF, stripB, stripL, stripR);
+
+  // Subtle 3D stepped molding inner lip
+  const lipF = new THREE.Mesh(new THREE.BoxGeometry(iw + 0.12, 0.05, 0.07), innerMoldingMat);
+  lipF.position.set(0, -0.08, id / 2 + 0.02);
+  const lipB = lipF.clone();
+  lipB.position.z = -(id / 2 + 0.02);
+  const lipL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, id + 0.12), innerMoldingMat);
+  lipL.position.set(-(iw / 2 + 0.02), -0.08, 0);
+  const lipR = lipL.clone();
+  lipR.position.x = iw / 2 + 0.02;
+  ceil.add(lipF, lipB, lipL, lipR);
+
+  return ceil;
+}
+
+/**
+ * Builds the Image-3 French W-Pattern Chevron Wood Parquet Floor Material:
+ *  - Crisp 45° W-chevron planks with natural warm walnut/chestnut tone variation (distinct but balanced)
+ *  - Fine dark bevel plank seams (clearly visible, never too wide)
+ *  - Realistic longitudinal wood grain fibers + satin lacquer sheen + bump map
+ */
+export function createWChevronWoodMaterial() {
+  const size = 512;
+  const colCanvas = makeCanvas(size, size);
+  const ctx = colCanvas.getContext('2d');
+  const bumpCanvas = makeCanvas(size, size);
+  const bctx = bumpCanvas.getContext('2d');
+
+  ctx.fillStyle = '#3c2516';
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = '#202020';
+  bctx.fillRect(0, 0, size, size);
+
+  // 4 chevron columns -> forms a crisp repeating "W" pattern across the tile!
+  const cols = 4;
+  const colW = size / cols; // 128px per half-chevron column
+  const plankH = 42.6667; // 12 rows per tile for seamless vertical wrap
+  const rows = 12;
+  const tones = ['#694730', '#5a3b26', '#745036', '#533522', '#64422c', '#7b563b', '#5e3f29'];
+
+  for (let c = 0; c < cols; c++) {
+    const dir = c % 2 === 0 ? 1 : -1; // alternating slope forms clean W-pattern!
+    const x0 = c * colW;
+    const x1 = x0 + colW;
+    const slope = colW * 0.72; // ~36-45 deg crisp French chevron angle
+
+    for (let r = -2; r < rows + 2; r++) {
+      const yBase = r * plankH;
+      const yL = dir === 1 ? yBase : yBase + slope;
+      const yR = dir === 1 ? yBase + slope : yBase;
+
+      const tone = tones[Math.abs(c * 17 + r * 7 + (r % 3) * 5) % tones.length];
+
+      // Draw plank polygon
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x0, yL);
+      ctx.lineTo(x1, yR);
+      ctx.lineTo(x1, yR + plankH);
+      ctx.lineTo(x0, yL + plankH);
+      ctx.closePath();
+      ctx.fillStyle = tone;
+      ctx.fill();
+      ctx.clip();
+
+      // Fine longitudinal wood grain streaks following the plank angle!
+      for (let g = 0; g < 11; g++) {
+        const off = (g / 11) * plankH;
+        ctx.strokeStyle = g % 2 === 0 ? 'rgba(32, 18, 9, 0.16)' : 'rgba(220, 178, 132, 0.09)';
+        ctx.lineWidth = 1.4 + (g % 3) * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 4, yL + off);
+        ctx.lineTo(x1 + 4, yR + off);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Subtle hairline plank seam (visible without being overly wide!)
+      ctx.strokeStyle = 'rgba(28, 16, 9, 0.72)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x0, yL);
+      ctx.lineTo(x1, yR);
+      ctx.lineTo(x1, yR + plankH);
+      ctx.lineTo(x0, yL + plankH);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Matching bump map (bright plank face, recessed hairline bevel seam)
+      bctx.fillStyle = '#cfcfcf';
+      bctx.beginPath();
+      bctx.moveTo(x0, yL);
+      bctx.lineTo(x1, yR);
+      bctx.lineTo(x1, yR + plankH);
+      bctx.lineTo(x0, yL + plankH);
+      bctx.closePath();
+      bctx.fill();
+      bctx.strokeStyle = '#383838';
+      bctx.lineWidth = 2.2;
+      bctx.stroke();
+    }
+  }
+
+  const colTex = new THREE.CanvasTexture(colCanvas);
+  colTex.colorSpace = THREE.SRGBColorSpace;
+  colTex.wrapS = THREE.RepeatWrapping;
+  colTex.wrapT = THREE.RepeatWrapping;
+  colTex.repeat.set(3.2, 2.7);
+
+  const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+  bumpTex.wrapS = THREE.RepeatWrapping;
+  bumpTex.wrapT = THREE.RepeatWrapping;
+  bumpTex.repeat.set(3.2, 2.7);
+
+  return new THREE.MeshStandardMaterial({
+    map: colTex,
+    bumpMap: bumpTex,
+    bumpScale: 0.012,
+    roughness: 0.36,
+    metalness: 0.06
+  });
+}
+
+/**
+ * Builds the Image-4 Plush Minimalist White Christmas Round Rug:
+ *  - Soft creamy-white micro-plush velour surface (with subtle plush pile bump & fabric sheen!)
+ *  - Delicate outer botanical olive/sage holly-leaf & crimson-berry wreath ring
+ *  - Sculpted deep burgundy velvet ribbon bow at the front-bottom edge
+ *  - Delicate scattered blue-grey crystalline 6-pointed winter snowflakes
+ *  - Crisp 3D deep burgundy stitched piping border around the entire circular edge
+ */
+export function createPlushChristmasRug(radius = 1.04) {
+  const rugGroup = new THREE.Group();
+
+  // 1024x1024 high-detail Christmas rug pattern + plush pile micro-noise bump
+  const size = 1024;
+  const c = makeCanvas(size, size);
+  const ctx = c.getContext('2d');
+  const cx = 512;
+  const cy = 512;
+
+  // Warm creamy-white plush base
+  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 512);
+  bg.addColorStop(0, '#fbf8f2');
+  bg.addColorStop(0.85, '#f6f1e7');
+  bg.addColorStop(1, '#ede5d7');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle plush velour micro-texture stipple for cozy fuzzy feel
+  for (let i = 0; i < 6500; i++) {
+    const px = (i * 197 + (i % 23) * 31) % size;
+    const py = (i * 353 + (i % 19) * 47) % size;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(185,172,154,0.09)';
+    ctx.fillRect(px, py, 2.5, 2.5);
+  }
+
+  // Helper: delicate crystalline 6-pointed blue-grey winter snowflake (Image 4!)
+  const drawSnowflake = (sx, sy, r, alpha = 0.72) => {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.strokeStyle = `rgba(116, 134, 148, ${alpha})`;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.lineWidth = Math.max(1.8, r * 0.065);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.stroke();
+
+      // Delicate V-branches along each spoke
+      ctx.lineWidth = Math.max(1.2, r * 0.045);
+      [0.42, 0.72].forEach((f) => {
+        const bLen = r * (1 - f) * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * f);
+        ctx.lineTo(-bLen * 0.72, -r * f - bLen * 0.65);
+        ctx.moveTo(0, -r * f);
+        ctx.lineTo(bLen * 0.72, -r * f - bLen * 0.65);
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  };
+
+  // Hero central snowflake + gracefully scattered smaller snowflakes (matching Image 4!)
+  drawSnowflake(cx, cy - 10, 82, 0.76);
+  [
+    [cx - 175, cy - 125, 42],
+    [cx + 155, cy - 155, 38],
+    [cx - 140, cy + 120, 52],
+    [cx + 180, cy + 95, 50],
+    [cx - 20, cy - 220, 32],
+    [cx + 18, cy + 200, 34],
+    [cx - 245, cy + 15, 34],
+    [cx + 250, cy - 20, 32],
+    [cx - 95, cy - 235, 28],
+    [cx + 115, cy + 215, 28]
+  ].forEach(([sx, sy, sr]) => drawSnowflake(sx, sy, sr, 0.68));
+
+  // Outer botanical watercolor holly & eucalyptus wreath ring (leaves + crimson berries!)
+  const wreathR = 428;
+  const segments = 40;
+  for (let i = 0; i < segments; i++) {
+    // Leave clean gap at bottom-center (angle ~ PI/2) for the burgundy velvet ribbon bow!
+    const a = (i / segments) * Math.PI * 2;
+    const distToBottom = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)));
+    if (distToBottom < 0.22) continue;
+
+    const wx = cx + Math.cos(a) * wreathR;
+    const wy = cy + Math.sin(a) * wreathR;
+    const tangent = a + Math.PI / 2;
+
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(tangent);
+
+    // Delicate dark-olive vine stem
+    ctx.strokeStyle = '#4c5e3a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-28, 0);
+    ctx.quadraticCurveTo(0, 4, 28, 0);
+    ctx.stroke();
+
+    // Layered watercolor sage & forest-green leaves fanning out left & right of stem
+    [
+      [-14, -18, 22, 7.5, -0.55, '#466138'],
+      [8, -22, 24, 8, -0.35, '#607d4c'],
+      [-10, 18, 22, 7.5, 0.55, '#3b5330'],
+      [12, 20, 20, 7, 0.42, '#6f8c58'],
+      [0, -8, 16, 5.5, -0.2, '#537041']
+    ].forEach(([lx, ly, rx, ry, rot, col]) => {
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(rot);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Tiny crimson winter berries tucked into the wreath
+    if (i % 2 === 0) {
+      [
+        [-6, -28, 5.5],
+        [4, -32, 4.8],
+        [14, 24, 5.2]
+      ].forEach(([bx, by, br]) => {
+        ctx.fillStyle = '#8f1724';
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,210,210,0.55)';
+        ctx.beginPath();
+        ctx.arc(bx - 1.5, by - 1.5, br * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+
+  // Deep Burgundy Velvet Ribbon Bow tied cleanly at the bottom-center of the wreath (Image 4!)
+  const bowX = cx;
+  const bowY = cy + wreathR - 6;
+  ctx.save();
+  ctx.translate(bowX, bowY);
+  // Flowing ribbon tails
+  ctx.fillStyle = '#5c0e18';
+  ctx.beginPath();
+  ctx.moveTo(-10, 6);
+  ctx.quadraticCurveTo(-36, 48, -50, 78);
+  ctx.lineTo(-26, 70);
+  ctx.quadraticCurveTo(-14, 42, -2, 12);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(10, 6);
+  ctx.quadraticCurveTo(36, 48, 52, 78);
+  ctx.lineTo(28, 70);
+  ctx.quadraticCurveTo(14, 42, 2, 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left & Right plump velvet bow loops
+  const drawBowLoop = (sign) => {
+    const grad = ctx.createRadialGradient(sign * 34, -8, 6, sign * 42, -4, 58);
+    grad.addColorStop(0, '#961a2a');
+    grad.addColorStop(0.65, '#680f1b');
+    grad.addColorStop(1, '#3d070e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(sign * 42, -46, sign * 96, -24, sign * 84, 14);
+    ctx.bezierCurveTo(sign * 74, 40, sign * 30, 26, 0, 8);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawBowLoop(-1);
+  drawBowLoop(1);
+
+  // Center velvet knot
+  ctx.fillStyle = '#4e0a13';
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 16, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Outer burgundy stitched edge ring on texture
+  ctx.strokeStyle = '#751320';
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 502, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const rugTex = new THREE.CanvasTexture(c);
+  rugTex.colorSpace = THREE.SRGBColorSpace;
+
+  // Fine plush velour bump map for soft fluffy tactile feel
+  const bumpC = makeCanvas(256, 256);
+  const bctx = bumpC.getContext('2d');
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) {
+    const px = (i * 73 + (i % 17) * 19) % 256;
+    const py = (i * 139 + (i % 29) * 11) % 256;
+    bctx.fillStyle = i % 2 === 0 ? '#a8a8a8' : '#585858';
+    bctx.fillRect(px, py, 2, 2);
+  }
+  const plushBumpTex = new THREE.CanvasTexture(bumpC);
+  plushBumpTex.wrapS = THREE.RepeatWrapping;
+  plushBumpTex.wrapT = THREE.RepeatWrapping;
+  plushBumpTex.repeat.set(5, 5);
+
+  const plushTopMat = new THREE.MeshPhysicalMaterial({
+    map: rugTex,
+    bumpMap: plushBumpTex,
+    bumpScale: 0.015,
+    roughness: 0.94,
+    metalness: 0.0,
+    sheen: 0.85,
+    sheenColor: new THREE.Color(0xfffdf8),
+    sheenRoughness: 0.85
+  });
+  const pipingMat = new THREE.MeshStandardMaterial({
+    color: 0x7a1421,
+    roughness: 0.82
+  });
+
+  // Soft slightly-domed plush circular rug disc
+  const disc = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius * 1.008, 0.022, 48),
+    [pipingMat, plushTopMat, pipingMat]
+  );
+  disc.position.y = 0.011;
+  disc.receiveShadow = true;
+
+  // Crisp 3D deep-burgundy stitched piping rim encircling the rug!
+  const pipingRim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.014, 10, 56), pipingMat);
+  pipingRim.rotation.x = Math.PI / 2;
+  pipingRim.position.y = 0.013;
+
+  rugGroup.add(disc, pipingRim);
+
+  tagInteractive(rugGroup, {
+    type: 'cabinFeature',
+    label: '❄️ 白色简约毛绒圣诞圆地毯：冬青浆果花环、酒红丝绒蝴蝶结与细雪印花，柔软温馨！'
+  });
+
+  return rugGroup;
 }

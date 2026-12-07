@@ -764,12 +764,12 @@ export function createGothicChurchTower(haloTexture) {
 
     // 3. Boy & Girl cheerfully building & frosting the miniature Gingerbread House together!
     const work = Math.sin(t * 5.2);
-    boyPuppet.userData.rightArm.rotation.x = -0.95 + work * 0.34;
-    boyPuppet.userData.leftArm.rotation.x = -0.68 - work * 0.2;
+    if (boyPuppet.userData.armR) boyPuppet.userData.armR.rotation.x = -0.35 + work * 0.34;
+    if (boyPuppet.userData.armL) boyPuppet.userData.armL.rotation.x = -0.22 - work * 0.2;
     boyPuppet.rotation.z = Math.sin(t * 2.5) * 0.05;
 
-    girlPuppet.userData.leftArm.rotation.x = -0.95 - work * 0.34;
-    girlPuppet.userData.rightArm.rotation.x = -0.68 + work * 0.2;
+    if (girlPuppet.userData.armL) girlPuppet.userData.armL.rotation.x = -0.35 - work * 0.34;
+    if (girlPuppet.userData.armR) girlPuppet.userData.armR.rotation.x = -0.22 + work * 0.2;
     girlPuppet.rotation.z = -Math.sin(t * 2.5) * 0.05;
 
     // Miniature Gingerbread House subtly pops/bounces as they pipe frosting onto its roof!

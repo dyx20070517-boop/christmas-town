@@ -80,11 +80,18 @@ export function createSceneBuilder({
   const zArrow = makeAxisArrow('z', 0x4ca6ff, new THREE.Vector3(0, 0, 1));
 
   const centerOrb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 12, 10),
+    new THREE.SphereGeometry(0.14, 14, 12),
     new THREE.MeshBasicMaterial({ color: 0xffe482, depthTest: false })
   );
   centerOrb.renderOrder = 1000;
-  centerOrb.userData.gizmoAxis = 'xz';
+  centerOrb.userData.gizmoAxis = 'free';
+
+  const centerHitOrb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 10, 8),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  centerHitOrb.userData.gizmoAxis = 'free';
+  centerOrb.add(centerHitOrb);
 
   const selectRing = new THREE.Mesh(
     new THREE.RingGeometry(0.92, 1.06, 36),
@@ -433,7 +440,15 @@ export function createSceneBuilder({
     obj.getWorldPosition(worldPos);
     dragAxisOrigin.copy(worldPos);
 
-    if (axis === 'xz') {
+    if (axis === 'free') {
+      // Unrestricted 3D free drag on a camera-facing plane through the object!
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), worldPos);
+      if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+        dragOffset.subVectors(worldPos, dragHit);
+      }
+    } else if (axis === 'xz') {
       dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), worldPos);
       if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
         dragOffset.subVectors(worldPos, dragHit);

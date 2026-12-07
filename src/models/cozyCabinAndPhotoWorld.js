@@ -11,10 +11,13 @@ import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } f
 import { createParticlePhotoTreeWorld } from './particlePhotoTree.js';
 import {
   createCarvedMandalaSideTable,
+  createFrenchOrnateCeiling,
   createFrenchWhiteFireplace,
+  createPlushChristmasRug,
   createStripedValanceWall,
-  createVintageStripedDomeLamp
-} from './cabinInteriorUpgrades.js?v=202612071508';
+  createVintageStripedDomeLamp,
+  createWChevronWoodMaterial
+} from './cabinInteriorUpgrades.js?v=202612071555';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -370,8 +373,16 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   grandRoom.scale.setScalar(2.75);
   cabinWorld.add(grandRoom);
 
-  // Grand warm oak floor + side hearth wall + right warm wall + ceiling beams (FRONT completely open for full panoramic view!)
-  const grandFloor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 4.4), warmFloorMat);
+  // Grand W-Pattern Chevron Wood Parquet Floor + French Ornate PU Relief Ceiling (Images 2 & 3!)
+  const wChevronFloorMat = createWChevronWoodMaterial();
+  const grandFloor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 4.4), [
+    warmFloorMat,
+    warmFloorMat,
+    wChevronFloorMat,
+    warmFloorMat,
+    warmFloorMat,
+    warmFloorMat
+  ]);
   grandFloor.position.set(0, 0.25, 0.25);
   grandFloor.receiveShadow = true;
   const grandBackWall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.0, 0.16), manorWallMat);
@@ -386,11 +397,8 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     new THREE.MeshStandardMaterial({ color: 0xede0cc, roughness: 0.88 })
   );
   grandRightWall.position.set(2.52, 1.75, 0.25);
-  const grandCeiling = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 0.12, 4.2),
-    new THREE.MeshStandardMaterial({ color: 0x6b4126, roughness: 0.86 })
-  );
-  grandCeiling.position.set(0, 3.22, 0.25);
+  const grandCeiling = createFrenchOrnateCeiling(5.06, 4.06);
+  grandCeiling.position.set(0, 3.19, 0.28);
   grandRoom.add(grandFloor, grandBackWall, grandLeftWall, grandRightWall, grandCeiling);
 
   // Warm spacious ambient interior lighting so the whole grand room glows richly!
@@ -545,13 +553,10 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   sofa.rotation.y = 0.06;
   tagEditable(sofa, '☁️ 云朵绒布沙发');
 
-  // Round fluffy cream rug centered cleanly on the floor in front of the sofa (clear of fireplace slate!)
-  const roundRug = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.06, 1.08, 0.024, 28),
-    new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.98 })
-  );
-  roundRug.position.set(-0.22, 0.332, 0.25);
-  tagEditable(roundRug, '🧶 圆形奶油地毯');
+  // Image-4 Plush Minimalist White Christmas Round Rug tucked under the sofa leaning toward the Christmas Tree!
+  const roundRug = createPlushChristmasRug(1.04);
+  roundRug.position.set(0.24, 0.322, 0.14);
+  tagEditable(roundRug, '❄️ 白色毛绒圣诞圆地毯');
   grandRoom.add(roundRug);
 
   // 4 Puffy sculpted cloud seat cushions
