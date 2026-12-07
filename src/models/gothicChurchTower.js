@@ -349,105 +349,109 @@ export function createGothicChurchTower(haloTexture) {
   bayCorbel.position.set(0, 0.24, 0.22);
   bay.add(bayCorbel);
 
-  // Two stacked illuminated Glockenspiel puppet stages!
-  const bayBack = new THREE.Mesh(new THREE.BoxGeometry(1.42, 2.15, 0.14), stageWarmMat);
-  bayBack.position.set(0, 1.52, 0.02);
-  const bayFloor1 = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.14, 0.62), verdigrisMat);
+  // Warm illuminated theater bay interior (hidden behind the full-height Christmas-Red doors until chime!)
+  const bayBack = new THREE.Mesh(new THREE.BoxGeometry(1.44, 1.92, 0.14), stageWarmMat);
+  bayBack.position.set(0, 1.48, 0.02);
+  const bayFloor1 = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.14, 0.64), verdigrisMat);
   bayFloor1.position.set(0, 0.54, 0.24);
-  const bayMidFloor = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.16, 0.64), verdigrisMat);
-  bayMidFloor.position.set(0, 1.48, 0.24);
-  const bayRoofSlab = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.18, 0.68), verdigrisMat);
-  bayRoofSlab.position.set(0, 2.42, 0.25);
-  bay.add(bayBack, bayFloor1, bayMidFloor, bayRoofSlab);
+  const bayRoofSlab = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.68), verdigrisMat);
+  bayRoofSlab.position.set(0, 2.44, 0.25);
+  bay.add(bayBack, bayFloor1, bayRoofSlab);
 
-  // Vertical verdigris copper Gothic mullions framing the 3 bay openings
-  [-0.72, -0.32, 0.32, 0.72].forEach((mx) => {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 1.92, 8), verdigrisMat);
-    col.position.set(mx, 1.48, 0.5);
+  // Outer left & right framing pilasters flanking the full-height Christmas-Red window-doors
+  [-0.75, 0.75].forEach((mx) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 1.94, 10), verdigrisMat);
+    col.position.set(mx, 1.49, 0.52);
     bay.add(col);
   });
 
   // Ornate pointed verdigris copper Gothic rooflet & bronze cresting finials!
-  addGothicGable(bay, 0, 2.5, 0.42, 1.48, 0.62, 0.32, verdigrisMat);
+  addGothicGable(bay, 0, 2.52, 0.42, 1.52, 0.62, 0.32, verdigrisMat);
   [-0.56, 0, 0.56].forEach((fx, idx) => {
     const fig = new THREE.Mesh(
       new THREE.CylinderGeometry(0.032, 0.048, idx === 1 ? 0.26 : 0.2, 6),
       idx === 1 ? goldMat : verdigrisDarkMat
     );
-    fig.position.set(fx, idx === 1 ? 3.22 : 2.66, 0.46);
+    fig.position.set(fx, idx === 1 ? 3.24 : 2.68, 0.46);
     bay.add(fig);
   });
 
-  // Lower Glockenspiel stage: colorful red-jacketed dancing coopers (Schäfflertanz)
-  [-0.42, 0, 0.42].forEach((cx, idx) => {
-    const dancer = new THREE.Group();
-    dancer.position.set(cx, 0.62, 0.26);
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.055, 0.068, 0.28, 8),
-      idx === 1 ? goldMat : flowerRedMat
-    );
-    body.position.y = 0.14;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), lightTrimMat);
-    head.position.y = 0.33;
-    dancer.add(body, head);
-    bay.add(dancer);
+  // =========================================================================
+  // FULL-HEIGHT CHRISTMAS-RED DOUBLE WINDOW-DOORS + EXTENDING STAGE PLATFORM!
+  // Clicking triggers chime -> Christmas-Red double doors swing wide open ->
+  // an ornate balcony platform glides out with Boy & Girl building a Gingerbread House!
+  // Strictly non-interruptible until the platform retracts & doors close!
+  // =========================================================================
+  const christmasRedDoorMat = new THREE.MeshStandardMaterial({
+    color: 0xb91524,
+    roughness: 0.34,
+    metalness: 0.08
+  });
+  const christmasRedInsetMat = new THREE.MeshStandardMaterial({
+    color: 0x99101d,
+    roughness: 0.42
   });
 
-  // Upper Glockenspiel stage: colorful jousting knights / royal procession
-  [-0.36, 0.05, 0.38].forEach((kx, idx) => {
-    const knight = new THREE.Group();
-    knight.position.set(kx, 1.58, 0.26);
-    const cloak = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.058, 0.075, 0.32, 8),
-      idx === 0 ? figureBlueMat : idx === 1 ? flowerRedMat : goldMat
-    );
-    cloak.position.y = 0.16;
-    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), goldMat);
-    helm.position.y = 0.36;
-    knight.add(cloak, helm);
-    bay.add(knight);
-  });
+  const makeChristmasRedDoor = (side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.72, 1.48, 0.54);
+    const dx = -side * 0.36;
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.71, 1.76, 0.065), christmasRedDoorMat);
+    panel.position.x = dx;
+    // Upper & lower recessed gold-framed molded door panels
+    [0.42, -0.42].forEach((py) => {
+      const goldFrame = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.078), goldMat);
+      goldFrame.position.set(dx, py, 0);
+      const redInset = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.6, 0.084), christmasRedInsetMat);
+      redInset.position.set(dx, py, 0);
+      pivot.add(goldFrame, redInset);
+    });
+    // Gleaming brass door handle near the center seam
+    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), goldMat);
+    handle.position.set(dx - side * 0.26, -0.02, 0.06);
+    pivot.add(panel, handle);
+    return pivot;
+  };
 
-  // =========================================================================
-  // INTERACTIVE CHIME SHOW STAGE (Upper Glockenspiel Bay!):
-  // Twin ornate verdigris-copper chime doors open -> Boy & Girl glide out with
-  // a craft table to build & decorate a miniature GINGERBREAD HOUSE together!
-  // Strictly non-interruptible until the show finishes & doors close!
-  // =========================================================================
-  const doorLeftPivot = new THREE.Group();
-  doorLeftPivot.position.set(-0.62, 1.92, 0.54);
-  const doorLeftMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.055), verdigrisDarkMat);
-  doorLeftMesh.position.x = 0.31;
-  const doorLeftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.78, 0.068), goldMat);
-  doorLeftTrim.position.x = 0.31;
-  const doorLeftInset = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.7, 0.074), verdigrisMat);
-  doorLeftInset.position.x = 0.31;
-  doorLeftPivot.add(doorLeftMesh, doorLeftTrim, doorLeftInset);
-
-  const doorRightPivot = new THREE.Group();
-  doorRightPivot.position.set(0.62, 1.92, 0.54);
-  const doorRightMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.9, 0.055), verdigrisDarkMat);
-  doorRightMesh.position.x = -0.31;
-  const doorRightTrim = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.78, 0.068), goldMat);
-  doorRightTrim.position.x = -0.31;
-  const doorRightInset = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.7, 0.074), verdigrisMat);
-  doorRightInset.position.x = -0.31;
-  doorRightPivot.add(doorRightMesh, doorRightTrim, doorRightInset);
+  const doorLeftPivot = makeChristmasRedDoor(-1);
+  const doorRightPivot = makeChristmasRedDoor(1);
   bay.add(doorLeftPivot, doorRightPivot);
 
-  // Automaton Chime Stage: Boy & Girl building a miniature Gingerbread House together!
+  // Extending Stage Platform + Boy & Girl building a miniature Gingerbread House together!
   const chimeStage = new THREE.Group();
-  chimeStage.position.set(0, 1.56, 0.12);
+  chimeStage.position.set(0, 0.68, 0.06);
   chimeStage.visible = false;
 
+  // Sculpted extendable wooden & gold-trimmed platform deck that glides forward out of the window!
+  const platformDeck = new THREE.Mesh(
+    new THREE.BoxGeometry(1.36, 0.12, 0.96),
+    new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.72 })
+  );
+  platformDeck.position.set(0, -0.02, 0.05);
+  const platformTrim = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.055, 1.0), christmasRedDoorMat);
+  platformTrim.position.set(0, -0.06, 0.05);
+  const platformGoldLip = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.028, 1.02), goldMat);
+  platformGoldLip.position.set(0, 0.035, 0.05);
+  chimeStage.add(platformDeck, platformTrim, platformGoldLip);
+
+  // Decorative low golden safety railing along the front edge of the extending platform
+  [-0.64, -0.22, 0.22, 0.64].forEach((rx) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.26, 8), goldMat);
+    post.position.set(rx, 0.16, 0.5);
+    chimeStage.add(post);
+  });
+  const frontRail = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.03, 0.03), goldMat);
+  frontRail.position.set(0, 0.28, 0.5);
+  chimeStage.add(frontRail);
+
   const boyPuppet = createBoyPuppet();
-  boyPuppet.scale.setScalar(0.95);
-  boyPuppet.position.set(-0.34, 0.02, 0.06);
+  boyPuppet.scale.setScalar(1.16);
+  boyPuppet.position.set(-0.38, 0.04, 0.04);
   boyPuppet.rotation.y = 0.42;
 
   const girlPuppet = createGirlPuppet();
-  girlPuppet.scale.setScalar(0.95);
-  girlPuppet.position.set(0.34, 0.02, 0.06);
+  girlPuppet.scale.setScalar(1.16);
+  girlPuppet.position.set(0.38, 0.04, 0.04);
   girlPuppet.rotation.y = -0.42;
 
   // Cozy wooden craft table between them
@@ -754,13 +758,13 @@ export function createGothicChurchTower(haloTexture) {
     doorLeftPivot.rotation.y = -doorEase * 2.05;
     doorRightPivot.rotation.y = doorEase * 2.05;
 
-    // 2. Boy & Girl + Gingerbread House craft table glide out & back inside!
+    // 2. Extendable platform + Boy & Girl + Gingerbread House glide smoothly forward & back inside!
     let stageAlpha = 0;
     if (t >= 1.0 && t < 2.4) stageAlpha = (t - 1.0) / 1.4;
     else if (t >= 2.4 && t < SHOW_TOTAL - 2.4) stageAlpha = 1;
     else if (t >= SHOW_TOTAL - 2.4 && t < SHOW_TOTAL - 1.0) stageAlpha = (SHOW_TOTAL - 1.0 - t) / 1.4;
     const stageEase = stageAlpha * stageAlpha * (3 - 2 * stageAlpha);
-    chimeStage.position.z = 0.08 + stageEase * 0.72;
+    chimeStage.position.z = 0.06 + stageEase * 0.92;
 
     // 3. Boy & Girl cheerfully building & frosting the miniature Gingerbread House together!
     const work = Math.sin(t * 5.2);

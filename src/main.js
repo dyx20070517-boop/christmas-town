@@ -15,8 +15,8 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071538';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071555';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071555';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071612';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071612';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071555';
 import {
   carolStoryAudio,
@@ -290,12 +290,12 @@ const WORLD_PRESETS = {
     minDist: 2.2
   },
   cabin: {
-    // Grand expansive Warm Cozy Cabin World at z = -180 (full panoramic view of the whole room!)
-    pos: new THREE.Vector3(0.4, 5.2, -166.2),
-    target: new THREE.Vector3(0, 3.6, -180.4),
-    subtitle: '🔥 温暖小屋全景大空间 · 自由拖拽缩放欣赏全貌（云朵沙发 / 星星灯 / 壁炉圣诞老人 / 室内圣诞树）',
-    maxDist: 24,
-    minDist: 4.0
+    // Grand expansive Warm Cozy Cabin World at z = -180 (7.4x6.2x3.65 palatial salon!)
+    pos: new THREE.Vector3(0.0, 6.2, -160.2),
+    target: new THREE.Vector3(0.0, 4.4, -180.6),
+    subtitle: '🔥 温暖小屋全景大空间 · 可点击底部按钮在「编辑视角」与「室内沉浸视角」间自由切换！',
+    maxDist: 38,
+    minDist: 2.5
   },
   carolStage: {
     pos: new THREE.Vector3(-3.3, 2.55, 9.6),
@@ -322,12 +322,64 @@ const WORLD_PRESETS = {
 
 let currentWorld = 'town';
 let camTransition = null;
+let cabinCameraMode = 'edit'; // 'edit' (open front, can see void) | 'immersive' (enclosed 4-wall interior clamp)
 
 const subtitleEl = document.getElementById('world-subtitle');
 const btnExitWorld = document.getElementById('btn-exit-world');
+const btnCabinCamMode = document.getElementById('btn-cabin-cam-mode');
 const btnOpenPhotos = document.getElementById('btn-open-photos');
 const navPills = Array.from(document.querySelectorAll('.nav-pill[data-world]'));
 const tooltipEl = document.getElementById('hover-tooltip');
+
+function applyCabinCameraMode(mode, animateTransition = true) {
+  cabinCameraMode = mode === 'immersive' ? 'immersive' : 'edit';
+  const isImm = cabinCameraMode === 'immersive';
+  cabinAndPhotos.setImmersiveWallVisible(isImm);
+
+  if (btnCabinCamMode) {
+    btnCabinCamMode.textContent = isImm ? '📐 切换编辑视角' : '👁️ 切换沉浸视角';
+  }
+
+  if (currentWorld !== 'cabin') return;
+
+  controls.minPolarAngle = isImm ? Math.PI * 0.12 : 0;
+  controls.maxPolarAngle = isImm ? Math.PI * 0.88 : Math.PI * 0.485;
+  controls.minDistance = isImm ? 0.5 : 2.5;
+  controls.maxDistance = isImm ? 8.5 : 38;
+
+  const endPos = isImm ? new THREE.Vector3(0.0, 4.4, -173.4) : WORLD_PRESETS.cabin.pos.clone();
+  const endTarget = isImm ? new THREE.Vector3(0.0, 4.0, -180.6) : WORLD_PRESETS.cabin.target.clone();
+
+  if (!animateTransition) {
+    camera.position.copy(endPos);
+    controls.target.copy(endTarget);
+    camTransition = null;
+  } else {
+    camTransition = {
+      startPos: camera.position.clone(),
+      viaPos: null,
+      endPos,
+      startTarget: controls.target.clone(),
+      endTarget,
+      progress: 0,
+      speed: 1.8
+    };
+  }
+}
+
+if (btnCabinCamMode) {
+  btnCabinCamMode.addEventListener('click', () => {
+    if (currentWorld !== 'cabin') return;
+    const nextMode = cabinCameraMode === 'edit' ? 'immersive' : 'edit';
+    applyCabinCameraMode(nextMode, true);
+    showToast(
+      nextMode === 'immersive'
+        ? '👁️ 已进入「室内沉浸视角」：四面墙全闭合，只能在温暖小屋内部 360° 自由漫游！'
+        : '📐 已切回「编辑视角」：前墙敞开，可拉远俯瞰全屋并自由布置家具！',
+      3400
+    );
+  });
+}
 
 function enterWorld(worldKey, immediate = false) {
   const preset = WORLD_PRESETS[worldKey];
@@ -341,6 +393,7 @@ function enterWorld(worldKey, immediate = false) {
 
   cabinAndPhotos.setInsideCabin(worldKey === 'cabin');
   btnExitWorld.classList.toggle('hidden', worldKey === 'town');
+  if (btnCabinCamMode) btnCabinCamMode.classList.toggle('hidden', worldKey !== 'cabin');
   btnOpenPhotos.classList.toggle('hidden', worldKey !== 'photoWorld');
   document.getElementById('pw-studio-bar').classList.toggle('hidden', worldKey !== 'photoWorld');
   document.getElementById('pw-art-title').classList.toggle('hidden', worldKey !== 'photoWorld');
@@ -362,8 +415,15 @@ function enterWorld(worldKey, immediate = false) {
   }
   document.getElementById('carol-bio-modal')?.classList.add('hidden');
 
+  controls.minPolarAngle = 0;
+  controls.maxPolarAngle = Math.PI * 0.485;
   controls.minDistance = preset.minDist;
   controls.maxDistance = preset.maxDist;
+
+  if (worldKey === 'cabin') {
+    applyCabinCameraMode(cabinCameraMode, !immediate);
+    return;
+  }
 
   if (immediate) {
     camera.position.copy(preset.pos);
@@ -1296,6 +1356,17 @@ function animate() {
 
   controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging();
   controls.update();
+
+  // In Cozy Cabin Immersive Mode, clamp camera & target strictly inside the 4 walls, floor & ceiling!
+  if (currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -8.4, 8.4);
+    camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.8, 9.4);
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -185.6, -171.9);
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -7.8, 7.8);
+    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 1.6, 8.8);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -185.2, -172.3);
+  }
+
   sceneBuilder.update(dt, elapsed);
 
   // Feed live MP3 FFT bass energy into 圣诞树 2.0 particles!

@@ -272,34 +272,61 @@ export function createStripedValanceWall({
   const dustyBlueFabric = new THREE.MeshStandardMaterial({ color: 0x5c7c9c, roughness: 0.84 });
   const creamStripeFabric = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.86 });
   const valanceBlueMat = new THREE.MeshStandardMaterial({ color: 0x62809d, roughness: 0.82 });
+  // Procedural shimmering liquid-silk fold texture so ribbons look wafer-thin & silky, never clay-like!
+  const makeSilkTex = (baseHex, highlightHex, shadowHex) => {
+    const sc = makeCanvas(256, 64);
+    const sctx = sc.getContext('2d');
+    const g = sctx.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0.0, shadowHex);
+    g.addColorStop(0.24, baseHex);
+    g.addColorStop(0.48, highlightHex);
+    g.addColorStop(0.76, baseHex);
+    g.addColorStop(1.0, shadowHex);
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, 256, 64);
+    // Delicate diagonal satin sheen folds along the drape
+    for (let i = 0; i < 14; i++) {
+      const fx = i * 20;
+      sctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
+      sctx.lineWidth = 4;
+      sctx.beginPath();
+      sctx.moveTo(fx, 0);
+      sctx.bezierCurveTo(fx + 8, 22, fx - 6, 42, fx + 10, 64);
+      sctx.stroke();
+    }
+    const st = new THREE.CanvasTexture(sc);
+    st.colorSpace = THREE.SRGBColorSpace;
+    return st;
+  };
+
   const burgundySatin = new THREE.MeshPhysicalMaterial({
-    color: 0x6f0a17,
-    roughness: 0.22,
-    metalness: 0.08,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.28,
+    map: makeSilkTex('#6f0a17', '#b8253a', '#3d040c'),
+    roughness: 0.16,
+    metalness: 0.14,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.22,
     sheen: 1.0,
-    sheenColor: new THREE.Color(0xc82c42),
-    sheenRoughness: 0.32,
+    sheenColor: new THREE.Color(0xd9384e),
+    sheenRoughness: 0.26,
     side: THREE.DoubleSide
   });
   const champagneSatin = new THREE.MeshPhysicalMaterial({
-    color: 0xf4e3bd,
-    roughness: 0.20,
-    metalness: 0.05,
-    clearcoat: 0.48,
-    clearcoatRoughness: 0.26,
+    map: makeSilkTex('#f2e0b6', '#fffbf0', '#cdb583'),
+    roughness: 0.15,
+    metalness: 0.08,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.2,
     sheen: 1.0,
-    sheenColor: new THREE.Color(0xfff9ea),
-    sheenRoughness: 0.28,
+    sheenColor: new THREE.Color(0xfffcf2),
+    sheenRoughness: 0.24,
     side: THREE.DoubleSide
   });
 
-  // Helper: True flat-draped satin ribbon BufferGeometry following a natural gravity catenary!
-  // Pinches narrow & gathered at both peaks (t=0, t=1) and flares wide & softly cupped at the sag belly (t=0.5).
+  // Helper: Slender, airy, wafer-thin draped silk ribbon following a true gravity catenary!
+  // Pinches crisp & tight at gather peaks (t=0,1) and glides gracefully with fine silk ripples.
   const createSatinSwagGeometry = (x0, x1, topY, sagDepth, zBase, maxWidth) => {
-    const segU = 28;
-    const segV = 5;
+    const segU = 34;
+    const segV = 6;
     const positions = [];
     const uvs = [];
     const indices = [];
@@ -307,20 +334,19 @@ export function createStripedValanceWall({
     for (let i = 0; i <= segU; i++) {
       const u = i / segU;
       const x = THREE.MathUtils.lerp(x0, x1, u);
-      const sag = Math.pow(Math.sin(u * Math.PI), 1.25);
+      const sag = Math.pow(Math.sin(u * Math.PI), 1.32);
       const cy = topY - sag * sagDepth;
-      // Ribbon narrows at pinched gather knots & widens smoothly along the drape
-      const halfW = maxWidth * (0.24 + 0.76 * Math.sin(u * Math.PI));
-      // Subtle silk twist & forward drape projection
-      const cz = zBase + sag * 0.045;
+      // Slender, graceful silk ribbon width (never bloated!)
+      const halfW = maxWidth * (0.18 + 0.82 * Math.sin(u * Math.PI));
+      const cz = zBase + sag * 0.022;
 
       for (let j = 0; j <= segV; j++) {
-        const v = j / segV; // 0..1 across ribbon width
-        const vn = (v - 0.5) * 2; // -1..+1
-        // Cupped silk fold cross-section (edges curl slightly forward, center softly creased)
-        const cupZ = (1 - vn * vn) * 0.018 * sag + Math.sin(u * Math.PI * 3 + vn * 1.4) * 0.004;
+        const v = j / segV;
+        const vn = (v - 0.5) * 2;
+        // Paper-thin gentle silk flutter wave (no thick clay bulge!)
+        const flutterZ = Math.sin(u * Math.PI * 5 + vn * 1.2) * 0.005 * sag + (1 - vn * vn) * 0.006 * sag;
         const py = cy + vn * halfW;
-        const pz = cz + cupZ + vn * 0.012 * sag;
+        const pz = cz + flutterZ + vn * 0.004 * sag;
         positions.push(x, py, pz);
         uvs.push(u, v);
       }
@@ -375,7 +401,7 @@ export function createStripedValanceWall({
     wall.add(lappet);
   }
 
-  // 3. Double Draped Realistic Glossy Burgundy & Champagne Satin Swag Ribbons (Image 1 blue circle!)
+  // 3. Double Draped Slender Silk-Satin Swag Ribbons with clean airy spacing between tiers!
   const swagSpan = width / swags;
   const peakXs = [];
   for (let i = 0; i < swags; i++) {
@@ -383,12 +409,12 @@ export function createStripedValanceWall({
     const x1 = x0 + swagSpan;
     if (i > 0) peakXs.push(x0);
 
-    // Upper Deep Burgundy Satin Ribbon (true flat-draped silk catenary!)
-    const redGeo = createSatinSwagGeometry(x0, x1, height - 0.23, 0.34, 0.155, 0.072);
+    // Upper Deep Burgundy Silk Ribbon (slender, light & shimmering!)
+    const redGeo = createSatinSwagGeometry(x0, x1, height - 0.22, 0.26, 0.148, 0.036);
     wall.add(new THREE.Mesh(redGeo, burgundySatin));
 
-    // Lower Champagne-Ivory Satin Ribbon (draped slightly deeper underneath with luminous silk sheen!)
-    const creamGeo = createSatinSwagGeometry(x0, x1, height - 0.29, 0.43, 0.145, 0.068);
+    // Lower Champagne-Ivory Silk Ribbon (airy gap beneath red ribbon, graceful catenary drape!)
+    const creamGeo = createSatinSwagGeometry(x0, x1, height - 0.28, 0.44, 0.138, 0.034);
     wall.add(new THREE.Mesh(creamGeo, champagneSatin));
   }
 
