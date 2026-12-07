@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612071825" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612072315" />
   <script type="importmap">
     {
       "imports": {
@@ -158,6 +158,8 @@
     </div>
 
     <div class="bottom-actions">
+      <button id="btn-toggle-tp" class="btn-secondary" title="开启或关闭第三人称角色漫游模式（闪光过渡）">🚶 第三人称</button>
+      <button id="btn-tp-avatar" class="btn-secondary hidden" title="选择圣诞形象或动物形象">🎅 切换形象</button>
       <button id="btn-exit-world" class="btn-primary hidden">✨ 返回圣诞小镇</button>
       <button id="btn-cabin-cam-mode" class="btn-secondary hidden" title="在编辑视角（可看周围虚空）与室内沉浸视角之间切换">👁️ 切换沉浸视角</button>
       <button id="btn-open-photos" class="btn-secondary hidden">🖼️ 自定义照片</button>
@@ -424,6 +426,126 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=202612071825"></script>
+  <!-- Third-Person Mode: Top-Right UI Customizer Tool Button -->
+  <button id="btn-tp-settings" class="tp-settings-btn hidden" title="自定义摇杆与按键位置、装扮、透明度、颜色、大小与视角灵敏度">🎛️ 按键设置</button>
+
+  <!-- Third-Person Mode: 360° Virtual Joystick (Bottom-Left) + Jump / Walk-Run / Crouch (Right) -->
+  <div id="tp-hud" class="tp-hud hidden" data-theme="xmas">
+    <div id="tp-joystick-wrap" class="tp-draggable tp-joystick-wrap" title="360° 摇杆控制移动（按键设置开启时可自由拖动位置）">
+      <div id="tp-joystick-base" class="tp-joystick-base">
+        <div class="tp-joy-ring-decor" aria-hidden="true"></div>
+        <div id="tp-joystick-thumb" class="tp-joystick-thumb">
+          <!-- Christmas Theme Center Emblem: Gleaming 5-Pointed Golden Star -->
+          <svg class="tp-thumb-svg tp-thumb-xmas" viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <radialGradient id="tpStarGrad" cx="45%" cy="38%" r="60%">
+                <stop offset="0%" stop-color="#fffef0" />
+                <stop offset="45%" stop-color="#ffe066" />
+                <stop offset="100%" stop-color="#d48a1c" />
+              </radialGradient>
+            </defs>
+            <polygon points="32,6 39.2,22.8 57.4,24.4 43.6,36.2 47.8,54 32,44.4 16.2,54 20.4,36.2 6.6,24.4 24.8,22.8" fill="url(#tpStarGrad)" stroke="#fff7cc" stroke-width="2.2" stroke-linejoin="round" />
+            <circle cx="32" cy="31" r="5" fill="#ffffff" opacity="0.72" />
+          </svg>
+          <!-- Chinese New Year Theme Center Emblem: Cute Chinese Awakening Lion (可爱醒狮) -->
+          <svg class="tp-thumb-svg tp-thumb-cny" viewBox="0 0 64 64" aria-hidden="true">
+            <!-- Fluffy gold mane ears -->
+            <circle cx="15" cy="18" r="8" fill="#ffd447" stroke="#c4191f" stroke-width="2" />
+            <circle cx="49" cy="18" r="8" fill="#ffd447" stroke="#c4191f" stroke-width="2" />
+            <circle cx="15" cy="18" r="4" fill="#d82026" />
+            <circle cx="49" cy="18" r="4" fill="#d82026" />
+            <!-- Lion head base -->
+            <ellipse cx="32" cy="34" rx="22" ry="19" fill="#d92028" stroke="#ffd859" stroke-width="2.5" />
+            <!-- Forehead golden pom-pom horn & cloud swirl -->
+            <circle cx="32" cy="13" r="6" fill="#ffdf5d" stroke="#b8161c" stroke-width="1.8" />
+            <path d="M22,22 Q32,16 42,22" fill="none" stroke="#ffe27a" stroke-width="3" stroke-linecap="round" />
+            <!-- Big adorable twinkling eyes -->
+            <ellipse cx="23" cy="32" rx="5.2" ry="5.6" fill="#fffdf5" stroke="#ffd447" stroke-width="1.6" />
+            <ellipse cx="41" cy="32" rx="5.2" ry="5.6" fill="#fffdf5" stroke="#ffd447" stroke-width="1.6" />
+            <circle cx="24" cy="32.5" r="2.8" fill="#1c1518" />
+            <circle cx="40" cy="32.5" r="2.8" fill="#1c1518" />
+            <circle cx="25.2" cy="31" r="1.1" fill="#ffffff" />
+            <circle cx="41.2" cy="31" r="1.1" fill="#ffffff" />
+            <!-- Cute golden-green nose & smiling mouth -->
+            <ellipse cx="32" cy="39.5" rx="5" ry="3.5" fill="#2aa365" stroke="#ffe066" stroke-width="1.4" />
+            <path d="M21,45 Q32,52 43,45" fill="none" stroke="#fff4cc" stroke-width="3.2" stroke-linecap="round" />
+            <!-- Rosy gold cheek puffs -->
+            <circle cx="15.5" cy="40" r="3.2" fill="#ffe27a" opacity="0.9" />
+            <circle cx="48.5" cy="40" r="3.2" fill="#ffe27a" opacity="0.9" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <button id="tp-btn-jump" type="button" class="tp-draggable tp-action-btn tp-btn-jump" title="跳跃（Space）">
+      <span class="tp-btn-ico">⬆️</span>
+      <span class="tp-btn-lbl">跳跃</span>
+    </button>
+
+    <button id="tp-btn-run" type="button" class="tp-draggable tp-action-btn tp-btn-run" title="切换行走 / 奔跑（Shift）">
+      <span class="tp-btn-ico">🚶</span>
+      <span class="tp-btn-lbl">行走</span>
+    </button>
+
+    <button id="tp-btn-crouch" type="button" class="tp-draggable tp-action-btn tp-btn-crouch" title="蹲下 / 站起（C）">
+      <span class="tp-btn-ico">🧎</span>
+      <span class="tp-btn-lbl">蹲下</span>
+    </button>
+  </div>
+
+  <!-- Third-Person Character Selector Modal (Christmas vs Animal Categories) -->
+  <div id="tp-avatar-modal" class="tp-avatar-modal hidden" role="dialog" aria-labelledby="tp-avatar-title">
+    <div class="tp-avatar-card-wrap">
+      <div class="tp-modal-head">
+        <div>
+          <div class="story-tag">🎭 第三人称角色装扮</div>
+          <h2 id="tp-avatar-title">选择你的漫游形象</h2>
+        </div>
+        <button id="tp-avatar-close" class="modal-close" aria-label="关闭">✕</button>
+      </div>
+      <div class="tp-cat-tabs">
+        <button type="button" class="tp-cat-tab active" data-cat="christmas">🎄 圣诞形象</button>
+        <button type="button" class="tp-cat-tab" data-cat="animal">🐾 动物形象</button>
+      </div>
+      <div id="tp-avatar-grid" class="tp-avatar-grid"></div>
+    </div>
+  </div>
+
+  <!-- Third-Person Top-Right HUD Customizer Settings Panel -->
+  <aside id="tp-settings-panel" class="tp-settings-panel hidden" aria-label="第三人称按键自定义设置">
+    <div class="tp-set-head">
+      <span>🎛️ 按键与视角设置</span>
+      <button id="tp-settings-close" class="pw-win-btn" title="完成设置">✕</button>
+    </div>
+    <div class="tp-set-body">
+      <div class="tp-set-tip">✨ 当前可直接拖动左下角摇杆与右侧三个按键，自由摆放位置</div>
+      <div class="tp-set-row">
+        <span class="tp-set-lbl">按键装扮</span>
+        <div class="tp-theme-btns">
+          <button id="tp-theme-xmas" type="button" class="tp-theme-btn active">⭐ 圣诞星星</button>
+          <button id="tp-theme-cny" type="button" class="tp-theme-btn">🦁 新年醒狮</button>
+        </div>
+      </div>
+      <label class="tp-set-row">
+        <span class="tp-set-lbl">透明度 <b id="tp-val-opacity">92%</b></span>
+        <input id="tp-ui-opacity" type="range" min="25" max="100" step="1" value="92" />
+      </label>
+      <label class="tp-set-row tp-set-inline">
+        <span class="tp-set-lbl">按键色调</span>
+        <input id="tp-ui-color" type="color" value="#ffd97d" />
+      </label>
+      <label class="tp-set-row">
+        <span class="tp-set-lbl">按键大小 <b id="tp-val-scale">100%</b></span>
+        <input id="tp-ui-scale" type="range" min="0.65" max="1.45" step="0.05" value="1.0" />
+      </label>
+      <label class="tp-set-row">
+        <span class="tp-set-lbl">拖动视角灵敏度 <b id="tp-val-sens">1.0×</b></span>
+        <input id="tp-cam-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </label>
+      <button id="tp-ui-reset" type="button" class="bld-action-btn subtle" style="width:100%;margin-top:4px;">🎯 恢复默认布局与装扮</button>
+    </div>
+  </aside>
+
+  <script type="module" src="./src/main.js?v=202612072315"></script>
 </body>
 </html>

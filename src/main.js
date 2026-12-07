@@ -18,6 +18,7 @@ import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071825';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071745';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612071730';
+import { createThirdPersonController } from './thirdPersonController.js?v=202612072315';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -474,6 +475,22 @@ function applyWorldImmediate(worldKey) {
   camTransition = null;
 }
 
+function runGoldenFlashTransition(onPeak) {
+  clearTimeout(worldLightSwapTimer);
+  if (!worldLightOverlay) {
+    onPeak?.();
+    return;
+  }
+  playGoldenBurstSound();
+  worldLightOverlay.classList.add('lighting-up');
+  worldLightSwapTimer = setTimeout(() => {
+    onPeak?.();
+    requestAnimationFrame(() => {
+      worldLightOverlay.classList.remove('lighting-up');
+    });
+  }, 350);
+}
+
 // Seamless Golden Starlight Transition: 光亮 -> 瞬间到达指定世界 -> 光灭!
 function enterWorld(worldKey, immediate = false) {
   const preset = WORLD_PRESETS[worldKey];
@@ -483,20 +500,18 @@ function enterWorld(worldKey, immediate = false) {
   // If resetting view within the same world or explicit immediate jump, apply cleanly without flash
   if (immediate || !worldLightOverlay || worldKey === currentWorld) {
     applyWorldImmediate(worldKey);
+    if (typeof thirdPerson !== 'undefined' && thirdPerson.isActive()) {
+      thirdPerson.repositionForWorld(worldKey);
+    }
     return;
   }
 
-  // Phase 1: Soft warm golden light blooms across the screen (340ms)
-  playGoldenBurstSound();
-  worldLightOverlay.classList.add('lighting-up');
-
-  // Peak Flash: Swap world & snap camera cleanly while bathed in golden starlight, then fade light out!
-  worldLightSwapTimer = setTimeout(() => {
+  runGoldenFlashTransition(() => {
     applyWorldImmediate(worldKey);
-    requestAnimationFrame(() => {
-      worldLightOverlay.classList.remove('lighting-up');
-    });
-  }, 350);
+    if (typeof thirdPerson !== 'undefined' && thirdPerson.isActive()) {
+      thirdPerson.repositionForWorld(worldKey);
+    }
+  });
 }
 
 let cabinEnterDelayTimer = null;
@@ -1236,6 +1251,23 @@ const sceneBuilder = createSceneBuilder({
   showToast
 });
 
+const thirdPerson = createThirdPersonController({
+  scene,
+  camera,
+  renderer,
+  controls,
+  getCurrentWorld: () => currentWorld,
+  onFlashTransition: (onPeak) => {
+    runGoldenFlashTransition(() => {
+      onPeak();
+      if (!thirdPerson.isActive()) {
+        applyWorldImmediate(currentWorld);
+      }
+    });
+  },
+  showToast
+});
+
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
   if (worldKey === 'photoWorld') return [cabinAndPhotos.photoWorld];
@@ -1762,7 +1794,8 @@ function animate(nowTs) {
     const hasMovingShadows =
       townDecor.paradeState.active ||
       gingerbreadHouse.state.doorOpen ||
-      sceneBuilder.isDragging();
+      sceneBuilder.isDragging() ||
+      thirdPerson.isActive();
     if (hasMovingShadows) {
       renderer.shadowMap.needsUpdate = true;
       lastShadowRefreshTs = ts;
@@ -1789,11 +1822,14 @@ function animate(nowTs) {
     if (t >= 1) camTransition = null;
   }
 
-  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging();
-  controls.update();
+  const tpActive = thirdPerson.isActive();
+  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging() && !tpActive;
+  if (!tpActive) {
+    controls.update();
+  }
 
   // In Cozy Cabin Immersive Mode, clamp camera & target strictly inside the 4 walls, floor & ceiling!
-  if (currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
+  if (!tpActive && currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -8.4, 8.4);
     camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.8, 9.4);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -185.6, -171.9);
@@ -1802,6 +1838,9 @@ function animate(nowTs) {
     controls.target.z = THREE.MathUtils.clamp(controls.target.z, -185.2, -172.3);
   }
 
+  if (tpActive) {
+    thirdPerson.update(dt, elapsed);
+  }
   sceneBuilder.update(dt, elapsed);
 
   // Feed live MP3 FFT bass energy into 圣诞树 2.0 particles!
