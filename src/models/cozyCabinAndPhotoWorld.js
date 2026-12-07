@@ -475,6 +475,9 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   // - Carved Lotus-Mandala Round Side Table + Vintage Striped Dome Lamp with Toile-de-Jouy trim
   // - Hero Christmas Tree + gift stacks + left stone fireplace (for Santa!)
   // =========================================================================
+  const burgundyVelvet = new THREE.MeshStandardMaterial({ color: 0x7d1422, roughness: 0.78 });
+  const dustyBlueMat = new THREE.MeshStandardMaterial({ color: 0x5a85ad, roughness: 0.82 });
+  const creamCurtainMat = new THREE.MeshStandardMaterial({ color: 0xe8dec9, roughness: 0.88 });
   const cloudBlueSofaMat = new THREE.MeshStandardMaterial({ color: 0xa8d4f2, roughness: 0.84 });
   const moonPillowMat = new THREE.MeshStandardMaterial({ color: 0xf7ebd2, roughness: 0.86 });
 
