@@ -1065,10 +1065,20 @@ export function createSantaSleighTeam(scale = 1) {
  * with zero visual change and full preservation of `userData.interactive` click targets.
  * Any Object3D in `skipList` (and all of its descendants) is left completely untouched.
  */
+/**
+ * Marks a 3D Group/Object as independently selectable & movable in Free Builder Mode.
+ */
+export function tagEditable(obj, name) {
+  if (!obj) return obj;
+  obj.userData.editable = { name };
+  return obj;
+}
+
 export function mergeStaticMeshes(root, skipList = [], skipMaterials = []) {
   if (!root) return;
   const skipSet = new Set(skipList.filter(Boolean));
   const skipMatSet = new Set(skipMaterials.filter(Boolean));
+  const editableSubtrees = [];
 
   root.updateMatrixWorld(true);
   const invRoot = root.matrixWorld.clone().invert();
@@ -1106,6 +1116,12 @@ export function mergeStaticMeshes(root, skipList = [], skipMaterials = []) {
 
   function walk(node) {
     if (!node || skipSet.has(node) || !node.visible) return;
+    // Preserve every `editable` building / plant / prop as its own movable group,
+    // and batch its internal static meshes separately!
+    if (node !== root && node.userData && node.userData.editable) {
+      editableSubtrees.push(node);
+      return;
+    }
     if (node.isMesh) {
       if (
         !node.isInstancedMesh &&
@@ -1232,5 +1248,9 @@ export function mergeStaticMeshes(root, skipList = [], skipMaterials = []) {
       mergedMesh.userData.interactive = bucket.interactive;
     }
     root.add(mergedMesh);
+  }
+
+  for (const sub of editableSubtrees) {
+    mergeStaticMeshes(sub, skipList, skipMaterials);
   }
 }

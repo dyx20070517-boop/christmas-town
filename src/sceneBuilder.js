@@ -1,0 +1,595 @@
+import * as THREE from 'three';
+
+/**
+ * Interactive 3D Free Builder / Decoration Mode Controller:
+ *  - Select any tagged `userData.editable` building, tree, plant, lamp, or indoor furniture
+ *  - Drag freely on XZ plane or along dedicated X (red) / Y (green) / Z (blue) 3D gizmo axes
+ *  - Rotate (X/Y/Z in degrees to 2 decimal places), Mirror (X / Z flip), and Reset
+ *  - Elastic spring bounce animation on BOTH selection AND placement!
+ *  - Full Undo history stack (button + Ctrl/Cmd+Z)
+ *  - Draggable floating inspector panel with exact 2-decimal-place numeric inputs
+ */
+export function createSceneBuilder({
+  scene,
+  camera,
+  renderer,
+  controls,
+  getActiveTargets,
+  showToast
+}) {
+  let enabled = false;
+  let selectedObj = null;
+  let dragMode = null; // null | 'xz' | 'x' | 'y' | 'z'
+  let dragChanged = false;
+  let dragStartSnapshot = null;
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const dragPlane = new THREE.Plane();
+  const dragHit = new THREE.Vector3();
+  const dragOffset = new THREE.Vector3();
+  const dragAxisDir = new THREE.Vector3();
+  const dragAxisOrigin = new THREE.Vector3();
+
+  // Undo stack & original transform cache
+  const undoStack = [];
+  const MAX_UNDO = 80;
+  const initialTransforms = new WeakMap();
+
+  // Active elastic bounce animations: Map<Object3D, { type, elapsed, duration }>
+  const bounceMap = new Map();
+
+  // =========================================================================
+  // 3D XYZ AXIS GIZMO + SELECTION RING (always crisp & clickable on top!)
+  // =========================================================================
+  const gizmoRoot = new THREE.Group();
+  gizmoRoot.visible = false;
+  scene.add(gizmoRoot);
+
+  const makeAxisArrow = (axis, colorHex, dirVec) => {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      depthTest: false,
+      transparent: true,
+      opacity: 0.94
+    });
+    const shaftLen = 1.15;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, shaftLen, 10), mat);
+    shaft.position.y = shaftLen / 2;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 12), mat);
+    head.position.y = shaftLen + 0.14;
+    // Slightly larger invisible hit cylinder so touch/mouse grabbing is effortless!
+    const hitCyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.16, shaftLen + 0.35, 8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitCyl.position.y = (shaftLen + 0.35) / 2;
+
+    [shaft, head, hitCyl].forEach((m) => {
+      m.renderOrder = 999;
+      m.userData.gizmoAxis = axis;
+    });
+    g.add(shaft, head, hitCyl);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec.clone().normalize());
+    return g;
+  };
+
+  const xArrow = makeAxisArrow('x', 0xff4d5a, new THREE.Vector3(1, 0, 0));
+  const yArrow = makeAxisArrow('y', 0x3ee07a, new THREE.Vector3(0, 1, 0));
+  const zArrow = makeAxisArrow('z', 0x4ca6ff, new THREE.Vector3(0, 0, 1));
+
+  const centerOrb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffe482, depthTest: false })
+  );
+  centerOrb.renderOrder = 1000;
+  centerOrb.userData.gizmoAxis = 'xz';
+
+  const selectRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.92, 1.06, 36),
+    new THREE.MeshBasicMaterial({
+      color: 0xffdc70,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85,
+      depthTest: false
+    })
+  );
+  selectRing.rotation.x = -Math.PI / 2;
+  selectRing.renderOrder = 998;
+
+  gizmoRoot.add(xArrow, yArrow, zArrow, centerOrb, selectRing);
+
+  // =========================================================================
+  // UI ELEMENTS (Toggle Icon Button + Draggable 2-Decimal Inspector Panel)
+  // =========================================================================
+  const toggleBtn = document.getElementById('btn-builder-toggle');
+  const panel = document.getElementById('builder-panel');
+  const panelHeader = document.getElementById('builder-panel-header');
+  const selectedNameEl = document.getElementById('builder-selected-name');
+  const controlsWrap = document.getElementById('builder-controls-wrap');
+  const emptyHintEl = document.getElementById('builder-empty-hint');
+
+  const inputPX = document.getElementById('bld-px');
+  const inputPY = document.getElementById('bld-py');
+  const inputPZ = document.getElementById('bld-pz');
+  const inputRX = document.getElementById('bld-rx');
+  const inputRY = document.getElementById('bld-ry');
+  const inputRZ = document.getElementById('bld-rz');
+
+  const btnRotMinus = document.getElementById('bld-rot-minus');
+  const btnRotPlus = document.getElementById('bld-rot-plus');
+  const btnRot90 = document.getElementById('bld-rot-90');
+  const btnMirrorX = document.getElementById('bld-mirror-x');
+  const btnMirrorZ = document.getElementById('bld-mirror-z');
+  const btnUndo = document.getElementById('bld-undo');
+  const btnReset = document.getElementById('bld-reset');
+  const btnClose = document.getElementById('bld-close');
+
+  // Make the Inspector Panel freely draggable by its header bar (mouse + touch!)
+  if (panel && panelHeader) {
+    let draggingPanel = false;
+    let pOffX = 0;
+    let pOffY = 0;
+
+    panelHeader.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      draggingPanel = true;
+      const rect = panel.getBoundingClientRect();
+      pOffX = e.clientX - rect.left;
+      pOffY = e.clientY - rect.top;
+      panel.style.left = `${rect.left}px`;
+      panel.style.top = `${rect.top}px`;
+      panel.style.right = 'auto';
+      panel.style.bottom = 'auto';
+      panelHeader.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+
+    panelHeader.addEventListener('pointermove', (e) => {
+      if (!draggingPanel) return;
+      const maxX = Math.max(8, window.innerWidth - panel.offsetWidth - 8);
+      const maxY = Math.max(8, window.innerHeight - panel.offsetHeight - 8);
+      const nx = THREE.MathUtils.clamp(e.clientX - pOffX, 8, maxX);
+      const ny = THREE.MathUtils.clamp(e.clientY - pOffY, 8, maxY);
+      panel.style.left = `${nx}px`;
+      panel.style.top = `${ny}px`;
+    });
+
+    panelHeader.addEventListener('pointerup', (e) => {
+      if (!draggingPanel) return;
+      draggingPanel = false;
+      try {
+        panelHeader.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    });
+  }
+
+  // =========================================================================
+  // HELPERS: BASE SCALE, SNAPSHOTS, UNDO, ELASTIC BOUNCE & PANEL SYNC
+  // =========================================================================
+  function ensureBaseTransform(obj) {
+    if (!obj.userData._builderBaseScale) {
+      obj.userData._builderBaseScale = obj.scale.clone();
+    }
+    if (!initialTransforms.has(obj)) {
+      initialTransforms.set(obj, {
+        pos: obj.position.clone(),
+        rot: obj.rotation.clone(),
+        scale: obj.userData._builderBaseScale.clone()
+      });
+    }
+  }
+
+  function makeSnapshot(obj) {
+    ensureBaseTransform(obj);
+    return {
+      obj,
+      pos: obj.position.clone(),
+      rot: obj.rotation.clone(),
+      scale: obj.userData._builderBaseScale.clone()
+    };
+  }
+
+  function pushUndo(snapshot) {
+    if (!snapshot) return;
+    undoStack.push(snapshot);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    updateUndoButton();
+  }
+
+  function updateUndoButton() {
+    if (!btnUndo) return;
+    btnUndo.disabled = undoStack.length === 0;
+    btnUndo.textContent = undoStack.length > 0 ? `↩ 撤回 (${undoStack.length})` : '↩ 撤回';
+  }
+
+  function playElasticBounce(obj, type = 'select') {
+    if (!obj) return;
+    ensureBaseTransform(obj);
+    bounceMap.set(obj, {
+      type,
+      elapsed: 0,
+      duration: type === 'place' ? 0.54 : 0.46
+    });
+  }
+
+  function syncGizmoToSelected() {
+    if (!enabled || !selectedObj) {
+      gizmoRoot.visible = false;
+      return;
+    }
+    selectedObj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(selectedObj);
+    const worldPos = new THREE.Vector3();
+    selectedObj.getWorldPosition(worldPos);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z, 1.2);
+    const gizmoScale = THREE.MathUtils.clamp(maxDim * 0.34, 0.72, 2.4);
+
+    gizmoRoot.visible = true;
+    gizmoRoot.position.set(worldPos.x, Math.max(box.min.y, worldPos.y) + 0.08, worldPos.z);
+    xArrow.scale.setScalar(gizmoScale);
+    yArrow.scale.setScalar(gizmoScale);
+    zArrow.scale.setScalar(gizmoScale);
+    centerOrb.scale.setScalar(gizmoScale);
+
+    const ringRadius = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.56, 0.55, 3.2);
+    selectRing.scale.setScalar(ringRadius);
+  }
+
+  function syncPanelInputs() {
+    if (!panel) return;
+    updateUndoButton();
+    if (!selectedObj) {
+      if (selectedNameEl) selectedNameEl.textContent = '未选中物体';
+      if (controlsWrap) controlsWrap.classList.add('hidden');
+      if (emptyHintEl) emptyHintEl.classList.remove('hidden');
+      return;
+    }
+    if (selectedNameEl) {
+      selectedNameEl.textContent = selectedObj.userData.editable?.name || '装饰物体';
+    }
+    if (controlsWrap) controlsWrap.classList.remove('hidden');
+    if (emptyHintEl) emptyHintEl.classList.add('hidden');
+
+    const activeEl = document.activeElement;
+    if (inputPX && activeEl !== inputPX) inputPX.value = selectedObj.position.x.toFixed(2);
+    if (inputPY && activeEl !== inputPY) inputPY.value = selectedObj.position.y.toFixed(2);
+    if (inputPZ && activeEl !== inputPZ) inputPZ.value = selectedObj.position.z.toFixed(2);
+
+    const radToDeg = 180 / Math.PI;
+    if (inputRX && activeEl !== inputRX) inputRX.value = (selectedObj.rotation.x * radToDeg).toFixed(2);
+    if (inputRY && activeEl !== inputRY) inputRY.value = (selectedObj.rotation.y * radToDeg).toFixed(2);
+    if (inputRZ && activeEl !== inputRZ) inputRZ.value = (selectedObj.rotation.z * radToDeg).toFixed(2);
+  }
+
+  function selectObject(obj) {
+    selectedObj = obj || null;
+    if (selectedObj) {
+      ensureBaseTransform(selectedObj);
+      playElasticBounce(selectedObj, 'select');
+    }
+    syncGizmoToSelected();
+    syncPanelInputs();
+  }
+
+  function setEnabled(flag) {
+    enabled = Boolean(flag);
+    if (toggleBtn) toggleBtn.classList.toggle('active', enabled);
+    if (panel) panel.classList.toggle('hidden', !enabled);
+    if (!enabled) {
+      dragMode = null;
+      selectedObj = null;
+      gizmoRoot.visible = false;
+      controls.enabled = true;
+    } else {
+      syncGizmoToSelected();
+      syncPanelInputs();
+      if (showToast) {
+        showToast('🛠️ 自由布置模式已开启：单击选中任意植物、建筑或家具，拖移 / 旋转 / 镜像摆放！', 3800);
+      }
+    }
+  }
+
+  function undo() {
+    if (undoStack.length === 0) return;
+    const snap = undoStack.pop();
+    if (!snap || !snap.obj) return;
+    snap.obj.position.copy(snap.pos);
+    snap.obj.rotation.copy(snap.rot);
+    snap.obj.userData._builderBaseScale = snap.scale.clone();
+    snap.obj.scale.copy(snap.scale);
+    selectedObj = snap.obj;
+    playElasticBounce(snap.obj, 'place');
+    syncGizmoToSelected();
+    syncPanelInputs();
+    if (showToast) showToast('↩ 已撤回上一步摆放操作', 1800);
+  }
+
+  function mirrorAxis(axis) {
+    if (!selectedObj) return;
+    pushUndo(makeSnapshot(selectedObj));
+    const bs = selectedObj.userData._builderBaseScale;
+    bs[axis] *= -1;
+    selectedObj.scale.copy(bs);
+    playElasticBounce(selectedObj, 'place');
+    syncGizmoToSelected();
+    syncPanelInputs();
+  }
+
+  function rotateByY(degDelta) {
+    if (!selectedObj) return;
+    pushUndo(makeSnapshot(selectedObj));
+    selectedObj.rotation.y += THREE.MathUtils.degToRad(degDelta);
+    playElasticBounce(selectedObj, 'place');
+    syncGizmoToSelected();
+    syncPanelInputs();
+  }
+
+  function resetSelected() {
+    if (!selectedObj) return;
+    const init = initialTransforms.get(selectedObj);
+    if (!init) return;
+    pushUndo(makeSnapshot(selectedObj));
+    selectedObj.position.copy(init.pos);
+    selectedObj.rotation.copy(init.rot);
+    selectedObj.userData._builderBaseScale = init.scale.clone();
+    selectedObj.scale.copy(init.scale);
+    playElasticBounce(selectedObj, 'place');
+    syncGizmoToSelected();
+    syncPanelInputs();
+    if (showToast) showToast('🎯 已复原该物体的初始位置与角度', 2000);
+  }
+
+  // Bind Panel Buttons & 2-Decimal Numeric Inputs
+  if (toggleBtn) toggleBtn.addEventListener('click', () => setEnabled(!enabled));
+  if (btnClose) btnClose.addEventListener('click', () => setEnabled(false));
+  if (btnUndo) btnUndo.addEventListener('click', () => undo());
+  if (btnReset) btnReset.addEventListener('click', () => resetSelected());
+  if (btnMirrorX) btnMirrorX.addEventListener('click', () => mirrorAxis('x'));
+  if (btnMirrorZ) btnMirrorZ.addEventListener('click', () => mirrorAxis('z'));
+  if (btnRotMinus) btnRotMinus.addEventListener('click', () => rotateByY(-15));
+  if (btnRotPlus) btnRotPlus.addEventListener('click', () => rotateByY(15));
+  if (btnRot90) btnRot90.addEventListener('click', () => rotateByY(90));
+
+  function bindNumericInput(el, applyFn) {
+    if (!el) return;
+    let preEditSnap = null;
+    el.addEventListener('focus', () => {
+      if (selectedObj) preEditSnap = makeSnapshot(selectedObj);
+    });
+    el.addEventListener('input', () => {
+      if (!selectedObj) return;
+      const val = parseFloat(el.value);
+      if (Number.isNaN(val)) return;
+      applyFn(selectedObj, val);
+      syncGizmoToSelected();
+    });
+    el.addEventListener('change', () => {
+      if (!selectedObj) return;
+      const val = parseFloat(el.value);
+      if (!Number.isNaN(val)) {
+        if (preEditSnap) {
+          pushUndo(preEditSnap);
+          preEditSnap = null;
+        }
+        applyFn(selectedObj, val);
+        el.value = val.toFixed(2);
+        playElasticBounce(selectedObj, 'place');
+        syncGizmoToSelected();
+      }
+    });
+  }
+
+  bindNumericInput(inputPX, (obj, v) => { obj.position.x = v; });
+  bindNumericInput(inputPY, (obj, v) => { obj.position.y = v; });
+  bindNumericInput(inputPZ, (obj, v) => { obj.position.z = v; });
+  bindNumericInput(inputRX, (obj, v) => { obj.rotation.x = THREE.MathUtils.degToRad(v); });
+  bindNumericInput(inputRY, (obj, v) => { obj.rotation.y = THREE.MathUtils.degToRad(v); });
+  bindNumericInput(inputRZ, (obj, v) => { obj.rotation.z = THREE.MathUtils.degToRad(v); });
+
+  // Ctrl+Z / Cmd+Z shortcut while in Edit Mode
+  window.addEventListener('keydown', (e) => {
+    if (!enabled) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      e.preventDefault();
+      undo();
+    } else if (e.key === 'Escape') {
+      selectObject(null);
+    }
+  });
+
+  // =========================================================================
+  // POINTER INTERACTION (Select + XZ / X / Y / Z Dragging)
+  // =========================================================================
+  function updatePointer(e) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  }
+
+  function findEditableRoot(obj) {
+    let cur = obj;
+    while (cur) {
+      if (cur.userData && cur.userData.editable) return cur;
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  function beginAxisDrag(axis, obj) {
+    dragMode = axis;
+    dragChanged = false;
+    dragStartSnapshot = makeSnapshot(obj);
+    controls.enabled = false;
+
+    const worldPos = new THREE.Vector3();
+    obj.getWorldPosition(worldPos);
+    dragAxisOrigin.copy(worldPos);
+
+    if (axis === 'xz') {
+      dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), worldPos);
+      if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+        dragOffset.subVectors(worldPos, dragHit);
+      }
+    } else {
+      if (axis === 'x') dragAxisDir.set(1, 0, 0);
+      else if (axis === 'y') dragAxisDir.set(0, 1, 0);
+      else dragAxisDir.set(0, 0, 1);
+
+      // Build a plane containing the drag axis and facing the camera as directly as possible
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      const planeNorm = new THREE.Vector3()
+        .crossVectors(dragAxisDir, camDir)
+        .cross(dragAxisDir)
+        .normalize();
+      if (planeNorm.lengthSq() < 0.001) {
+        planeNorm.set(0, 0, 1);
+      }
+      dragPlane.setFromNormalAndCoplanarPoint(planeNorm, worldPos);
+      if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+        dragOffset.subVectors(worldPos, dragHit);
+      }
+    }
+  }
+
+  function handlePointerDown(e) {
+    if (!enabled) return false;
+    updatePointer(e);
+    raycaster.setFromCamera(pointer, camera);
+
+    // 1. Check 3D XYZ Gizmo handles FIRST so axis dragging always takes priority!
+    if (selectedObj && gizmoRoot.visible) {
+      const gizmoHits = raycaster.intersectObjects([xArrow, yArrow, zArrow, centerOrb], true);
+      if (gizmoHits.length > 0) {
+        const axis = gizmoHits[0].object.userData.gizmoAxis;
+        if (axis) {
+          beginAxisDrag(axis, selectedObj);
+          return true;
+        }
+      }
+    }
+
+    // 2. Check editable objects in the active world
+    const targets = getActiveTargets();
+    const hits = raycaster.intersectObjects(targets, true);
+    for (const h of hits) {
+      const editable = findEditableRoot(h.object);
+      if (editable) {
+        const wasSame = editable === selectedObj;
+        if (!wasSame) {
+          selectObject(editable);
+        } else {
+          playElasticBounce(editable, 'select');
+        }
+        // Start immediate drag (Shift = vertical Y drag, default = horizontal XZ drag!)
+        beginAxisDrag(e.shiftKey ? 'y' : 'xz', editable);
+        return true;
+      }
+    }
+
+    // Clicked empty sky/ground -> allow normal OrbitControls camera rotation
+    return false;
+  }
+
+  function handlePointerMove(e) {
+    if (!enabled || !dragMode || !selectedObj) return false;
+    updatePointer(e);
+    raycaster.setFromCamera(pointer, camera);
+
+    if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+      const targetWorld = dragHit.clone().add(dragOffset);
+      if (dragMode === 'x' || dragMode === 'y' || dragMode === 'z') {
+        const delta = targetWorld.sub(dragAxisOrigin);
+        const proj = delta.dot(dragAxisDir);
+        targetWorld.copy(dragAxisOrigin).addScaledVector(dragAxisDir, proj);
+      }
+      if (selectedObj.parent) {
+        selectedObj.parent.worldToLocal(targetWorld);
+      }
+      selectedObj.position.copy(targetWorld);
+      dragChanged = true;
+      syncGizmoToSelected();
+      syncPanelInputs();
+    }
+    return true;
+  }
+
+  function handlePointerUp() {
+    if (!enabled || !dragMode) return false;
+    const obj = selectedObj;
+    const didMove = dragChanged;
+    const snap = dragStartSnapshot;
+
+    dragMode = null;
+    dragChanged = false;
+    dragStartSnapshot = null;
+    controls.enabled = true;
+
+    if (obj && didMove) {
+      pushUndo(snap);
+      playElasticBounce(obj, 'place');
+      syncGizmoToSelected();
+      syncPanelInputs();
+    }
+    return true;
+  }
+
+  // =========================================================================
+  // PER-FRAME UPDATE (Elastic Spring Bounce + Subtle Selection Ring Pulse)
+  // =========================================================================
+  function update(dt, elapsed) {
+    if (bounceMap.size > 0) {
+      for (const [obj, anim] of bounceMap.entries()) {
+        anim.elapsed += dt;
+        const base = obj.userData._builderBaseScale || new THREE.Vector3(1, 1, 1);
+        const t = Math.min(1, anim.elapsed / anim.duration);
+
+        if (t >= 1) {
+          obj.scale.copy(base);
+          bounceMap.delete(obj);
+        } else if (anim.type === 'place') {
+          // Satisfying landing squash-and-stretch elastic bounce!
+          const decay = Math.exp(-6.2 * t);
+          const wave = Math.sin(t * Math.PI * 3.5);
+          const sy = 1 - decay * wave * 0.19;
+          const sxz = 1 + decay * wave * 0.14;
+          obj.scale.set(base.x * sxz, base.y * sy, base.z * sxz);
+        } else {
+          // Crisp springy selection pop!
+          const decay = Math.exp(-6.8 * t);
+          const wave = Math.sin(t * Math.PI * 3.2);
+          const sy = 1 + decay * wave * 0.14;
+          const sxz = 1 + decay * wave * 0.10;
+          obj.scale.set(base.x * sxz, base.y * sy, base.z * sxz);
+        }
+      }
+    }
+
+    if (enabled && selectedObj && gizmoRoot.visible) {
+      selectRing.material.opacity = 0.68 + Math.sin(elapsed * 4.5) * 0.22;
+      if (!dragMode) {
+        syncGizmoToSelected();
+      }
+    }
+  }
+
+  return {
+    isEnabled: () => enabled,
+    isDragging: () => Boolean(dragMode),
+    setEnabled,
+    selectObject,
+    undo,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    update
+  };
+}

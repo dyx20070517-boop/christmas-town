@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612071508" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612071538" />
   <script type="importmap">
     {
       "imports": {
@@ -240,6 +240,87 @@
     </label>
   </div>
 
+  <!-- Compact unobtrusive Free Builder Mode Toggle Icon (bottom-right corner) -->
+  <button
+    id="btn-builder-toggle"
+    class="builder-fab"
+    title="开启/关闭自由布置模式（选中、拖移、旋转、镜像摆放任意建筑与植物）"
+    aria-label="自由布置模式"
+  >
+    🛠️
+  </button>
+
+  <!-- Draggable Floating 3D Transform Inspector Panel (XYZ & Rotation to 2 Decimal Places) -->
+  <aside id="builder-panel" class="builder-panel hidden" aria-label="自由布置面板">
+    <div id="builder-panel-header" class="builder-panel-header" title="按住此处可自由拖动面板">
+      <div class="builder-header-left">
+        <span class="builder-drag-grip">⋮⋮</span>
+        <span class="builder-title">自由布置</span>
+      </div>
+      <div class="builder-header-actions">
+        <button id="bld-undo" class="bld-mini-btn" disabled title="撤回上一步 (Ctrl+Z)">↩ 撤回</button>
+        <button id="bld-close" class="bld-icon-close" title="退出自由布置模式" aria-label="关闭">✕</button>
+      </div>
+    </div>
+
+    <div class="builder-panel-body">
+      <div class="builder-selected-row">
+        <span class="builder-selected-dot">✦</span>
+        <span id="builder-selected-name" class="builder-selected-name">未选中物体</span>
+      </div>
+
+      <p id="builder-empty-hint" class="builder-empty-hint">
+        单击场景中任意<b>建筑、松树、路灯、雪人或室内家具</b>即可选中并自由拖动（拖红/绿/蓝轴可精准沿 X/Y/Z 轴移动）。
+      </p>
+
+      <div id="builder-controls-wrap" class="builder-controls-wrap hidden">
+        <div class="bld-section-label">位置 Position (X / Y / Z)</div>
+        <div class="bld-axis-grid">
+          <label class="bld-axis-field axis-x">
+            <span>X</span>
+            <input id="bld-px" type="number" step="0.05" value="0.00" />
+          </label>
+          <label class="bld-axis-field axis-y">
+            <span>Y</span>
+            <input id="bld-py" type="number" step="0.05" value="0.00" />
+          </label>
+          <label class="bld-axis-field axis-z">
+            <span>Z</span>
+            <input id="bld-pz" type="number" step="0.05" value="0.00" />
+          </label>
+        </div>
+
+        <div class="bld-section-label">旋转 Rotation° (RX / RY / RZ)</div>
+        <div class="bld-axis-grid">
+          <label class="bld-axis-field axis-x">
+            <span>RX</span>
+            <input id="bld-rx" type="number" step="1.00" value="0.00" />
+          </label>
+          <label class="bld-axis-field axis-y">
+            <span>RY</span>
+            <input id="bld-ry" type="number" step="1.00" value="0.00" />
+          </label>
+          <label class="bld-axis-field axis-z">
+            <span>RZ</span>
+            <input id="bld-rz" type="number" step="1.00" value="0.00" />
+          </label>
+        </div>
+
+        <div class="bld-btn-row">
+          <button id="bld-rot-minus" class="bld-action-btn">↺ -15°</button>
+          <button id="bld-rot-plus" class="bld-action-btn">↻ +15°</button>
+          <button id="bld-rot-90" class="bld-action-btn">↻ +90°</button>
+        </div>
+
+        <div class="bld-btn-row">
+          <button id="bld-mirror-x" class="bld-action-btn">⇄ X 镜像</button>
+          <button id="bld-mirror-z" class="bld-action-btn">⇅ Z 镜像</button>
+          <button id="bld-reset" class="bld-action-btn subtle">🎯 复原</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
   <!-- Loading Overlay -->
   <div id="loading-screen" class="loading-screen">
     <div class="loading-card">
@@ -249,6 +330,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=202612071508"></script>
+  <script type="module" src="./src/main.js?v=202612071538"></script>
 </body>
 </html>

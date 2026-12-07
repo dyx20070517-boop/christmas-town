@@ -7,7 +7,7 @@ import {
   createScallopedFleurRoofTexture,
   createWoodLogTexture
 } from '../textures.js';
-import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
+import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
 import { createParticlePhotoTreeWorld } from './particlePhotoTree.js';
 import {
   createCarvedMandalaSideTable,
@@ -20,6 +20,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
   cabinGroup.position.set(-6.8, 0, -2.0);
   cabinGroup.rotation.y = 0.52;
+  tagEditable(cabinGroup, '🏡 温暖的小屋');
 
   const woodTex = createWoodLogTexture();
   const honeyCookieTex = createGingerbreadTexture();
@@ -531,6 +532,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   // Positioned cleanly between the Cloud Sofa (x_max ~ +0.26) and the Christmas Tree (x_min ~ +1.10) — ZERO clipping!
   const mandalaTable = createCarvedMandalaSideTable();
   mandalaTable.group.position.set(0.68, 0.32, -0.58);
+  tagEditable(mandalaTable.group, '🪵 法式浮雕圆边几（含台灯）');
   const stripedLamp = createVintageStripedDomeLamp(haloTexture);
   stripedLamp.group.position.set(0, mandalaTable.topY, 0);
   mandalaTable.group.add(stripedLamp.group);
@@ -541,6 +543,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const sofa = new THREE.Group();
   sofa.position.set(-0.68, 0.32, -0.58);
   sofa.rotation.y = 0.06;
+  tagEditable(sofa, '☁️ 云朵绒布沙发');
 
   // Round fluffy cream rug centered cleanly on the floor in front of the sofa (clear of fireplace slate!)
   const roundRug = new THREE.Mesh(
@@ -548,6 +551,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.98 })
   );
   roundRug.position.set(-0.22, 0.332, 0.25);
+  tagEditable(roundRug, '🧶 圆形奶油地毯');
   grandRoom.add(roundRug);
 
   // 4 Puffy sculpted cloud seat cushions
@@ -609,6 +613,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const fireplace = frenchFp.group;
   fireplace.position.set(-2.22, 0.32, 0.28);
   fireplace.rotation.y = Math.PI / 2;
+  tagEditable(fireplace, '🔥 法式白色雕花壁炉');
   const flames = frenchFp.flames;
   const fireLight = frenchFp.fireLight;
   grandRoom.add(fireplace);
@@ -624,6 +629,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     haloTexture
   });
   cabinTree.position.set(1.68, 0.32, -0.58);
+  tagEditable(cabinTree, '🎄 室内圣诞树');
 
   tagInteractive(cabinTree, {
     type: 'cabinTree',
@@ -638,10 +644,11 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     [1.56, 0.32 + 0.11, 0.42, 0.26, 0.22, 0.26, 0x6f94b0, 0xf5ebd8],
     [1.92, 0.32 + 0.15, 0.22, 0.32, 0.30, 0.28, 0x5c1824, 0x9ab8cf],
     [1.66, 0.32 + 0.12, 0.04, 0.26, 0.24, 0.26, 0x8f2230, 0xfff5e4]
-  ].forEach(([gx, gy, gz, w, h, d, bCol, rCol]) => {
+  ].forEach(([gx, gy, gz, w, h, d, bCol, rCol], idx) => {
     const gBox = new THREE.Group();
     gBox.position.set(gx, gy, gz);
     gBox.rotation.y = gx * 0.55;
+    tagEditable(gBox, `🎁 室内圣诞礼盒 #${idx + 1}`);
     const bMat = new THREE.MeshStandardMaterial({ color: bCol, roughness: 0.55 });
     const rMat = new THREE.MeshStandardMaterial({ color: rCol, roughness: 0.35 });
     gBox.add(
@@ -655,6 +662,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   // Mini Nutcracker standing cleanly beside the gifts on the floor
   const miniNc = new THREE.Group();
   miniNc.position.set(1.16, 0.32, 0.62);
+  tagEditable(miniNc, '💂 迷你胡桃夹子');
   miniNc.rotation.y = -0.3;
   const ncCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 10), burgundyVelvet);
   ncCoat.position.set(0, 0.22, 0);

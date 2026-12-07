@@ -10,13 +10,14 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612070030';
-import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612070030';
-import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612070030';
-import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612070030';
+import { createTownDecor } from './models/townDecor.js?v=202612071538';
+import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
+import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612071538';
+import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071508';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071458';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612071538';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612071538';
+import { createSceneBuilder } from './sceneBuilder.js?v=202612071538';
 import {
   carolStoryAudio,
   marchingBandAudio,
@@ -1016,7 +1017,7 @@ btnPwHand.addEventListener('click', async () => {
 });
 
 // =========================================================================
-// RAYCASTING: HOVER, SINGLE-CLICK & DOUBLE-CLICK INTERACTIONS
+// RAYCASTING: HOVER, SINGLE-CLICK, DOUBLE-CLICK & FREE BUILDER MODE
 // =========================================================================
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -1030,6 +1031,15 @@ function getActiveRaycastTargets() {
   if (currentWorld === 'photoWorld') return [cabinAndPhotos.photoWorld];
   return mainTownGroups;
 }
+
+const sceneBuilder = createSceneBuilder({
+  scene,
+  camera,
+  renderer,
+  controls,
+  getActiveTargets: getActiveRaycastTargets,
+  showToast
+});
 
 function getHitMeta(clientX, clientY) {
   const rect = renderer.domElement.getBoundingClientRect();
@@ -1048,15 +1058,27 @@ function getHitMeta(clientX, clientY) {
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
-  isDraggingCamera = true;
   tooltipEl.classList.add('hidden');
+  if (worldUnlocked && sceneBuilder.handlePointerDown(e)) {
+    isDraggingCamera = false;
+    return;
+  }
+  isDraggingCamera = true;
+});
+window.addEventListener('pointermove', (e) => {
+  if (sceneBuilder.isDragging()) {
+    sceneBuilder.handlePointerMove(e);
+  }
 });
 window.addEventListener('pointerup', () => {
+  if (sceneBuilder.isDragging()) {
+    sceneBuilder.handlePointerUp();
+  }
   isDraggingCamera = false;
 });
 
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!worldUnlocked || isDraggingCamera || e.buttons !== 0) return;
+  if (!worldUnlocked || isDraggingCamera || e.buttons !== 0 || sceneBuilder.isEnabled()) return;
   const now = performance.now();
   if (now - lastHoverCheck < 75) return;
   lastHoverCheck = now;
@@ -1074,7 +1096,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 
 renderer.domElement.addEventListener('click', (e) => {
-  if (!worldUnlocked) return;
+  if (!worldUnlocked || sceneBuilder.isEnabled()) return;
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (dist > 6) return;
 
@@ -1231,6 +1253,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 renderer.domElement.addEventListener('dblclick', (e) => {
+  if (sceneBuilder.isEnabled()) return;
   handleDoubleAction(e.clientX, e.clientY);
 });
 
@@ -1271,8 +1294,9 @@ function animate() {
     if (t >= 1) camTransition = null;
   }
 
-  controls.enabled = worldUnlocked && !magicActive;
+  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging();
   controls.update();
+  sceneBuilder.update(dt, elapsed);
 
   // Feed live MP3 FFT bass energy into 圣诞树 2.0 particles!
   if (pwAnalyser && pwFreqBuf && pwAudioEl && !pwAudioEl.paused) {

@@ -4,7 +4,7 @@ import {
   createGingerbreadTexture,
   createLatticeIcingRoofTexture
 } from '../textures.js';
-import { createGingerbreadPerson, mergeStaticMeshes, tagInteractive } from './helpers.js';
+import { createGingerbreadPerson, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
 
 /**
  * Rebuilt Gingerbread House faithfully matching Image 1:
@@ -17,6 +17,7 @@ import { createGingerbreadPerson, mergeStaticMeshes, tagInteractive } from './he
  */
 export function createGingerbreadHouse(haloTexture) {
   const group = new THREE.Group();
+  tagEditable(group, '🍪 姜饼屋');
   // Moved to the right-side plaza, angled gracefully left toward the central Christmas Tree!
   group.position.set(6.2, 0, 0.9);
   group.rotation.y = -0.58;

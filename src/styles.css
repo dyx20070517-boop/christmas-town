@@ -1210,3 +1210,214 @@ canvas {
     width: calc(100vw - 24px);
   }
 }
+
+/* =========================================================================
+   FREE BUILDER MODE: COMPACT CORNER ICON + DRAGGABLE 2-DECIMAL PANEL
+   ========================================================================= */
+.builder-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 34;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 224, 145, 0.48);
+  background: rgba(14, 22, 46, 0.72);
+  backdrop-filter: blur(10px);
+  color: #fff6dc;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.builder-fab:hover {
+  transform: scale(1.08);
+  background: rgba(28, 42, 78, 0.86);
+}
+
+.builder-fab.active {
+  background: linear-gradient(135deg, #f3c458, #d98d28);
+  border-color: #fff2c2;
+  color: #1c1406;
+  box-shadow: 0 0 22px rgba(255, 212, 102, 0.75);
+}
+
+.builder-panel {
+  position: fixed;
+  right: 18px;
+  bottom: 72px;
+  z-index: 36;
+  width: 268px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 224, 145, 0.36);
+  background: rgba(11, 18, 38, 0.86);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.52);
+  color: #f4f7ff;
+  overflow: hidden;
+  user-select: none;
+}
+
+.builder-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 11px;
+  background: rgba(255, 224, 145, 0.1);
+  border-bottom: 1px solid rgba(255, 224, 145, 0.2);
+  cursor: grab;
+  touch-action: none;
+}
+
+.builder-panel-header:active {
+  cursor: grabbing;
+}
+
+.builder-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.builder-drag-grip {
+  color: rgba(255, 224, 145, 0.7);
+  font-size: 13px;
+  letter-spacing: -1px;
+}
+
+.builder-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffe8ad;
+}
+
+.builder-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bld-mini-btn {
+  border: 1px solid rgba(255, 224, 145, 0.35);
+  background: rgba(255, 224, 145, 0.14);
+  color: #fff3d1;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.bld-mini-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bld-icon-close {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.builder-panel-body {
+  padding: 11px 12px 12px;
+}
+
+.builder-selected-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffdf8c;
+}
+
+.builder-selected-dot {
+  color: #ffd35c;
+}
+
+.builder-empty-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: rgba(226, 236, 255, 0.8);
+}
+
+.bld-section-label {
+  font-size: 11px;
+  color: rgba(210, 224, 255, 0.72);
+  margin: 7px 0 4px;
+}
+
+.bld-axis-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.bld-axis-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 4px 5px;
+}
+
+.bld-axis-field span {
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.bld-axis-field.axis-x span { color: #ff6b77; }
+.bld-axis-field.axis-y span { color: #54e88d; }
+.bld-axis-field.axis-z span { color: #66b5ff; }
+
+.bld-axis-field input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  outline: none;
+  text-align: right;
+}
+
+.bld-btn-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.bld-action-btn {
+  border: 1px solid rgba(255, 224, 145, 0.3);
+  background: rgba(255, 224, 145, 0.12);
+  color: #fff3d1;
+  font-size: 11.5px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.bld-action-btn:hover {
+  background: rgba(255, 224, 145, 0.25);
+}
+
+.bld-action-btn.subtle {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}

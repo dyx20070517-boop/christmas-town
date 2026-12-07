@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { tagInteractive } from './helpers.js';
+import { tagEditable, tagInteractive } from './helpers.js';
 import { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } from './carolStagePlay.js';
 
 export function createChristmasCarolCorner(haloTexture) {
   const group = new THREE.Group();
+  tagEditable(group, '📖 圣诞颂歌舞台');
   group.position.set(-5.2, 0, 4.6);
 
   // Story plaza snow-rimmed stone stage

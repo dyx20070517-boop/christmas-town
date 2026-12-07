@@ -6,7 +6,7 @@ import {
   createSparklingSnowTexture,
   createStarrySkyTexture
 } from '../textures.js';
-import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
+import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -162,6 +162,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   pond.scale.set(1.3, 1, 0.85);
   pond.position.set(6.5, 0.05, 7.2);
   pond.receiveShadow = true;
+  tagEditable(pond, '⛸️ 冰面滑冰池');
   group.add(pond);
 
   // Ring of snow-dusted Alpine Snow Cedars framing the sides & front (rear arc is now the European Christmas Street!)
@@ -173,9 +174,10 @@ export function createTownDecor(haloTexture, snowTexture) {
     [-12.2, 8.6, 4.9],
     [11.4, 9.2, 4.4]
   ];
-  treeCoords.forEach(([tx, tz, th]) => {
+  treeCoords.forEach(([tx, tz, th], idx) => {
     const pine = createFairyPineTree({ height: th, radius: th * 0.34, layers: 4 });
     pine.position.set(tx, 0, tz);
+    tagEditable(pine, `🌲 阿尔卑斯雪松 #${idx + 1}`);
     group.add(pine);
   });
 
@@ -196,6 +198,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   lampPositions.forEach(([lx, lz], idx) => {
     const lamp = new THREE.Group();
     lamp.position.set(lx, 0, lz);
+    tagEditable(lamp, `🏮 小镇维多利亚路灯 #${idx + 1}`);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 2.7, 10), lampMat);
     post.position.y = 1.35;
     post.castShadow = true;
@@ -398,7 +401,9 @@ export function createTownDecor(haloTexture, snowTexture) {
     return sm;
   }
   const snowman1 = makeSnowman(8.9, 4.9, -0.75);
+  tagEditable(snowman1, '⛄ 小雪人 #1');
   const snowman2 = makeSnowman(-3.2, -4.4, 0.35);
+  tagEditable(snowman2, '⛄ 小雪人 #2');
 
   // Candy cane fence posts flanking the Gingerbread House path
   const candyTex = createCandyStripeTexture('#d92c38', '#fffaf2');
@@ -436,6 +441,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     type: 'decorToast',
     message: '📮 寄往北极的圣诞邮筒：里面已经塞满了小镇居民的心愿信件！'
   });
+  tagEditable(mailbox, '📮 北极圣诞邮筒');
   group.add(mailbox);
 
   // =========================================================================

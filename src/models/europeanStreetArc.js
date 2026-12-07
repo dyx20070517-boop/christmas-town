@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createCandyStripeTexture, createSparklingSnowTexture } from '../textures.js';
-import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js';
+import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
 import { createGabriadzeClockTower } from './gabriadzeClockTower.js?v=202612071458';
 import { createGothicChurchTower } from './gothicChurchTower.js?v=202612071458';
 
@@ -486,6 +486,11 @@ export function createEuropeanStreetArc(haloTexture) {
     let curAngle = Math.PI / 2 + totalAngle / 2;
 
     buildings.forEach((b, idx) => {
+      if (!b.mesh.userData.editable) {
+        const msg = b.mesh.userData.interactive?.message || b.mesh.userData.interactive?.label || `🏠 欧式建筑 #${idx + 1}`;
+        const shortName = msg.split('：')[0].split('（')[0].trim();
+        tagEditable(b.mesh, shortName);
+      }
       if (centerAisleGap > 0 && idx === midIdx) {
         curAngle -= (centerAisleGap - gap) / rInner;
       }
@@ -915,6 +920,7 @@ export function createEuropeanStreetArc(haloTexture) {
   lampCoords.forEach(([lx, lz], idx) => {
     const lamp = new THREE.Group();
     lamp.position.set(lx, 0, lz);
+    tagEditable(lamp, `🏮 欧式街角路灯 #${idx + 1}`);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, 2.85, 10), ironMat);
     post.position.y = 1.42;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), bulbMat);
@@ -975,9 +981,10 @@ export function createEuropeanStreetArc(haloTexture) {
     [16.8, -19.2, 2.55, 7.6],
     [18.8, -11.8, 0.6, 6.4]
   ];
-  skylineCedars.forEach(([tx, tz, ty, th]) => {
+  skylineCedars.forEach(([tx, tz, ty, th], idx) => {
     const cedar = createFairyPineTree({ height: th, radius: th * 0.28, layers: 4 });
     cedar.position.set(tx, ty, tz);
+    tagEditable(cedar, `🌲 后排天际线雪松 #${idx + 1}`);
     group.add(cedar);
   });
 

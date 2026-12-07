@@ -10,6 +10,7 @@ import {
   createGingerbreadPerson,
   createSantaSleighTeam,
   mergeStaticMeshes,
+  tagEditable,
   tagInteractive
 } from './helpers.js';
 import { createCarolCastAndPlay } from './carolStagePlay.js';
@@ -17,6 +18,7 @@ import { createChristmasExpressTrain } from './christmasTrain.js';
 
 export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
   const group = new THREE.Group();
+  tagEditable(group, '🎄 广场主圣诞树与礼盒');
   const twinklingLights = [];
 
   // Main decorated Town Christmas Tree — Grand Central Heart of the Town!
