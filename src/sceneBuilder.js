@@ -71,12 +71,56 @@ export function createSceneBuilder({
     }
     if (!key) return;
     const bs = obj.userData._builderBaseScale || obj.scale;
+    const bc = ensureBoxConfig(obj);
     savedLayoutCache[key] = {
       pos: [Number(obj.position.x.toFixed(4)), Number(obj.position.y.toFixed(4)), Number(obj.position.z.toFixed(4))],
       rot: [Number(obj.rotation.x.toFixed(5)), Number(obj.rotation.y.toFixed(5)), Number(obj.rotation.z.toFixed(5))],
-      scale: [Number(bs.x.toFixed(4)), Number(bs.y.toFixed(4)), Number(bs.z.toFixed(4))]
+      scale: [Number(bs.x.toFixed(4)), Number(bs.y.toFixed(4)), Number(bs.z.toFixed(4))],
+      boxRot: bc.rotOffset.map((v) => Number(v.toFixed(5))),
+      boxSize: bc.sizeMult.map((v) => Number(v.toFixed(4))),
+      forwardYaw: Number(bc.forwardYaw.toFixed(5))
     };
     flushLayoutToStorage();
+  }
+
+  function ensureBoxConfig(obj) {
+    if (!obj.userData._builderBoxConfig) {
+      obj.userData._builderBoxConfig = {
+        rotOffset: [0, 0, 0],
+        sizeMult: [1, 1, 1],
+        forwardYaw: 0
+      };
+    }
+    return obj.userData._builderBoxConfig;
+  }
+
+  function getLocalObjectBounds(obj) {
+    if (localBoundsCache.has(obj)) return localBoundsCache.get(obj);
+    // Temporarily evaluate bounding box in object's unrotated local frame for a TRUE Oriented Bounding Box (OBB)!
+    const prevPos = obj.position.clone();
+    const prevRot = obj.rotation.clone();
+    const prevScale = obj.scale.clone();
+    obj.position.set(0, 0, 0);
+    obj.rotation.set(0, 0, 0);
+    obj.scale.set(1, 1, 1);
+    obj.updateMatrixWorld(true);
+    const localBox = new THREE.Box3().setFromObject(obj);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    localBox.getSize(size);
+    localBox.getCenter(center);
+    // Restore exact transform immediately
+    obj.position.copy(prevPos);
+    obj.rotation.copy(prevRot);
+    obj.scale.copy(prevScale);
+    obj.updateMatrixWorld(true);
+
+    const res = {
+      size: new THREE.Vector3(Math.max(size.x, 0.25), Math.max(size.y, 0.25), Math.max(size.z, 0.25)),
+      center
+    };
+    localBoundsCache.set(obj, res);
+    return res;
   }
 
   function restoreSavedLayout() {
@@ -94,6 +138,10 @@ export function createSceneBuilder({
           obj.rotation.set(rec.rot[0], rec.rot[1], rec.rot[2]);
           obj.userData._builderBaseScale = new THREE.Vector3(rec.scale[0], rec.scale[1], rec.scale[2]);
           obj.scale.copy(obj.userData._builderBaseScale);
+          const bc = ensureBoxConfig(obj);
+          if (Array.isArray(rec.boxRot)) bc.rotOffset = [...rec.boxRot];
+          if (Array.isArray(rec.boxSize)) bc.sizeMult = [...rec.boxSize];
+          if (typeof rec.forwardYaw === 'number') bc.forwardYaw = rec.forwardYaw;
           restoredCount++;
         }
       }
@@ -113,9 +161,15 @@ export function createSceneBuilder({
   // Reusable scratch objects (zero per-frame GC allocation!)
   const tmpBox = new THREE.Box3();
   const tmpWorldPos = new THREE.Vector3();
+  const tmpWorldQuat = new THREE.Quaternion();
+  const tmpWorldScale = new THREE.Vector3();
   const tmpSize = new THREE.Vector3();
   const tmpCenter = new THREE.Vector3();
+  const tmpEuler = new THREE.Euler();
+  const tmpQuatOff = new THREE.Quaternion();
+  const localBoundsCache = new WeakMap();
   let gizmoDirty = true;
+  let forwardIndicatorEnabled = false;
 
   // Undo stack & original transform cache
   const undoStack = [];
@@ -253,10 +307,28 @@ export function createSceneBuilder({
   const rotBasisV = new THREE.Vector3();
   const tmpRotVec = new THREE.Vector3();
 
-  // Full 3D Rectangular Bounding Box Frame + 8 Grabbable Corner Scale Handles!
+  // Full 3D Oriented Bounding Box (OBB) Frame + 8 Grabbable Corner Scale Handles!
   const bboxGroup = new THREE.Group();
   bboxGroup.visible = false;
   scene.add(bboxGroup);
+
+  // Single-Object Forward Direction Indicator Arrow (🧭 正面方向指向标)
+  const forwardArrowGroup = new THREE.Group();
+  forwardArrowGroup.visible = false;
+  const fwdMat = new THREE.MeshBasicMaterial({ color: 0x38f2ff, depthTest: false, transparent: true, opacity: 0.96 });
+  const fwdShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.45, 10), fwdMat);
+  fwdShaft.rotation.x = Math.PI / 2;
+  fwdShaft.position.z = 0.725;
+  fwdShaft.renderOrder = 1002;
+  const fwdHead = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 12), fwdMat);
+  fwdHead.rotation.x = Math.PI / 2;
+  fwdHead.position.z = 1.62;
+  fwdHead.renderOrder = 1002;
+  const fwdRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 24), fwdMat);
+  fwdRing.rotation.x = -Math.PI / 2;
+  fwdRing.renderOrder = 1002;
+  forwardArrowGroup.add(fwdShaft, fwdHead, fwdRing);
+  scene.add(forwardArrowGroup);
 
   const bboxWire = new THREE.LineSegments(
     new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
@@ -313,6 +385,18 @@ export function createSceneBuilder({
   const inputSX = document.getElementById('bld-sx');
   const inputSY = document.getElementById('bld-sy');
   const inputSZ = document.getElementById('bld-sz');
+
+  // OBB Selection Box Custom Rotation (BRX/BRY/BRZ), Dimensions (BW/BH/BD), and Forward Direction Indicator!
+  const inputBRX = document.getElementById('bld-brx');
+  const inputBRY = document.getElementById('bld-bry');
+  const inputBRZ = document.getElementById('bld-brz');
+  const inputBW = document.getElementById('bld-bw');
+  const inputBH = document.getElementById('bld-bh');
+  const inputBD = document.getElementById('bld-bd');
+  const inputFwdYaw = document.getElementById('bld-fwd-yaw');
+  const btnFwdToggle = document.getElementById('btn-forward-arrow-toggle');
+  const btnFwdPanelToggle = document.getElementById('bld-fwd-toggle');
+  const btnBoxAlignFwd = document.getElementById('bld-box-align-fwd');
 
   const btnRotMinus = document.getElementById('bld-rot-minus');
   const btnRotPlus = document.getElementById('bld-rot-plus');
@@ -418,25 +502,35 @@ export function createSceneBuilder({
       gizmoRoot.visible = false;
       rotGizmoRoot.visible = false;
       bboxGroup.visible = false;
+      forwardArrowGroup.visible = false;
       gizmoDirty = false;
       return;
     }
     selectedObj.updateMatrixWorld(true);
-    tmpBox.setFromObject(selectedObj);
     selectedObj.getWorldPosition(tmpWorldPos);
-    tmpBox.getSize(tmpSize);
-    tmpBox.getCenter(tmpCenter);
-    const maxDim = Math.max(tmpSize.x, tmpSize.y, tmpSize.z, 1.2);
+    selectedObj.getWorldQuaternion(tmpWorldQuat);
+    selectedObj.getWorldScale(tmpWorldScale);
+
+    const lb = getLocalObjectBounds(selectedObj);
+    const bc = ensureBoxConfig(selectedObj);
+
+    // True OBB world center & scaled dimensions (matching object orientation + user W/H/D adjustments!)
+    const bw = Math.max(0.25, lb.size.x * Math.abs(tmpWorldScale.x) * bc.sizeMult[0]);
+    const bh = Math.max(0.25, lb.size.y * Math.abs(tmpWorldScale.y) * bc.sizeMult[1]);
+    const bd = Math.max(0.25, lb.size.z * Math.abs(tmpWorldScale.z) * bc.sizeMult[2]);
+    tmpCenter.copy(lb.center).multiply(tmpWorldScale).applyQuaternion(tmpWorldQuat).add(tmpWorldPos);
+
+    const maxDim = Math.max(bw, bh, bd, 1.2);
     const gizmoScale = THREE.MathUtils.clamp(maxDim * 0.34, 0.72, 2.4);
 
     gizmoRoot.visible = true;
-    gizmoRoot.position.set(tmpWorldPos.x, Math.max(tmpBox.min.y, tmpWorldPos.y) + 0.08, tmpWorldPos.z);
+    gizmoRoot.position.set(tmpWorldPos.x, tmpWorldPos.y + 0.08, tmpWorldPos.z);
     xArrow.scale.setScalar(gizmoScale);
     yArrow.scale.setScalar(gizmoScale);
     zArrow.scale.setScalar(gizmoScale);
     centerOrb.scale.setScalar(gizmoScale);
 
-    const ringRadius = THREE.MathUtils.clamp(Math.max(tmpSize.x, tmpSize.z) * 0.56, 0.55, 3.2);
+    const ringRadius = THREE.MathUtils.clamp(Math.max(bw, bd) * 0.56, 0.55, 3.2);
     selectRing.scale.setScalar(ringRadius);
 
     // Sync 3-axis interactive rotation rings surrounding the selected object's center!
@@ -445,18 +539,30 @@ export function createSceneBuilder({
     rotGizmoRoot.position.copy(tmpCenter);
     rotGizmoRoot.scale.setScalar(rotRadius);
 
-    // Sync enclosing 3D bounding-box wireframe & 8 corner scale handles!
-    const bw = Math.max(tmpSize.x, 0.25);
-    const bh = Math.max(tmpSize.y, 0.25);
-    const bd = Math.max(tmpSize.z, 0.25);
+    // Sync TRUE Oriented Bounding Box (OBB) aligned to selectedObj's rotation + custom Box Rotation offset!
+    tmpEuler.set(bc.rotOffset[0], bc.rotOffset[1], bc.rotOffset[2]);
+    tmpQuatOff.setFromEuler(tmpEuler);
     bboxGroup.visible = true;
     bboxGroup.position.copy(tmpCenter);
+    bboxGroup.quaternion.copy(tmpWorldQuat).multiply(tmpQuatOff);
     bboxWire.scale.set(bw, bh, bd);
     const cornerVisualScale = THREE.MathUtils.clamp(maxDim * 0.22, 0.65, 1.85);
     for (const cWrap of cornerHandles) {
       const [sx, sy, sz] = cWrap.userData.cornerSign;
       cWrap.position.set(sx * bw, sy * bh, sz * bd);
       cWrap.scale.setScalar(cornerVisualScale);
+    }
+
+    // Sync Single-Object Forward Direction Indicator Arrow (🧭 正面方向指向标)
+    if (forwardIndicatorEnabled) {
+      forwardArrowGroup.visible = true;
+      forwardArrowGroup.position.copy(tmpCenter);
+      tmpEuler.set(0, bc.forwardYaw, 0);
+      tmpQuatOff.setFromEuler(tmpEuler);
+      forwardArrowGroup.quaternion.copy(tmpWorldQuat).multiply(tmpQuatOff);
+      forwardArrowGroup.scale.setScalar(THREE.MathUtils.clamp(maxDim * 0.42, 0.75, 2.5));
+    } else {
+      forwardArrowGroup.visible = false;
     }
     gizmoDirty = false;
   }
@@ -490,6 +596,16 @@ export function createSceneBuilder({
     if (inputSX && activeEl !== inputSX) inputSX.value = bs.x.toFixed(2);
     if (inputSY && activeEl !== inputSY) inputSY.value = bs.y.toFixed(2);
     if (inputSZ && activeEl !== inputSZ) inputSZ.value = bs.z.toFixed(2);
+
+    const bc = ensureBoxConfig(selectedObj);
+    const lb = getLocalObjectBounds(selectedObj);
+    if (inputBRX && activeEl !== inputBRX) inputBRX.value = (bc.rotOffset[0] * radToDeg).toFixed(1);
+    if (inputBRY && activeEl !== inputBRY) inputBRY.value = (bc.rotOffset[1] * radToDeg).toFixed(1);
+    if (inputBRZ && activeEl !== inputBRZ) inputBRZ.value = (bc.rotOffset[2] * radToDeg).toFixed(1);
+    if (inputBW && activeEl !== inputBW) inputBW.value = (lb.size.x * Math.abs(bs.x) * bc.sizeMult[0]).toFixed(2);
+    if (inputBH && activeEl !== inputBH) inputBH.value = (lb.size.y * Math.abs(bs.y) * bc.sizeMult[1]).toFixed(2);
+    if (inputBD && activeEl !== inputBD) inputBD.value = (lb.size.z * Math.abs(bs.z) * bc.sizeMult[2]).toFixed(2);
+    if (inputFwdYaw && activeEl !== inputFwdYaw) inputFwdYaw.value = (bc.forwardYaw * radToDeg).toFixed(1);
   }
 
   function selectObject(obj) {
@@ -512,6 +628,7 @@ export function createSceneBuilder({
       gizmoRoot.visible = false;
       rotGizmoRoot.visible = false;
       bboxGroup.visible = false;
+      forwardArrowGroup.visible = false;
       controls.enabled = true;
     } else {
       syncGizmoToSelected();
@@ -646,6 +763,56 @@ export function createSceneBuilder({
     obj.userData._builderBaseScale.z = clamped;
     obj.scale.z = clamped;
   });
+
+  // Bind OBB Box Rotation (BRX/BRY/BRZ), Box Dimensions (BW/BH/BD), and Forward Direction Yaw!
+  bindNumericInput(inputBRX, (obj, v) => { ensureBoxConfig(obj).rotOffset[0] = THREE.MathUtils.degToRad(v); });
+  bindNumericInput(inputBRY, (obj, v) => { ensureBoxConfig(obj).rotOffset[1] = THREE.MathUtils.degToRad(v); });
+  bindNumericInput(inputBRZ, (obj, v) => { ensureBoxConfig(obj).rotOffset[2] = THREE.MathUtils.degToRad(v); });
+  bindNumericInput(inputBW, (obj, v) => {
+    const lb = getLocalObjectBounds(obj);
+    const bs = obj.userData._builderBaseScale || obj.scale;
+    ensureBoxConfig(obj).sizeMult[0] = THREE.MathUtils.clamp(v / Math.max(0.1, lb.size.x * Math.abs(bs.x)), 0.15, 6);
+  });
+  bindNumericInput(inputBH, (obj, v) => {
+    const lb = getLocalObjectBounds(obj);
+    const bs = obj.userData._builderBaseScale || obj.scale;
+    ensureBoxConfig(obj).sizeMult[1] = THREE.MathUtils.clamp(v / Math.max(0.1, lb.size.y * Math.abs(bs.y)), 0.15, 6);
+  });
+  bindNumericInput(inputBD, (obj, v) => {
+    const lb = getLocalObjectBounds(obj);
+    const bs = obj.userData._builderBaseScale || obj.scale;
+    ensureBoxConfig(obj).sizeMult[2] = THREE.MathUtils.clamp(v / Math.max(0.1, lb.size.z * Math.abs(bs.z)), 0.15, 6);
+  });
+  bindNumericInput(inputFwdYaw, (obj, v) => { ensureBoxConfig(obj).forwardYaw = THREE.MathUtils.degToRad(v); });
+
+  function setForwardIndicator(flag) {
+    forwardIndicatorEnabled = Boolean(flag);
+    if (btnFwdToggle) btnFwdToggle.classList.toggle('active', forwardIndicatorEnabled);
+    if (btnFwdPanelToggle) btnFwdPanelToggle.classList.toggle('active', forwardIndicatorEnabled);
+    if (forwardIndicatorEnabled && !enabled) setEnabled(true);
+    syncGizmoToSelected();
+    if (showToast) {
+      showToast(
+        forwardIndicatorEnabled
+          ? '🧭 正面方向指向标已开启：选中任意物体可查看并调节青色正面箭头与选中框朝向！'
+          : '🧭 已隐藏正面方向指向标',
+        2600
+      );
+    }
+  }
+  if (btnFwdToggle) btnFwdToggle.addEventListener('click', () => setForwardIndicator(!forwardIndicatorEnabled));
+  if (btnFwdPanelToggle) btnFwdPanelToggle.addEventListener('click', () => setForwardIndicator(!forwardIndicatorEnabled));
+  if (btnBoxAlignFwd) {
+    btnBoxAlignFwd.addEventListener('click', () => {
+      if (!selectedObj) return;
+      const bc = ensureBoxConfig(selectedObj);
+      bc.rotOffset[1] = bc.forwardYaw;
+      saveObjectTransform(selectedObj);
+      syncGizmoToSelected();
+      syncPanelInputs();
+      if (showToast) showToast('📐 选中框方向已精准对齐物体正面指向标！', 2200);
+    });
+  }
 
   // Ctrl+Z / Cmd+Z shortcut while in Edit Mode
   window.addEventListener('keydown', (e) => {

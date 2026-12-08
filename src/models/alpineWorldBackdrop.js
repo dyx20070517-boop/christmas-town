@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createFairyPineTree, mergeStaticMeshes, tagInteractive } from './helpers.js?v=202612071825';
+import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
 import { addSnowCap, createRoundedBoxGeo } from './proModelingKit.js?v=202612080135';
 
 /**
@@ -169,8 +169,8 @@ function createSantaSleighSilhouetteTexture() {
 function createMeiliSnowMountainRange() {
   const mountainGroup = new THREE.Group();
 
-  // High-detail sculpted alpine ridge mesh (width 180, depth 46)
-  const geo = new THREE.PlaneGeometry(186, 48, 110, 32);
+  // High-detail sculpted alpine ridge mesh (width 186, depth 48, 128x44 subdivs for smooth terrain sculpting!)
+  const geo = new THREE.PlaneGeometry(186, 48, 128, 44);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -262,7 +262,9 @@ function createMeiliSnowMountainRange() {
     })
   );
   mountainMesh.position.set(0, 1.8, -58);
+  mountainMesh.userData.sculptableMountain = true;
   mountainGroup.add(mountainMesh);
+  const sculptMeshes = [mountainMesh];
 
   // Flanking lower Nordic Fjord Mountains wrapping the left & right horizon (Images 8 & 9!)
   [-1, 1].forEach((side) => {
@@ -291,9 +293,12 @@ function createMeiliSnowMountainRange() {
     );
     flank.position.set(side * 66, 0.8, -18);
     flank.rotation.y = side * -Math.PI * 0.42;
+    flank.userData.sculptableMountain = true;
     mountainGroup.add(flank);
+    sculptMeshes.push(flank);
   });
 
+  mountainGroup.userData.sculptMeshes = sculptMeshes;
   return mountainGroup;
 }
 
@@ -415,11 +420,15 @@ export function createAlpineWorldBackdrop(haloTexture) {
     [20.2, 3.45, -27.8, -0.28, 'red', 1.05]
   ];
 
+  const cottageList = [];
   cottageSpecs.forEach(([cx, cy, cz, rotY, style, sc], idx) => {
     const c = createNordicHillsideCottage(style, sc);
     c.position.set(cx, cy, cz);
     c.rotation.y = rotY;
+    const styleName = style === 'red' ? '北欧红木雪屋' : style === 'cream' ? '北欧奶油雪屋' : '北欧原木雪屋';
+    tagEditable(c, `🏔️ ${styleName} #${idx + 1}`);
     cottageGroup.add(c);
+    cottageList.push(c);
 
     // Pair each hillside cottage with 1–2 snow-dusted Nordic spruce trees (Images 8 & 9!)
     const pine = createFairyPineTree({
@@ -431,8 +440,8 @@ export function createAlpineWorldBackdrop(haloTexture) {
     cottageGroup.add(pine);
   });
 
-  // Batch all static cottages & flanking pines for razor-sharp 60 FPS!
-  mergeStaticMeshes(cottageGroup, []);
+  // Batch only flanking pines while keeping ALL 14 Nordic resident cottages individually selectable & editable!
+  mergeStaticMeshes(cottageGroup, cottageList);
   group.add(cottageGroup);
 
   // 3. Image 7 — Interactive Flying Santa & 4-Reindeer Sleigh Silhouette Crossing the Moon!
@@ -527,6 +536,7 @@ export function createAlpineWorldBackdrop(haloTexture) {
 
   return {
     group,
+    sculptMeshes: mountains.userData.sculptMeshes || [],
     setMoonAnchor,
     triggerSleighGreet,
     update

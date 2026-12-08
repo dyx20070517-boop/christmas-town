@@ -324,15 +324,69 @@
     </div>
   </div>
 
-  <!-- Compact unobtrusive Free Builder Mode Toggle Icon (bottom-right corner) -->
+  <!-- Compact unobtrusive Free Builder, Forward Direction & Terrain Sculpting Toggle Icons (bottom-right) -->
+  <button
+    id="btn-terrain-toggle"
+    class="builder-fab terrain-fab"
+    title="开启/关闭雪山与地形雕刻工具（增高 / 凹陷 / 挖洞与挖穿山体）"
+    aria-label="地形与雪山雕刻"
+  >
+    ⛰️
+  </button>
+  <button
+    id="btn-forward-arrow-toggle"
+    class="builder-fab forward-fab"
+    title="开启/关闭单个物体正面方向指向标（辅助调节正面朝向与选中框方向）"
+    aria-label="正面方向指向标"
+  >
+    🧭
+  </button>
   <button
     id="btn-builder-toggle"
     class="builder-fab"
-    title="开启/关闭自由布置模式（选中、拖移、旋转、镜像摆放任意建筑与植物）"
+    title="开启/关闭自由布置模式（选中、拖移、三轴旋转、定向选中框、镜像摆放任意建筑与植物）"
     aria-label="自由布置模式"
   >
     🛠️
   </button>
+
+  <!-- Dedicated Draggable 3D Snow Mountain & Terrain Sculpting + Digging Window -->
+  <aside id="terrain-panel" class="builder-panel terrain-panel hidden" aria-label="地形与雪山雕刻面板">
+    <div id="terrain-panel-header" class="builder-panel-header" title="按住此处可自由拖动窗口">
+      <div class="builder-header-left">
+        <span class="builder-drag-grip">⋮⋮</span>
+        <span class="builder-title">⛰️ 雪山与地形雕刻</span>
+      </div>
+      <div class="builder-header-actions">
+        <button id="trn-reset" class="bld-mini-btn" title="恢复初始雪山与地面">🔄 复原</button>
+        <button id="trn-close" class="bld-icon-close" title="关闭地形雕刻" aria-label="关闭">✕</button>
+      </div>
+    </div>
+    <div class="builder-panel-body">
+      <div class="bld-section-label">雕刻模式（长按挖洞可挖穿山体）</div>
+      <div class="bld-btn-row">
+        <button type="button" class="bld-action-btn trn-mode-btn active" data-trn-mode="raise">⬆️ 增高</button>
+        <button type="button" class="bld-action-btn trn-mode-btn" data-trn-mode="lower">⬇️ 凹陷</button>
+        <button type="button" class="bld-action-btn trn-mode-btn" data-trn-mode="dig">🕳️ 挖洞</button>
+      </div>
+
+      <label class="trn-slider-row">
+        <span>修改范围大小 <b id="trn-val-radius">6.5</b></span>
+        <input id="trn-radius" type="range" min="1.5" max="24.0" step="0.5" value="6.5" />
+      </label>
+      <label class="trn-slider-row">
+        <span>修改强度 <b id="trn-val-strength">1.0×</b></span>
+        <input id="trn-strength" type="range" min="0.1" max="3.0" step="0.1" value="1.0" />
+      </label>
+      <label class="trn-slider-row">
+        <span>细分精细度 <b id="trn-val-subdiv">Lv.3</b></span>
+        <input id="trn-subdiv" type="range" min="1" max="5" step="1" value="3" />
+      </label>
+      <p class="builder-empty-hint" style="margin-top:6px;">
+        💡 鼠标/手指拖动雪山或地面实时塑形；升起高山时底部岩基自动变深呈石头质感；房屋下方地形变化时自动垂直贴地防穿模，改动自动保存！
+      </p>
+    </div>
+  </aside>
 
   <!-- Draggable Floating 3D Transform Inspector Panel (XYZ & Rotation to 2 Decimal Places) -->
   <aside id="builder-panel" class="builder-panel hidden" aria-label="自由布置面板">
@@ -416,6 +470,48 @@
           <button id="bld-mirror-x" class="bld-action-btn">⇄ X 镜像</button>
           <button id="bld-mirror-z" class="bld-action-btn">⇅ Z 镜像</button>
           <button id="bld-reset" class="bld-action-btn subtle">🎯 复原</button>
+        </div>
+
+        <div class="bld-section-label">选中框方向 Box Rot° (锚点旋转)</div>
+        <div class="bld-axis-grid">
+          <label class="bld-axis-field axis-x">
+            <span>BX</span>
+            <input id="bld-brx" type="number" step="1.0" value="0.0" />
+          </label>
+          <label class="bld-axis-field axis-y">
+            <span>BY</span>
+            <input id="bld-bry" type="number" step="1.0" value="0.0" />
+          </label>
+          <label class="bld-axis-field axis-z">
+            <span>BZ</span>
+            <input id="bld-brz" type="number" step="1.0" value="0.0" />
+          </label>
+        </div>
+
+        <div class="bld-section-label">选中框长宽高 Box Size (W / H / D)</div>
+        <div class="bld-axis-grid">
+          <label class="bld-axis-field axis-x">
+            <span>长W</span>
+            <input id="bld-bw" type="number" step="0.1" value="1.00" />
+          </label>
+          <label class="bld-axis-field axis-y">
+            <span>高H</span>
+            <input id="bld-bh" type="number" step="0.1" value="1.00" />
+          </label>
+          <label class="bld-axis-field axis-z">
+            <span>宽D</span>
+            <input id="bld-bd" type="number" step="0.1" value="1.00" />
+          </label>
+        </div>
+
+        <div class="bld-section-label">正面指向标 Forward° (单物体正面朝向)</div>
+        <div class="bld-btn-row">
+          <label class="bld-axis-field axis-z" style="flex:1;">
+            <span>朝向°</span>
+            <input id="bld-fwd-yaw" type="number" step="5.0" value="0.0" />
+          </label>
+          <button id="bld-fwd-toggle" class="bld-action-btn" title="显示/隐藏正面箭头">🧭 指向标</button>
+          <button id="bld-box-align-fwd" class="bld-action-btn" title="让选中框对齐正面方向">📐 对齐框</button>
         </div>
       </div>
     </div>
@@ -572,6 +668,6 @@
     </div>
   </aside>
 
-  <script type="module" src="./src/main.js?v=202612080220"></script>
+  <script type="module" src="./src/main.js?v=202612081125"></script>
 </body>
 </html>

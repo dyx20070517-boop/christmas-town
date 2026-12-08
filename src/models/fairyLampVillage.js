@@ -454,11 +454,24 @@ export function createFairyLampVillage(haloTexture) {
       lamp.add(halo);
     }
 
+    // Generous invisible raycast cylinder covering post + wreath + glass house so double-clicking NEVER misses!
+    const lampHitCyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.78, 0.78, 3.9, 10),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    lampHitCyl.position.y = 1.95;
+    lamp.add(lampHitCyl);
+
     // Miniature Animal / Gingerbread Resident living inside this lamp!
     const resident = createMiniAnimalActor(spec.species);
-    resident.scale.setScalar(0.92);
-    const homeWorldPos = new THREE.Vector3(lx, chamberY + 0.09, lz + 0.08);
+    resident.scale.setScalar(1.08);
+    const homeWorldPos = new THREE.Vector3(lx, chamberY + 0.09, lz + 0.10);
     resident.position.copy(homeWorldPos);
+    tagInteractive(resident, {
+      type: 'fairyLamp',
+      lampIndex: idx,
+      label: `${spec.name}（双击看住着的小动物跳花环、走钢丝、坐缆车与拐杖糖滑轨串门！）`
+    });
     group.add(resident);
 
     // Props attached to residents (hidden until show runs!)
@@ -544,11 +557,16 @@ export function createFairyLampVillage(haloTexture) {
 
   // Dedicated Image-5 Animal Chairlift resting on chairliftWire!
   const chairlift = createAnimalChairlift();
-  chairlift.scale.setScalar(0.88);
+  chairlift.scale.setScalar(1.06);
   const _chairPt = chairliftWire.getPoint(0.28);
   const _chairTan = chairliftWire.getTangent(0.28);
   chairlift.position.copy(_chairPt);
   chairlift.rotation.y = Math.atan2(_chairTan.x, _chairTan.z) + Math.PI / 2;
+  tagInteractive(chairlift, {
+    type: 'fairyLamp',
+    lampIndex: 2,
+    label: '🚡 小动物专属70号吊椅缆车（双击路灯或缆车，看小兔子坐缆车游小镇！）'
+  });
   group.add(chairlift);
 
   // Show animation state
@@ -585,6 +603,7 @@ export function createFairyLampVillage(haloTexture) {
 
       for (const item of lamps) {
         const r = item.resident;
+        r.scale.setScalar(1.08);
         r.position.copy(item.homeWorldPos);
         r.position.y += Math.sin(elapsed * 2.4 + item.idx) * 0.015;
         r.rotation.set(0, Math.sin(elapsed * 0.9 + item.idx * 1.3) * 0.35, 0);
@@ -604,6 +623,8 @@ export function createFairyLampVillage(haloTexture) {
     for (const item of lamps) {
       const r = item.resident;
       const role = item.spec.role;
+      // Slightly scale up during show so every adorable stunt is crystal-clear from town view!
+      r.scale.setScalar(1.36);
 
       if (role === 'wreath' || role === 'wreath2') {
         // 1. Hop out onto the Houndstooth Christmas Wreath & wave enthusiastically!

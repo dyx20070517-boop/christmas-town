@@ -1265,6 +1265,51 @@ canvas {
   box-shadow: 0 0 22px rgba(255, 212, 102, 0.75);
 }
 
+.forward-fab {
+  bottom: 68px;
+}
+
+.terrain-fab {
+  bottom: 118px;
+}
+
+.builder-panel {
+  max-height: 78vh;
+  overflow-y: auto !important;
+}
+
+.terrain-panel {
+  right: 70px;
+  bottom: 118px;
+  width: 268px;
+}
+
+.trn-mode-btn.active {
+  background: linear-gradient(135deg, #3ef082, #1b9c54) !important;
+  color: #091d12 !important;
+  font-weight: 700;
+  border-color: #b4ffd2 !important;
+}
+
+.trn-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #dbe7ff;
+}
+
+.trn-slider-row span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.trn-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: #3ef082;
+}
+
 .builder-panel {
   position: fixed;
   right: 18px;

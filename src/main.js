@@ -10,14 +10,15 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612080220';
+import { createTownDecor } from './models/townDecor.js?v=202612081125';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612080135';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080135';
-import { createSceneBuilder } from './sceneBuilder.js?v=202612080150';
+import { createSceneBuilder } from './sceneBuilder.js?v=202612081125';
+import { createTerrainSculptor } from './terrainSculptor.js?v=202612081125';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612080105';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
@@ -1391,6 +1392,25 @@ const sceneBuilder = createSceneBuilder({
   showToast
 });
 
+// Interactive 3D Snow Mountain & Terrain Sculpting + Digging Tool!
+const terrainSculptor = createTerrainSculptor({
+  scene,
+  camera,
+  renderer,
+  controls,
+  sculptMeshes: townDecor.sculptMeshes || [],
+  getGroundableObjects: () => {
+    const out = [];
+    for (const g of mainTownGroups) {
+      g.traverse((o) => {
+        if (o.userData && o.userData.editable) out.push(o);
+      });
+    }
+    return out;
+  },
+  showToast
+});
+
 // First-Person Built-In Locomotive Cab Camera inside Snow Globe Christmas Express Train!
 const btnTrainFpv = document.getElementById('btn-train-fpv');
 let trainFpvActive = false;
@@ -1700,6 +1720,10 @@ function startLongPressWatch(mode, photoIdx, clientX, clientY) {
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
   tooltipEl.classList.add('hidden');
+  if (worldUnlocked && currentWorld === 'town' && terrainSculptor.handlePointerDown(e)) {
+    isDraggingCamera = false;
+    return;
+  }
   if (worldUnlocked && sceneBuilder.handlePointerDown(e)) {
     isDraggingCamera = false;
     return;
@@ -1724,12 +1748,18 @@ window.addEventListener('pointermove', (e) => {
   if (lpTargetIdx >= 0 && Math.hypot(e.clientX - lpStartPos.x, e.clientY - lpStartPos.y) > 14) {
     cancelLongPress();
   }
+  if (terrainSculptor.isEnabled() && currentWorld === 'town') {
+    terrainSculptor.handlePointerMove(e);
+  }
   if (sceneBuilder.isDragging()) {
     sceneBuilder.handlePointerMove(e);
   }
 });
 window.addEventListener('pointerup', () => {
   cancelLongPress();
+  if (terrainSculptor.isSculpting()) {
+    terrainSculptor.handlePointerUp();
+  }
   if (sceneBuilder.isDragging()) {
     sceneBuilder.handlePointerUp();
   }
@@ -1888,6 +1918,9 @@ renderer.domElement.addEventListener('click', (e) => {
       } else {
         showToast('⛪ 钟楼教堂正在报点搭建姜饼屋中，等本次报点结束关门后才可以再次触发哦～', 2800);
       }
+      break;
+    case 'fairyLamp':
+      showToast('🏮 双击路灯或吊椅缆车即可唤醒里面的小松鼠、小熊、小兔子与姜饼人表演花环挥手、走钢丝、坐缆车和拐杖糖滑轨串门！', 4200);
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -2149,7 +2182,13 @@ function animate(nowTs) {
 
   const tpActive = thirdPerson.isActive();
   const anyFpv = trainFpvActive || Boolean(carouselFpvActive);
-  controls.enabled = worldUnlocked && !magicActive && !sceneBuilder.isDragging() && !tpActive && !anyFpv;
+  controls.enabled =
+    worldUnlocked &&
+    !magicActive &&
+    !sceneBuilder.isDragging() &&
+    !terrainSculptor.isSculpting() &&
+    !tpActive &&
+    !anyFpv;
   if (!tpActive && !anyFpv) {
     controls.update();
   }
@@ -2186,6 +2225,7 @@ function animate(nowTs) {
     thirdPerson.update(dt, elapsed);
   }
   sceneBuilder.update(dt, elapsed);
+  terrainSculptor.update(dt, elapsed);
 
   // Feed live MP3 FFT bass energy into 圣诞树 2.0 particles!
   if (pwAnalyser && pwFreqBuf && pwAudioEl && !pwAudioEl.paused) {

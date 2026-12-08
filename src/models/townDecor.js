@@ -7,9 +7,9 @@ import {
   createStarrySkyTexture
 } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
-import { createFairyLampVillage } from './fairyLampVillage.js?v=202612080135';
+import { createFairyLampVillage } from './fairyLampVillage.js?v=202612081125';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
-import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612080220';
+import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612081125';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -291,16 +291,29 @@ export function createTownDecor(haloTexture, snowTexture) {
   const sparklingSnowTex = createSparklingSnowTexture();
   const outerSnowMat = new THREE.MeshStandardMaterial({
     map: sparklingSnowTex,
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.52,
+    metalness: 0.06
+  });
+  const snowMat = new THREE.MeshStandardMaterial({
+    map: sparklingSnowTex,
     color: 0xeef5ff,
     roughness: 0.46,
     metalness: 0.08
   });
-  const snowMat = outerSnowMat;
 
-  // Expanded thick contoured snowy terrain mesh (156x146!) framing the Nordic cottages & Meili Snow Mountains!
-  const terrainGeo = new THREE.PlaneGeometry(156, 146, 96, 92);
+  // Expanded thick contoured snowy terrain mesh (156x146, 120x112 subdivs for smooth real-time terrain sculpting!)
+  const terrainGeo = new THREE.PlaneGeometry(156, 146, 120, 112);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
+  const tColors = new Float32Array(tPos.count * 3);
+  for (let i = 0; i < tPos.count; i++) {
+    tColors[i * 3] = 0.935;
+    tColors[i * 3 + 1] = 0.962;
+    tColors[i * 3 + 2] = 1.0;
+  }
+  terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
     const z = tPos.getZ(i) - 16.0;
@@ -335,6 +348,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   terrainGeo.computeVertexNormals();
   const snowTerrain = new THREE.Mesh(terrainGeo, outerSnowMat);
   snowTerrain.receiveShadow = true;
+  snowTerrain.userData.sculptableGround = true;
   group.add(snowTerrain);
 
   // Organic, irregular hand-shaped cobblestone plaza (NO rigid circle or boxy rectangle!)
@@ -547,7 +561,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   townCarousel.group.position.set(0.0, 3.88, -26.8);
   group.add(townCarousel.group);
   // Sculpted snowy terrace pad underneath the hillside carousel so it sits 100% flush on the slope
-  const carouselPad = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 4.15, 1.4, 28), outerSnowMat);
+  const carouselPad = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 4.15, 1.4, 28), snowMat);
   carouselPad.position.set(0.0, 3.2, -26.8);
   carouselPad.receiveShadow = true;
   group.add(carouselPad);
@@ -1292,8 +1306,9 @@ export function createTownDecor(haloTexture, snowTexture) {
     return heavySnow;
   }
 
-  // Batch static perimeter trees, terrain, plaza stones, and fences into minimal draw calls
+  // Batch static perimeter trees, plaza stones, and fences into minimal draw calls (keep snowTerrain sculptable!)
   mergeStaticMeshes(group, [
+    snowTerrain,
     snowman1,
     snowman2,
     fairyLampVillage.group,
@@ -1606,6 +1621,8 @@ export function createTownDecor(haloTexture, snowTexture) {
 
   return {
     group,
+    snowTerrain,
+    sculptMeshes: [snowTerrain, ...alpineBackdrop.sculptMeshes],
     toggleSnow,
     setSkyMood,
     startParade,
