@@ -1,9 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import {
   createDefaultStoryPhotos,
@@ -278,19 +274,30 @@ function syncLockUI() {
 }
 syncLockUI();
 
+function completeUnlockWelcome() {
+  worldUnlocked = true;
+  lockError.classList.add('hidden');
+  lockScreen.classList.add('hidden');
+  lockNameInput.value = '';
+  const bootHint = document.getElementById('early-boot-hint');
+  if (bootHint) bootHint.classList.add('hidden');
+  if (townAmbienceAudio.start()) {
+    const btnAmb = document.getElementById('btn-town-ambience');
+    if (btnAmb) btnAmb.textContent = '🎵 音乐风雪：开';
+  }
+  showToast(`✨ 欢迎来到 ${lockName} 的童话圣诞小镇！`);
+}
+
+window.__TOWN_3D_READY = true;
+if (window.__EARLY_UNLOCKED) {
+  setTimeout(() => completeUnlockWelcome(), 0);
+}
+
 lockForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const entered = lockNameInput.value.trim();
   if (entered.toLowerCase() === lockName.toLowerCase()) {
-    worldUnlocked = true;
-    lockError.classList.add('hidden');
-    lockScreen.classList.add('hidden');
-    lockNameInput.value = '';
-    if (townAmbienceAudio.start()) {
-      const btnAmb = document.getElementById('btn-town-ambience');
-      if (btnAmb) btnAmb.textContent = '🎵 音乐风雪：开';
-    }
-    showToast(`✨ 欢迎来到 ${lockName} 的童话圣诞小镇！`);
+    completeUnlockWelcome();
   } else {
     lockError.classList.remove('hidden');
     lockNameInput.select();

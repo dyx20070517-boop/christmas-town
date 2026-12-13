@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612140110" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612140130" />
+  <link rel="modulepreload" href="./vendor/three/three.module.min.js" />
+  <link rel="modulepreload" href="./vendor/three/jsm/controls/OrbitControls.js" />
   <script type="importmap">
     {
       "imports": {
@@ -40,8 +40,35 @@
         <button type="submit" class="btn-primary lock-submit">✨ 打开小镇大门</button>
       </form>
       <p id="lock-error" class="lock-error hidden">名字不太对哦，再想想是谁的圣诞小镇？</p>
+      <p id="early-boot-hint" class="lock-hint hidden" style="color:#ffe294;margin-top:10px;">🎄 钥匙验证成功！正在点亮 3D 圣诞小镇，马上进入…</p>
     </div>
   </section>
+  <script>
+    // Instant 0ms Lock-Form Guard: prevents native <form> GET reload if user clicks submit while 3D bundle is downloading!
+    (function () {
+      var form = document.getElementById('lock-form');
+      var input = document.getElementById('lock-name-input');
+      var err = document.getElementById('lock-error');
+      var bootHint = document.getElementById('early-boot-hint');
+      if (!form || !input) return;
+      form.addEventListener('submit', function (e) {
+        if (window.__TOWN_3D_READY) return; // main bundle handles it directly once ready
+        e.preventDefault();
+        var expected = '圣诞星';
+        try {
+          var saved = localStorage.getItem('fairy_christmas_town_lock_name_v1');
+          if (saved && saved.trim()) expected = saved.trim();
+        } catch (_) {}
+        if (input.value.trim().toLowerCase() === expected.toLowerCase()) {
+          window.__EARLY_UNLOCKED = true;
+          if (err) err.classList.add('hidden');
+          if (bootHint) bootHint.classList.remove('hidden');
+        } else if (err) {
+          err.classList.remove('hidden');
+        }
+      });
+    })();
+  </script>
 
   <!-- Change Lock Name Modal -->
   <aside id="lock-settings-modal" class="lock-settings-modal hidden" role="dialog" aria-labelledby="lock-settings-title">
@@ -693,6 +720,6 @@
     </div>
   </aside>
 
-  <script type="module" src="./src/main.js?v=202612140110"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612140130"></script>
 </body>
 </html>
