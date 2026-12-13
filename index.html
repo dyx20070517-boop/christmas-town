@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612080115" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612140110" />
   <script type="importmap">
     {
       "imports": {
@@ -83,8 +83,29 @@
       <button class="nav-pill" data-world="snowGlobe">🔮 水晶球世界</button>
       <button class="nav-pill" data-world="photoWorld">🖼️ 圣诞树照片世界</button>
       <button id="btn-open-lock-settings" class="nav-pill lock-pill" title="更改进入小镇的人名锁">🔐 改名锁</button>
+      <button id="btn-open-presets" class="nav-pill preset-pill" title="管理多套小镇排版与雪山设计方案（可改名、配封面画面）">📚 方案库</button>
+      <button id="btn-global-save" class="nav-pill save-pill" title="一键保存当前小镇排版、雪山地形与天色">💾 全局保存</button>
     </nav>
   </header>
+
+  <!-- Top-Right Multi-Scheme Design Library Modal (方案库：保存/切换/改名/配封面图) -->
+  <aside id="presets-modal" class="presets-modal hidden" role="dialog" aria-label="小镇设计方案库">
+    <div class="presets-header">
+      <div>
+        <h2>📚 小镇设计方案库</h2>
+        <p>保存多套小镇排版、雪山雕刻与天色方案，支持改名与更换封面画面</p>
+      </div>
+      <button id="btn-presets-close" class="bld-icon-close" aria-label="关闭">✕</button>
+    </div>
+
+    <div class="presets-create-bar">
+      <input id="preset-name-input" type="text" maxlength="28" placeholder="给当前方案起个名字（如：极光梅里雪山版）" />
+      <button id="btn-preset-save-new" class="btn-primary">📷 存为新方案</button>
+      <input id="preset-cover-file" type="file" accept="image/*" hidden />
+    </div>
+
+    <div id="presets-grid" class="presets-grid"></div>
+  </aside>
 
   <!-- Hover Tooltip -->
   <div id="hover-tooltip" class="hover-tooltip hidden"></div>
@@ -358,12 +379,16 @@
         <span class="builder-title">⛰️ 雪山与地形雕刻</span>
       </div>
       <div class="builder-header-actions">
+        <button id="trn-undo" class="bld-mini-btn" disabled title="撤回上一步地形雕刻">↩ 撤回</button>
         <button id="trn-reset" class="bld-mini-btn" title="恢复初始雪山与地面">🔄 复原</button>
         <button id="trn-close" class="bld-icon-close" title="关闭地形雕刻" aria-label="关闭">✕</button>
       </div>
     </div>
     <div class="builder-panel-body">
-      <div class="bld-section-label">雕刻模式（长按挖洞可挖穿山体）</div>
+      <button id="trn-view-switch" type="button" class="bld-action-btn trn-view-btn" style="width:100%;margin-bottom:8px;">
+        👁️ 暂停雕刻 · 自由转视角
+      </button>
+      <div class="bld-section-label">雕刻模式（再点已选工具可暂停雕刻转视角）</div>
       <div class="bld-btn-row">
         <button type="button" class="bld-action-btn trn-mode-btn active" data-trn-mode="raise">⬆️ 增高</button>
         <button type="button" class="bld-action-btn trn-mode-btn" data-trn-mode="lower">⬇️ 凹陷</button>
@@ -668,6 +693,6 @@
     </div>
   </aside>
 
-  <script type="module" src="./src/main.js?v=202612081125"></script>
+  <script type="module" src="./src/main.js?v=202612140110"></script>
 </body>
 </html>

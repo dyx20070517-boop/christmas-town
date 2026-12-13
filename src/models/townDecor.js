@@ -7,7 +7,7 @@ import {
   createStarrySkyTexture
 } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
-import { createFairyLampVillage } from './fairyLampVillage.js?v=202612081125';
+import { createFairyLampVillage } from './fairyLampVillage.js?v=202612140110';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
 import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612081125';
 

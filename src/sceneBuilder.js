@@ -1108,6 +1108,67 @@ export function createSceneBuilder({
     }
   }
 
+  function exportLayoutData() {
+    assignEditableKeys();
+    const out = {};
+    scene.traverse((obj) => {
+      if (obj.userData && obj.userData.editable) {
+        const key = editableKeyMap.get(obj);
+        if (!key) return;
+        const bs = obj.userData._builderBaseScale || obj.scale;
+        const bc = ensureBoxConfig(obj);
+        out[key] = {
+          pos: [Number(obj.position.x.toFixed(4)), Number(obj.position.y.toFixed(4)), Number(obj.position.z.toFixed(4))],
+          rot: [Number(obj.rotation.x.toFixed(5)), Number(obj.rotation.y.toFixed(5)), Number(obj.rotation.z.toFixed(5))],
+          scale: [Number(bs.x.toFixed(4)), Number(bs.y.toFixed(4)), Number(bs.z.toFixed(4))],
+          boxRot: bc.rotOffset.map((v) => Number(v.toFixed(5))),
+          boxSize: bc.sizeMult.map((v) => Number(v.toFixed(4))),
+          forwardYaw: Number(bc.forwardYaw.toFixed(5))
+        };
+      }
+    });
+    return out;
+  }
+
+  function importLayoutData(layoutMap) {
+    assignEditableKeys();
+    savedLayoutCache = layoutMap && typeof layoutMap === 'object' ? JSON.parse(JSON.stringify(layoutMap)) : {};
+    scene.traverse((obj) => {
+      if (obj.userData && obj.userData.editable) {
+        ensureBaseTransform(obj);
+        const key = editableKeyMap.get(obj);
+        const rec = key ? savedLayoutCache[key] : null;
+        if (rec && Array.isArray(rec.pos) && Array.isArray(rec.rot) && Array.isArray(rec.scale)) {
+          obj.position.set(rec.pos[0], rec.pos[1], rec.pos[2]);
+          obj.rotation.set(rec.rot[0], rec.rot[1], rec.rot[2]);
+          obj.userData._builderBaseScale = new THREE.Vector3(rec.scale[0], rec.scale[1], rec.scale[2]);
+          obj.scale.copy(obj.userData._builderBaseScale);
+          const bc = ensureBoxConfig(obj);
+          if (Array.isArray(rec.boxRot)) bc.rotOffset = [...rec.boxRot];
+          if (Array.isArray(rec.boxSize)) bc.sizeMult = [...rec.boxSize];
+          if (typeof rec.forwardYaw === 'number') bc.forwardYaw = rec.forwardYaw;
+        } else {
+          const init = initialTransforms.get(obj);
+          if (init) {
+            obj.position.copy(init.pos);
+            obj.rotation.copy(init.rot);
+            obj.userData._builderBaseScale = init.scale.clone();
+            obj.scale.copy(init.scale);
+          }
+        }
+      }
+    });
+    flushLayoutToStorage();
+    syncGizmoToSelected();
+    syncPanelInputs();
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+  }
+
+  function saveAllNow() {
+    savedLayoutCache = exportLayoutData();
+    flushLayoutToStorage();
+  }
+
   // Immediately restore any previously saved user layout on page startup!
   restoreSavedLayout();
 
@@ -1118,6 +1179,9 @@ export function createSceneBuilder({
     selectObject,
     undo,
     restoreSavedLayout,
+    exportLayoutData,
+    importLayoutData,
+    saveAllNow,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,

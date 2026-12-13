@@ -456,17 +456,31 @@ export function createFairyLampVillage(haloTexture) {
 
     // Generous invisible raycast cylinder covering post + wreath + glass house so double-clicking NEVER misses!
     const lampHitCyl = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.78, 0.78, 3.9, 10),
+      new THREE.CylinderGeometry(0.95, 0.95, 4.1, 10),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    lampHitCyl.position.y = 1.95;
+    lampHitCyl.position.y = 2.0;
     lamp.add(lampHitCyl);
 
     // Miniature Animal / Gingerbread Resident living inside this lamp!
     const resident = createMiniAnimalActor(spec.species);
-    resident.scale.setScalar(1.08);
+    resident.scale.setScalar(1.12);
     const homeWorldPos = new THREE.Vector3(lx, chamberY + 0.09, lz + 0.10);
     resident.position.copy(homeWorldPos);
+
+    // Floating golden greeting sparkles shown when jumping on wreath / visiting!
+    const greetSparkles = new THREE.Group();
+    greetSparkles.position.set(0, 0.62, 0);
+    greetSparkles.visible = false;
+    for (let s = 0; s < 3; s++) {
+      const a = (s / 3) * Math.PI * 2;
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), warmCandleMat);
+      st.position.set(Math.cos(a) * 0.16, (s % 2) * 0.04, Math.sin(a) * 0.16);
+      greetSparkles.add(st);
+    }
+    resident.add(greetSparkles);
+    resident.userData.greetSparkles = greetSparkles;
+
     tagInteractive(resident, {
       type: 'fairyLamp',
       lampIndex: idx,
@@ -475,24 +489,33 @@ export function createFairyLampVillage(haloTexture) {
     group.add(resident);
 
     // Props attached to residents (hidden until show runs!)
-    // Balance stick for Tightrope Bear
+    // Red-and-Gold Circus Balance Pole for Tightrope Bear!
     let balancePole = null;
     if (spec.role === 'tightrope') {
-      balancePole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.72, 6), branchMat);
-      balancePole.rotation.z = Math.PI / 2;
-      balancePole.position.set(0, 0.25, 0.11);
+      balancePole = new THREE.Group();
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.96, 8), candyMat);
+      bar.rotation.z = Math.PI / 2;
+      [-0.48, 0.48].forEach((bx) => {
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), warmCandleMat);
+        tip.position.x = bx;
+        balancePole.add(tip);
+      });
+      balancePole.add(bar);
+      balancePole.position.set(0, 0.25, 0.12);
       balancePole.visible = false;
       resident.add(balancePole);
     }
-    // Candy Cane Zipline Hook for Gingerbread Man!
+    // Giant Red-White Candy Cane Zipline Hook + Golden Spark Emitter for Gingerbread Man!
     let candyHook = null;
     if (spec.role === 'zipline') {
       candyHook = new THREE.Group();
-      const caneShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.44, 8), candyMat);
-      caneShaft.position.y = 0.22;
-      const caneCurve = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 14, Math.PI), candyMat);
-      caneCurve.position.set(0.085, 0.44, 0);
-      candyHook.add(caneShaft, caneCurve);
+      const caneShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.54, 10), candyMat);
+      caneShaft.position.y = 0.27;
+      const caneCurve = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.028, 8, 16, Math.PI), candyMat);
+      caneCurve.position.set(0.105, 0.54, 0);
+      const sparkOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), warmCandleMat);
+      sparkOrb.position.set(0.105, 0.64, 0);
+      candyHook.add(caneShaft, caneCurve, sparkOrb);
       candyHook.position.set(0, 0.28, 0.06);
       candyHook.visible = false;
       resident.add(candyHook);
@@ -536,7 +559,12 @@ export function createFairyLampVillage(haloTexture) {
     const mid = pA.clone().lerp(pB, 0.5);
     mid.y -= sag;
     const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.018, 6, false), wireMat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.022, 6, false), wireMat);
+    tagInteractive(tube, {
+      type: 'fairyLamp',
+      lampIndex: idxA,
+      label: '⚡ 小动物高空钢丝与缆车索道（双击任意路灯/索道，开启小动物高空派对！）'
+    });
     group.add(tube);
 
     if (addBulbs) {
@@ -603,14 +631,18 @@ export function createFairyLampVillage(haloTexture) {
 
       for (const item of lamps) {
         const r = item.resident;
-        r.scale.setScalar(1.08);
+        const lp = item.lamp.position;
+        item.homeWorldPos.set(lp.x, 2.35, lp.z + 0.10);
+        item.wreathWorldPos.set(lp.x, 1.92, lp.z + 0.42);
+        r.scale.setScalar(1.12);
         r.position.copy(item.homeWorldPos);
-        r.position.y += Math.sin(elapsed * 2.4 + item.idx) * 0.015;
+        r.position.y += Math.sin(elapsed * 2.4 + item.idx) * 0.018;
         r.rotation.set(0, Math.sin(elapsed * 0.9 + item.idx * 1.3) * 0.35, 0);
         r.userData.armL.rotation.set(0, 0, 0.2 + Math.sin(elapsed * 2.2 + item.idx) * 0.12);
         r.userData.armR.rotation.set(0, 0, -0.2 - Math.sin(elapsed * 2.2 + item.idx) * 0.12);
         r.userData.legL.rotation.x = 0;
         r.userData.legR.rotation.x = 0;
+        if (r.userData.greetSparkles) r.userData.greetSparkles.visible = false;
         if (item.balancePole) item.balancePole.visible = false;
         if (item.candyHook) item.candyHook.visible = false;
       }
@@ -622,91 +654,90 @@ export function createFairyLampVillage(haloTexture) {
 
     for (const item of lamps) {
       const r = item.resident;
+      const lp = item.lamp.position;
+      item.homeWorldPos.set(lp.x, 2.35, lp.z + 0.10);
+      item.wreathWorldPos.set(lp.x, 1.92, lp.z + 0.42);
       const role = item.spec.role;
-      // Slightly scale up during show so every adorable stunt is crystal-clear from town view!
-      r.scale.setScalar(1.36);
+      // Scale up clearly during the show so every adorable stunt pops from town overview!
+      r.scale.setScalar(1.48);
+      if (r.userData.greetSparkles) {
+        r.userData.greetSparkles.visible = true;
+        r.userData.greetSparkles.rotation.y = elapsed * 4.2;
+      }
 
       if (role === 'wreath' || role === 'wreath2') {
-        // 1. Hop out onto the Houndstooth Christmas Wreath & wave enthusiastically!
-        const hopIn = THREE.MathUtils.clamp(p / 0.14, 0, 1);
-        const hopOut = THREE.MathUtils.clamp((p - 0.86) / 0.14, 0, 1);
+        // 1. High parabolic leap out onto the Houndstooth Christmas Wreath & double-hand wave!
+        const hopIn = THREE.MathUtils.clamp(p / 0.12, 0, 1);
+        const hopOut = THREE.MathUtils.clamp((p - 0.88) / 0.12, 0, 1);
         const blend = hopIn * (1 - hopOut);
         r.position.lerpVectors(item.homeWorldPos, item.wreathWorldPos, blend);
-        r.position.y += Math.sin(blend * Math.PI) * 0.25 + (blend > 0.8 ? Math.abs(Math.sin(elapsed * 6.5)) * 0.09 : 0);
-        r.rotation.set(0, Math.sin(elapsed * 2.5) * 0.25, 0);
-        // Enthusiastic double-hand greeting wave!
-        r.userData.armL.rotation.set(0, 0, 2.35 + Math.sin(elapsed * 11) * 0.35);
-        r.userData.armR.rotation.set(0, 0, -2.35 - Math.sin(elapsed * 11) * 0.35);
-        r.userData.legL.rotation.x = Math.sin(elapsed * 6.5) * 0.25;
-        r.userData.legR.rotation.x = -Math.sin(elapsed * 6.5) * 0.25;
+        r.position.y += Math.sin(blend * Math.PI) * 0.48 + (blend > 0.8 ? Math.abs(Math.sin(elapsed * 7.5)) * 0.14 : 0);
+        r.rotation.set(0, Math.sin(elapsed * 3.0) * 0.35, Math.sin(elapsed * 7.5) * 0.12);
+        r.userData.armL.rotation.set(0, 0, 2.45 + Math.sin(elapsed * 12) * 0.42);
+        r.userData.armR.rotation.set(0, 0, -2.45 - Math.sin(elapsed * 12) * 0.42);
+        r.userData.legL.rotation.x = Math.sin(elapsed * 7.5) * 0.32;
+        r.userData.legR.rotation.x = -Math.sin(elapsed * 7.5) * 0.32;
       } else if (role === 'tightrope') {
-        // 2. Little Bear walks carefully across the overhead wire holding a balance pole!
-        if (item.balancePole) item.balancePole.visible = p > 0.06 && p < 0.94;
-        const walkT = THREE.MathUtils.clamp((p - 0.08) / 0.84, 0, 1);
-        // Walk from Lamp 1 -> near Lamp 0 -> back to Lamp 1!
-        const u = walkT < 0.5 ? walkT * 2 * 0.82 + 0.06 : (1 - (walkT - 0.5) * 2) * 0.82 + 0.06;
+        // 2. Little Bear walks across the central plaza wire holding a glowing circus balance pole!
+        if (item.balancePole) item.balancePole.visible = p > 0.04 && p < 0.96;
+        const walkT = THREE.MathUtils.clamp((p - 0.05) / 0.90, 0, 1);
+        const u = walkT < 0.5 ? walkT * 2 * 0.86 + 0.05 : (1 - (walkT - 0.5) * 2) * 0.86 + 0.05;
         tightropeWire.getPoint(u, _tmpPos);
         tightropeWire.getTangent(u, _tmpTan);
         const dirSign = walkT < 0.5 ? 1 : -1;
         r.position.copy(_tmpPos);
-        r.position.y += 0.03;
+        r.position.y += 0.04;
         r.rotation.y = Math.atan2(_tmpTan.x * dirSign, _tmpTan.z * dirSign);
-        // Human-like tightrope wobble!
-        r.rotation.z = Math.sin(elapsed * 5.2) * 0.28;
-        r.userData.armL.rotation.set(-0.35, 0, 1.38 + Math.sin(elapsed * 5.2) * 0.25);
-        r.userData.armR.rotation.set(-0.35, 0, -1.38 + Math.sin(elapsed * 5.2) * 0.25);
-        r.userData.legL.rotation.x = Math.sin(elapsed * 7.5) * 0.55;
-        r.userData.legR.rotation.x = -Math.sin(elapsed * 7.5) * 0.55;
+        r.rotation.z = Math.sin(elapsed * 5.8) * 0.34;
+        if (item.balancePole) item.balancePole.rotation.z = -r.rotation.z * 0.85;
+        r.userData.armL.rotation.set(-0.4, 0, 1.42 + Math.sin(elapsed * 5.8) * 0.28);
+        r.userData.armR.rotation.set(-0.4, 0, -1.42 + Math.sin(elapsed * 5.8) * 0.28);
+        r.userData.legL.rotation.x = Math.sin(elapsed * 8.5) * 0.62;
+        r.userData.legR.rotation.x = -Math.sin(elapsed * 8.5) * 0.62;
       } else if (role === 'chairlift') {
-        // 3. Little Rabbit rides the Image-5 Open Ski Chairlift out into the town square & back!
-        const rideT = THREE.MathUtils.clamp((p - 0.06) / 0.88, 0, 1);
-        const u = rideT < 0.5 ? 0.08 + rideT * 2 * 0.80 : 0.08 + (1 - (rideT - 0.5) * 2) * 0.80;
+        // 3. Little Rabbit rides the Image-5 #70 Caramel-Leather Ski Chairlift right into the town plaza!
+        const rideT = THREE.MathUtils.clamp((p - 0.04) / 0.92, 0, 1);
+        const u = rideT < 0.5 ? 0.06 + rideT * 2 * 0.86 : 0.06 + (1 - (rideT - 0.5) * 2) * 0.86;
         chairliftWire.getPoint(u, _tmpPos);
         chairliftWire.getTangent(u, _tmpTan);
         chairlift.position.copy(_tmpPos);
         chairlift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
-        chairlift.rotation.z = Math.sin(elapsed * 2.6) * 0.08;
+        chairlift.rotation.z = Math.sin(elapsed * 2.8) * 0.09;
 
-        // Place Rabbit seated neatly inside the caramel-orange chairlift cushion!
         chairlift.updateMatrixWorld(true);
         chairlift.userData.seatAnchor.getWorldPosition(r.position);
         r.rotation.set(0, chairlift.rotation.y, chairlift.rotation.z);
-        // Legs dangling happily & one paw waving at the town below!
-        r.userData.legL.rotation.x = -1.25 + Math.sin(elapsed * 6) * 0.22;
-        r.userData.legR.rotation.x = -1.25 - Math.sin(elapsed * 6) * 0.22;
+        r.userData.legL.rotation.x = -1.25 + Math.sin(elapsed * 6.5) * 0.26;
+        r.userData.legR.rotation.x = -1.25 - Math.sin(elapsed * 6.5) * 0.26;
         r.userData.armL.rotation.set(-0.4, 0, 0.3);
-        r.userData.armR.rotation.set(0, 0, -2.2 + Math.sin(elapsed * 9) * 0.35);
+        r.userData.armR.rotation.set(0, 0, -2.35 + Math.sin(elapsed * 10) * 0.42);
       } else if (role === 'zipline') {
-        // 4. Gingerbread Man uses a Candy Cane hooked on the wire as a zipline to visit Neighbor Bear!
-        if (item.candyHook) item.candyHook.visible = p > 0.06 && p < 0.94;
-        const zipT = THREE.MathUtils.clamp((p - 0.08) / 0.84, 0, 1);
+        // 4. Gingerbread Man hooks a giant Candy Cane onto the wire as a zipline to visit Neighbor Bear's lamp!
+        if (item.candyHook) item.candyHook.visible = p > 0.04 && p < 0.96;
+        const zipT = THREE.MathUtils.clamp((p - 0.05) / 0.90, 0, 1);
         let u = 0.06;
         let visiting = false;
-        if (zipT < 0.36) {
-          // Zoom across from Lamp 3 -> Lamp 1!
-          const k = zipT / 0.36;
-          u = 0.06 + (k * k * (3 - 2 * k)) * 0.86;
-        } else if (zipT < 0.64) {
-          // Hang out at Lamp 1's window waving hello to Little Bear!
-          u = 0.92;
+        if (zipT < 0.34) {
+          const k = zipT / 0.34;
+          u = 0.06 + (k * k * (3 - 2 * k)) * 0.88;
+        } else if (zipT < 0.66) {
+          u = 0.94;
           visiting = true;
         } else {
-          // Zip cheerfully back home to Lamp 3!
-          const k = (zipT - 0.64) / 0.36;
-          u = 0.92 - (k * k * (3 - 2 * k)) * 0.86;
+          const k = (zipT - 0.66) / 0.34;
+          u = 0.94 - (k * k * (3 - 2 * k)) * 0.88;
         }
         ziplineWire.getPoint(u, _tmpPos);
         ziplineWire.getTangent(u, _tmpTan);
         r.position.copy(_tmpPos);
-        r.position.y -= 0.72; // Hanging smoothly below the wire by the Candy Cane hook!
-        r.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z);
-        r.rotation.x = visiting ? 0 : 0.22;
-        r.rotation.z = Math.sin(elapsed * 4.5) * 0.14;
-        // Both arms raised gripping the Candy Cane (or waving when visiting!)
+        r.position.y -= 0.82 + (visiting ? Math.sin(elapsed * 8) * -0.1 : 0);
+        r.rotation.y = visiting ? 0 : Math.atan2(_tmpTan.x, _tmpTan.z);
+        r.rotation.x = visiting ? 0 : 0.26;
+        r.rotation.z = Math.sin(elapsed * 5.0) * 0.16;
         r.userData.armL.rotation.set(0, 0, 2.75);
-        r.userData.armR.rotation.set(0, 0, visiting ? -2.1 + Math.sin(elapsed * 10) * 0.4 : -2.75);
-        r.userData.legL.rotation.x = 0.35 + Math.sin(elapsed * 7) * 0.2;
-        r.userData.legR.rotation.x = -0.25 - Math.sin(elapsed * 7) * 0.2;
+        r.userData.armR.rotation.set(0, 0, visiting ? -2.25 + Math.sin(elapsed * 11) * 0.45 : -2.75);
+        r.userData.legL.rotation.x = 0.38 + Math.sin(elapsed * 7.5) * 0.24;
+        r.userData.legR.rotation.x = -0.28 - Math.sin(elapsed * 7.5) * 0.24;
       }
     }
 

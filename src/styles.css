@@ -1310,6 +1310,160 @@ canvas {
   accent-color: #3ef082;
 }
 
+.trn-view-btn.active {
+  background: linear-gradient(135deg, #4fb4ff, #2468c8) !important;
+  color: #ffffff !important;
+  border-color: #b8e4ff !important;
+  font-weight: 700;
+}
+
+/* Top-Right Scheme Library & Global Save Pills */
+.preset-pill {
+  background: rgba(108, 72, 184, 0.34);
+  border-color: rgba(196, 162, 255, 0.45);
+}
+
+.save-pill {
+  background: linear-gradient(135deg, rgba(46, 184, 108, 0.72), rgba(24, 132, 76, 0.82));
+  border-color: rgba(158, 255, 198, 0.58);
+  color: #fff;
+}
+
+.save-pill:hover {
+  background: linear-gradient(135deg, #3ad47e, #1d9a58);
+}
+
+/* Multi-Scheme Design Library Modal */
+.presets-modal {
+  position: fixed;
+  top: 78px;
+  right: 18px;
+  z-index: 48;
+  width: min(560px, calc(100vw - 28px));
+  max-height: calc(100vh - 110px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(12, 20, 44, 0.96);
+  border: 1px solid rgba(255, 224, 145, 0.42);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
+  color: #f4f7ff;
+  overflow: hidden;
+}
+
+.presets-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.presets-header h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #ffe294;
+}
+
+.presets-header p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #b8c8e6;
+}
+
+.presets-create-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.presets-create-bar input[type="text"] {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 224, 145, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  outline: none;
+}
+
+.presets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.preset-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 224, 145, 0.24);
+  overflow: hidden;
+}
+
+.preset-thumb {
+  width: 100%;
+  height: 118px;
+  object-fit: cover;
+  background: #0a142c;
+  display: block;
+}
+
+.preset-card-body {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preset-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffe8a8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-card-meta {
+  font-size: 11px;
+  color: #9cb2d8;
+}
+
+.preset-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.preset-card-actions button {
+  flex: 1;
+  min-width: 48px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 224, 145, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f7ff;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.preset-card-actions button.apply-btn {
+  background: linear-gradient(135deg, #f3c458, #d98d28);
+  color: #1c1406;
+  font-weight: 700;
+}
+
+.preset-card-actions button.del-btn {
+  border-color: rgba(255, 110, 120, 0.45);
+  color: #ff9ca6;
+}
+
 .builder-panel {
   position: fixed;
   right: 18px;
