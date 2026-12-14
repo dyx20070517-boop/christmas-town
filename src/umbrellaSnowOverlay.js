@@ -182,6 +182,25 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     });
   }
 
+  // Orbiting glowing, twinkling golden halo particles surrounding the entire umbrella!
+  const goldPalette = ['#fff7cc', '#ffe57f', '#ffd046', '#ffbd2e'];
+  const goldenAuraParticles = [];
+  for (let i = 0; i < 84; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    goldenAuraParticles.push({
+      angle: (i / 84) * Math.PI * 2 + (prng() - 0.5) * 0.14,
+      angularVel: dir * (0.08 + prng() * 0.14),
+      rxNorm: 1.04 + prng() * 0.28,
+      ryNorm: 0.98 + prng() * 0.30,
+      bobAmp: 0.015 + prng() * 0.032,
+      bobFreq: 1.2 + prng() * 2.0,
+      size: 1.6 + prng() * 2.6,
+      flashSpeed: 2.2 + prng() * 3.2,
+      flashPhase: prng() * Math.PI * 2,
+      color: goldPalette[Math.floor(prng() * goldPalette.length)]
+    });
+  }
+
   function resize() {
     width = Math.max(320, window.innerWidth);
     height = Math.max(320, window.innerHeight);
@@ -576,6 +595,64 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
           ctx.restore();
         }
       }
+    }
+
+    // 7. Orbiting Golden Sparkling Halo Particles surrounding the Umbrella (glowing & flashing!)
+    const auraCy = cy + R * 0.06;
+    for (const g of goldenAuraParticles) {
+      g.angle += g.angularVel * dt;
+      const radialBob = Math.sin(elapsed * g.bobFreq + g.flashPhase) * g.bobAmp * R;
+      const gx = cx + Math.cos(g.angle) * (g.rxNorm * R + radialBob);
+      const gy = auraCy + Math.sin(g.angle) * (g.ryNorm * R + radialBob * 0.85);
+      const wave = 0.5 + 0.5 * Math.sin(elapsed * g.flashSpeed + g.flashPhase);
+      const baseSpark = 0.22 + 0.78 * Math.pow(wave, 2.4);
+      const sparkle = Math.min(1, baseSpark * (snowMode ? 1.14 : 1.0));
+      const glowRadius = g.size * (3.4 + sparkle * 2.2);
+
+      // Warm golden radial halo
+      const haloGrad = ctx.createRadialGradient(gx, gy, 0, gx, gy, glowRadius);
+      haloGrad.addColorStop(0, `rgba(255, 251, 230, ${(0.95 * sparkle).toFixed(3)})`);
+      haloGrad.addColorStop(0.32, `rgba(255, 210, 72, ${(0.65 * sparkle).toFixed(3)})`);
+      haloGrad.addColorStop(1, 'rgba(255, 180, 20, 0)');
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(gx, gy, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Luminous golden core dot
+      ctx.save();
+      ctx.globalAlpha = 0.45 + sparkle * 0.55;
+      ctx.fillStyle = g.color;
+      ctx.beginPath();
+      ctx.arc(gx, gy, g.size * 0.68, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp 4-point cross star glint (✦) at peak flash!
+      if (sparkle > 0.62) {
+        const arm = g.size * (2.6 + (sparkle - 0.62) * 5.2);
+        const glintAlpha = Math.min(1, (sparkle - 0.55) * 2.2);
+        ctx.globalAlpha = glintAlpha;
+        ctx.strokeStyle = '#fff9d6';
+        ctx.lineWidth = Math.max(0.9, g.size * 0.28);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(gx - arm, gy);
+        ctx.lineTo(gx + arm, gy);
+        ctx.moveTo(gx, gy - arm);
+        ctx.lineTo(gx, gy + arm);
+        ctx.stroke();
+
+        // Diagonal mini-sparkle rays for rich jewelry glint
+        const diagArm = arm * 0.45;
+        ctx.lineWidth = Math.max(0.7, g.size * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(gx - diagArm, gy - diagArm);
+        ctx.lineTo(gx + diagArm, gy + diagArm);
+        ctx.moveTo(gx - diagArm, gy + diagArm);
+        ctx.lineTo(gx + diagArm, gy - diagArm);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 

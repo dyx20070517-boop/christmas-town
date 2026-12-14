@@ -1956,14 +1956,14 @@ function cancelLongPress() {
   if (lpArc) lpArc.style.strokeDashoffset = `${LP_CIRC}`;
 }
 
-function startLongPressWatch(mode, photoIdx, clientX, clientY) {
+function startLongPressWatch(mode, targetIdx, clientX, clientY) {
   cancelLongPress();
   lpMode = mode;
-  lpDurationMs = mode === 'scroll' ? 1000 : 2000;
-  lpTargetIdx = photoIdx;
+  lpDurationMs = mode === 'fairyLampAll' ? 750 : mode === 'scroll' ? 1000 : 2000;
+  lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
-  if (lpLabel) lpLabel.textContent = mode === 'scroll' ? '编辑' : '原图';
+  if (lpLabel) lpLabel.textContent = mode === 'fairyLampAll' ? '全开' : mode === 'scroll' ? '编辑' : '原图';
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
     lpRing.style.top = `${clientY}px`;
@@ -1979,7 +1979,11 @@ function startLongPressWatch(mode, photoIdx, clientX, clientY) {
       const doneMode = lpMode;
       cancelLongPress();
       suppressNextClick = true;
-      if (doneMode === 'scroll') {
+      if (doneMode === 'fairyLampAll') {
+        playMagicChime();
+        const msg = townDecor.fairyLampVillage.triggerLampShow();
+        showToast(msg, 6500);
+      } else if (doneMode === 'scroll') {
         playScrollUnfurlSound();
         openScrollOverlayForPhoto(idx);
       } else {
@@ -2003,6 +2007,19 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (worldUnlocked && sceneBuilder.handlePointerDown(e)) {
     isDraggingCamera = false;
     return;
+  }
+  // In Town: long-press (0.75s) any fairy streetlamp or chairlift to unleash ALL streetlamp animals at once!
+  if (
+    worldUnlocked &&
+    currentWorld === 'town' &&
+    !sceneBuilder.isEnabled() &&
+    !terrainSculptor.isEnabled() &&
+    !umbrellaSnow.isOpen()
+  ) {
+    const hitMeta = getHitMeta(e.clientX, e.clientY);
+    if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
+      startLongPressWatch('fairyLampAll', hitMeta.lampIndex ?? 0, e.clientX, e.clientY);
+    }
   }
   // In Photo World:
   // - Holding selected 3D photo for 2.0s -> opens full-resolution original image!
@@ -2197,12 +2214,12 @@ renderer.domElement.addEventListener('click', (e) => {
       break;
     case 'animalChairlift': {
       playMagicChime();
-      const msg = townDecor.fairyLampVillage.triggerLampShow();
+      const msg = townDecor.fairyLampVillage.triggerSingleLamp(meta.lampIndex ?? 2);
       showToast(msg, 6500);
       break;
     }
     case 'fairyLamp':
-      showToast('🏮 双击路灯（或直接点击70/71号吊椅缆车）即可唤醒小松鼠跳花环、小熊走钢丝、小兔子坐缆车到小镇玩、姜饼人滑拐杖糖串门！', 4200);
+      showToast('🏮 【双击】这一盏路灯单独唤醒它里面的小动物；【长按】任意路灯可让全部小动物一起出来开派对！', 4600);
       break;
     case 'townChristmasTree':
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
@@ -2274,7 +2291,7 @@ function handleDoubleAction(clientX, clientY) {
 
   if (meta.type === 'fairyLamp' || meta.type === 'animalChairlift') {
     playMagicChime();
-    const msg = townDecor.fairyLampVillage.triggerLampShow();
+    const msg = townDecor.fairyLampVillage.triggerSingleLamp(meta.lampIndex ?? 0);
     showToast(msg, 6500);
     return;
   }

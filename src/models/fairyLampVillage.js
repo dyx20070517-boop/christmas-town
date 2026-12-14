@@ -283,35 +283,54 @@ function createAnimalChairlift(badgeNumber = '70', haloTexture = null) {
     lift.add(arm);
   });
 
-  // Pull-down safety bar pivoted at top-side hinges (-0.36) so lifting rotates cleanly up & forward!
+  // Over-the-shoulder safety restraint (`压肩安全压杆`) pivoted behind backrest top (-0.32, -0.10):
+  // - Rotates to 0 to clamp snugly down over the rider's shoulders & chest
+  // - Rotates to -1.32 to swing cleanly up overhead for boarding/disembarking!
   const safetyBar = new THREE.Group();
-  safetyBar.position.set(0, -0.36, 0.02);
-  const hBar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.88, 8), steelMat);
+  safetyBar.position.set(0, -0.32, -0.10);
+  const hBar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.88, 8), steelMat);
   hBar.rotation.z = Math.PI / 2;
-  hBar.position.set(0, -0.08, 0.16);
+  hBar.position.set(0, -0.16, 0.26);
   safetyBar.add(hBar);
   [-0.44, 0.44].forEach((sx) => {
-    const sideArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.19, 6), steelMat);
-    sideArm.rotation.x = Math.PI / 2.6;
-    sideArm.position.set(sx, -0.04, 0.08);
+    const sideArm = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.28, 6), steelMat);
+    sideArm.rotation.x = Math.PI / 3.2;
+    sideArm.position.set(sx, -0.09, 0.14);
     safetyBar.add(sideArm);
   });
+  // Twin U-shaped padded over-the-shoulder restraint arches (`双侧U形压肩护栏`)
+  [-0.145, 0.145].forEach((sx) => {
+    const shoulderCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sx, 0.01, -0.02),
+      new THREE.Vector3(sx, 0.06, 0.10),
+      new THREE.Vector3(sx, 0.02, 0.20),
+      new THREE.Vector3(sx, -0.16, 0.26)
+    ]);
+    const steelArch = new THREE.Mesh(new THREE.TubeGeometry(shoulderCurve, 14, 0.016, 8, false), steelMat);
+    const padCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sx, 0.055, 0.09),
+      new THREE.Vector3(sx, 0.025, 0.19),
+      new THREE.Vector3(sx, -0.10, 0.245)
+    ]);
+    const blueShoulderPad = new THREE.Mesh(new THREE.TubeGeometry(padCurve, 10, 0.026, 8, false), blueGripMat);
+    safetyBar.add(steelArch, blueShoulderPad);
+  });
   [-0.2, 0.2].forEach((fx) => {
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 8), blueGripMat);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.13, 8), blueGripMat);
     grip.rotation.z = Math.PI / 2;
-    grip.position.set(fx, -0.08, 0.16);
-    const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6), steelMat);
-    drop.position.set(fx, -0.29, 0.18);
+    grip.position.set(fx, -0.16, 0.26);
+    const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 6), steelMat);
+    drop.position.set(fx, -0.33, 0.27);
     const footT = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6), darkSteelMat);
     footT.rotation.z = Math.PI / 2;
-    footT.position.set(fx, -0.50, 0.21);
+    footT.position.set(fx, -0.50, 0.30);
     safetyBar.add(grip, drop, footT);
   });
   lift.add(safetyBar);
 
-  // Seat anchor for animal rider
+  // Seated anchor directly ON the caramel-leather seat cushion & flush against the backrest!
   const seatAnchor = new THREE.Group();
-  seatAnchor.position.set(0, -0.585, 0.03);
+  seatAnchor.position.set(0, -0.68, -0.01);
   lift.add(seatAnchor);
 
   // CRITICAL INVISIBLE BOUNDING HITBOX:
@@ -536,7 +555,7 @@ export function createFairyLampVillage(haloTexture) {
     tagInteractive(resident, {
       type: 'fairyLamp',
       lampIndex: idx,
-      label: `${spec.name}（双击看住着的小动物跳花环、走钢丝、坐缆车与拐杖糖滑轨串门！）`
+      label: `${spec.name}（双击唤醒这盏路灯的小动物！长按任意路灯可让所有小动物同时开派对～）`
     });
     group.add(resident);
 
@@ -573,11 +592,11 @@ export function createFairyLampVillage(haloTexture) {
       resident.add(candyHook);
     }
 
-    // Tag entire lamp as interactive for double-click!
+    // Tag entire lamp as interactive for double-click (individual) & long-press (all together)!
     tagInteractive(lamp, {
       type: 'fairyLamp',
       lampIndex: idx,
-      label: `${spec.name}（双击看住着的小动物跳花环、走钢丝、坐缆车与拐杖糖滑轨串门！）`
+      label: `${spec.name}（双击唤醒这盏路灯的小动物！长按任意路灯可让所有小动物同时开派对～）`
     });
     group.add(lamp);
 
@@ -590,7 +609,13 @@ export function createFairyLampVillage(haloTexture) {
       wireTopWorldPos: new THREE.Vector3(lx, chamberY + chamberH + 0.08, lz),
       resident,
       balancePole,
-      candyHook
+      candyHook,
+      anim: {
+        active: false,
+        elapsed: 0,
+        duration: 20.0,
+        startU: spec.role === 'chairlift' ? 0.28 : 0.32
+      }
     });
   });
 
@@ -645,17 +670,24 @@ export function createFairyLampVillage(haloTexture) {
   const ziplineWire = buildWire(3, 1, 0.62, false, 'fairyLamp');         // Lamp 3 (Gingerbread) -> Lamp 1 (Candy Cane Zipline!)
   const frontChairliftWire = buildWire(4, 0, 0.66, true, 'animalChairlift'); // Lamp 4 (Bunny #71) -> Lamp 0 (Front Promenade!)
 
+  // Compute chairlift yaw so local +Z (padded seat front & number plate) ALWAYS faces the viewer (+Z hemisphere)!
+  function computeViewerFacingYaw(tan) {
+    let yaw = Math.atan2(tan.x, tan.z) - Math.PI / 2;
+    if (Math.cos(yaw) < 0) yaw += Math.PI;
+    return yaw;
+  }
+
   // Dedicated Image-5 Animal Chairlift #70 (Left Cozy-Cabin Line -> Town Center)
   const chairlift = createAnimalChairlift('70', haloTexture);
   chairlift.scale.setScalar(1.18);
   const _chairPt = chairliftWire.getPoint(0.28);
   const _chairTan = chairliftWire.getTangent(0.28);
   chairlift.position.copy(_chairPt);
-  chairlift.rotation.y = Math.atan2(_chairTan.x, _chairTan.z) + Math.PI / 2;
+  chairlift.rotation.y = computeViewerFacingYaw(_chairTan);
   tagInteractive(chairlift, {
     type: 'animalChairlift',
     lampIndex: 2,
-    label: '🚡 小动物专属70号吊椅缆车（点击或双击，看小兔子坐缆车到小镇广场玩耍！）'
+    label: '🚡 70号动物缆车（点击/双击看小兔子坐上缆车并压肩出发到小镇玩；长按路灯全部同时开演！）'
   });
   group.add(chairlift);
 
@@ -665,35 +697,63 @@ export function createFairyLampVillage(haloTexture) {
   const _frontPt = frontChairliftWire.getPoint(0.32);
   const _frontTan = frontChairliftWire.getTangent(0.32);
   frontChairlift.position.copy(_frontPt);
-  frontChairlift.rotation.y = Math.atan2(_frontTan.x, _frontTan.z) + Math.PI / 2;
+  frontChairlift.rotation.y = computeViewerFacingYaw(_frontTan);
   tagInteractive(frontChairlift, {
     type: 'animalChairlift',
     lampIndex: 4,
-    label: '🚡 小动物专属71号吊椅缆车（点击或双击，看糯米兔坐缆车到小镇广场玩耍！）'
+    label: '🚡 71号动物缆车（点击/双击看糯米兔坐上缆车并压肩出发到小镇玩；长按路灯全部同时开演！）'
   });
   group.add(frontChairlift);
 
-  // Show animation state
-  const showState = {
-    active: false,
-    elapsed: 0,
-    duration: 20.0,
-    startU70: 0.28,
-    startU71: 0.32
-  };
   let liveIdleU70 = 0.28;
   let liveIdleU71 = 0.32;
 
-  function triggerLampShow() {
-    // Prevent double-reset stutter if single-click and dblclick fire 150ms apart on a chairlift
-    if (showState.active && showState.elapsed < 0.8) {
-      return '🚡 吊椅缆车与路灯小动物派对开启！小兔子正搭缆车前往小镇广场玩耍，小松鼠跳花环、小熊走钢丝、姜饼人滑拐杖糖串门啦～';
+  const SINGLE_LAMP_TOASTS = {
+    wreath: '🐿️ 双击触发成功！小松鼠从树屋路灯一跃跳上千鸟格花环向你招手打招呼啦～（提示：长按任意路灯可让全部小动物一起出来玩！）',
+    tightrope: '🐻 双击触发成功！小熊拿起平衡杆踏上高空电线模仿走钢丝啦～（提示：长按任意路灯可让全部小动物一起出来玩！）',
+    chairlift: '🚡 双击触发成功！70号吊椅缆车靠站接上小兔子，坐稳压肩出发前往小镇广场玩耍啦～（长按任意路灯可全员同演！）',
+    zipline: '🍪 双击触发成功！姜饼人挂上巨型拐杖糖沿电线滑轨去邻居家串门做客啦～（提示：长按任意路灯可让全部小动物一起出来玩！）',
+    chairlift2: '🚡 双击触发成功！71号吊椅缆车靠站接上糯米兔，坐稳压肩飞过彩灯索道去小镇玩耍啦～（长按任意路灯可全员同演！）'
+  };
+
+  // Show state proxy (true while any individual or all-together lamp animation is active)
+  const showState = {
+    get active() {
+      return lamps.some((item) => item.anim.active);
     }
-    showState.startU70 = showState.active ? 0.28 : liveIdleU70;
-    showState.startU71 = showState.active ? 0.32 : liveIdleU71;
-    showState.active = true;
-    showState.elapsed = 0;
-    return '🚡 吊椅缆车发车啦！70号与71号缆车接上小兔子驶向小镇广场下车撒欢玩雪，小松鼠跳花环挥手、小熊走高空钢丝、姜饼人滑拐杖糖串门～';
+  };
+
+  function startLampItem(item) {
+    if (!item) return;
+    if (item.anim.active && item.anim.elapsed < 0.8) return;
+    const isLift1 = item.spec.role === 'chairlift';
+    const isLift2 = item.spec.role === 'chairlift2';
+    item.anim.startU = item.anim.active
+      ? isLift1
+        ? 0.28
+        : 0.32
+      : isLift1
+        ? liveIdleU70
+        : isLift2
+          ? liveIdleU71
+          : 0.28;
+    item.anim.active = true;
+    item.anim.elapsed = 0;
+  }
+
+  // Trigger ONLY the specific double-clicked lamp's animal!
+  function triggerSingleLamp(lampIndex = 0) {
+    const item = lamps[lampIndex] || lamps[0];
+    startLampItem(item);
+    return SINGLE_LAMP_TOASTS[item.spec.role] || SINGLE_LAMP_TOASTS.wreath;
+  }
+
+  // Trigger ALL streetlamp animals simultaneously (used on long-press of any lamp!)
+  function triggerLampShow() {
+    for (const item of lamps) {
+      startLampItem(item);
+    }
+    return '🏮 长按触发全镇路灯大派对！小松鼠跳花环、小熊走钢丝、70/71号小兔子坐缆车压肩游小镇、姜饼人滑拐杖糖串门同时开演啦～';
   }
 
   const _tmpPos = new THREE.Vector3();
@@ -710,29 +770,30 @@ export function createFairyLampVillage(haloTexture) {
     const r = item.resident;
     const bar = lift.userData.safetyBar;
 
-    // 1. Compute cable-car position u along wire + safetyBar angle across the 4 phases:
+    // 1. Compute cable-car position u along wire + over-the-shoulder bar angle across the 4 phases:
+    //    barAngle = -1.32 -> restraint raised overhead; barAngle = 0 -> restraint pulled down onto rider's shoulders (`压肩`)
     let u = idleBaseU;
     let barAngle = 0;
     if (p < 0.06) {
       const k = smooth01(p / 0.06);
       u = THREE.MathUtils.lerp(startU, 0.08, k);
-      barAngle = THREE.MathUtils.lerp(0, -0.85, k);
+      barAngle = THREE.MathUtils.lerp(0, -1.32, k);
     } else if (p < 0.12) {
       u = 0.08;
-      barAngle = -0.85;
+      barAngle = -1.32;
     } else if (p < 0.38) {
-      const barClose = smooth01((p - 0.12) / 0.04);
-      barAngle = THREE.MathUtils.lerp(-0.85, 0, barClose);
-      const rideK = smooth01((p - 0.14) / 0.24);
+      const barClose = smooth01((p - 0.12) / 0.045);
+      barAngle = THREE.MathUtils.lerp(-1.32, 0, barClose);
+      const rideK = smooth01((p - 0.145) / 0.235);
       u = THREE.MathUtils.lerp(0.08, 0.88, rideK);
     } else if (p < 0.72) {
       u = 0.88;
       if (p < 0.41) {
-        barAngle = THREE.MathUtils.lerp(0, -0.85, smooth01((p - 0.38) / 0.03));
+        barAngle = THREE.MathUtils.lerp(0, -1.32, smooth01((p - 0.38) / 0.03));
       } else if (p < 0.69) {
-        barAngle = -0.85;
+        barAngle = -1.32;
       } else {
-        barAngle = THREE.MathUtils.lerp(-0.85, 0, smooth01((p - 0.69) / 0.03));
+        barAngle = THREE.MathUtils.lerp(-1.32, 0, smooth01((p - 0.69) / 0.03));
       }
     } else if (p < 0.91) {
       barAngle = 0;
@@ -740,26 +801,26 @@ export function createFairyLampVillage(haloTexture) {
       u = THREE.MathUtils.lerp(0.88, 0.08, backK);
     } else if (p < 0.97) {
       u = 0.08;
-      barAngle = THREE.MathUtils.lerp(0, -0.85, smooth01((p - 0.91) / 0.025));
+      barAngle = THREE.MathUtils.lerp(0, -1.32, smooth01((p - 0.91) / 0.025));
     } else {
       const endK = smooth01((p - 0.97) / 0.03);
       u = THREE.MathUtils.lerp(0.08, idleBaseU, endK);
-      barAngle = THREE.MathUtils.lerp(-0.85, 0, endK);
+      barAngle = THREE.MathUtils.lerp(-1.32, 0, endK);
     }
 
     wire.getPoint(u, _tmpPos);
     wire.getTangent(u, _tmpTan);
     lift.position.copy(_tmpPos);
-    lift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
-    lift.rotation.z = Math.sin(elapsed * 2.8 + phaseSeed) * 0.085;
+    lift.rotation.y = computeViewerFacingYaw(_tmpTan);
+    lift.rotation.z = Math.sin(elapsed * 2.8 + phaseSeed) * 0.075;
     if (bar) bar.rotation.x = barAngle;
 
     lift.updateMatrixWorld(true);
     lift.userData.seatAnchor.getWorldPosition(_seatWorldPos);
 
-    // 2. Position & pose the animal rider across Boarding -> Riding -> Playing in Town Plaza -> Returning!
+    // 2. Position & pose the animal rider across Boarding -> Seated w/ Shoulder Harness -> Town Play -> Returning!
     if (p < 0.06) {
-      // Excited wave inside lantern while cable car docks
+      r.scale.setScalar(1.38);
       r.position.copy(item.homeWorldPos);
       r.position.y += Math.abs(Math.sin(elapsed * 9)) * 0.08;
       r.rotation.set(0, Math.atan2(_seatWorldPos.x - r.position.x, _seatWorldPos.z - r.position.z), 0);
@@ -768,25 +829,28 @@ export function createFairyLampVillage(haloTexture) {
       r.userData.legL.rotation.x = 0;
       r.userData.legR.rotation.x = 0;
     } else if (p < 0.12) {
-      // Parabolic leap from lantern onto the open cable-car leather cushion!
+      // Hop onto the open caramel-leather cushion and settle into seated posture
+      r.scale.setScalar(1.38);
       const hopK = smooth01((p - 0.06) / 0.06);
       r.position.lerpVectors(item.homeWorldPos, _seatWorldPos, hopK);
-      r.position.y += Math.sin(hopK * Math.PI) * 0.55;
+      r.position.y += Math.sin(hopK * Math.PI) * 0.52;
       r.rotation.set(0, THREE.MathUtils.lerp(0, lift.rotation.y, hopK), 0);
-      r.userData.armL.rotation.set(0, 0, 2.2);
-      r.userData.armR.rotation.set(0, 0, -2.2);
-      r.userData.legL.rotation.x = -0.6 * hopK;
-      r.userData.legR.rotation.x = -0.6 * hopK;
+      r.userData.armL.rotation.set(0, 0, 2.0 * (1 - hopK));
+      r.userData.armR.rotation.set(0, 0, -2.0 * (1 - hopK));
+      r.userData.legL.rotation.x = -Math.PI * 0.48 * hopK;
+      r.userData.legR.rotation.x = -Math.PI * 0.48 * hopK;
     } else if (p < 0.38 || (p >= 0.72 && p < 0.91)) {
-      // Seated snugly on the caramel-leather chairlift bench, swinging legs & waving over the town!
+      // SEATED snugly on the leather bench facing viewer, knees bent forward (+Z) while shoulder bar clamps down!
+      r.scale.setScalar(1.38);
       r.position.copy(_seatWorldPos);
       r.rotation.set(0, lift.rotation.y, lift.rotation.z);
-      r.userData.legL.rotation.x = -1.25 + Math.sin(elapsed * 6.8 + phaseSeed) * 0.28;
-      r.userData.legR.rotation.x = -1.25 - Math.sin(elapsed * 6.8 + phaseSeed) * 0.28;
-      r.userData.armL.rotation.set(-0.4, 0, 0.32);
-      r.userData.armR.rotation.set(0, 0, -2.38 + Math.sin(elapsed * 10.5 + phaseSeed) * 0.44);
+      r.userData.legL.rotation.x = -Math.PI * 0.48 + Math.sin(elapsed * 5.8 + phaseSeed) * 0.14;
+      r.userData.legR.rotation.x = -Math.PI * 0.48 - Math.sin(elapsed * 5.8 + phaseSeed) * 0.14;
+      r.userData.armL.rotation.set(-0.55, 0, 0.22);
+      r.userData.armR.rotation.set(-0.35, 0, -2.1 + Math.sin(elapsed * 9.5 + phaseSeed) * 0.35);
     } else if (p < 0.44) {
-      // Joyful parabolic jump DOWN from the cable car onto the snowy town cobblestone plaza!
+      // Parabolic jump DOWN onto the snowy town cobblestone plaza!
+      r.scale.setScalar(1.48);
       const jumpK = smooth01((p - 0.38) / 0.06);
       _plazaPlayPos.set(playCx, 0.11, playCz);
       r.position.lerpVectors(_seatWorldPos, _plazaPlayPos, jumpK);
@@ -797,7 +861,8 @@ export function createFairyLampVillage(haloTexture) {
       r.userData.legL.rotation.x = Math.sin(jumpK * Math.PI) * 0.5;
       r.userData.legR.rotation.x = -Math.sin(jumpK * Math.PI) * 0.5;
     } else if (p < 0.66) {
-      // PLAYING IN THE TOWN PLAZA! Figure-8 snow-hopping, spinning & waving in front of the Christmas Tree!
+      // PLAYING IN THE TOWN PLAZA! Figure-8 snow-hopping, spinning & waving!
+      r.scale.setScalar(1.52);
       const playT = (p - 0.44) / 0.22;
       const theta = playT * Math.PI * 2 * 1.5 + phaseSeed;
       const px = playCx + Math.sin(theta) * 1.05;
@@ -812,7 +877,8 @@ export function createFairyLampVillage(haloTexture) {
       r.userData.legL.rotation.x = Math.sin(elapsed * 12) * 0.58;
       r.userData.legR.rotation.x = -Math.sin(elapsed * 12) * 0.58;
     } else if (p < 0.72) {
-      // High parabolic leap from the town plaza right back aboard the waiting chairlift!
+      // Leap back aboard the waiting chairlift and settle into seated posture!
+      r.scale.setScalar(1.38);
       const boardK = smooth01((p - 0.66) / 0.06);
       const endTheta = Math.PI * 2 * 1.5 + phaseSeed;
       _plazaPlayPos.set(
@@ -823,21 +889,23 @@ export function createFairyLampVillage(haloTexture) {
       r.position.lerpVectors(_plazaPlayPos, _seatWorldPos, boardK);
       r.position.y += Math.sin(boardK * Math.PI) * 0.78;
       r.rotation.set(0, lift.rotation.y, 0);
-      r.userData.armL.rotation.set(0, 0, 2.4);
-      r.userData.armR.rotation.set(0, 0, -2.4);
-      r.userData.legL.rotation.x = -1.1 * boardK;
-      r.userData.legR.rotation.x = -1.1 * boardK;
+      r.userData.armL.rotation.set(0, 0, 2.0 * (1 - boardK));
+      r.userData.armR.rotation.set(0, 0, -2.0 * (1 - boardK));
+      r.userData.legL.rotation.x = -Math.PI * 0.48 * boardK;
+      r.userData.legR.rotation.x = -Math.PI * 0.48 * boardK;
     } else if (p < 0.97) {
       // Hop off the docked cable car back into its cozy glass lantern home!
+      r.scale.setScalar(1.38);
       const homeK = smooth01((p - 0.91) / 0.06);
       r.position.lerpVectors(_seatWorldPos, item.homeWorldPos, homeK);
       r.position.y += Math.sin(homeK * Math.PI) * 0.52;
       r.rotation.set(0, THREE.MathUtils.lerp(lift.rotation.y, 0, homeK), 0);
       r.userData.armL.rotation.set(0, 0, 1.8 * (1 - homeK) + 0.2);
       r.userData.armR.rotation.set(0, 0, -1.8 * (1 - homeK) - 0.2);
-      r.userData.legL.rotation.x = 0;
-      r.userData.legR.rotation.x = 0;
+      r.userData.legL.rotation.x = -Math.PI * 0.48 * (1 - homeK);
+      r.userData.legR.rotation.x = -Math.PI * 0.48 * (1 - homeK);
     } else {
+      r.scale.setScalar(1.12);
       r.position.copy(item.homeWorldPos);
       r.rotation.set(0, 0, 0);
       r.userData.armL.rotation.set(0, 0, 0.25);
@@ -854,29 +922,33 @@ export function createFairyLampVillage(haloTexture) {
       f.mesh.scale.set(1, s, 1);
     }
 
-    if (!showState.active) {
-      // Gentle idle animation inside each fairy lantern + gentle swaying #70 & #71 chairlifts on their cables
-      liveIdleU70 = 0.28 + Math.sin(elapsed * 0.28) * 0.06;
-      chairliftWire.getPoint(liveIdleU70, _tmpPos);
-      chairliftWire.getTangent(liveIdleU70, _tmpTan);
-      chairlift.position.copy(_tmpPos);
-      chairlift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
-      chairlift.rotation.z = Math.sin(elapsed * 1.4) * 0.05;
-      if (chairlift.userData.safetyBar) chairlift.userData.safetyBar.rotation.x = 0;
+    liveIdleU70 = 0.28 + Math.sin(elapsed * 0.28) * 0.06;
+    liveIdleU71 = 0.32 + Math.cos(elapsed * 0.26) * 0.06;
 
-      liveIdleU71 = 0.32 + Math.cos(elapsed * 0.26) * 0.06;
-      frontChairliftWire.getPoint(liveIdleU71, _tmpPos);
-      frontChairliftWire.getTangent(liveIdleU71, _tmpTan);
-      frontChairlift.position.copy(_tmpPos);
-      frontChairlift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
-      frontChairlift.rotation.z = Math.cos(elapsed * 1.35) * 0.05;
-      if (frontChairlift.userData.safetyBar) frontChairlift.userData.safetyBar.rotation.x = 0;
+    for (const item of lamps) {
+      const r = item.resident;
+      const lp = item.lamp.position;
+      item.homeWorldPos.set(lp.x, 2.35, lp.z + 0.10);
+      item.wreathWorldPos.set(lp.x, 1.92, lp.z + 0.42);
+      const role = item.spec.role;
 
-      for (const item of lamps) {
-        const r = item.resident;
-        const lp = item.lamp.position;
-        item.homeWorldPos.set(lp.x, 2.35, lp.z + 0.10);
-        item.wreathWorldPos.set(lp.x, 1.92, lp.z + 0.42);
+      if (!item.anim.active) {
+        // Idle pose inside this lamp (+ idle viewer-facing sway on its chairlift if applicable)
+        if (role === 'chairlift') {
+          chairliftWire.getPoint(liveIdleU70, _tmpPos);
+          chairliftWire.getTangent(liveIdleU70, _tmpTan);
+          chairlift.position.copy(_tmpPos);
+          chairlift.rotation.y = computeViewerFacingYaw(_tmpTan);
+          chairlift.rotation.z = Math.sin(elapsed * 1.4) * 0.045;
+          if (chairlift.userData.safetyBar) chairlift.userData.safetyBar.rotation.x = 0;
+        } else if (role === 'chairlift2') {
+          frontChairliftWire.getPoint(liveIdleU71, _tmpPos);
+          frontChairliftWire.getTangent(liveIdleU71, _tmpTan);
+          frontChairlift.position.copy(_tmpPos);
+          frontChairlift.rotation.y = computeViewerFacingYaw(_tmpTan);
+          frontChairlift.rotation.z = Math.cos(elapsed * 1.35) * 0.045;
+          if (frontChairlift.userData.safetyBar) frontChairlift.userData.safetyBar.rotation.x = 0;
+        }
         r.scale.setScalar(1.12);
         r.position.copy(item.homeWorldPos);
         r.position.y += Math.sin(elapsed * 2.4 + item.idx) * 0.018;
@@ -888,20 +960,11 @@ export function createFairyLampVillage(haloTexture) {
         if (r.userData.greetSparkles) r.userData.greetSparkles.visible = false;
         if (item.balancePole) item.balancePole.visible = false;
         if (item.candyHook) item.candyHook.visible = false;
+        continue;
       }
-      return;
-    }
 
-    showState.elapsed += dt;
-    const p = Math.min(1, showState.elapsed / showState.duration);
-
-    for (const item of lamps) {
-      const r = item.resident;
-      const lp = item.lamp.position;
-      item.homeWorldPos.set(lp.x, 2.35, lp.z + 0.10);
-      item.wreathWorldPos.set(lp.x, 1.92, lp.z + 0.42);
-      const role = item.spec.role;
-      // Scale up clearly during the show so every adorable stunt pops from town overview!
+      item.anim.elapsed += dt;
+      const p = Math.min(1, item.anim.elapsed / item.anim.duration);
       r.scale.setScalar(1.52);
       if (r.userData.greetSparkles) {
         r.userData.greetSparkles.visible = true;
@@ -938,28 +1001,28 @@ export function createFairyLampVillage(haloTexture) {
         r.userData.legL.rotation.x = Math.sin(elapsed * 8.5) * 0.62;
         r.userData.legR.rotation.x = -Math.sin(elapsed * 8.5) * 0.62;
       } else if (role === 'chairlift') {
-        // 3A. Little Rabbit boards Chairlift #70, rides to the town plaza, hops down to play in the snow, and rides home!
+        // 3A. Little Rabbit boards Chairlift #70 facing viewer, sits & locks over-the-shoulder harness, rides to town, plays in snow!
         animateChairliftAndRider(
           chairlift,
           chairliftWire,
           item,
           p,
           elapsed,
-          showState.startU70,
+          item.anim.startU,
           0.28,
           -1.85,
           5.05,
           0.0
         );
       } else if (role === 'chairlift2') {
-        // 3B. Bunny Friend boards Front Chairlift #71, glides across the festoon-lit cable, and hops down to play in the town plaza!
+        // 3B. Bunny Friend boards Front Chairlift #71 facing viewer, sits & locks over-the-shoulder harness, rides to town, plays in snow!
         animateChairliftAndRider(
           frontChairlift,
           frontChairliftWire,
           item,
           p,
           elapsed,
-          showState.startU71,
+          item.anim.startU,
           0.32,
           -0.35,
           5.55,
@@ -993,15 +1056,21 @@ export function createFairyLampVillage(haloTexture) {
         r.userData.legL.rotation.x = 0.38 + Math.sin(elapsed * 7.5) * 0.24;
         r.userData.legR.rotation.x = -0.28 - Math.sin(elapsed * 7.5) * 0.24;
       }
-    }
 
-    if (p >= 1) {
-      showState.active = false;
+      if (p >= 1) {
+        item.anim.active = false;
+        if (role === 'chairlift' && chairlift.userData.safetyBar) {
+          chairlift.userData.safetyBar.rotation.x = 0;
+        } else if (role === 'chairlift2' && frontChairlift.userData.safetyBar) {
+          frontChairlift.userData.safetyBar.rotation.x = 0;
+        }
+      }
     }
   }
 
   return {
     group,
+    triggerSingleLamp,
     triggerLampShow,
     showState,
     update
