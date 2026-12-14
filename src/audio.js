@@ -1037,3 +1037,46 @@ export function playTypewriterKeyClick() {
     // ignore
   }
 }
+
+/**
+ * Crisp two-stage DSLR/mirrorless mechanical camera shutter click + subtle mirror return.
+ */
+export function playCameraShutterSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Stage 1: Crisp metallic front-curtain release
+    playFilteredNoiseSweep(ctx, { startFreq: 3800, endFreq: 1100, duration: 0.036, peakGain: 0.085, delay: 0 });
+    const click1 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    click1.type = 'triangle';
+    click1.frequency.setValueAtTime(520, now);
+    click1.frequency.exponentialRampToValueAtTime(160, now + 0.028);
+    g1.gain.setValueAtTime(0.0001, now);
+    g1.gain.linearRampToValueAtTime(0.065, now + 0.004);
+    g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+    click1.connect(g1);
+    g1.connect(ctx.destination);
+    click1.start(now);
+    click1.stop(now + 0.04);
+
+    // Stage 2: Rear-curtain snap 65ms later
+    playFilteredNoiseSweep(ctx, { startFreq: 2900, endFreq: 850, duration: 0.03, peakGain: 0.06, delay: 0.065 });
+    const click2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    click2.type = 'sine';
+    click2.frequency.setValueAtTime(340, now + 0.065);
+    click2.frequency.exponentialRampToValueAtTime(110, now + 0.095);
+    g2.gain.setValueAtTime(0.0001, now + 0.065);
+    g2.gain.linearRampToValueAtTime(0.048, now + 0.07);
+    g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+    click2.connect(g2);
+    g2.connect(ctx.destination);
+    click2.start(now + 0.065);
+    click2.stop(now + 0.105);
+  } catch {
+    // ignore
+  }
+}

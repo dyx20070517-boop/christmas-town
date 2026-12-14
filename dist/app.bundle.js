@@ -4746,7 +4746,7 @@ function createSantaSleighSilhouetteTexture() {
  */
 function createMeiliSnowMountainRange() {
   const mountainGroup = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(236, 52, 128, 44);
+  const geo = new THREE.PlaneGeometry(204, 50, 128, 44);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -4787,7 +4787,7 @@ function createMeiliSnowMountainRange() {
       y -= (1 - glacierDist / 4.8) * 2.4;
     }
     const edgeFadeZ = THREE.MathUtils.smoothstep(24 - Math.abs(z), 0, 7);
-    const edgeFadeX = THREE.MathUtils.smoothstep(93 - Math.abs(x), 0, 12);
+    const edgeFadeX = THREE.MathUtils.smoothstep(98 - Math.abs(x), 0, 12);
     y *= edgeFadeZ * edgeFadeX;
     pos.setY(i, y);
     const snowLine = 7.5 + Math.sin(x * 0.25) * 2.4 + Math.cos(z * 0.3) * 1.6;
@@ -7260,7 +7260,7 @@ function createTownDecor(haloTexture, snowTexture) {
     roughness: 0.46,
     metalness: 0.08
   });
-  const terrainGeo = new THREE.PlaneGeometry(236, 196, 136, 120);
+  const terrainGeo = new THREE.PlaneGeometry(184, 172, 120, 112);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
   const tColors = new Float32Array(tPos.count * 3);
@@ -7272,7 +7272,7 @@ function createTownDecor(haloTexture, snowTexture) {
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
-    const z = tPos.getZ(i) - 18.0;
+    const z = tPos.getZ(i) - 16.0;
     tPos.setZ(i, z);
     const plazaDist = Math.hypot(x / 14.8, (z + 1.5) / 12.6);
     let y = 0;
@@ -7285,16 +7285,16 @@ function createTownDecor(haloTexture, snowTexture) {
       const flatFactor = inGrandTerraceX * inGrandTerraceZ;
       if (z < -20.5) {
         const backT = Math.min(1, (-20.5 - z) / 28.0);
-        const hillAdd = backT * 4.4 + Math.sin(x * 0.14) * 0.85 * backT + Math.cos(x * 0.08 + z * 0.09) * 0.65 * backT;
+        const hillAdd = backT * 3.6 + Math.sin(x * 0.08) * 0.55 * backT + Math.cos(x * 0.06 + z * 0.07) * 0.45 * backT;
         y += hillAdd * (1 - flatFactor);
       }
     } else if (plazaDist > 0.92) {
       const edgeT = Math.min(1, (plazaDist - 0.92) / 0.85);
       const driftWave =
-        0.65 +
-        Math.sin(x * 0.18 + z * 0.15) * 0.45 +
-        Math.cos(x * 0.11 - z * 0.21) * 0.38;
-      y = edgeT * edgeT * Math.max(0.18, driftWave * 1.45);
+        0.55 +
+        Math.sin(x * 0.08 + z * 0.07) * 0.28 +
+        Math.cos(x * 0.06 - z * 0.09) * 0.22;
+      y = edgeT * edgeT * Math.max(0.14, driftWave * 1.1);
     }
     tPos.setY(i, y);
   }
@@ -19377,7 +19377,7 @@ function createTerrainSculptor({
   getGroundableObjects,
   showToast
 }) {
-  const STORAGE_KEY = 'christmas_town_terrain_sculpt_v1';
+  const STORAGE_KEY = 'christmas_town_terrain_sculpt_v2';
   let enabled = false;
   let mode = 'raise'; // null (camera-only view mode) | 'raise' | 'lower' | 'dig'
   let brushRadius = 6.5;
@@ -19718,7 +19718,7 @@ function createTerrainSculptor({
         }
         if (rec.holeMask[i]) holes.push(i);
       }
-      return { d: diffs, h: holes };
+      return { vc: rec.posAttr.count, sx: rec.segX, sz: rec.segZ, d: diffs, h: holes };
     });
   }
   function importTerrainData(payload, { silent = false } = {}) {
@@ -19734,6 +19734,9 @@ function createTerrainSculptor({
       payload.forEach((entry, idx) => {
         const rec = meshRecords[idx];
         if (!rec || !entry) return;
+        if (entry.vc !== undefined && (entry.vc !== rec.posAttr.count || entry.sx !== rec.segX || entry.sz !== rec.segZ)) {
+          return;
+        }
         let maxY = 0;
         let changed = false;
         let hasHoles = false;
@@ -22027,6 +22030,7 @@ function createThirdPersonController({
   showToast
 }) {
   let active = false;
+  let selfiePreview = false;
   let avatarId = loadSavedAvatarId();
   let avatar = null;
   let uiConfig = loadUiConfig();
@@ -22704,9 +22708,40 @@ function createThirdPersonController({
     syncActionButtonVisuals();
     if (active) snapCameraBehindPlayer();
   }
+  function setSelfiePreview(enabled, elapsed = 0) {
+    selfiePreview = Boolean(enabled);
+    if (!active) {
+      holder.visible = selfiePreview;
+      if (selfiePreview) {
+        const sp = getWorldSpawn(getCurrentWorld());
+        state.pos.copy(sp.pos);
+        if (getCurrentWorld() === 'town') {
+          state.pos.set(-1.35, 0, 9.2);
+        }
+        state.yaw = 0.16; // face toward selfie lens (+Z) with town behind
+        state.velY = 0;
+        state.speedNorm = 0;
+        state.isCrouching = false;
+        state.isFlying = false;
+        holder.position.copy(state.pos);
+        holder.rotation.y = state.yaw;
+        animateAvatarPose(avatar, state, 0.016, elapsed);
+      }
+    }
+  }
+  function getAvatarPose() {
+    return {
+      active,
+      selfiePreview,
+      position: state.pos.clone(),
+      yaw: state.yaw,
+      isCrouching: state.isCrouching,
+      avatarId
+    };
+  }
   function applyActiveState(nextActive) {
     active = nextActive;
-    holder.visible = active;
+    holder.visible = active || selfiePreview;
     if (hudRoot) hudRoot.classList.toggle('hidden', !active);
     if (btnOpenSettings) btnOpenSettings.classList.toggle('hidden', !active);
     if (btnOpenAvatar) btnOpenAvatar.classList.toggle('hidden', !active);
@@ -22844,6 +22879,8 @@ function createThirdPersonController({
     isActive: () => active,
     setEnabled,
     repositionForWorld,
+    setSelfiePreview,
+    getAvatarPose,
     update
   };
 }
@@ -26491,7 +26528,7 @@ function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = {}) {
 }
   return { createNiceCreamShop };
 })();
-const __mod_33 = (() => {
+const __mod_34 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -27372,9 +27409,323 @@ function playTypewriterKeyClick() {
   } catch {
   }
 }
-  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
+/**
+ * Crisp two-stage DSLR/mirrorless mechanical camera shutter click + subtle mirror return.
+ */
+function playCameraShutterSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    playFilteredNoiseSweep(ctx, { startFreq: 3800, endFreq: 1100, duration: 0.036, peakGain: 0.085, delay: 0 });
+    const click1 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    click1.type = 'triangle';
+    click1.frequency.setValueAtTime(520, now);
+    click1.frequency.exponentialRampToValueAtTime(160, now + 0.028);
+    g1.gain.setValueAtTime(0.0001, now);
+    g1.gain.linearRampToValueAtTime(0.065, now + 0.004);
+    g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+    click1.connect(g1);
+    g1.connect(ctx.destination);
+    click1.start(now);
+    click1.stop(now + 0.04);
+    playFilteredNoiseSweep(ctx, { startFreq: 2900, endFreq: 850, duration: 0.03, peakGain: 0.06, delay: 0.065 });
+    const click2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    click2.type = 'sine';
+    click2.frequency.setValueAtTime(340, now + 0.065);
+    click2.frequency.exponentialRampToValueAtTime(110, now + 0.095);
+    g2.gain.setValueAtTime(0.0001, now + 0.065);
+    g2.gain.linearRampToValueAtTime(0.048, now + 0.07);
+    g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+    click2.connect(g2);
+    g2.connect(ctx.destination);
+    click2.start(now + 0.065);
+    click2.stop(now + 0.105);
+  } catch {
+  }
+}
+  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, playCameraShutterSound, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_34 = (() => {
+const __mod_33 = (() => {
+const { playCameraShutterSound } = __mod_34;
+const CAM_FILTERS = [
+  { id: 'none', label: '原图蓝调', css: 'none' },
+  { id: 'pinkFilm', label: '粉霞胶片', css: 'saturate(1.22) contrast(1.05) sepia(0.14) hue-rotate(-14deg) brightness(1.04)' },
+  { id: 'warmGold', label: '暖金圣诞', css: 'saturate(1.28) contrast(1.08) sepia(0.24) brightness(1.05)' },
+  { id: 'snowIce', label: '冷白雪境', css: 'saturate(0.92) contrast(1.1) brightness(1.08) hue-rotate(8deg)' },
+  { id: 'softDream', label: '复古柔光', css: 'saturate(1.12) contrast(0.95) brightness(1.09) sepia(0.1)' }
+];
+function createPhotoCameraMode({
+  scene,
+  camera,
+  renderer,
+  controls,
+  thirdPerson,
+  showToast
+}) {
+  let open = false;
+  let camMode = 'scenic'; // 'scenic' (他拍) | 'selfie' (自拍)
+  let filterIdx = 0;
+  let gridOn = true;
+  let polaroidOn = true;
+  let selfieAngleOffset = 0;
+  let baseFov = camera.fov || 46;
+  let currentFov = 46;
+  let savedCamPos = new THREE.Vector3();
+  let savedTarget = new THREE.Vector3();
+  let lastDataUrl = '';
+  let dragSelfiePointerId = null;
+  let dragLastX = 0;
+  const hud = document.getElementById('photo-camera-hud');
+  const gridOverlay = document.getElementById('cam-grid-overlay');
+  const shutterFlash = document.getElementById('cam-shutter-flash');
+  const btnModeSelfie = document.getElementById('btn-cam-selfie');
+  const btnModeScenic = document.getElementById('btn-cam-scenic');
+  const filterStrip = document.getElementById('cam-filter-strip');
+  const zoomSlider = document.getElementById('cam-zoom-slider');
+  const zoomLabel = document.getElementById('cam-zoom-label');
+  const btnGrid = document.getElementById('btn-cam-grid');
+  const btnPolaroid = document.getElementById('btn-cam-polaroid');
+  const btnShutter = document.getElementById('btn-cam-shutter');
+  const btnClose = document.getElementById('btn-cam-close');
+  const badgeMode = document.getElementById('cam-mode-badge');
+  const previewModal = document.getElementById('cam-preview-modal');
+  const previewImg = document.getElementById('cam-preview-img');
+  const btnDownload = document.getElementById('btn-cam-download');
+  const btnRetake = document.getElementById('btn-cam-retake');
+  function applyFilterCss() {
+    const f = CAM_FILTERS[filterIdx] || CAM_FILTERS[0];
+    if (renderer && renderer.domElement) {
+      renderer.domElement.style.filter = open ? f.css : '';
+    }
+    if (filterStrip) {
+      filterStrip.querySelectorAll('.cam-filter-chip').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.filterId === f.id);
+      });
+    }
+  }
+  function updateFov(fovVal) {
+    currentFov = THREE.MathUtils.clamp(fovVal, 26, 68);
+    if (open) {
+      camera.fov = currentFov;
+      camera.updateProjectionMatrix();
+    }
+    if (zoomSlider) zoomSlider.value = String(Math.round(currentFov));
+    if (zoomLabel) {
+      const mm = Math.round(THREE.MathUtils.mapLinear(currentFov, 68, 26, 24, 85));
+      zoomLabel.textContent = `${mm}mm`;
+    }
+  }
+  function syncModeButtons() {
+    if (btnModeSelfie) btnModeSelfie.classList.toggle('active', camMode === 'selfie');
+    if (btnModeScenic) btnModeScenic.classList.toggle('active', camMode === 'scenic');
+    if (badgeMode) {
+      badgeMode.textContent = camMode === 'selfie' ? '🤳 自拍模式 · 拖动调整机位' : '📷 他拍模式 · 自由构图';
+    }
+    if (gridOverlay) gridOverlay.classList.toggle('hidden', !gridOn);
+    if (btnGrid) btnGrid.classList.toggle('active', gridOn);
+    if (btnPolaroid) btnPolaroid.classList.toggle('active', polaroidOn);
+  }
+  function frameSelfieCamera(instant = false) {
+    if (!thirdPerson) return;
+    const pose = thirdPerson.getAvatarPose();
+    const p = pose.position;
+    const headY = p.y + (pose.isCrouching ? 0.85 : 1.32);
+    const lensYaw = pose.yaw + selfieAngleOffset;
+    const dist = 2.65;
+    const camX = p.x + Math.sin(lensYaw) * dist;
+    const camZ = p.z + Math.cos(lensYaw) * dist;
+    const camY = Math.max(0.85, headY + 0.24);
+    const target = new THREE.Vector3(p.x, headY - 0.14, p.z);
+    if (instant) {
+      camera.position.set(camX, camY, camZ);
+      controls.target.copy(target);
+      camera.lookAt(target);
+    } else {
+      camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.18);
+      controls.target.lerp(target, 0.22);
+      camera.lookAt(controls.target);
+    }
+  }
+  function setMode(nextMode) {
+    camMode = nextMode === 'selfie' ? 'selfie' : 'scenic';
+    if (!open) return;
+    if (camMode === 'selfie') {
+      selfieAngleOffset = 0.18;
+      thirdPerson?.setSelfiePreview(true, performance.now() * 0.001);
+      frameSelfieCamera(true);
+      updateFov(44);
+      showToast?.('🤳 已切换到自拍模式！可左右拖动微调机位，选好滤镜拍一张吧～', 2800);
+    } else {
+      thirdPerson?.setSelfiePreview(false, 0);
+      updateFov(48);
+      showToast?.('📷 已切换到他拍风景模式！可自由缩放与拖动构图～', 2600);
+    }
+    syncModeButtons();
+  }
+  function openCamera(initialMode = 'scenic') {
+    if (open) return;
+    open = true;
+    baseFov = camera.fov || 46;
+    savedCamPos.copy(camera.position);
+    savedTarget.copy(controls.target);
+    document.body.classList.add('photo-camera-active');
+    if (hud) hud.classList.remove('hidden');
+    if (previewModal) previewModal.classList.add('hidden');
+    setMode(initialMode);
+    applyFilterCss();
+    syncModeButtons();
+  }
+  function closeCamera() {
+    if (!open) return;
+    open = false;
+    document.body.classList.remove('photo-camera-active');
+    if (hud) hud.classList.add('hidden');
+    if (previewModal) previewModal.classList.add('hidden');
+    thirdPerson?.setSelfiePreview(false, 0);
+    if (renderer && renderer.domElement) {
+      renderer.domElement.style.filter = '';
+    }
+    camera.fov = baseFov;
+    camera.updateProjectionMatrix();
+    camera.position.copy(savedCamPos);
+    controls.target.copy(savedTarget);
+    camera.lookAt(savedTarget);
+  }
+  function triggerShutterFlash() {
+    if (!shutterFlash) return;
+    shutterFlash.classList.remove('active');
+    void shutterFlash.offsetWidth;
+    shutterFlash.classList.add('active');
+  }
+  function capturePhoto() {
+    if (!open) return;
+    playCameraShutterSound();
+    triggerShutterFlash();
+    renderer.render(scene, camera);
+    const glCanvas = renderer.domElement;
+    const srcW = glCanvas.width || window.innerWidth;
+    const srcH = glCanvas.height || window.innerHeight;
+    const maxDim = 1920;
+    const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+    const drawW = Math.max(2, Math.round(srcW * scale));
+    const drawH = Math.max(2, Math.round(srcH * scale));
+    const f = CAM_FILTERS[filterIdx] || CAM_FILTERS[0];
+    const out = document.createElement('canvas');
+    const padSide = polaroidOn ? Math.round(drawW * 0.042) : 0;
+    const padTop = polaroidOn ? Math.round(drawW * 0.042) : 0;
+    const padBottom = polaroidOn ? Math.round(drawH * 0.16) : 0;
+    out.width = drawW + padSide * 2;
+    out.height = drawH + padTop + padBottom;
+    const ctx = out.getContext('2d');
+    if (polaroidOn) {
+      const grad = ctx.createLinearGradient(0, 0, 0, out.height);
+      grad.addColorStop(0, '#fcfaf4');
+      grad.addColorStop(1, '#f3ecde');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, out.width, out.height);
+    }
+    ctx.save();
+    if (f.css && f.css !== 'none' && 'filter' in ctx) {
+      ctx.filter = f.css;
+    }
+    ctx.drawImage(glCanvas, 0, 0, srcW, srcH, padSide, padTop, drawW, drawH);
+    ctx.restore();
+    if (polaroidOn) {
+      ctx.strokeStyle = 'rgba(195, 165, 115, 0.45)';
+      ctx.lineWidth = Math.max(2, Math.round(drawW * 0.002));
+      ctx.strokeRect(padSide, padTop, drawW, drawH);
+      const fontSize = Math.max(15, Math.round(padBottom * 0.28));
+      ctx.fillStyle = '#3b2e26';
+      ctx.font = `600 ${fontSize}px "Noto Sans SC", "Microsoft YaHei", sans-serif`;
+      ctx.textBaseline = 'middle';
+      const titleText = camMode === 'selfie' ? '✨ 童话圣诞小镇 · 自拍留念' : '🎄 童话圣诞小镇 · 风景明信片';
+      ctx.fillText(titleText, padSide + Math.round(drawW * 0.015), padTop + drawH + padBottom * 0.42);
+      const subSize = Math.max(11, Math.round(fontSize * 0.68));
+      ctx.fillStyle = '#8b735e';
+      ctx.font = `500 ${subSize}px "Noto Sans SC", "Microsoft YaHei", sans-serif`;
+      const now = new Date();
+      const stamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} · ${f.label}`;
+      ctx.fillText(stamp, padSide + Math.round(drawW * 0.015), padTop + drawH + padBottom * 0.74);
+    }
+    try {
+      lastDataUrl = out.toDataURL('image/png');
+      if (previewImg) previewImg.src = lastDataUrl;
+      if (previewModal) previewModal.classList.remove('hidden');
+      showToast?.('📸 咔嚓！照片已冲洗完成，可保存到本地～', 2400);
+    } catch {
+      showToast?.('⚠️ 浏览器限制导出画布，请截屏留念～', 2600);
+    }
+  }
+  btnModeSelfie?.addEventListener('click', () => setMode('selfie'));
+  btnModeScenic?.addEventListener('click', () => setMode('scenic'));
+  btnClose?.addEventListener('click', closeCamera);
+  btnShutter?.addEventListener('click', capturePhoto);
+  btnGrid?.addEventListener('click', () => {
+    gridOn = !gridOn;
+    syncModeButtons();
+  });
+  btnPolaroid?.addEventListener('click', () => {
+    polaroidOn = !polaroidOn;
+    syncModeButtons();
+  });
+  zoomSlider?.addEventListener('input', () => updateFov(Number(zoomSlider.value)));
+  if (filterStrip) {
+    filterStrip.querySelectorAll('.cam-filter-chip').forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        filterIdx = idx;
+        applyFilterCss();
+      });
+    });
+  }
+  btnRetake?.addEventListener('click', () => {
+    if (previewModal) previewModal.classList.add('hidden');
+  });
+  btnDownload?.addEventListener('click', () => {
+    if (!lastDataUrl) return;
+    const link = document.createElement('a');
+    link.href = lastDataUrl;
+    link.download = `christmas-town-${camMode}-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showToast?.('💾 照片已下载到本地相册/下载目录！', 2200);
+  });
+  renderer?.domElement?.addEventListener('pointerdown', (e) => {
+    if (!open || camMode !== 'selfie' || (previewModal && !previewModal.classList.contains('hidden'))) return;
+    dragSelfiePointerId = e.pointerId;
+    dragLastX = e.clientX;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!open || camMode !== 'selfie' || dragSelfiePointerId !== e.pointerId) return;
+    const dx = e.clientX - dragLastX;
+    dragLastX = e.clientX;
+    selfieAngleOffset = THREE.MathUtils.clamp(selfieAngleOffset - dx * 0.006, -1.15, 1.15);
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (dragSelfiePointerId === e.pointerId) dragSelfiePointerId = null;
+  });
+  return {
+    isOpen: () => open,
+    isScenicMode: () => open && camMode === 'scenic',
+    isSelfieMode: () => open && camMode === 'selfie',
+    open: openCamera,
+    close: closeCamera,
+    capture: capturePhoto,
+    update: (elapsed) => {
+      if (!open) return;
+      if (camMode === 'selfie') {
+        thirdPerson?.setSelfiePreview(true, elapsed);
+        frameSelfieCamera(false);
+      }
+    }
+  };
+}
+  return { createPhotoCameraMode };
+})();
+const __mod_35 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -27632,6 +27983,7 @@ const { createSkiJumpGame } = __mod_29;
 const { createUnderwaterWorld } = __mod_30;
 const { createTypewriterTownOverlay } = __mod_31;
 const { createNiceCreamShop } = __mod_32;
+const { createPhotoCameraMode } = __mod_33;
 const { PHOTO_FRAME_SHAPES } = __mod_18;
 const {
   carolStoryAudio,
@@ -27651,8 +28003,8 @@ const {
   playSoftWindBellChime,
   playTypewriterKeyClick,
   townAmbienceAudio
-} = __mod_33;
-const { createHandGestureController } = __mod_34;
+} = __mod_34;
+const { createHandGestureController } = __mod_35;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -29325,6 +29677,116 @@ const niceCreamShop = createNiceCreamShop({
   onPlayChime: (k) => (k === 'sparkle' ? playGoldenBurstSound() : playMagicChime()),
   onShowToast: showToast
 });
+const photoCamera = createPhotoCameraMode({
+  scene,
+  camera,
+  renderer,
+  controls,
+  thirdPerson,
+  showToast
+});
+const starDockBtn = document.getElementById('btn-star-dock');
+const starDockBadge = starDockBtn ? starDockBtn.querySelector('.star-dock-badge') : null;
+const btnPhotoMode = document.getElementById('btn-photo-mode');
+const btnPureMode = document.getElementById('btn-pure-mode');
+const btnMobileLandscape = document.getElementById('btn-mobile-landscape');
+const mobileLandscapeBanner = document.getElementById('mobile-landscape-banner');
+const btnMobileBannerGo = document.getElementById('btn-mobile-banner-go');
+const btnMobileBannerClose = document.getElementById('btn-mobile-banner-close');
+let hudCollapsed = true;
+let pureViewActive = false;
+document.body.classList.add('hud-collapsed');
+function setHudCollapsed(nextCollapsed) {
+  hudCollapsed = Boolean(nextCollapsed);
+  document.body.classList.toggle('hud-collapsed', hudCollapsed);
+  if (starDockBadge) {
+    starDockBadge.textContent = hudCollapsed ? '双击展开' : '双击收起';
+  }
+}
+function enterPureViewMode() {
+  if (pureViewActive) return;
+  pureViewActive = true;
+  document.body.classList.add('pure-view-mode');
+  tooltipEl.classList.add('hidden');
+  showToast('✨ 已进入纯享观景模式：长按任意雪地或按 Esc 恢复全部界面～', 4200);
+}
+function exitPureViewMode() {
+  if (!pureViewActive) return;
+  pureViewActive = false;
+  document.body.classList.remove('pure-view-mode');
+  playMagicChime();
+  showToast('⭐ 已退出纯享版，恢复星形功能栏～', 2200);
+}
+if (starDockBtn) {
+  let lastStarTapTs = 0;
+  starDockBtn.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setHudCollapsed(!hudCollapsed);
+  });
+  starDockBtn.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastStarTapTs < 340) {
+      e.preventDefault();
+      lastStarTapTs = 0;
+      setHudCollapsed(!hudCollapsed);
+    } else {
+      lastStarTapTs = now;
+    }
+  });
+  starDockBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.detail === 1) {
+      setTimeout(() => {
+        if (lastStarTapTs === 0) return;
+      }, 240);
+      showToast('⭐ 请【双击】右上角星形按钮展开或收起全部工具栏～', 1800);
+    }
+  });
+}
+if (btnPureMode) {
+  btnPureMode.addEventListener('click', () => enterPureViewMode());
+}
+if (btnPhotoMode) {
+  btnPhotoMode.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    if (pureViewActive) exitPureViewMode();
+    if (photoCamera.isOpen()) {
+      photoCamera.close();
+    } else {
+      photoCamera.open('scenic');
+    }
+  });
+}
+async function enterMobileLandscapeFullscreen() {
+  try {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement && docEl.requestFullscreen) {
+      await docEl.requestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+    if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+    showToast('📱 已开启全屏横屏体验！', 2200);
+  } catch {
+    showToast('📱 请开启手机自动旋转并横持手机，即可全屏横屏游玩～', 3200);
+  }
+}
+if (btnMobileLandscape) {
+  btnMobileLandscape.addEventListener('click', enterMobileLandscapeFullscreen);
+}
+if (btnMobileBannerGo) {
+  btnMobileBannerGo.addEventListener('click', enterMobileLandscapeFullscreen);
+}
+if (btnMobileBannerClose && mobileLandscapeBanner) {
+  btnMobileBannerClose.addEventListener('click', () => {
+    mobileLandscapeBanner.classList.add('hidden');
+  });
+}
+if (mobileLandscapeBanner) {
+  mobileLandscapeBanner.classList.remove('hidden');
+}
 const ncEntryBtn = document.getElementById('btn-enter-nicecream');
 if (ncEntryBtn) {
   ncEntryBtn.addEventListener('click', () => {
@@ -29467,6 +29929,18 @@ window.addEventListener('pointerup', () => {
   airshipDraggingLook = false;
 });
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') {
+    if (pureViewActive) {
+      e.preventDefault();
+      exitPureViewMode();
+      return;
+    }
+    if (photoCamera.isOpen()) {
+      e.preventDefault();
+      photoCamera.close();
+      return;
+    }
+  }
   if (!airshipFpvActive) return;
   if (e.code === 'Escape') {
     e.preventDefault();
@@ -29612,29 +30086,33 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
   cancelLongPress();
   lpMode = mode;
   lpDurationMs =
-    mode === 'fairyLampAll'
-      ? 750
-      : mode === 'townTreeStar'
-        ? 650
-        : mode === 'townAirship'
+    mode === 'restorePureMode'
+      ? 650
+      : mode === 'fairyLampAll'
+        ? 750
+        : mode === 'townTreeStar'
           ? 650
-          : mode === 'scroll'
-            ? 1000
-            : 2000;
+          : mode === 'townAirship'
+            ? 650
+            : mode === 'scroll'
+              ? 1000
+              : 2000;
   lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
   if (lpLabel) {
     lpLabel.textContent =
-      mode === 'fairyLampAll'
-        ? '全开'
-        : mode === 'townTreeStar'
-          ? '打字机'
-          : mode === 'townAirship'
-            ? '登艇'
-            : mode === 'scroll'
-              ? '编辑'
-              : '原图';
+      mode === 'restorePureMode'
+        ? '恢复'
+        : mode === 'fairyLampAll'
+          ? '全开'
+          : mode === 'townTreeStar'
+            ? '打字机'
+            : mode === 'townAirship'
+              ? '登艇'
+              : mode === 'scroll'
+                ? '编辑'
+                : '原图';
   }
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
@@ -29651,7 +30129,9 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
       const doneMode = lpMode;
       cancelLongPress();
       suppressNextClick = true;
-      if (doneMode === 'fairyLampAll') {
+      if (doneMode === 'restorePureMode') {
+        exitPureViewMode();
+      } else if (doneMode === 'fairyLampAll') {
         playMagicChime();
         const msg = townDecor.fairyLampVillage.triggerLampShow();
         showToast(msg, 6500);
@@ -29676,6 +30156,15 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
   tooltipEl.classList.add('hidden');
+  if (worldUnlocked && pureViewActive) {
+    startLongPressWatch('restorePureMode', 0, e.clientX, e.clientY);
+    isDraggingCamera = true;
+    return;
+  }
+  if (photoCamera.isOpen()) {
+    isDraggingCamera = photoCamera.isScenicMode();
+    return;
+  }
   if (worldUnlocked && currentWorld === 'town' && terrainSculptor.handlePointerDown(e)) {
     isDraggingCamera = false;
     return;
@@ -29761,6 +30250,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 renderer.domElement.addEventListener('click', (e) => {
   if (
     !worldUnlocked ||
+    pureViewActive ||
+    photoCamera.isOpen() ||
     sceneBuilder.isEnabled() ||
     umbrellaSnow.isOpen() ||
     skiJumpGame.isOpen() ||
@@ -30075,6 +30566,7 @@ function handleDoubleAction(clientX, clientY) {
 }
 let lastDoubleFireTs = 0;
 function fireDoubleActionOnce(clientX, clientY) {
+  if (pureViewActive || photoCamera.isOpen()) return;
   const now = Date.now();
   if (now - lastDoubleFireTs < 300) return;
   lastDoubleFireTs = now;
@@ -30214,11 +30706,13 @@ function animate(nowTs) {
     !niceCreamShop.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
+    !photoCamera.isSelfieMode() &&
     !tpActive &&
     !anyFpv;
-  if (!tpActive && !anyFpv) {
+  if (!tpActive && !anyFpv && !photoCamera.isSelfieMode()) {
     controls.update();
   }
+  photoCamera.update(elapsed);
   if (!tpActive && !anyFpv && currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -8.4, 8.4);
     camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.8, 9.4);

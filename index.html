@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612150325" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612150340" />
   <script type="importmap">
     {
       "imports": {
@@ -91,6 +91,40 @@
       </div>
     </form>
   </aside>
+
+  <!-- Mobile Portrait -> Landscape Prompt Banner (hidden on desktop/landscape) -->
+  <div id="mobile-landscape-banner" class="mobile-landscape-banner hidden" role="status">
+    <span>📱 横屏全屏游玩体验更佳</span>
+    <button id="btn-mobile-banner-go" type="button" class="btn-landscape-go">一键横屏</button>
+    <button id="btn-mobile-banner-close" type="button" class="btn-landscape-close" aria-label="关闭横屏提示">✕</button>
+  </div>
+
+  <!-- Star-Shaped Collapsible Function Dock Button (Double-Click to Expand/Collapse HUD) -->
+  <button
+    id="btn-star-dock"
+    type="button"
+    class="star-dock-btn"
+    title="双击星形功能栏展开或收起界面工具"
+    aria-label="双击展开或收起功能栏"
+  >
+    <svg class="star-dock-svg" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="starDockGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fff4b8" />
+          <stop offset="50%" stop-color="#ffd15c" />
+          <stop offset="100%" stop-color="#e89424" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M32 5 L39.8 21.8 L58.2 24.3 L44.8 37.1 L48.2 55.4 L32 46.6 L15.8 55.4 L19.2 37.1 L5.8 24.3 L24.2 21.8 Z"
+        fill="url(#starDockGrad)"
+        stroke="#fff8db"
+        stroke-width="2.4"
+        stroke-linejoin="round"
+      />
+    </svg>
+    <span class="star-dock-badge">双击展开</span>
+  </button>
 
   <!-- Top Fairy-Tale Header & Navigation -->
   <header class="hud-top">
@@ -221,6 +255,9 @@
       <button id="btn-day-cycle" class="btn-ghost" title="开启或关闭24小时日出到日落与星夜循环模拟">🌅 模拟一天：关</button>
       <button id="btn-town-ambience" class="btn-ghost" title="开启或关闭小镇八音盒音乐、落雪声与微微风声">🎵 音乐风雪：关</button>
       <button id="btn-toggle-snow" class="btn-ghost" title="切换雪花强度">❄️ 飘雪</button>
+      <button id="btn-photo-mode" class="btn-ghost" title="进入游戏内拍照模式（自拍 / 他拍 + 滤镜 + 拍立得保存）">📸 拍照</button>
+      <button id="btn-pure-mode" class="btn-ghost" title="纯享版：隐藏屏幕所有按钮，长按雪地恢复">✨ 纯享版</button>
+      <button id="btn-mobile-landscape" class="btn-ghost" title="开启全屏横屏游玩">📱 横屏</button>
       <button id="btn-reset-view" class="btn-ghost" title="重置当前视角">🧭 重置视角</button>
     </div>
   </footer>
@@ -881,6 +918,61 @@
     </div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612150325"></script>
+  <!-- In-Game Photo Camera HUD (Selfie + Scenic Modes) -->
+  <section id="photo-camera-hud" class="photo-camera-hud hidden" aria-label="游戏内拍照模式">
+    <div id="cam-grid-overlay" class="cam-grid-overlay" aria-hidden="true"></div>
+    <div class="cam-frame-corners" aria-hidden="true">
+      <span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span>
+    </div>
+
+    <div class="cam-top-bar">
+      <div class="cam-mode-switch">
+        <button id="btn-cam-scenic" type="button" class="cam-pill-btn active">📷 他拍模式</button>
+        <button id="btn-cam-selfie" type="button" class="cam-pill-btn">🤳 自拍模式</button>
+      </div>
+      <div id="cam-mode-badge" class="cam-mode-badge">📷 他拍模式 · 自由构图</div>
+      <div class="cam-top-tools">
+        <button id="btn-cam-grid" type="button" class="cam-tool-btn active" title="九宫格辅助线">＃ 网格</button>
+        <button id="btn-cam-polaroid" type="button" class="cam-tool-btn active" title="拍立得相框">🖼️ 相框</button>
+        <button id="btn-cam-close" type="button" class="cam-tool-btn danger">✕ 退出拍照</button>
+      </div>
+    </div>
+
+    <div class="cam-bottom-dock">
+      <div class="cam-zoom-row">
+        <span>🔍 焦距</span>
+        <input id="cam-zoom-slider" type="range" min="26" max="68" step="1" value="48" />
+        <span id="cam-zoom-label" class="cam-zoom-label">45mm</span>
+      </div>
+
+      <div id="cam-filter-strip" class="cam-filter-strip">
+        <button type="button" class="cam-filter-chip active" data-filter-id="none">原图蓝调</button>
+        <button type="button" class="cam-filter-chip" data-filter-id="pinkFilm">粉霞胶片</button>
+        <button type="button" class="cam-filter-chip" data-filter-id="warmGold">暖金圣诞</button>
+        <button type="button" class="cam-filter-chip" data-filter-id="snowIce">冷白雪境</button>
+        <button type="button" class="cam-filter-chip" data-filter-id="softDream">复古柔光</button>
+      </div>
+
+      <button id="btn-cam-shutter" type="button" class="cam-shutter-btn" aria-label="快门拍照" title="点击拍照并冲洗拍立得">
+        <span class="cam-shutter-inner">📸</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Crisp Camera Shutter Screen Flash -->
+  <div id="cam-shutter-flash" class="cam-shutter-flash" aria-hidden="true"></div>
+
+  <!-- Polaroid Photo Preview & Download Modal -->
+  <div id="cam-preview-modal" class="cam-preview-modal hidden" role="dialog" aria-modal="true" aria-label="成片预览">
+    <div class="cam-preview-card">
+      <img id="cam-preview-img" alt="童话圣诞小镇拍照成片" />
+      <div class="cam-preview-actions">
+        <button id="btn-cam-download" type="button" class="btn-primary">💾 保存照片 PNG</button>
+        <button id="btn-cam-retake" type="button" class="btn-ghost">🔄 继续拍照</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612150340"></script>
 </body>
 </html>

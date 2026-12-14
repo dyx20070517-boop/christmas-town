@@ -494,8 +494,8 @@ export function createTownDecor(haloTexture, snowTexture) {
     metalness: 0.08
   });
 
-  // Expanded thick contoured snowy terrain mesh (236x196, 136x120 subdivs — wide panoramic expansion `扩图`!)
-  const terrainGeo = new THREE.PlaneGeometry(236, 196, 136, 120);
+  // Modestly expanded contoured snowy terrain mesh (184x172, keeping 120x112 subdivs for clean gentle snowdrifts)
+  const terrainGeo = new THREE.PlaneGeometry(184, 172, 120, 112);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
   const tColors = new Float32Array(tPos.count * 3);
@@ -507,7 +507,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
-    const z = tPos.getZ(i) - 18.0;
+    const z = tPos.getZ(i) - 16.0;
     tPos.setZ(i, z);
 
     // Compute radial distance from central walkable plaza
@@ -525,17 +525,17 @@ export function createTownDecor(haloTexture, snowTexture) {
       const flatFactor = inGrandTerraceX * inGrandTerraceZ;
       if (z < -20.5) {
         const backT = Math.min(1, (-20.5 - z) / 28.0);
-        const hillAdd = backT * 4.4 + Math.sin(x * 0.14) * 0.85 * backT + Math.cos(x * 0.08 + z * 0.09) * 0.65 * backT;
+        const hillAdd = backT * 3.6 + Math.sin(x * 0.08) * 0.55 * backT + Math.cos(x * 0.06 + z * 0.07) * 0.45 * backT;
         y += hillAdd * (1 - flatFactor);
       }
     } else if (plazaDist > 0.92) {
-      // Soft natural undulating snowdrifts & Nordic cottage hillsides around the expanded outer snowfields!
+      // Soft natural undulating snowdrifts around the modestly expanded outer snowfields!
       const edgeT = Math.min(1, (plazaDist - 0.92) / 0.85);
       const driftWave =
-        0.65 +
-        Math.sin(x * 0.18 + z * 0.15) * 0.45 +
-        Math.cos(x * 0.11 - z * 0.21) * 0.38;
-      y = edgeT * edgeT * Math.max(0.18, driftWave * 1.45);
+        0.55 +
+        Math.sin(x * 0.08 + z * 0.07) * 0.28 +
+        Math.cos(x * 0.06 - z * 0.09) * 0.22;
+      y = edgeT * edgeT * Math.max(0.14, driftWave * 1.1);
     }
 
     tPos.setY(i, y);

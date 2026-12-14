@@ -123,6 +123,7 @@ export function createThirdPersonController({
   showToast
 }) {
   let active = false;
+  let selfiePreview = false;
   let avatarId = loadSavedAvatarId();
   let avatar = null;
   let uiConfig = loadUiConfig();
@@ -886,9 +887,42 @@ export function createThirdPersonController({
     if (active) snapCameraBehindPlayer();
   }
 
+  function setSelfiePreview(enabled, elapsed = 0) {
+    selfiePreview = Boolean(enabled);
+    if (!active) {
+      holder.visible = selfiePreview;
+      if (selfiePreview) {
+        const sp = getWorldSpawn(getCurrentWorld());
+        state.pos.copy(sp.pos);
+        if (getCurrentWorld() === 'town') {
+          state.pos.set(-1.35, 0, 9.2);
+        }
+        state.yaw = 0.16; // face toward selfie lens (+Z) with town behind
+        state.velY = 0;
+        state.speedNorm = 0;
+        state.isCrouching = false;
+        state.isFlying = false;
+        holder.position.copy(state.pos);
+        holder.rotation.y = state.yaw;
+        animateAvatarPose(avatar, state, 0.016, elapsed);
+      }
+    }
+  }
+
+  function getAvatarPose() {
+    return {
+      active,
+      selfiePreview,
+      position: state.pos.clone(),
+      yaw: state.yaw,
+      isCrouching: state.isCrouching,
+      avatarId
+    };
+  }
+
   function applyActiveState(nextActive) {
     active = nextActive;
-    holder.visible = active;
+    holder.visible = active || selfiePreview;
     if (hudRoot) hudRoot.classList.toggle('hidden', !active);
     if (btnOpenSettings) btnOpenSettings.classList.toggle('hidden', !active);
     if (btnOpenAvatar) btnOpenAvatar.classList.toggle('hidden', !active);
@@ -1049,6 +1083,8 @@ export function createThirdPersonController({
     isActive: () => active,
     setEnabled,
     repositionForWorld,
+    setSelfiePreview,
+    getAvatarPose,
     update
   };
 }

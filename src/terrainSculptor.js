@@ -18,7 +18,7 @@ export function createTerrainSculptor({
   getGroundableObjects,
   showToast
 }) {
-  const STORAGE_KEY = 'christmas_town_terrain_sculpt_v1';
+  const STORAGE_KEY = 'christmas_town_terrain_sculpt_v2';
 
   let enabled = false;
   let mode = 'raise'; // null (camera-only view mode) | 'raise' | 'lower' | 'dig'
@@ -423,7 +423,7 @@ export function createTerrainSculptor({
         }
         if (rec.holeMask[i]) holes.push(i);
       }
-      return { d: diffs, h: holes };
+      return { vc: rec.posAttr.count, sx: rec.segX, sz: rec.segZ, d: diffs, h: holes };
     });
   }
 
@@ -442,6 +442,10 @@ export function createTerrainSculptor({
       payload.forEach((entry, idx) => {
         const rec = meshRecords[idx];
         if (!rec || !entry) return;
+        // Guard against stale topology mismatches (different vertex count or segment grid)
+        if (entry.vc !== undefined && (entry.vc !== rec.posAttr.count || entry.sx !== rec.segX || entry.sz !== rec.segZ)) {
+          return;
+        }
         let maxY = 0;
         let changed = false;
         let hasHoles = false;

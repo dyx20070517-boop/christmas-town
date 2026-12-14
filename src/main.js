@@ -21,6 +21,7 @@ import { createSkiJumpGame } from './skiJumpGame.js?v=202612150110';
 import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
+import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -1941,6 +1942,132 @@ const niceCreamShop = createNiceCreamShop({
   onShowToast: showToast
 });
 
+// =========================================================================
+// STAR-SHAPED COLLAPSIBLE DOCK + PURE ENJOYMENT MODE + PHOTO CAMERA + LANDSCAPE
+// =========================================================================
+const photoCamera = createPhotoCameraMode({
+  scene,
+  camera,
+  renderer,
+  controls,
+  thirdPerson,
+  showToast
+});
+
+const starDockBtn = document.getElementById('btn-star-dock');
+const starDockBadge = starDockBtn ? starDockBtn.querySelector('.star-dock-badge') : null;
+const btnPhotoMode = document.getElementById('btn-photo-mode');
+const btnPureMode = document.getElementById('btn-pure-mode');
+const btnMobileLandscape = document.getElementById('btn-mobile-landscape');
+const mobileLandscapeBanner = document.getElementById('mobile-landscape-banner');
+const btnMobileBannerGo = document.getElementById('btn-mobile-banner-go');
+const btnMobileBannerClose = document.getElementById('btn-mobile-banner-close');
+
+let hudCollapsed = true;
+let pureViewActive = false;
+
+// Default collapsed HUD so the scenic Christmas Town stays clear on startup!
+document.body.classList.add('hud-collapsed');
+
+function setHudCollapsed(nextCollapsed) {
+  hudCollapsed = Boolean(nextCollapsed);
+  document.body.classList.toggle('hud-collapsed', hudCollapsed);
+  if (starDockBadge) {
+    starDockBadge.textContent = hudCollapsed ? '双击展开' : '双击收起';
+  }
+}
+
+function enterPureViewMode() {
+  if (pureViewActive) return;
+  pureViewActive = true;
+  document.body.classList.add('pure-view-mode');
+  tooltipEl.classList.add('hidden');
+  showToast('✨ 已进入纯享观景模式：长按任意雪地或按 Esc 恢复全部界面～', 4200);
+}
+
+function exitPureViewMode() {
+  if (!pureViewActive) return;
+  pureViewActive = false;
+  document.body.classList.remove('pure-view-mode');
+  playMagicChime();
+  showToast('⭐ 已退出纯享版，恢复星形功能栏～', 2200);
+}
+
+if (starDockBtn) {
+  let lastStarTapTs = 0;
+  starDockBtn.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setHudCollapsed(!hudCollapsed);
+  });
+  starDockBtn.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastStarTapTs < 340) {
+      e.preventDefault();
+      lastStarTapTs = 0;
+      setHudCollapsed(!hudCollapsed);
+    } else {
+      lastStarTapTs = now;
+    }
+  });
+  starDockBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.detail === 1) {
+      setTimeout(() => {
+        if (lastStarTapTs === 0) return;
+      }, 240);
+      showToast('⭐ 请【双击】右上角星形按钮展开或收起全部工具栏～', 1800);
+    }
+  });
+}
+
+if (btnPureMode) {
+  btnPureMode.addEventListener('click', () => enterPureViewMode());
+}
+
+if (btnPhotoMode) {
+  btnPhotoMode.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    if (pureViewActive) exitPureViewMode();
+    if (photoCamera.isOpen()) {
+      photoCamera.close();
+    } else {
+      photoCamera.open('scenic');
+    }
+  });
+}
+
+async function enterMobileLandscapeFullscreen() {
+  try {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement && docEl.requestFullscreen) {
+      await docEl.requestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+    if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+    showToast('📱 已开启全屏横屏体验！', 2200);
+  } catch {
+    showToast('📱 请开启手机自动旋转并横持手机，即可全屏横屏游玩～', 3200);
+  }
+}
+
+if (btnMobileLandscape) {
+  btnMobileLandscape.addEventListener('click', enterMobileLandscapeFullscreen);
+}
+if (btnMobileBannerGo) {
+  btnMobileBannerGo.addEventListener('click', enterMobileLandscapeFullscreen);
+}
+if (btnMobileBannerClose && mobileLandscapeBanner) {
+  btnMobileBannerClose.addEventListener('click', () => {
+    mobileLandscapeBanner.classList.add('hidden');
+  });
+}
+if (mobileLandscapeBanner) {
+  mobileLandscapeBanner.classList.remove('hidden');
+}
+
 const ncEntryBtn = document.getElementById('btn-enter-nicecream');
 if (ncEntryBtn) {
   ncEntryBtn.addEventListener('click', () => {
@@ -2092,6 +2219,18 @@ window.addEventListener('pointerup', () => {
   airshipDraggingLook = false;
 });
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') {
+    if (pureViewActive) {
+      e.preventDefault();
+      exitPureViewMode();
+      return;
+    }
+    if (photoCamera.isOpen()) {
+      e.preventDefault();
+      photoCamera.close();
+      return;
+    }
+  }
   if (!airshipFpvActive) return;
   if (e.code === 'Escape') {
     e.preventDefault();
@@ -2259,29 +2398,33 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
   cancelLongPress();
   lpMode = mode;
   lpDurationMs =
-    mode === 'fairyLampAll'
-      ? 750
-      : mode === 'townTreeStar'
-        ? 650
-        : mode === 'townAirship'
+    mode === 'restorePureMode'
+      ? 650
+      : mode === 'fairyLampAll'
+        ? 750
+        : mode === 'townTreeStar'
           ? 650
-          : mode === 'scroll'
-            ? 1000
-            : 2000;
+          : mode === 'townAirship'
+            ? 650
+            : mode === 'scroll'
+              ? 1000
+              : 2000;
   lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
   if (lpLabel) {
     lpLabel.textContent =
-      mode === 'fairyLampAll'
-        ? '全开'
-        : mode === 'townTreeStar'
-          ? '打字机'
-          : mode === 'townAirship'
-            ? '登艇'
-            : mode === 'scroll'
-              ? '编辑'
-              : '原图';
+      mode === 'restorePureMode'
+        ? '恢复'
+        : mode === 'fairyLampAll'
+          ? '全开'
+          : mode === 'townTreeStar'
+            ? '打字机'
+            : mode === 'townAirship'
+              ? '登艇'
+              : mode === 'scroll'
+                ? '编辑'
+                : '原图';
   }
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
@@ -2298,7 +2441,9 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
       const doneMode = lpMode;
       cancelLongPress();
       suppressNextClick = true;
-      if (doneMode === 'fairyLampAll') {
+      if (doneMode === 'restorePureMode') {
+        exitPureViewMode();
+      } else if (doneMode === 'fairyLampAll') {
         playMagicChime();
         const msg = townDecor.fairyLampVillage.triggerLampShow();
         showToast(msg, 6500);
@@ -2324,6 +2469,15 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
   tooltipEl.classList.add('hidden');
+  if (worldUnlocked && pureViewActive) {
+    startLongPressWatch('restorePureMode', 0, e.clientX, e.clientY);
+    isDraggingCamera = true;
+    return;
+  }
+  if (photoCamera.isOpen()) {
+    isDraggingCamera = photoCamera.isScenicMode();
+    return;
+  }
   if (worldUnlocked && currentWorld === 'town' && terrainSculptor.handlePointerDown(e)) {
     isDraggingCamera = false;
     return;
@@ -2416,6 +2570,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 renderer.domElement.addEventListener('click', (e) => {
   if (
     !worldUnlocked ||
+    pureViewActive ||
+    photoCamera.isOpen() ||
     sceneBuilder.isEnabled() ||
     umbrellaSnow.isOpen() ||
     skiJumpGame.isOpen() ||
@@ -2754,6 +2910,7 @@ function handleDoubleAction(clientX, clientY) {
 let lastDoubleFireTs = 0;
 
 function fireDoubleActionOnce(clientX, clientY) {
+  if (pureViewActive || photoCamera.isOpen()) return;
   const now = Date.now();
   if (now - lastDoubleFireTs < 300) return;
   lastDoubleFireTs = now;
@@ -2921,11 +3078,13 @@ function animate(nowTs) {
     !niceCreamShop.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
+    !photoCamera.isSelfieMode() &&
     !tpActive &&
     !anyFpv;
-  if (!tpActive && !anyFpv) {
+  if (!tpActive && !anyFpv && !photoCamera.isSelfieMode()) {
     controls.update();
   }
+  photoCamera.update(elapsed);
 
   // In Cozy Cabin Immersive Mode, clamp camera & target strictly inside the 4 walls, floor & ceiling!
   if (!tpActive && !anyFpv && currentWorld === 'cabin' && cabinCameraMode === 'immersive' && !camTransition) {

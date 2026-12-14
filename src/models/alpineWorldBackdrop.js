@@ -176,8 +176,8 @@ function createSantaSleighSilhouetteTexture() {
 function createMeiliSnowMountainRange() {
   const mountainGroup = new THREE.Group();
 
-  // Expanded high-detail sculpted alpine ridge mesh framing the Baroque Manor + Gothic Cathedral + Town!
-  const geo = new THREE.PlaneGeometry(236, 52, 128, 44);
+  // Modestly expanded alpine ridge mesh framing the Baroque Manor + Gothic Cathedral + Town!
+  const geo = new THREE.PlaneGeometry(204, 50, 128, 44);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -230,7 +230,7 @@ function createMeiliSnowMountainRange() {
 
     // Taper smoothly down to ground level at front & back edges so there are zero floating skirts
     const edgeFadeZ = THREE.MathUtils.smoothstep(24 - Math.abs(z), 0, 7);
-    const edgeFadeX = THREE.MathUtils.smoothstep(93 - Math.abs(x), 0, 12);
+    const edgeFadeX = THREE.MathUtils.smoothstep(98 - Math.abs(x), 0, 12);
     y *= edgeFadeZ * edgeFadeX;
 
     pos.setY(i, y);
