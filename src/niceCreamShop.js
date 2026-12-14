@@ -351,46 +351,53 @@ function createCuteOwnerGirl() {
 
   torsoPivot.add(innerSweater, turtleneck, coatBack, skirt, leftArm, leftHand, rightArmPivot);
 
-  // Head & Long Wavy Hair Sculpt
+  // Head & Long Wavy Hair Sculpt (face pushed cleanly forward so dark hair never clips over face!)
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 0.68, 0.03);
 
   const face = new THREE.Mesh(new THREE.SphereGeometry(0.21, 22, 18), skinMat);
-  face.scale.set(0.94, 1.04, 0.92);
-  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.228, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
-  hairCrown.position.set(0, 0.02, -0.02);
+  face.scale.set(0.95, 1.04, 0.94);
+  face.position.set(0, 0, 0.04);
+
+  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.228, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+  hairCrown.position.set(0, 0.042, -0.035);
+  hairCrown.rotation.x = -0.36;
+
+  const hairBackSphere = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14), hairMat);
+  hairBackSphere.position.set(0, 0.01, -0.095);
+
   const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.56, 16), hairMat);
-  hairBack.position.set(0, -0.18, -0.08);
+  hairBack.position.set(0, -0.18, -0.11);
   hairBack.scale.set(1.06, 1, 0.72);
 
   // Soft curtain bangs & side locks framing cheeks + rosy blush + sparkling eyes
   const eyeMeshes = [];
   [-1, 1].forEach((side) => {
-    const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.34, 8, 10), hairMat);
-    sideLock.position.set(side * 0.17, -0.04, 0.04);
-    sideLock.rotation.z = side * 0.15;
-    const bang = new THREE.Mesh(createRoundedBoxGeo(0.15, 0.12, 0.09, 0.04, 1), hairMat);
-    bang.position.set(side * 0.09, 0.14, 0.15);
-    bang.rotation.z = side * -0.42;
+    const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.34, 8, 10), hairMat);
+    sideLock.position.set(side * 0.185, -0.05, 0.02);
+    sideLock.rotation.z = side * 0.14;
+    const bang = new THREE.Mesh(createRoundedBoxGeo(0.14, 0.10, 0.08, 0.04, 1), hairMat);
+    bang.position.set(side * 0.10, 0.15, 0.15);
+    bang.rotation.z = side * -0.45;
     const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), blushMat);
     cheek.scale.set(1.2, 0.72, 0.35);
-    cheek.position.set(side * 0.092, -0.035, 0.17);
+    cheek.position.set(side * 0.094, -0.035, 0.212);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), eyeMat);
     eye.scale.set(0.95, 1.15, 0.5);
-    eye.position.set(side * 0.068, 0.028, 0.185);
+    eye.position.set(side * 0.068, 0.028, 0.226);
     const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), sweaterMat);
-    catchlight.position.set(side * 0.074, 0.036, 0.198);
+    catchlight.position.set(side * 0.074, 0.036, 0.239);
     headPivot.add(sideLock, bang, cheek, eye, catchlight);
     eyeMeshes.push(eye);
   });
 
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), skinMat);
-  nose.position.set(0, -0.006, 0.198);
+  nose.position.set(0, -0.006, 0.238);
   const lips = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0075, 6, 12, Math.PI), lipMat);
   lips.rotation.z = Math.PI;
-  lips.position.set(0, -0.062, 0.184);
+  lips.position.set(0, -0.062, 0.225);
 
-  headPivot.add(face, hairCrown, hairBack, nose, lips);
+  headPivot.add(face, hairCrown, hairBackSphere, hairBack, nose, lips);
   torsoPivot.add(headPivot);
   g.add(torsoPivot);
 
