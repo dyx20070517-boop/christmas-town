@@ -2272,9 +2272,9 @@ function addRecessedWindow(parent, {
   const innerW = Math.max(0.2, w - frameT * 1.4);
   const innerH = Math.max(0.2, h - frameT * 1.4);
   const interiorWallMat = new THREE.MeshStandardMaterial({
-    color: variant === 'menagerie' ? 0x6baeb8 : 0xffdc9a,
-    emissive: variant === 'menagerie' ? 0x2c6e78 : 0xffb24c,
-    emissiveIntensity: 0.68,
+    color: variant === 'menagerie' ? 0xffe4a0 : 0xffe2a4,
+    emissive: variant === 'menagerie' ? 0xffc86a : 0xffba4c,
+    emissiveIntensity: variant === 'menagerie' ? 1.35 : 1.45,
     roughness: 0.72,
     side: THREE.BackSide
   });
@@ -2365,9 +2365,9 @@ function addRecessedWindow(parent, {
     g.add(miniTree, miniStar);
   }
   const glassMat = new THREE.MeshStandardMaterial({
-    color: variant === 'menagerie' ? 0xbef0f8 : 0xfff4d8,
-    emissive: variant === 'menagerie' ? 0x388894 : 0xffb852,
-    emissiveIntensity: 0.16,
+    color: variant === 'menagerie' ? 0xdff6fa : 0xfff4d8,
+    emissive: variant === 'menagerie' ? 0xffcb6e : 0xffbe52,
+    emissiveIntensity: 0.42,
     transparent: true,
     opacity: 0.28,
     roughness: 0.08,
@@ -5020,6 +5020,492 @@ function createAlpineWorldBackdrop(haloTexture) {
 }
   return { createAlpineWorldBackdrop };
 })();
+const __mod_8 = (() => {
+const { createFairyPineTree, tagEditable, tagInteractive } = __mod_3;
+const { addSnowCap, createRoundedBoxGeo, createTaperedCurveGeo } = __mod_5;
+function createOceanWaveTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1b6480';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let row = 0; row < 48; row++) {
+    const y = (row / 48) * 512;
+    ctx.strokeStyle = row % 2 === 0 ? 'rgba(210, 244, 255, 0.22)' : 'rgba(10, 48, 68, 0.26)';
+    ctx.lineWidth = row % 3 === 0 ? 2.4 : 1.5;
+    ctx.beginPath();
+    for (let x = 0; x <= 512; x += 16) {
+      const wy = y + Math.sin((x / 512) * Math.PI * 4 + row * 0.9) * 3.5;
+      if (x === 0) ctx.moveTo(x, wy);
+      else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+  }
+  for (let i = 0; i < 220; i++) {
+    const gx = (i * 97.3) % 512;
+    const gy = (i * 151.7) % 512;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 252, 240, 0.24)' : 'rgba(164, 230, 252, 0.16)';
+    ctx.fillRect(gx, gy, 14 + (i % 18), 1.8);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(22, 10);
+  return tex;
+}
+function createClapboardBlueTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#7bb4dc';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 16) {
+    ctx.fillStyle = 'rgba(22, 52, 82, 0.18)';
+    ctx.fillRect(x, 0, 2, 256);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(x + 2, 0, 2, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+}
+/**
+ * Builds the Iconic Pastel-Blue Nordic Coastal Christmas Cottage from Reference Photos 1 & 2:
+ * - Sky-blue vertical clapboard walls, crisp white trim & corner posts
+ * - Snow-blanketed steep gable roof with glowing eaves fairy lights
+ * - Bright warm golden multi-pane windows + semi-circular attic fanlight
+ * - White balustraded coastal porch & stairs + glowing porch lantern
+ * - Miniature Santa & 3-Reindeer Sleigh perched cleanly on the snowy roof ridge!
+ * - Decorated coastal Christmas tree with glowing golden 5-pointed star beside the porch!
+ */
+function createCoastalBlueCottage(clapboardTex, haloTexture, scale = 1.0) {
+  const cottage = new THREE.Group();
+  const blueWallMat = new THREE.MeshStandardMaterial({ map: clapboardTex, roughness: 0.72 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xf7faff, roughness: 0.56 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0xf2f7ff, roughness: 0.85 });
+  const warmWindowMat = new THREE.MeshStandardMaterial({
+    color: 0xffe4a4,
+    emissive: 0xffba42,
+    emissiveIntensity: 1.78,
+    roughness: 0.2
+  });
+  const fairyBulbMat = new THREE.MeshStandardMaterial({
+    color: 0xfff5d4,
+    emissive: 0xffcc58,
+    emissiveIntensity: 2.35
+  });
+  const sleighRedMat = new THREE.MeshStandardMaterial({ color: 0xc4222c, roughness: 0.48 });
+  const deerMat = new THREE.MeshStandardMaterial({ color: 0x9b643a, roughness: 0.65 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.72, roughness: 0.28 });
+  const w = 4.4;
+  const h = 2.6;
+  const d = 4.0;
+  const basePlinth = new THREE.Mesh(createRoundedBoxGeo(w + 0.3, 0.5, d + 0.3, 0.08, 1), roofMat);
+  basePlinth.position.y = 0.25;
+  const body = new THREE.Mesh(createRoundedBoxGeo(w, h, d, 0.06, 1), blueWallMat);
+  body.position.y = h * 0.5 + 0.45;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  cottage.add(basePlinth, body);
+  [-w * 0.49, w * 0.49].forEach((cx) => {
+    [-d * 0.49, d * 0.49].forEach((cz) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.14), trimMat);
+      post.position.set(cx, h * 0.5 + 0.45, cz);
+      cottage.add(post);
+    });
+  });
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-w * 0.5, 0);
+  gableShape.lineTo(w * 0.5, 0);
+  gableShape.lineTo(0, 2.05);
+  gableShape.closePath();
+  const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: d, bevelEnabled: false });
+  gableGeo.translate(0, 0, -d * 0.5);
+  const gableMesh = new THREE.Mesh(gableGeo, blueWallMat);
+  gableMesh.position.y = h + 0.45;
+  cottage.add(gableMesh);
+  const slopeLen = Math.hypot(w * 0.5 + 0.42, 2.15);
+  const slopeAng = Math.atan2(2.15, w * 0.5 + 0.15);
+  [-1, 1].forEach((side) => {
+    const roofPanel = new THREE.Mesh(createRoundedBoxGeo(slopeLen, 0.18, d + 0.56, 0.05, 1), roofMat);
+    roofPanel.position.set(side * (w * 0.27), h + 1.48, 0);
+    roofPanel.rotation.z = -side * slopeAng;
+    roofPanel.castShadow = true;
+    cottage.add(roofPanel);
+  });
+  [-d * 0.5 - 0.26, d * 0.5 + 0.26].forEach((ez) => {
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8;
+      [-1, 1].forEach((side) => {
+        const bx = side * THREE.MathUtils.lerp(0.05, w * 0.54, t);
+        const by = THREE.MathUtils.lerp(h + 2.48, h + 0.42, t);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048, 6, 6), fairyBulbMat);
+        bulb.position.set(bx, by, ez);
+        cottage.add(bulb);
+      });
+    }
+  });
+  addSnowCap(cottage, { x: 0, y: h + 2.52, z: 0, w: 0.45, h: 0.12, d: d + 0.4 });
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.35, 0.42), new THREE.MeshStandardMaterial({ color: 0x5c6878, roughness: 0.78 }));
+  chimney.position.set(1.05, h + 2.15, -0.75);
+  cottage.add(chimney);
+  [-d * 0.5 - 0.03, d * 0.5 + 0.03].forEach((wz, faceIdx) => {
+    const zSign = faceIdx === 0 ? -1 : 1;
+    const atticWin = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.86, 0.08), warmWindowMat);
+    atticWin.position.set(0, h + 0.92, wz);
+    const atticFrame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.98, 0.05), trimMat);
+    atticFrame.position.set(0, h + 0.92, wz - zSign * 0.02);
+    const fanlight = new THREE.Mesh(new THREE.CircleGeometry(0.32, 14, 0, Math.PI), warmWindowMat);
+    fanlight.position.set(0, h + 1.54, wz + zSign * 0.03);
+    if (zSign < 0) fanlight.rotation.y = Math.PI;
+    cottage.add(atticFrame, atticWin, fanlight);
+    const lowerWin = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.94, 0.08), warmWindowMat);
+    lowerWin.position.set(0.88, 1.72, wz);
+    const lowerFrame = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.06, 0.05), trimMat);
+    lowerFrame.position.set(0.88, 1.72, wz - zSign * 0.02);
+    const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.38, 0.08), warmWindowMat);
+    doorGlass.position.set(-0.78, 1.52, wz);
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.94, 1.52, 0.05), trimMat);
+    doorFrame.position.set(-0.78, 1.52, wz - zSign * 0.02);
+    cottage.add(lowerFrame, lowerWin, doorFrame, doorGlass);
+    const sconce = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), fairyBulbMat);
+    sconce.position.set(-0.22, 1.88, wz + zSign * 0.08);
+    cottage.add(sconce);
+  });
+  [-w * 0.5 - 0.03, w * 0.5 + 0.03].forEach((wx) => {
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 1.12), warmWindowMat);
+    sw.position.set(wx, 1.72, 0);
+    cottage.add(sw);
+  });
+  const deck = new THREE.Mesh(createRoundedBoxGeo(w + 0.5, 0.16, 1.35, 0.04, 1), trimMat);
+  deck.position.set(0, 0.55, d * 0.5 + 0.62);
+  cottage.add(deck);
+  for (let p = -4; p <= 4; p++) {
+    const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.62, 6), trimMat);
+    bal.position.set(p * 0.52, 0.94, d * 0.5 + 1.24);
+    cottage.add(bal);
+  }
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, 0.07, 0.08), trimMat);
+  topRail.position.set(0, 1.26, d * 0.5 + 1.24);
+  cottage.add(topRail);
+  const roofSleigh = new THREE.Group();
+  roofSleigh.position.set(-0.4, h + 2.66, 0.35);
+  const sBody = new THREE.Mesh(createRoundedBoxGeo(0.56, 0.24, 0.28, 0.05, 1), sleighRedMat);
+  const santaBall = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), sleighRedMat);
+  santaBall.position.set(-0.1, 0.18, 0);
+  const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), trimMat);
+  santaHead.position.set(-0.1, 0.34, 0);
+  roofSleigh.add(sBody, santaBall, santaHead);
+  [0.52, 0.96, 1.40].forEach((dx) => {
+    const deer = new THREE.Group();
+    deer.position.set(dx, 0.06, 0);
+    const db = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.18, 4, 6), deerMat);
+    db.rotation.z = Math.PI / 2;
+    const dh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), deerMat);
+    dh.position.set(0.11, 0.09, 0);
+    deer.add(db, dh);
+    roofSleigh.add(deer);
+  });
+  cottage.add(roofSleigh);
+  const treeLights = [];
+  const coastalTree = createFairyPineTree({
+    height: 4.5,
+    radius: 1.55,
+    layers: 5,
+    decorated: true,
+    lightsBucket: treeLights,
+    haloTexture
+  });
+  coastalTree.position.set(-w * 0.5 - 1.35, 0.1, d * 0.45);
+  const starTop = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), fairyBulbMat);
+  starTop.position.set(-w * 0.5 - 1.35, 4.78, d * 0.45);
+  cottage.add(coastalTree, starTop);
+  const porchGlow = new THREE.PointLight(0xffcb78, 2.2, 12, 1.5);
+  porchGlow.position.set(0, 1.9, d * 0.5 + 0.95);
+  cottage.add(porchGlow);
+  cottage.scale.setScalar(scale);
+  return cottage;
+}
+/**
+ * Builds a Sculpted 3D Breaching Humpback Whale (`座头鲸`)!
+ */
+function createHumpbackWhale() {
+  const whale = new THREE.Group();
+  const dorsalMat = new THREE.MeshStandardMaterial({ color: 0x203b58, roughness: 0.32, metalness: 0.16 });
+  const bellyMat = new THREE.MeshStandardMaterial({ color: 0xdfeaf4, roughness: 0.45 });
+  const bodyGeo = createTaperedCurveGeo(
+    [
+      new THREE.Vector3(0, 0.05, 4.8),
+      new THREE.Vector3(0, 0.42, 2.4),
+      new THREE.Vector3(0, 0.48, 0.0),
+      new THREE.Vector3(0, 0.22, -2.5),
+      new THREE.Vector3(0, 0.0, -5.0)
+    ],
+    (t) => {
+      if (t < 0.25) return THREE.MathUtils.lerp(0.26, 1.25, t / 0.25);
+      if (t < 0.52) return THREE.MathUtils.lerp(1.25, 1.05, (t - 0.25) / 0.27);
+      return THREE.MathUtils.lerp(1.05, 0.18, (t - 0.52) / 0.48);
+    },
+    26,
+    14
+  );
+  const bodyMesh = new THREE.Mesh(bodyGeo, dorsalMat);
+  whale.add(bodyMesh);
+  const bellyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.86, 4.4, 8, 12), bellyMat);
+  bellyMesh.rotation.x = Math.PI / 2;
+  bellyMesh.scale.set(0.95, 0.62, 1);
+  bellyMesh.position.set(0, -0.26, 1.0);
+  whale.add(bellyMesh);
+  [-1, 1].forEach((side) => {
+    const finGeo = createTaperedCurveGeo(
+      [
+        new THREE.Vector3(side * 0.9, -0.1, 1.3),
+        new THREE.Vector3(side * 2.5, -0.35, 0.5),
+        new THREE.Vector3(side * 3.8, -0.45, -0.4)
+      ],
+      (t) => THREE.MathUtils.lerp(0.36, 0.07, t),
+      10,
+      8
+    );
+    const fin = new THREE.Mesh(finGeo, dorsalMat);
+    fin.scale.y = 0.28;
+    whale.add(fin);
+  });
+  [-1, 1].forEach((side) => {
+    const fluke = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.14, 0.95, 0.05, 1), dorsalMat);
+    fluke.position.set(side * 0.86, 0.02, -5.25);
+    fluke.rotation.y = side * -0.34;
+    whale.add(fluke);
+  });
+  const dorsalBump = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.65, 8), dorsalMat);
+  dorsalBump.position.set(0, 1.02, -1.6);
+  dorsalBump.rotation.x = -0.5;
+  whale.add(dorsalBump);
+  return whale;
+}
+/**
+ * Builds a Sleek Sculpted 3D Leaping Dolphin (`跃海小海豚`)!
+ */
+function createLeapingDolphin() {
+  const dolphin = new THREE.Group();
+  const backMat = new THREE.MeshStandardMaterial({ color: 0x3f78a4, roughness: 0.24, metalness: 0.22 });
+  const bellyMat = new THREE.MeshStandardMaterial({ color: 0xeaf4fc, roughness: 0.35 });
+  const bodyGeo = createTaperedCurveGeo(
+    [
+      new THREE.Vector3(0, -0.05, 1.75),
+      new THREE.Vector3(0, 0.12, 1.05),
+      new THREE.Vector3(0, 0.22, 0.15),
+      new THREE.Vector3(0, 0.08, -0.85),
+      new THREE.Vector3(0, -0.04, -1.65)
+    ],
+    (t) => {
+      if (t < 0.2) return THREE.MathUtils.lerp(0.06, 0.32, t / 0.2);
+      if (t < 0.45) return THREE.MathUtils.lerp(0.32, 0.38, (t - 0.2) / 0.25);
+      return THREE.MathUtils.lerp(0.38, 0.06, (t - 0.45) / 0.55);
+    },
+    20,
+    12
+  );
+  dolphin.add(new THREE.Mesh(bodyGeo, backMat));
+  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.1, 6, 10), bellyMat);
+  belly.rotation.x = Math.PI / 2;
+  belly.scale.set(0.9, 0.55, 1);
+  belly.position.set(0, -0.04, 0.35);
+  dolphin.add(belly);
+  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 8), backMat);
+  dorsal.position.set(0, 0.46, -0.05);
+  dorsal.rotation.x = -0.45;
+  dorsal.scale.x = 0.28;
+  dolphin.add(dorsal);
+  [-1, 1].forEach((side) => {
+    const flipper = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 0.22), backMat);
+    flipper.position.set(side * 0.36, -0.05, 0.45);
+    flipper.rotation.y = side * -0.45;
+    flipper.rotation.z = side * -0.35;
+    const fluke = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.24), backMat);
+    fluke.position.set(side * 0.22, -0.04, -1.72);
+    fluke.rotation.y = side * -0.32;
+    dolphin.add(flipper, fluke);
+  });
+  return dolphin;
+}
+/**
+ * Builds the Northern Ocean Behind the Mountains, 3 Pastel-Blue Coastal Christmas Cottages
+ * (per both Reference Images), Breaching Whale, and 3 Leaping Dolphins!
+ */
+function createSeasideWorld(haloTexture) {
+  const group = new THREE.Group();
+  const waveTex = createOceanWaveTexture();
+  const oceanMat = new THREE.MeshStandardMaterial({
+    map: waveTex,
+    color: 0xffffff,
+    roughness: 0.22,
+    metalness: 0.32
+  });
+  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(460, 175, 1, 1), oceanMat);
+  oceanMesh.rotation.x = -Math.PI / 2;
+  oceanMesh.position.set(0, -0.35, -162);
+  oceanMesh.receiveShadow = true;
+  group.add(oceanMesh);
+  const coastSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef5ff, roughness: 0.86 });
+  const shoreFoamMat = new THREE.MeshStandardMaterial({
+    color: 0xf4fbff,
+    transparent: true,
+    opacity: 0.65,
+    roughness: 0.55
+  });
+  const coastalRidge = new THREE.Mesh(createRoundedBoxGeo(165, 2.2, 22, 0.9, 2), coastSnowMat);
+  coastalRidge.position.set(0, -0.75, -83);
+  coastalRidge.receiveShadow = true;
+  const foamStrip = new THREE.Mesh(new THREE.PlaneGeometry(210, 4.2), shoreFoamMat);
+  foamStrip.rotation.x = -Math.PI / 2;
+  foamStrip.position.set(0, -0.28, -93.5);
+  group.add(coastalRidge, foamStrip);
+  const clapboardTex = createClapboardBlueTexture();
+  const coastalSpecs = [
+    { pos: [-26, 0.15, -87], rotY: -0.28, scale: 1.02, name: '🏡 海岸粉蓝圣诞木屋 · 西湾' },
+    { pos: [4, 0.18, -89], rotY: 0.12, scale: 1.08, name: '🏡 海岸粉蓝圣诞木屋 · 中央港湾' },
+    { pos: [33, 0.15, -86], rotY: 0.36, scale: 1.0, name: '🏡 海岸粉蓝圣诞木屋 · 东湾' }
+  ];
+  coastalSpecs.forEach((sp) => {
+    const c = createCoastalBlueCottage(clapboardTex, haloTexture, sp.scale);
+    c.position.set(...sp.pos);
+    c.rotation.y = sp.rotY;
+    tagEditable(c, sp.name);
+    tagInteractive(c, {
+      type: 'decorToast',
+      message: `${sp.name}：粉蓝立板墙搭配屋顶圣诞老人雪橇与岸边星光圣诞树，窗外就是鲸鱼与海豚跃出的北国大海！`
+    });
+    group.add(c);
+  });
+  const splashRingGeo = new THREE.RingGeometry(0.65, 1.15, 24);
+  splashRingGeo.rotateX(-Math.PI / 2);
+  const splashes = [];
+  function triggerSplash(x, z, maxScale = 7.5) {
+    const ring = splashes.find((s) => !s.active);
+    if (!ring) return;
+    ring.active = true;
+    ring.age = 0;
+    ring.maxScale = maxScale;
+    ring.mesh.position.set(x, -0.22, z);
+    ring.mesh.visible = true;
+  }
+  for (let i = 0; i < 8; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xf0fbff,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(splashRingGeo, mat);
+    mesh.visible = false;
+    group.add(mesh);
+    splashes.push({ mesh, mat, active: false, age: 0, maxScale: 6.5 });
+  }
+  const whale = createHumpbackWhale();
+  whale.scale.setScalar(1.38);
+  whale.position.set(-12, -5, -126);
+  tagInteractive(whale, {
+    type: 'decorToast',
+    message: '🐋 北国深海座头鲸：每隔数秒就会高高跃出海面翻身入水，溅起白色浪花！'
+  });
+  group.add(whale);
+  let whaleWasAbove = false;
+  const dolphinConfigs = [
+    { x: 14, z: -115, offset: 0.0 },
+    { x: 20.5, z: -120, offset: 0.55 },
+    { x: 27, z: -125, offset: 1.1 }
+  ];
+  const dolphins = dolphinConfigs.map((cfg) => {
+    const d = createLeapingDolphin();
+    d.scale.setScalar(1.18);
+    d.position.set(cfg.x, -3, cfg.z);
+    tagInteractive(d, {
+      type: 'decorToast',
+      message: '🐬 小海豚三剑客：正结伴依次跃出雪山后的湛蓝海面嬉戏！'
+    });
+    group.add(d);
+    return { ...cfg, mesh: d, wasAbove: false };
+  });
+  function update(dt, elapsed) {
+    waveTex.offset.x = (elapsed * 0.018) % 1;
+    waveTex.offset.y = (elapsed * 0.032) % 1;
+    const wCycle = 11.0;
+    const wT = (elapsed % wCycle) / wCycle;
+    const isBreaching = wT > 0.36 && wT < 0.78;
+    let whaleAbove = false;
+    if (isBreaching) {
+      const p = (wT - 0.36) / 0.42; // 0..1 across breach arc
+      const arc = Math.sin(p * Math.PI);
+      const wy = -4.2 + arc * 12.6; // reaches +8.4 high above sea!
+      const wz = -132 + p * 16;
+      const pitch = THREE.MathUtils.lerp(-0.92, 0.85, p);
+      whale.position.set(-12 + Math.sin(p * Math.PI) * 1.6, wy, wz);
+      whale.rotation.set(pitch, 0.24, Math.sin(p * Math.PI * 1.2) * 0.55);
+      whaleAbove = wy > -0.6;
+      if (whaleAbove && !whaleWasAbove) {
+        triggerSplash(whale.position.x, whale.position.z, 9.2);
+      } else if (!whaleAbove && whaleWasAbove) {
+        triggerSplash(whale.position.x, whale.position.z, 11.0);
+      }
+    } else {
+      whale.position.set(-12, -4.4, -126);
+      whale.rotation.set(0, 0.24, 0);
+    }
+    whaleWasAbove = whaleAbove;
+    const dCycle = 7.6;
+    for (const d of dolphins) {
+      const dtMod = ((elapsed - d.offset) % dCycle + dCycle) % dCycle;
+      const dT = dtMod / dCycle;
+      let above = false;
+      if (dT < 0.36) {
+        const p = dT / 0.36;
+        const arc = Math.sin(p * Math.PI);
+        const dy = -2.2 + arc * 7.2; // leaps up to y = +5.0!
+        const dz = d.z - 6 + p * 12;
+        const pitch = THREE.MathUtils.lerp(-0.98, 0.98, p);
+        d.mesh.position.set(d.x, dy, dz);
+        d.mesh.rotation.set(pitch, -0.35, 0);
+        above = dy > -0.4;
+        if (above && !d.wasAbove) {
+          triggerSplash(d.x, dz, 4.2);
+        } else if (!above && d.wasAbove) {
+          triggerSplash(d.x, dz, 4.8);
+        }
+      } else {
+        d.mesh.position.set(d.x, -2.5, d.z);
+        d.mesh.rotation.set(0, -0.35, 0);
+      }
+      d.wasAbove = above;
+    }
+    for (const sp of splashes) {
+      if (!sp.active) continue;
+      sp.age += dt * 0.95;
+      if (sp.age >= 1) {
+        sp.active = false;
+        sp.mesh.visible = false;
+      } else {
+        const s = THREE.MathUtils.lerp(1.0, sp.maxScale, sp.age);
+        sp.mesh.scale.setScalar(s);
+        sp.mat.opacity = (1 - sp.age) * 0.82;
+      }
+    }
+  }
+  return {
+    group,
+    oceanMesh,
+    update
+  };
+}
+  return { createSeasideWorld };
+})();
 const __mod_2 = (() => {
 const {
   createCandyStripeTexture,
@@ -5032,12 +5518,13 @@ const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = 
 const { createFairyLampVillage } = __mod_4;
 const { createVintageCarousel } = __mod_6;
 const { createAlpineWorldBackdrop } = __mod_7;
+const { createSeasideWorld } = __mod_8;
 function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
   const skyTex = createStarrySkyTexture();
   const skyDomeMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide });
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(260, 36, 24),
+    new THREE.SphereGeometry(340, 36, 24),
     skyDomeMat
   );
   group.add(skyDome);
@@ -5060,9 +5547,30 @@ function createTownDecor(haloTexture, snowTexture) {
     moonHalo.position.copy(moon.position);
     group.add(moonHalo);
   }
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xffe69c });
+  const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(6.8, 24, 20), sunMat);
+  sunOrb.visible = false;
+  group.add(sunOrb);
+  let sunHalo = null;
+  if (haloTexture) {
+    sunHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: haloTexture,
+        color: 0xffc66e,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false
+      })
+    );
+    sunHalo.scale.set(54, 54, 1);
+    sunHalo.visible = false;
+    group.add(sunHalo);
+  }
   const alpineBackdrop = createAlpineWorldBackdrop(haloTexture);
   alpineBackdrop.setMoonAnchor(moon.position);
   group.add(alpineBackdrop.group);
+  const seasideWorld = createSeasideWorld(haloTexture);
+  group.add(seasideWorld.group);
   const skyMoodTexCache = {};
   function buildSkyMoodTexture(moodKey) {
     if (skyMoodTexCache[moodKey]) return skyMoodTexCache[moodKey];
@@ -5243,6 +5751,10 @@ function createTownDecor(haloTexture, snowTexture) {
     return tex;
   }
   function setSkyMood(moodKey) {
+    sunOrb.visible = false;
+    if (sunHalo) sunHalo.visible = false;
+    moon.visible = true;
+    if (moonHalo) moonHalo.visible = true;
     skyDomeMat.map = buildSkyMoodTexture(moodKey);
     skyDomeMat.needsUpdate = true;
     if (moodKey === 'auroraSnow') {
@@ -5273,6 +5785,137 @@ function createTownDecor(haloTexture, snowTexture) {
     alpineBackdrop.setMoonAnchor(moon.position);
   }
   setSkyMood('blueMilkyWay');
+  const dayCycleCanvas = document.createElement('canvas');
+  dayCycleCanvas.width = 256;
+  dayCycleCanvas.height = 128;
+  const dayCycleCtx = dayCycleCanvas.getContext('2d');
+  const dayCycleTex = new THREE.CanvasTexture(dayCycleCanvas);
+  dayCycleTex.colorSpace = THREE.SRGBColorSpace;
+  let lastDayDrawHour = -999;
+  const DAY_KEYFRAMES = [
+    { h: 0.0, label: '🌙 蓝调星夜', zenith: 0x060c24, mid: 0x162254, horiz: 0x263268, stars: 0.92, fog: 0x0b1a44, hemiSky: 0x8cb2ff, hemiGnd: 0x242a58, hemiInt: 1.24, dirCol: 0xc2d8ff, dirInt: 1.32, fillCol: 0xffcb8a, fillInt: 0.82 },
+    { h: 5.0, label: '🌌 拂晓微光', zenith: 0x121d48, mid: 0x3b3c72, horiz: 0x86628e, stars: 0.55, fog: 0x272c58, hemiSky: 0x8ea8e8, hemiGnd: 0x3c345c, hemiInt: 1.30, dirCol: 0xffc6c0, dirInt: 1.28, fillCol: 0xffc694, fillInt: 0.86 },
+    { h: 6.8, label: '🌅 粉金日出', zenith: 0x3d74bd, mid: 0x9ec4e8, horiz: 0xf6a4b4, stars: 0.08, fog: 0x8295b8, hemiSky: 0xb6d6ff, hemiGnd: 0x987488, hemiInt: 1.48, dirCol: 0xffbd8a, dirInt: 1.72, fillCol: 0xffd8b4, fillInt: 0.98 },
+    { h: 12.0, label: '☀️ 暖阳晴雪', zenith: 0x3282db, mid: 0x76b8f2, horiz: 0xd6eeff, stars: 0.0, fog: 0x9bc8ef, hemiSky: 0xd4ecff, hemiGnd: 0x84a8d2, hemiInt: 1.56, dirCol: 0xfff2da, dirInt: 1.92, fillCol: 0xc6e2ff, fillInt: 1.02 },
+    { h: 16.5, label: '🌤️ 暖金午后', zenith: 0x2b6bc4, mid: 0x72a6de, horiz: 0xf4cfa0, stars: 0.0, fog: 0x889ec4, hemiSky: 0xbcd4f8, hemiGnd: 0x886c68, hemiInt: 1.48, dirCol: 0xffcf88, dirInt: 1.82, fillCol: 0xffdcb0, fillInt: 0.96 },
+    { h: 18.2, label: '🌇 蓝粉落日', zenith: 0x224486, mid: 0x627ec2, horiz: 0xf48c7e, stars: 0.22, fog: 0x484d78, hemiSky: 0x7aa4e6, hemiGnd: 0x7a4258, hemiInt: 1.38, dirCol: 0xff8a68, dirInt: 1.66, fillCol: 0xffb894, fillInt: 0.92 },
+    { h: 20.0, label: '🌆 紫霞暮色', zenith: 0x16143c, mid: 0x4a2c6e, horiz: 0x8e4c78, stars: 0.68, fog: 0x281e48, hemiSky: 0x9e78d4, hemiGnd: 0x482c58, hemiInt: 1.28, dirCol: 0xd8a8ff, dirInt: 1.38, fillCol: 0xffa68a, fillInt: 0.85 },
+    { h: 24.0, label: '🌙 蓝调星夜', zenith: 0x060c24, mid: 0x162254, horiz: 0x263268, stars: 0.92, fog: 0x0b1a44, hemiSky: 0x8cb2ff, hemiGnd: 0x242a58, hemiInt: 1.24, dirCol: 0xc2d8ff, dirInt: 1.32, fillCol: 0xffcb8a, fillInt: 0.82 }
+  ];
+  const _cA = new THREE.Color();
+  const _cB = new THREE.Color();
+  const _cZen = new THREE.Color();
+  const _cMid = new THREE.Color();
+  const _cHor = new THREE.Color();
+  const _cFog = new THREE.Color();
+  const _cHemiSky = new THREE.Color();
+  const _cHemiGnd = new THREE.Color();
+  const _cDir = new THREE.Color();
+  const _cFill = new THREE.Color();
+  function lerpHex(hexA, hexB, t, out) {
+    _cA.setHex(hexA);
+    _cB.setHex(hexB);
+    return out.copy(_cA).lerp(_cB, t);
+  }
+  function applyDayCycleTime(hourRaw) {
+    const h = ((hourRaw % 24) + 24) % 24;
+    let k0 = DAY_KEYFRAMES[0];
+    let k1 = DAY_KEYFRAMES[1];
+    for (let i = 0; i < DAY_KEYFRAMES.length - 1; i++) {
+      if (h >= DAY_KEYFRAMES[i].h && h <= DAY_KEYFRAMES[i + 1].h) {
+        k0 = DAY_KEYFRAMES[i];
+        k1 = DAY_KEYFRAMES[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(0.001, k1.h - k0.h);
+    const t = THREE.MathUtils.clamp((h - k0.h) / span, 0, 1);
+    lerpHex(k0.zenith, k1.zenith, t, _cZen);
+    lerpHex(k0.mid, k1.mid, t, _cMid);
+    lerpHex(k0.horiz, k1.horiz, t, _cHor);
+    lerpHex(k0.fog, k1.fog, t, _cFog);
+    lerpHex(k0.hemiSky, k1.hemiSky, t, _cHemiSky);
+    lerpHex(k0.hemiGnd, k1.hemiGnd, t, _cHemiGnd);
+    lerpHex(k0.dirCol, k1.dirCol, t, _cDir);
+    lerpHex(k0.fillCol, k1.fillCol, t, _cFill);
+    const starsAlpha = THREE.MathUtils.lerp(k0.stars, k1.stars, t);
+    const hemiInt = THREE.MathUtils.lerp(k0.hemiInt, k1.hemiInt, t);
+    const dirInt = THREE.MathUtils.lerp(k0.dirInt, k1.dirInt, t);
+    const fillInt = THREE.MathUtils.lerp(k0.fillInt, k1.fillInt, t);
+    if (Math.abs(h - lastDayDrawHour) > 0.08 || skyDomeMat.map !== dayCycleTex) {
+      lastDayDrawHour = h;
+      const g = dayCycleCtx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0.0, `#${_cZen.getHexString()}`);
+      g.addColorStop(0.54, `#${_cMid.getHexString()}`);
+      g.addColorStop(0.84, `#${_cHor.getHexString()}`);
+      g.addColorStop(1.0, `#${_cFog.getHexString()}`);
+      dayCycleCtx.fillStyle = g;
+      dayCycleCtx.fillRect(0, 0, 256, 128);
+      if (starsAlpha > 0.03) {
+        dayCycleCtx.fillStyle = `rgba(255, 250, 236, ${(starsAlpha * 0.88).toFixed(3)})`;
+        for (let s = 0; s < 140; s++) {
+          const sx = (s * 47.3) % 256;
+          const sy = (s * 21.7) % 86;
+          dayCycleCtx.fillRect(sx, sy, s % 5 === 0 ? 1.5 : 1.0, s % 5 === 0 ? 1.5 : 1.0);
+        }
+      }
+      dayCycleTex.needsUpdate = true;
+      if (skyDomeMat.map !== dayCycleTex) {
+        skyDomeMat.map = dayCycleTex;
+        skyDomeMat.needsUpdate = true;
+      }
+    }
+    const isDaySun = h >= 5.5 && h <= 18.6;
+    sunOrb.visible = isDaySun;
+    if (sunHalo) sunHalo.visible = isDaySun;
+    let sunPos = [16, 28, -22];
+    if (isDaySun) {
+      const sunProg = THREE.MathUtils.clamp((h - 5.5) / 13.1, 0, 1);
+      const sx = THREE.MathUtils.lerp(56, -56, sunProg);
+      const sy = 14 + Math.sin(sunProg * Math.PI) * 38;
+      const sz = -86;
+      sunOrb.position.set(sx, sy, sz);
+      sunMat.color.copy(_cDir).lerp(new THREE.Color(0xfff5d4), 0.35);
+      if (sunHalo) {
+        sunHalo.position.set(sx, sy, sz);
+        sunHalo.material.color.copy(_cDir);
+        sunHalo.material.opacity = 0.62 + (1 - Math.sin(sunProg * Math.PI)) * 0.25;
+      }
+      sunPos = [sx * 0.45, Math.max(12, sy * 0.65), -26];
+    }
+    const moonProg = h >= 17.5 ? (h - 17.5) / 12.8 : (h + 6.5) / 12.8;
+    const moonVisible = moonProg >= 0 && moonProg <= 1.02;
+    moon.visible = moonVisible;
+    if (moonHalo) moonHalo.visible = moonVisible;
+    if (moonVisible) {
+      const mp = THREE.MathUtils.clamp(moonProg, 0, 1);
+      const mx = THREE.MathUtils.lerp(42, -32, mp);
+      const my = 18 + Math.sin(mp * Math.PI) * 26;
+      moon.position.set(mx, my, -84);
+      moonMat.color.setHex(0xfff4d6);
+      if (moonHalo) {
+        moonHalo.position.copy(moon.position);
+        moonHalo.material.color.setHex(0xffe9a6);
+        moonHalo.scale.set(38, 38, 1);
+      }
+      alpineBackdrop.setMoonAnchor(moon.position);
+    }
+    const hh = String(Math.floor(h)).padStart(2, '0');
+    const mm = String(Math.floor((h % 1) * 60)).padStart(2, '0');
+    return {
+      fog: _cFog.getHex(),
+      hemiSky: _cHemiSky.getHex(),
+      hemiGnd: _cHemiGnd.getHex(),
+      hemiInt,
+      sunCol: _cDir.getHex(),
+      sunInt: dirInt,
+      sunPos,
+      fillCol: _cFill.getHex(),
+      fillInt,
+      phaseLabel: (t < 0.5 ? k0 : k1).label,
+      timeStr: `${hh}:${mm}`
+    };
+  }
   const sparklingSnowTex = createSparklingSnowTexture();
   const outerSnowMat = new THREE.MeshStandardMaterial({
     map: sparklingSnowTex,
@@ -6222,6 +6865,7 @@ function createTownDecor(haloTexture, snowTexture) {
     fairyLampVillage.update(dt, elapsed);
     townCarousel.update(dt, elapsed);
     alpineBackdrop.update(dt, elapsed);
+    seasideWorld.update(dt, elapsed);
     if (paradeState.active) {
       paradeState.elapsed += dt;
       const p = Math.min(1, paradeState.elapsed / paradeState.duration);
@@ -6419,17 +7063,19 @@ function createTownDecor(haloTexture, snowTexture) {
     sculptMeshes: [snowTerrain, ...alpineBackdrop.sculptMeshes],
     toggleSnow,
     setSkyMood,
+    applyDayCycleTime,
     startParade,
     paradeState,
     fairyLampVillage,
     townCarousel,
     alpineBackdrop,
+    seasideWorld,
     update
   };
 }
   return { createTownDecor };
 })();
-const __mod_8 = (() => {
+const __mod_9 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -7097,7 +7743,7 @@ function createGingerbreadHouse(haloTexture) {
 }
   return { createGingerbreadHouse };
 })();
-const __mod_10 = (() => {
+const __mod_11 = (() => {
 const { createFairyPineTree, tagInteractive } = __mod_3;
 const { createTweedFabricTexture } = __mod_1;
 const CAROL_CHARACTER_PROFILES = {
@@ -8005,7 +8651,7 @@ function createCarolCastAndPlay({
 }
   return { createCarolCastAndPlay, CAROL_CHARACTER_PROFILES, CAROL_ACT_NARRATIONS };
 })();
-const __mod_11 = (() => {
+const __mod_12 = (() => {
 const { createCandyStripeTexture } = __mod_1;
 const { createFairyPineTree } = __mod_3;
 /**
@@ -8302,7 +8948,7 @@ function createChristmasExpressTrain(scale = 0.56) {
 }
   return { createChristmasExpressTrain };
 })();
-const __mod_9 = (() => {
+const __mod_10 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -8317,8 +8963,8 @@ const {
   tagEditable,
   tagInteractive
 } = __mod_3;
-const { createCarolCastAndPlay } = __mod_10;
-const { createChristmasExpressTrain } = __mod_11;
+const { createCarolCastAndPlay } = __mod_11;
+const { createChristmasExpressTrain } = __mod_12;
 function createChristmasTreeAndGifts(haloTexture, snowTexture) {
   const group = new THREE.Group();
   tagEditable(group, '🎄 广场主圣诞树与礼盒');
@@ -9441,9 +10087,9 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture) {
 }
   return { createChristmasTreeAndGifts };
 })();
-const __mod_12 = (() => {
+const __mod_13 = (() => {
 const { tagEditable, tagInteractive } = __mod_3;
-const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_10;
+const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_11;
 function createChristmasCarolCorner(haloTexture) {
   const group = new THREE.Group();
   tagEditable(group, '📖 圣诞颂歌舞台');
@@ -9523,7 +10169,7 @@ function createChristmasCarolCorner(haloTexture) {
 }
   return { createChristmasCarolCorner };
 })();
-const __mod_14 = (() => {
+const __mod_15 = (() => {
 const { createLuxuryChristmasStar, tagInteractive } = __mod_3;
 const PHOTO_FRAME_SHAPES = [
   { id: 'polaroid', label: '📷 拍立得相框' },
@@ -10802,7 +11448,7 @@ function createParticlePhotoTreeWorld(snowTexture) {
 }
   return { createParticlePhotoTreeWorld, PHOTO_FRAME_SHAPES };
 })();
-const __mod_15 = (() => {
+const __mod_16 = (() => {
 const { tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -12253,7 +12899,7 @@ function createPlushChristmasRug(radius = 1.04) {
 }
   return { createStripedValanceWall, createCarvedMandalaSideTable, createVintageStripedDomeLamp, createFrenchWhiteFireplace, createFrenchOrnateCeiling, createWChevronWoodMaterial, createPlushChristmasRug };
 })();
-const __mod_13 = (() => {
+const __mod_14 = (() => {
 const {
   createDefaultStoryPhotos,
   createGingerbreadTexture,
@@ -12263,7 +12909,7 @@ const {
   createWoodLogTexture
 } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
-const { createParticlePhotoTreeWorld } = __mod_14;
+const { createParticlePhotoTreeWorld } = __mod_15;
 const { createVintageCarousel } = __mod_6;
 const {
   createCarvedMandalaSideTable,
@@ -12273,7 +12919,7 @@ const {
   createStripedValanceWall,
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
-} = __mod_15;
+} = __mod_16;
 function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
   cabinGroup.position.set(-6.8, 0, -2.0);
@@ -13011,7 +13657,7 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 }
   return { createCozyCabinAndPhotoWorld };
 })();
-const __mod_17 = (() => {
+const __mod_18 = (() => {
 const { createGingerbreadPerson, tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -13611,9 +14257,9 @@ function createGabriadzeClockTower(haloTexture) {
 }
   return { createBoyPuppet, createGirlPuppet, createGabriadzeClockTower };
 })();
-const __mod_18 = (() => {
+const __mod_19 = (() => {
 const { mergeStaticMeshes, tagInteractive } = __mod_3;
-const { createBoyPuppet, createGirlPuppet } = __mod_17;
+const { createBoyPuppet, createGirlPuppet } = __mod_18;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -14262,7 +14908,7 @@ function createGothicChurchTower(haloTexture) {
 }
   return { createGothicChurchTower };
 })();
-const __mod_19 = (() => {
+const __mod_20 = (() => {
 const { tagInteractive } = __mod_3;
 const {
   addFoundationPlinth,
@@ -15692,11 +16338,11 @@ function createAFrameGlassChalet(haloTexture) {
 }
   return { createSemperoperDresden, createGrandBudapestHotel, createParisianBoulangerie, createChristmasCinema, createFlowerTruckCafe, createLibrairieDesReves, createMadamMalkins, createEeylopsOwlEmporium, createMagicalMenagerie, createGlassDomeGardenPavilion, createFrenchPergolaTerrace, createMinModGlasshouseCafe, createSnowdropGothicCottage, createMagicCoffeeShop, createAutumnPorchHouse, createBlueRoofFrenchChateau, createAFrameGlassChalet };
 })();
-const __mod_16 = (() => {
+const __mod_17 = (() => {
 const { createCandyStripeTexture, createSparklingSnowTexture } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
-const { createGabriadzeClockTower } = __mod_17;
-const { createGothicChurchTower } = __mod_18;
+const { createGabriadzeClockTower } = __mod_18;
+const { createGothicChurchTower } = __mod_19;
 const {
   createAFrameGlassChalet,
   createAutumnPorchHouse,
@@ -15714,7 +16360,7 @@ const {
   createMinModGlasshouseCafe,
   createParisianBoulangerie,
   createSnowdropGothicCottage
-} = __mod_19;
+} = __mod_20;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -15939,9 +16585,9 @@ function createEuropeanStreetArc(haloTexture) {
     const tex = createRichWindowTexture(k);
     winMats[k] = new THREE.MeshStandardMaterial({
       map: tex,
-      emissive: 0xffc458,
+      emissive: 0xffc658,
       emissiveMap: tex,
-      emissiveIntensity: 0.92,
+      emissiveIntensity: 1.42,
       roughness: 0.2
     });
   });
@@ -16277,7 +16923,7 @@ function createEuropeanStreetArc(haloTexture) {
 }
   return { createEuropeanStreetArc };
 })();
-const __mod_20 = (() => {
+const __mod_21 = (() => {
 /**
  * Interactive 3D Free Builder / Decoration Mode Controller:
  *  - Select any tagged `userData.editable` building, tree, plant, lamp, or indoor furniture
@@ -17307,7 +17953,7 @@ function createSceneBuilder({
 }
   return { createSceneBuilder };
 })();
-const __mod_21 = (() => {
+const __mod_22 = (() => {
 /**
  * High-Performance Interactive 3D Snow Mountain & Terrain Sculpting + Digging/Tunneling Engine:
  *  - Independent tool toggles: click any active tool (增高 / 凹陷 / 挖洞) again to pause sculpting
@@ -17952,7 +18598,7 @@ function createTerrainSculptor({
 }
   return { createTerrainSculptor };
 })();
-const __mod_23 = (() => {
+const __mod_24 = (() => {
 const {
   createOrganicLatheBody,
   createPlushFurMaterial,
@@ -19877,14 +20523,14 @@ function animateAvatarPose(avatar, state, dt, elapsed) {
 }
   return { buildFlightPropMesh, createPlayableAvatar, animateAvatarPose, AVATAR_CATALOG, FLIGHT_PROPS };
 })();
-const __mod_22 = (() => {
+const __mod_23 = (() => {
 const {
   AVATAR_CATALOG,
   FLIGHT_PROPS,
   animateAvatarPose,
   buildFlightPropMesh,
   createPlayableAvatar
-} = __mod_23;
+} = __mod_24;
 const TP_SETTINGS_KEY = 'fairy_christmas_town_tp_ui_v2';
 const TP_AVATAR_KEY = 'fairy_christmas_town_tp_avatar_v2';
 const DEFAULT_UI_CONFIG = {
@@ -20798,7 +21444,7 @@ function createThirdPersonController({
 }
   return { createThirdPersonController };
 })();
-const __mod_24 = (() => {
+const __mod_25 = (() => {
 /**
  * Interactive "Christmas Town Silhouette Umbrella" Art Overlay
  * - Triggered by double-clicking the Giant Central Christmas Tree in the Town.
@@ -21748,7 +22394,7 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
 }
   return { createUmbrellaSnowOverlay };
 })();
-const __mod_25 = (() => {
+const __mod_26 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -22588,7 +23234,7 @@ function playSantaReindeerHoHoHo() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_26 = (() => {
+const __mod_27 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -22832,17 +23478,17 @@ const {
   createSnowflakeTexture
 } = __mod_1;
 const { createTownDecor } = __mod_2;
-const { createGingerbreadHouse } = __mod_8;
-const { createChristmasTreeAndGifts } = __mod_9;
-const { createChristmasCarolCorner } = __mod_12;
-const { CAROL_CHARACTER_PROFILES } = __mod_10;
-const { createCozyCabinAndPhotoWorld } = __mod_13;
-const { createEuropeanStreetArc } = __mod_16;
-const { createSceneBuilder } = __mod_20;
-const { createTerrainSculptor } = __mod_21;
-const { createThirdPersonController } = __mod_22;
-const { createUmbrellaSnowOverlay } = __mod_24;
-const { PHOTO_FRAME_SHAPES } = __mod_14;
+const { createGingerbreadHouse } = __mod_9;
+const { createChristmasTreeAndGifts } = __mod_10;
+const { createChristmasCarolCorner } = __mod_13;
+const { CAROL_CHARACTER_PROFILES } = __mod_11;
+const { createCozyCabinAndPhotoWorld } = __mod_14;
+const { createEuropeanStreetArc } = __mod_17;
+const { createSceneBuilder } = __mod_21;
+const { createTerrainSculptor } = __mod_22;
+const { createThirdPersonController } = __mod_23;
+const { createUmbrellaSnowOverlay } = __mod_25;
+const { PHOTO_FRAME_SHAPES } = __mod_15;
 const {
   carolStoryAudio,
   marchingBandAudio,
@@ -22859,8 +23505,8 @@ const {
   playScrollCloseSound,
   playScrollUnfurlSound,
   townAmbienceAudio
-} = __mod_25;
-const { createHandGestureController } = __mod_26;
+} = __mod_26;
+const { createHandGestureController } = __mod_27;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -22871,7 +23517,7 @@ const camera = new THREE.PerspectiveCamera(
   48,
   window.innerWidth / window.innerHeight,
   0.1,
-  400
+  560
 );
 camera.position.set(0.4, 13.4, 26.8);
 const isMobile = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
@@ -23004,7 +23650,8 @@ const _carouselSavedTarget = new THREE.Vector3();
 const _carouselFpPos = new THREE.Vector3();
 const _carouselFpLook = new THREE.Vector3();
 function syncWorldVisibility(worldKey) {
-  const isMainTown = worldKey === 'town' || worldKey === 'gingerbread' || worldKey === 'carolStage';
+  const isMainTown =
+    worldKey === 'town' || worldKey === 'seaside' || worldKey === 'gingerbread' || worldKey === 'carolStage';
   for (const g of mainTownGroups) g.visible = isMainTown;
   treeAndGifts.snowGlobeWorld.visible = worldKey === 'snowGlobe';
   cabinAndPhotos.cabinWorld.visible = worldKey === 'cabin';
@@ -23110,6 +23757,13 @@ const WORLD_PRESETS = {
     subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 多层次半弧欧式村落 · 拖拽旋转 / 点击互动',
     maxDist: 56,
     minDist: 3.0
+  },
+  seaside: {
+    pos: new THREE.Vector3(-10, 10.5, -81.5),
+    target: new THREE.Vector3(6, 2.4, -126),
+    subtitle: '🌊 山后北国海景 · 粉蓝海岸圣诞小屋 · 鲸鱼海豚不时跃出辽阔海面（底部可点「模拟一天」看海上日出日落！）',
+    maxDist: 98,
+    minDist: 4.0
   },
   gingerbread: {
     pos: new THREE.Vector3(2.8, 2.65, 7.6),
@@ -23427,10 +24081,36 @@ try {
 } catch {
 }
 const btnSkyMood = document.getElementById('btn-sky-mood');
+const btnDayCycle = document.getElementById('btn-day-cycle');
+let dayCycleActive = false;
+let dayCycleHour = 5.6;
+let lastDayCycleUiTs = 0;
+function stopDayCycleMode() {
+  if (!dayCycleActive) return;
+  dayCycleActive = false;
+  if (btnDayCycle) btnDayCycle.textContent = '🌅 模拟一天：关';
+}
 if (btnSkyMood) {
   btnSkyMood.addEventListener('click', () => {
+    stopDayCycleMode();
     applySkyMood(skyMoodIdx + 1);
     showToast(`🌅 已切换小镇光影氛围：${SKY_MOODS[skyMoodIdx].label}`, 2400);
+  });
+}
+if (btnDayCycle) {
+  btnDayCycle.addEventListener('click', () => {
+    dayCycleActive = !dayCycleActive;
+    playMagicChime();
+    if (dayCycleActive) {
+      dayCycleHour = 5.6;
+      const st = townDecor.applyDayCycleTime(dayCycleHour);
+      btnDayCycle.textContent = `${st.phaseLabel} ${st.timeStr}`;
+      showToast('🌅 已开启「模拟一天」模式！正在从粉金日出 → 暖阳晴雪 → 蓝粉落日 → 紫霞星夜连续流转～', 4600);
+    } else {
+      btnDayCycle.textContent = '🌅 模拟一天：关';
+      applySkyMood(skyMoodIdx, { persist: false });
+      showToast('✨ 已暂停「模拟一天」，恢复固定天色氛围～', 2400);
+    }
   });
 }
 const btnTownAmbience = document.getElementById('btn-town-ambience');
@@ -25138,7 +25818,24 @@ function animate(nowTs) {
       if (!magicActive) magicCanvas.classList.add('hidden');
     }
   }
-  if (currentWorld === 'town' || currentWorld === 'gingerbread' || currentWorld === 'carolStage') {
+  if (dayCycleActive && (currentWorld === 'town' || currentWorld === 'seaside' || currentWorld === 'gingerbread' || currentWorld === 'carolStage')) {
+    dayCycleHour = (dayCycleHour + dt * 0.5) % 24;
+    const st = townDecor.applyDayCycleTime(dayCycleHour);
+    scene.fog.color.setHex(st.fog);
+    hemiLight.color.setHex(st.hemiSky);
+    hemiLight.groundColor.setHex(st.hemiGnd);
+    hemiLight.intensity = st.hemiInt;
+    moonDirLight.color.setHex(st.sunCol);
+    moonDirLight.intensity = st.sunInt;
+    moonDirLight.position.set(...st.sunPos);
+    warmFill.color.setHex(st.fillCol);
+    warmFill.intensity = st.fillInt;
+    if (btnDayCycle && ts - lastDayCycleUiTs > 220) {
+      lastDayCycleUiTs = ts;
+      btnDayCycle.textContent = `${st.phaseLabel} ${st.timeStr}`;
+    }
+  }
+  if (currentWorld === 'town' || currentWorld === 'seaside' || currentWorld === 'gingerbread' || currentWorld === 'carolStage') {
     townDecor.update(dt, elapsed);
     gingerbreadHouse.update(dt, elapsed);
     treeAndGifts.update(dt, elapsed);

@@ -262,9 +262,9 @@ export function createEuropeanStreetArc(haloTexture) {
     const tex = createRichWindowTexture(k);
     winMats[k] = new THREE.MeshStandardMaterial({
       map: tex,
-      emissive: 0xffc458,
+      emissive: 0xffc658,
       emissiveMap: tex,
-      emissiveIntensity: 0.92,
+      emissiveIntensity: 1.42,
       roughness: 0.2
     });
   });

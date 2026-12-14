@@ -10,15 +10,16 @@ import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } f
 import { createFairyLampVillage } from './fairyLampVillage.js?v=202612140110';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
 import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612081125';
+import { createSeasideWorld } from './seasideWorld.js';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
 
-  // Dynamic Switchable Sky Dome (Blue Night / Pink Sunset / Blue-Orange Sunset / Aurora / Golden Morning)
+  // Dynamic Switchable Sky Dome (Blue Night / Pink Sunset / Blue-Orange Sunset / Aurora / 24h Day-Night Cycle!)
   const skyTex = createStarrySkyTexture();
   const skyDomeMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide });
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(260, 36, 24),
+    new THREE.SphereGeometry(340, 36, 24),
     skyDomeMat
   );
   group.add(skyDome);
@@ -44,10 +45,35 @@ export function createTownDecor(haloTexture, snowTexture) {
     group.add(moonHalo);
   }
 
+  // Radiant Sun Orb + Warm Halo for the 24-Hour Day-to-Night Simulation Mode!
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xffe69c });
+  const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(6.8, 24, 20), sunMat);
+  sunOrb.visible = false;
+  group.add(sunOrb);
+  let sunHalo = null;
+  if (haloTexture) {
+    sunHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: haloTexture,
+        color: 0xffc66e,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false
+      })
+    );
+    sunHalo.scale.set(54, 54, 1);
+    sunHalo.visible = false;
+    group.add(sunHalo);
+  }
+
   // Image 7 Santa Moon Sleigh + Image 10 Meili Snow Mountain Range + Images 8-9 Nordic Hillside Cottages!
   const alpineBackdrop = createAlpineWorldBackdrop(haloTexture);
   alpineBackdrop.setMoonAnchor(moon.position);
   group.add(alpineBackdrop.group);
+
+  // Northern Ocean Behind the Mountains + Pastel-Blue Coastal Cottages + Breaching Whale & Leaping Dolphins!
+  const seasideWorld = createSeasideWorld(haloTexture);
+  group.add(seasideWorld.group);
 
   const skyMoodTexCache = {};
   function buildSkyMoodTexture(moodKey) {
@@ -255,6 +281,10 @@ export function createTownDecor(haloTexture, snowTexture) {
   }
 
   function setSkyMood(moodKey) {
+    sunOrb.visible = false;
+    if (sunHalo) sunHalo.visible = false;
+    moon.visible = true;
+    if (moonHalo) moonHalo.visible = true;
     skyDomeMat.map = buildSkyMoodTexture(moodKey);
     skyDomeMat.needsUpdate = true;
     if (moodKey === 'auroraSnow') {
@@ -286,6 +316,152 @@ export function createTownDecor(haloTexture, snowTexture) {
   }
   // Initialize default Image-6 Milky Way & Moon sky!
   setSkyMood('blueMilkyWay');
+
+  // Dynamic 24-Hour Day-to-Night Simulation Canvas + Keyframe Interpolator (`🌅 模拟一天`)
+  const dayCycleCanvas = document.createElement('canvas');
+  dayCycleCanvas.width = 256;
+  dayCycleCanvas.height = 128;
+  const dayCycleCtx = dayCycleCanvas.getContext('2d');
+  const dayCycleTex = new THREE.CanvasTexture(dayCycleCanvas);
+  dayCycleTex.colorSpace = THREE.SRGBColorSpace;
+  let lastDayDrawHour = -999;
+
+  const DAY_KEYFRAMES = [
+    { h: 0.0, label: '🌙 蓝调星夜', zenith: 0x060c24, mid: 0x162254, horiz: 0x263268, stars: 0.92, fog: 0x0b1a44, hemiSky: 0x8cb2ff, hemiGnd: 0x242a58, hemiInt: 1.24, dirCol: 0xc2d8ff, dirInt: 1.32, fillCol: 0xffcb8a, fillInt: 0.82 },
+    { h: 5.0, label: '🌌 拂晓微光', zenith: 0x121d48, mid: 0x3b3c72, horiz: 0x86628e, stars: 0.55, fog: 0x272c58, hemiSky: 0x8ea8e8, hemiGnd: 0x3c345c, hemiInt: 1.30, dirCol: 0xffc6c0, dirInt: 1.28, fillCol: 0xffc694, fillInt: 0.86 },
+    { h: 6.8, label: '🌅 粉金日出', zenith: 0x3d74bd, mid: 0x9ec4e8, horiz: 0xf6a4b4, stars: 0.08, fog: 0x8295b8, hemiSky: 0xb6d6ff, hemiGnd: 0x987488, hemiInt: 1.48, dirCol: 0xffbd8a, dirInt: 1.72, fillCol: 0xffd8b4, fillInt: 0.98 },
+    { h: 12.0, label: '☀️ 暖阳晴雪', zenith: 0x3282db, mid: 0x76b8f2, horiz: 0xd6eeff, stars: 0.0, fog: 0x9bc8ef, hemiSky: 0xd4ecff, hemiGnd: 0x84a8d2, hemiInt: 1.56, dirCol: 0xfff2da, dirInt: 1.92, fillCol: 0xc6e2ff, fillInt: 1.02 },
+    { h: 16.5, label: '🌤️ 暖金午后', zenith: 0x2b6bc4, mid: 0x72a6de, horiz: 0xf4cfa0, stars: 0.0, fog: 0x889ec4, hemiSky: 0xbcd4f8, hemiGnd: 0x886c68, hemiInt: 1.48, dirCol: 0xffcf88, dirInt: 1.82, fillCol: 0xffdcb0, fillInt: 0.96 },
+    { h: 18.2, label: '🌇 蓝粉落日', zenith: 0x224486, mid: 0x627ec2, horiz: 0xf48c7e, stars: 0.22, fog: 0x484d78, hemiSky: 0x7aa4e6, hemiGnd: 0x7a4258, hemiInt: 1.38, dirCol: 0xff8a68, dirInt: 1.66, fillCol: 0xffb894, fillInt: 0.92 },
+    { h: 20.0, label: '🌆 紫霞暮色', zenith: 0x16143c, mid: 0x4a2c6e, horiz: 0x8e4c78, stars: 0.68, fog: 0x281e48, hemiSky: 0x9e78d4, hemiGnd: 0x482c58, hemiInt: 1.28, dirCol: 0xd8a8ff, dirInt: 1.38, fillCol: 0xffa68a, fillInt: 0.85 },
+    { h: 24.0, label: '🌙 蓝调星夜', zenith: 0x060c24, mid: 0x162254, horiz: 0x263268, stars: 0.92, fog: 0x0b1a44, hemiSky: 0x8cb2ff, hemiGnd: 0x242a58, hemiInt: 1.24, dirCol: 0xc2d8ff, dirInt: 1.32, fillCol: 0xffcb8a, fillInt: 0.82 }
+  ];
+  const _cA = new THREE.Color();
+  const _cB = new THREE.Color();
+  const _cZen = new THREE.Color();
+  const _cMid = new THREE.Color();
+  const _cHor = new THREE.Color();
+  const _cFog = new THREE.Color();
+  const _cHemiSky = new THREE.Color();
+  const _cHemiGnd = new THREE.Color();
+  const _cDir = new THREE.Color();
+  const _cFill = new THREE.Color();
+
+  function lerpHex(hexA, hexB, t, out) {
+    _cA.setHex(hexA);
+    _cB.setHex(hexB);
+    return out.copy(_cA).lerp(_cB, t);
+  }
+
+  function applyDayCycleTime(hourRaw) {
+    const h = ((hourRaw % 24) + 24) % 24;
+    let k0 = DAY_KEYFRAMES[0];
+    let k1 = DAY_KEYFRAMES[1];
+    for (let i = 0; i < DAY_KEYFRAMES.length - 1; i++) {
+      if (h >= DAY_KEYFRAMES[i].h && h <= DAY_KEYFRAMES[i + 1].h) {
+        k0 = DAY_KEYFRAMES[i];
+        k1 = DAY_KEYFRAMES[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(0.001, k1.h - k0.h);
+    const t = THREE.MathUtils.clamp((h - k0.h) / span, 0, 1);
+
+    lerpHex(k0.zenith, k1.zenith, t, _cZen);
+    lerpHex(k0.mid, k1.mid, t, _cMid);
+    lerpHex(k0.horiz, k1.horiz, t, _cHor);
+    lerpHex(k0.fog, k1.fog, t, _cFog);
+    lerpHex(k0.hemiSky, k1.hemiSky, t, _cHemiSky);
+    lerpHex(k0.hemiGnd, k1.hemiGnd, t, _cHemiGnd);
+    lerpHex(k0.dirCol, k1.dirCol, t, _cDir);
+    lerpHex(k0.fillCol, k1.fillCol, t, _cFill);
+
+    const starsAlpha = THREE.MathUtils.lerp(k0.stars, k1.stars, t);
+    const hemiInt = THREE.MathUtils.lerp(k0.hemiInt, k1.hemiInt, t);
+    const dirInt = THREE.MathUtils.lerp(k0.dirInt, k1.dirInt, t);
+    const fillInt = THREE.MathUtils.lerp(k0.fillInt, k1.fillInt, t);
+
+    // Throttle sky canvas redraws (~10fps) for silky smooth performance
+    if (Math.abs(h - lastDayDrawHour) > 0.08 || skyDomeMat.map !== dayCycleTex) {
+      lastDayDrawHour = h;
+      const g = dayCycleCtx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0.0, `#${_cZen.getHexString()}`);
+      g.addColorStop(0.54, `#${_cMid.getHexString()}`);
+      g.addColorStop(0.84, `#${_cHor.getHexString()}`);
+      g.addColorStop(1.0, `#${_cFog.getHexString()}`);
+      dayCycleCtx.fillStyle = g;
+      dayCycleCtx.fillRect(0, 0, 256, 128);
+
+      if (starsAlpha > 0.03) {
+        dayCycleCtx.fillStyle = `rgba(255, 250, 236, ${(starsAlpha * 0.88).toFixed(3)})`;
+        for (let s = 0; s < 140; s++) {
+          const sx = (s * 47.3) % 256;
+          const sy = (s * 21.7) % 86;
+          dayCycleCtx.fillRect(sx, sy, s % 5 === 0 ? 1.5 : 1.0, s % 5 === 0 ? 1.5 : 1.0);
+        }
+      }
+      dayCycleTex.needsUpdate = true;
+      if (skyDomeMat.map !== dayCycleTex) {
+        skyDomeMat.map = dayCycleTex;
+        skyDomeMat.needsUpdate = true;
+      }
+    }
+
+    // Orbit Sun across daytime arc (05:30 -> 18:30 East-to-West)
+    const isDaySun = h >= 5.5 && h <= 18.6;
+    sunOrb.visible = isDaySun;
+    if (sunHalo) sunHalo.visible = isDaySun;
+    let sunPos = [16, 28, -22];
+    if (isDaySun) {
+      const sunProg = THREE.MathUtils.clamp((h - 5.5) / 13.1, 0, 1);
+      const sx = THREE.MathUtils.lerp(56, -56, sunProg);
+      const sy = 14 + Math.sin(sunProg * Math.PI) * 38;
+      const sz = -86;
+      sunOrb.position.set(sx, sy, sz);
+      sunMat.color.copy(_cDir).lerp(new THREE.Color(0xfff5d4), 0.35);
+      if (sunHalo) {
+        sunHalo.position.set(sx, sy, sz);
+        sunHalo.material.color.copy(_cDir);
+        sunHalo.material.opacity = 0.62 + (1 - Math.sin(sunProg * Math.PI)) * 0.25;
+      }
+      sunPos = [sx * 0.45, Math.max(12, sy * 0.65), -26];
+    }
+
+    // Orbit Moon smoothly across night sky (17:50 -> 06:20)
+    const moonProg = h >= 17.5 ? (h - 17.5) / 12.8 : (h + 6.5) / 12.8;
+    const moonVisible = moonProg >= 0 && moonProg <= 1.02;
+    moon.visible = moonVisible;
+    if (moonHalo) moonHalo.visible = moonVisible;
+    if (moonVisible) {
+      const mp = THREE.MathUtils.clamp(moonProg, 0, 1);
+      const mx = THREE.MathUtils.lerp(42, -32, mp);
+      const my = 18 + Math.sin(mp * Math.PI) * 26;
+      moon.position.set(mx, my, -84);
+      moonMat.color.setHex(0xfff4d6);
+      if (moonHalo) {
+        moonHalo.position.copy(moon.position);
+        moonHalo.material.color.setHex(0xffe9a6);
+        moonHalo.scale.set(38, 38, 1);
+      }
+      alpineBackdrop.setMoonAnchor(moon.position);
+    }
+
+    const hh = String(Math.floor(h)).padStart(2, '0');
+    const mm = String(Math.floor((h % 1) * 60)).padStart(2, '0');
+    return {
+      fog: _cFog.getHex(),
+      hemiSky: _cHemiSky.getHex(),
+      hemiGnd: _cHemiGnd.getHex(),
+      hemiInt,
+      sunCol: _cDir.getHex(),
+      sunInt: dirInt,
+      sunPos,
+      fillCol: _cFill.getHex(),
+      fillInt,
+      phaseLabel: (t < 0.5 ? k0 : k1).label,
+      timeStr: `${hh}:${mm}`
+    };
+  }
 
   // Sculpted, thick undulating crystalline snow landscape (real snowdrifts & rolling hills OUTSIDE the town plaza!)
   const sparklingSnowTex = createSparklingSnowTexture();
@@ -1395,6 +1571,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     fairyLampVillage.update(dt, elapsed);
     townCarousel.update(dt, elapsed);
     alpineBackdrop.update(dt, elapsed);
+    seasideWorld.update(dt, elapsed);
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
     // All 4 turn LEFT (-PI/2) in place without overlapping, march clockwise around town
@@ -1625,11 +1802,13 @@ export function createTownDecor(haloTexture, snowTexture) {
     sculptMeshes: [snowTerrain, ...alpineBackdrop.sculptMeshes],
     toggleSnow,
     setSkyMood,
+    applyDayCycleTime,
     startParade,
     paradeState,
     fairyLampVillage,
     townCarousel,
     alpineBackdrop,
+    seasideWorld,
     update
   };
 }

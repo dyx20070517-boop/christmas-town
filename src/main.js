@@ -52,7 +52,7 @@ const camera = new THREE.PerspectiveCamera(
   48,
   window.innerWidth / window.innerHeight,
   0.1,
-  400
+  560
 );
 camera.position.set(0.4, 13.4, 26.8);
 
@@ -223,7 +223,8 @@ const _carouselFpPos = new THREE.Vector3();
 const _carouselFpLook = new THREE.Vector3();
 
 function syncWorldVisibility(worldKey) {
-  const isMainTown = worldKey === 'town' || worldKey === 'gingerbread' || worldKey === 'carolStage';
+  const isMainTown =
+    worldKey === 'town' || worldKey === 'seaside' || worldKey === 'gingerbread' || worldKey === 'carolStage';
   for (const g of mainTownGroups) g.visible = isMainTown;
   treeAndGifts.snowGlobeWorld.visible = worldKey === 'snowGlobe';
   cabinAndPhotos.cabinWorld.visible = worldKey === 'cabin';
@@ -349,6 +350,13 @@ const WORLD_PRESETS = {
     subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 多层次半弧欧式村落 · 拖拽旋转 / 点击互动',
     maxDist: 56,
     minDist: 3.0
+  },
+  seaside: {
+    pos: new THREE.Vector3(-10, 10.5, -81.5),
+    target: new THREE.Vector3(6, 2.4, -126),
+    subtitle: '🌊 山后北国海景 · 粉蓝海岸圣诞小屋 · 鲸鱼海豚不时跃出辽阔海面（底部可点「模拟一天」看海上日出日落！）',
+    maxDist: 98,
+    minDist: 4.0
   },
   gingerbread: {
     pos: new THREE.Vector3(2.8, 2.65, 7.6),
@@ -701,10 +709,39 @@ try {
 }
 
 const btnSkyMood = document.getElementById('btn-sky-mood');
+const btnDayCycle = document.getElementById('btn-day-cycle');
+let dayCycleActive = false;
+let dayCycleHour = 5.6;
+let lastDayCycleUiTs = 0;
+
+function stopDayCycleMode() {
+  if (!dayCycleActive) return;
+  dayCycleActive = false;
+  if (btnDayCycle) btnDayCycle.textContent = '🌅 模拟一天：关';
+}
+
 if (btnSkyMood) {
   btnSkyMood.addEventListener('click', () => {
+    stopDayCycleMode();
     applySkyMood(skyMoodIdx + 1);
     showToast(`🌅 已切换小镇光影氛围：${SKY_MOODS[skyMoodIdx].label}`, 2400);
+  });
+}
+
+if (btnDayCycle) {
+  btnDayCycle.addEventListener('click', () => {
+    dayCycleActive = !dayCycleActive;
+    playMagicChime();
+    if (dayCycleActive) {
+      dayCycleHour = 5.6;
+      const st = townDecor.applyDayCycleTime(dayCycleHour);
+      btnDayCycle.textContent = `${st.phaseLabel} ${st.timeStr}`;
+      showToast('🌅 已开启「模拟一天」模式！正在从粉金日出 → 暖阳晴雪 → 蓝粉落日 → 紫霞星夜连续流转～', 4600);
+    } else {
+      btnDayCycle.textContent = '🌅 模拟一天：关';
+      applySkyMood(skyMoodIdx, { persist: false });
+      showToast('✨ 已暂停「模拟一天」，恢复固定天色氛围～', 2400);
+    }
   });
 }
 
@@ -2614,8 +2651,27 @@ function animate(nowTs) {
     }
   }
 
+  // 24-Hour Day-to-Night Cycle Simulation (`🌅 模拟一天`)
+  if (dayCycleActive && (currentWorld === 'town' || currentWorld === 'seaside' || currentWorld === 'gingerbread' || currentWorld === 'carolStage')) {
+    dayCycleHour = (dayCycleHour + dt * 0.5) % 24;
+    const st = townDecor.applyDayCycleTime(dayCycleHour);
+    scene.fog.color.setHex(st.fog);
+    hemiLight.color.setHex(st.hemiSky);
+    hemiLight.groundColor.setHex(st.hemiGnd);
+    hemiLight.intensity = st.hemiInt;
+    moonDirLight.color.setHex(st.sunCol);
+    moonDirLight.intensity = st.sunInt;
+    moonDirLight.position.set(...st.sunPos);
+    warmFill.color.setHex(st.fillCol);
+    warmFill.intensity = st.fillInt;
+    if (btnDayCycle && ts - lastDayCycleUiTs > 220) {
+      lastDayCycleUiTs = ts;
+      btnDayCycle.textContent = `${st.phaseLabel} ${st.timeStr}`;
+    }
+  }
+
   // Only update modules belonging to the currently visible world!
-  if (currentWorld === 'town' || currentWorld === 'gingerbread' || currentWorld === 'carolStage') {
+  if (currentWorld === 'town' || currentWorld === 'seaside' || currentWorld === 'gingerbread' || currentWorld === 'carolStage') {
     townDecor.update(dt, elapsed);
     gingerbreadHouse.update(dt, elapsed);
     treeAndGifts.update(dt, elapsed);

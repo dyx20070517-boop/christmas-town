@@ -372,9 +372,9 @@ export function addRecessedWindow(parent, {
 
   // 1. TRUE 3D RECESSED INTERIOR ROOM BOX (visible through semi-transparent glass!)
   const interiorWallMat = new THREE.MeshStandardMaterial({
-    color: variant === 'menagerie' ? 0x6baeb8 : 0xffdc9a,
-    emissive: variant === 'menagerie' ? 0x2c6e78 : 0xffb24c,
-    emissiveIntensity: 0.68,
+    color: variant === 'menagerie' ? 0xffe4a0 : 0xffe2a4,
+    emissive: variant === 'menagerie' ? 0xffc86a : 0xffba4c,
+    emissiveIntensity: variant === 'menagerie' ? 1.35 : 1.45,
     roughness: 0.72,
     side: THREE.BackSide
   });
@@ -474,11 +474,11 @@ export function addRecessedWindow(parent, {
     g.add(miniTree, miniStar);
   }
 
-  // 2. TRUE SEMI-TRANSPARENT GLASS PANE (Lets you see straight into the 3D interior!)
+  // 2. TRUE SEMI-TRANSPARENT GLASS PANE (Lets you see straight into the 3D interior while glowing warmly!)
   const glassMat = new THREE.MeshStandardMaterial({
-    color: variant === 'menagerie' ? 0xbef0f8 : 0xfff4d8,
-    emissive: variant === 'menagerie' ? 0x388894 : 0xffb852,
-    emissiveIntensity: 0.16,
+    color: variant === 'menagerie' ? 0xdff6fa : 0xfff4d8,
+    emissive: variant === 'menagerie' ? 0xffcb6e : 0xffbe52,
+    emissiveIntensity: 0.42,
     transparent: true,
     opacity: 0.28,
     roughness: 0.08,
