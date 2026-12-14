@@ -21553,6 +21553,24 @@ function playGoldenBurstSound() {
   } catch {
   }
 }
+/** Shimmering fairy-tale magic chime for umbrella, cable car, carousel & save feedback */
+function playMagicChime() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playChimeNotes(
+      ctx,
+      [
+        { f: 659.25, t: 0.0, d: 0.36 },
+        { f: 880.0, t: 0.06, d: 0.42 },
+        { f: 1174.66, t: 0.12, d: 0.48 },
+        { f: 1567.98, t: 0.18, d: 0.65 }
+      ],
+      0.065
+    );
+  } catch {
+  }
+}
 function playPhotoReturnSound() {
   try {
     const ctx = getPhotoSfxCtx();
@@ -21856,7 +21874,7 @@ function playSantaReindeerHoHoHo() {
   } catch {
   }
 }
-  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
+  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
 const __mod_26 = (() => {
 /**
@@ -22122,6 +22140,7 @@ const {
   playGiftUnwrapSound,
   playGingerbreadHello,
   playGoldenBurstSound,
+  playMagicChime,
   playPhotoFlyInSound,
   playPhotoReturnSound,
   playSantaReindeerHoHoHo,

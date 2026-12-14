@@ -602,6 +602,26 @@ export function playGoldenBurstSound() {
     // ignore
   }
 }
+
+/** Shimmering fairy-tale magic chime for umbrella, cable car, carousel & save feedback */
+export function playMagicChime() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    playChimeNotes(
+      ctx,
+      [
+        { f: 659.25, t: 0.0, d: 0.36 },
+        { f: 880.0, t: 0.06, d: 0.42 },
+        { f: 1174.66, t: 0.12, d: 0.48 },
+        { f: 1567.98, t: 0.18, d: 0.65 }
+      ],
+      0.065
+    );
+  } catch {
+    // ignore
+  }
+}
 export function playPhotoReturnSound() {
   try {
     const ctx = getPhotoSfxCtx();

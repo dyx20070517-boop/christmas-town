@@ -27,6 +27,7 @@ import {
   playGiftUnwrapSound,
   playGingerbreadHello,
   playGoldenBurstSound,
+  playMagicChime,
   playPhotoFlyInSound,
   playPhotoReturnSound,
   playSantaReindeerHoHoHo,
