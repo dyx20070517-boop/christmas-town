@@ -571,6 +571,23 @@ export function createFlowerTruckCafe(haloTexture) {
   miniAwn.position.set(0.34, 1.8, 1.08);
   m.add(miniAwn);
 
+  // "NICE CREAM" Blue-Christmas Ice Cream Sign Plaque above the awning
+  const ncTex = makeTextPlaqueTexture(['NICE CREAM', '• happy holidays •'], {
+    w: 512,
+    h: 128,
+    bg: '#9ecae3',
+    border: '#ffffff',
+    color: '#ffffff',
+    font: 'bold 42px sans-serif',
+    subFont: 'italic 26px Georgia, serif'
+  });
+  const ncBoard = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.42, 0.34),
+    new THREE.MeshStandardMaterial({ map: ncTex, emissive: 0x6eaad0, emissiveMap: ncTex, emissiveIntensity: 0.35, roughness: 0.42 })
+  );
+  ncBoard.position.set(0.34, 2.04, 0.96);
+  m.add(ncBoard);
+
   [[-0.86, 1.94], [-0.12, 0.86]].forEach(([fx, fy]) => {
     const sf = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16), sunflowerGold);
     sf.rotation.x = Math.PI / 2;
@@ -622,8 +639,8 @@ export function createFlowerTruckCafe(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '🚐 蓝白露台花艺咖啡车：圆润倒角复古车身、向日葵花窗与屋顶蓝白条纹遮阳伞露台！'
+    type: 'niceCreamShop',
+    label: '🍦 NICE CREAM 蓝调圣诞冰淇淋车（双击进店做冰淇淋，漂亮小姐姐在店里等你哦！）'
   });
 
   return { w, mesh: m };

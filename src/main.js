@@ -20,6 +20,7 @@ import { createUmbrellaSnowOverlay } from './umbrellaSnowOverlay.js?v=2026121422
 import { createSkiJumpGame } from './skiJumpGame.js?v=202612150110';
 import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
+import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -168,7 +169,8 @@ const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
       !umbrellaSnow.isOpen() &&
       !skiJumpGame.isOpen() &&
       !underwaterWorld.isOpen() &&
-      !typewriterTown.isOpen()
+      !typewriterTown.isOpen() &&
+      !niceCreamShop.isOpen()
     ) {
       playSoftWindBellChime();
     }
@@ -1920,6 +1922,20 @@ const typewriterTown = createTypewriterTownOverlay({
   onShowToast: showToast
 });
 
+const niceCreamShop = createNiceCreamShop({
+  haloTexture: haloTex,
+  onPlayChime: (k) => (k === 'sparkle' ? playGoldenBurstSound() : playMagicChime()),
+  onShowToast: showToast
+});
+
+const ncEntryBtn = document.getElementById('btn-enter-nicecream');
+if (ncEntryBtn) {
+  ncEntryBtn.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    niceCreamShop.open();
+  });
+}
+
 const uwEntryBtn = document.getElementById('btn-enter-underwater');
 if (uwEntryBtn) {
   uwEntryBtn.addEventListener('click', () => {
@@ -2152,7 +2168,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !skiJumpGame.isOpen() &&
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
-    !typewriterTown.isOpen()
+    !niceCreamShop.isOpen()
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
@@ -2227,7 +2243,8 @@ renderer.domElement.addEventListener('click', (e) => {
     umbrellaSnow.isOpen() ||
     skiJumpGame.isOpen() ||
     underwaterWorld.isOpen() ||
-    typewriterTown.isOpen()
+    typewriterTown.isOpen() ||
+    niceCreamShop.isOpen()
   ) {
     return;
   }
@@ -2382,6 +2399,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'underwaterSea':
       showToast('🐠 【双击】这片大海（或点击顶部「🐠 海底小世界」），潜入海底穿过珊瑚拱门！', 4800);
       break;
+    case 'niceCreamShop':
+      showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店制作蓝调圣诞冰淇淋（漂亮小姐姐在等你哦）！', 4800);
+      break;
     case 'decorToast':
       showToast(meta.message);
       break;
@@ -2394,7 +2414,16 @@ let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen() || typewriterTown.isOpen()) return;
+  if (
+    !worldUnlocked ||
+    umbrellaSnow.isOpen() ||
+    skiJumpGame.isOpen() ||
+    underwaterWorld.isOpen() ||
+    typewriterTown.isOpen() ||
+    niceCreamShop.isOpen()
+  ) {
+    return;
+  }
   const meta = getHitMeta(clientX, clientY);
 
   if (currentWorld === 'snowGlobe') {
@@ -2449,6 +2478,12 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'underwaterSea') {
     playMagicChime();
     underwaterWorld.open();
+    return;
+  }
+
+  if (meta.type === 'niceCreamShop') {
+    playMagicChime();
+    niceCreamShop.open();
     return;
   }
 
@@ -2568,6 +2603,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   skiJumpGame.resize();
   underwaterWorld.resize();
+  niceCreamShop.resize();
   if (composer) {
     composer.setSize(window.innerWidth, window.innerHeight);
     if (bloomPass) {
@@ -2642,6 +2678,10 @@ function animate(nowTs) {
     underwaterWorld.render(renderer, dt, elapsed);
     return;
   }
+  if (niceCreamShop.isOpen()) {
+    niceCreamShop.render(renderer, dt, elapsed);
+    return;
+  }
 
   // Track whether camera is currently orbiting/damping so hover raycasting stays 0ms during motion
   cameraIsMoving = camera.position.distanceToSquared(lastCamPosForHover) > 1e-6;
@@ -2690,6 +2730,7 @@ function animate(nowTs) {
     !skiJumpGame.isOpen() &&
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
+    !niceCreamShop.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !tpActive &&

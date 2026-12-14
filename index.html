@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612150110" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612150135" />
   <script type="importmap">
     {
       "imports": {
@@ -108,6 +108,7 @@
       <button id="btn-enter-underwater" class="nav-pill" type="button" title="潜入海面之下，穿过珊瑚拱门聆听金色铃铛">🐠 海底小世界</button>
       <button class="nav-pill" data-world="gingerbread">🍪 姜饼屋</button>
       <button class="nav-pill" data-world="cabin">🔥 温暖小屋</button>
+      <button id="btn-enter-nicecream" class="nav-pill" type="button" title="进入 NICE CREAM 蓝调圣诞冰淇淋店做冰淇淋，漂亮小姐姐在店里等你！">🍦 冰淇淋店</button>
       <button class="nav-pill" data-world="carolStage">📖 故事舞台</button>
       <button class="nav-pill" data-world="snowGlobe">🔮 水晶球世界</button>
       <button class="nav-pill" data-world="photoWorld">🖼️ 圣诞树照片世界</button>
@@ -820,6 +821,38 @@
     </div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612150110"></script>
+  <!-- 3D NICE CREAM Blue-Christmas Gelato Café & Papa's Freezeria Maker -->
+  <section id="nice-cream-overlay" class="nice-cream-overlay" hidden aria-label="NICE CREAM 蓝调圣诞冰淇淋店">
+    <div class="nc-top">
+      <div class="nc-badge">
+        <span>🍦 NICE CREAM · 蓝调圣诞冰淇淋店</span>
+        <span id="nc-coins" class="nc-coins">💰 120</span>
+      </div>
+      <div class="nc-top-actions">
+        <button id="btn-nc-view-mode" type="button" class="nc-btn">📸 环视店景</button>
+        <button id="btn-nc-close" type="button" class="nc-btn">✕ 走出店门</button>
+      </div>
+    </div>
+
+    <aside id="nc-order-card" class="nc-order-card" aria-label="顾客点单"></aside>
+
+    <div id="nc-result-banner" class="nc-result-banner" hidden></div>
+
+    <div class="nc-maker-dock">
+      <div class="nc-tabs">
+        <button type="button" class="nc-tab is-active" data-step="container">1. 选杯</button>
+        <button type="button" class="nc-tab" data-step="flavors">2. 挖球 (最多2球)</button>
+        <button type="button" class="nc-tab" data-step="sauce">3. 淋酱</button>
+        <button type="button" class="nc-tab" data-step="toppings">4. 点缀</button>
+      </div>
+      <div id="nc-options-bar" class="nc-options-bar"></div>
+      <div class="nc-dock-actions">
+        <button id="btn-nc-reset" type="button" class="nc-btn subtle">🔄 重做</button>
+        <button id="btn-nc-serve" type="button" class="nc-btn primary">🔔 出品上桌</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612150135"></script>
 </body>
 </html>
