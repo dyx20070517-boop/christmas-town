@@ -11,6 +11,8 @@ import { createFairyLampVillage } from './fairyLampVillage.js?v=202612140110';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
 import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612081125';
 import { createSeasideWorld } from './seasideWorld.js';
+import { createTownAirship } from './townAirship.js';
+import { createGothicInfinityCathedral } from './gothicCathedral.js';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -74,6 +76,14 @@ export function createTownDecor(haloTexture, snowTexture) {
   // Northern Ocean Behind the Mountains + Pastel-Blue Coastal Cottages + Breaching Whale & Leaping Dolphins!
   const seasideWorld = createSeasideWorld(haloTexture);
   group.add(seasideWorld.group);
+
+  // Twin-Spire Gothic Infinity Cathedral (`∞`) behind the Town Plaza
+  const gothicCathedral = createGothicInfinityCathedral(haloTexture);
+  group.add(gothicCathedral);
+
+  // Dual-Style Pilotable Fantasy Town Airship gliding above Christmas Town!
+  const townAirship = createTownAirship(haloTexture);
+  group.add(townAirship.group);
 
   const skyMoodTexCache = {};
   function buildSkyMoodTexture(moodKey) {
@@ -1491,6 +1501,8 @@ export function createTownDecor(haloTexture, snowTexture) {
     townCarousel.group,
     alpineBackdrop.group,
     seasideWorld.group,
+    gothicCathedral,
+    townAirship.group,
     ...musicians.map((m) => m.mesh)
   ]);
 
@@ -1573,6 +1585,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     townCarousel.update(dt, elapsed);
     alpineBackdrop.update(dt, elapsed);
     seasideWorld.update(dt, elapsed);
+    townAirship.update(dt, elapsed);
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
     // All 4 turn LEFT (-PI/2) in place without overlapping, march clockwise around town
@@ -1810,6 +1823,8 @@ export function createTownDecor(haloTexture, snowTexture) {
     townCarousel,
     alpineBackdrop,
     seasideWorld,
+    gothicCathedral,
+    townAirship,
     update
   };
 }

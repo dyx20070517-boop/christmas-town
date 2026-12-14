@@ -3301,3 +3301,138 @@ body.subworld-active .hud-bottom {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* =========================================================================
+   FIRST-PERSON AIRSHIP PILOT HUD (`飞艇第一视角驾驶`)
+   ========================================================================= */
+.airship-pilot-hud[hidden] {
+  display: none !important;
+}
+
+.airship-pilot-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 76;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 22px 22px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.airship-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.airship-badge {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(20, 28, 48, 0.74);
+  border: 1px solid rgba(255, 214, 130, 0.45);
+  backdrop-filter: blur(10px);
+  color: #fff3d6;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.airship-top-actions {
+  display: flex;
+  gap: 9px;
+}
+
+.airship-btn {
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 158, 0.45);
+  background: rgba(20, 30, 52, 0.78);
+  backdrop-filter: blur(10px);
+  color: #fff5df;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.airship-btn.primary {
+  background: linear-gradient(135deg, #f4b860, #c84b31);
+  border-color: #ffe8b8;
+  color: #ffffff;
+}
+
+.airship-bottom-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.airship-joystick {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: rgba(18, 28, 48, 0.62);
+  border: 1.5px solid rgba(255, 216, 134, 0.55);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.airship-joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 224, 160, 0.36);
+}
+
+.airship-joy-knob {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd478, #d96b38);
+  box-shadow: 0 0 14px rgba(255, 200, 100, 0.55);
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+}
+
+.airship-hint {
+  margin: 0;
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: rgba(16, 24, 42, 0.68);
+  border: 1px solid rgba(255, 220, 150, 0.32);
+  backdrop-filter: blur(8px);
+  color: #ffefc6;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.airship-vert-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.airship-vert-btn {
+  padding: 10px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 220, 150, 0.48);
+  background: rgba(20, 30, 52, 0.78);
+  backdrop-filter: blur(8px);
+  color: #fff6e0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}

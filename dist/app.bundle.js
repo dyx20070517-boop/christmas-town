@@ -5803,6 +5803,542 @@ function createSeasideWorld(haloTexture) {
 }
   return { createSeasideWorld };
 })();
+const __mod_9 = (() => {
+const { tagEditable, tagInteractive } = __mod_3;
+const { createRoundedBoxGeo } = __mod_5;
+/**
+ * Dual-Style Pilotable Fantasy Town Airship (`奇幻圣诞飞艇`)
+ *  - Style 0 (Crimson Steampunk Eagle, Photo 4): ribbed crimson-purple ornate balloon + bronze emblem band + eagle-prow gondola & brass paddle wheel
+ *  - Style 1 (Amber-Cream Lantern Blimp, Photo 5): glowing oval lantern envelope + rope net + warm fairy bulbs + bunting pennants + lit wooden steamboat cabin
+ *  - Double-click airship to switch styles; long-press (or click `🎈 坐飞艇`) to pilot in First-Person over the Christmas Town!
+ */
+function createCrimsonBalloonTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 0, 512);
+  bg.addColorStop(0.0, '#b52432');
+  bg.addColorStop(0.55, '#8f1b2b');
+  bg.addColorStop(0.75, '#4b1f48');
+  bg.addColorStop(1.0, '#2a1638');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 16; i++) {
+    const x = (i / 16) * 512;
+    ctx.strokeStyle = 'rgba(28, 12, 18, 0.36)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 512);
+    ctx.stroke();
+    ctx.fillStyle = '#f5eedc';
+    ctx.beginPath();
+    ctx.moveTo(x + 4, 82);
+    ctx.lineTo(x + 16, 126);
+    ctx.lineTo(x + 28, 82);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x + 16, 336, 11, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#a87d44';
+  ctx.fillRect(0, 165, 512, 22);
+  ctx.strokeStyle = '#ffd98a';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(0, 165, 512, 22);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function createLanternBlimpTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 0, 512);
+  bg.addColorStop(0.0, '#ea6c1e');
+  bg.addColorStop(0.38, '#f07c26');
+  bg.addColorStop(0.42, '#fff5e2');
+  bg.addColorStop(1.0, '#f5e1be');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(130, 88, 48, 0.25)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x <= 512; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 512);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#6c4928';
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 12; i++) {
+    const x0 = (i / 12) * 512;
+    ctx.beginPath();
+    ctx.moveTo(x0, 180);
+    ctx.lineTo(x0 + 42, 340);
+    ctx.moveTo(x0 + 42, 180);
+    ctx.lineTo(x0, 340);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function buildCrimsonSteampunkShip() {
+  const g = new THREE.Group();
+  const balloonMat = new THREE.MeshStandardMaterial({ map: createCrimsonBalloonTexture(), roughness: 0.62 });
+  const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x9b7a46, roughness: 0.36, metalness: 0.62 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.72 });
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xc2aa82, roughness: 0.85 });
+  const wingCanvasMat = new THREE.MeshStandardMaterial({ color: 0xd9a87a, roughness: 0.7, side: THREE.DoubleSide });
+  const pts = [
+    new THREE.Vector2(0.05, 5.4),
+    new THREE.Vector2(2.6, 4.9),
+    new THREE.Vector2(3.65, 3.2),
+    new THREE.Vector2(3.4, 1.4),
+    new THREE.Vector2(2.0, -0.3),
+    new THREE.Vector2(0.9, -1.5)
+  ];
+  const envelope = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), balloonMat);
+  g.add(envelope);
+  const eqRing = new THREE.Mesh(new THREE.TorusGeometry(3.62, 0.14, 10, 28), bronzeMat);
+  eqRing.rotation.x = Math.PI / 2;
+  eqRing.position.y = 2.6;
+  const neckCollar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.92, 0.72, 1.4, 16),
+    new THREE.MeshStandardMaterial({ color: 0x9c1e2a, roughness: 0.65 })
+  );
+  neckCollar.position.y = -2.1;
+  g.add(eqRing, neckCollar);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rx = Math.cos(a) * 3.5;
+    const rz = Math.sin(a) * 3.5;
+    const gx = Math.cos(a) * 1.15;
+    const gz = Math.sin(a) * 1.9;
+    const len = Math.hypot(rx - gx, 5.2, rz - gz);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, len, 6), ropeMat);
+    rope.position.set((rx + gx) * 0.5, 0.0, (rz + gz) * 0.5);
+    rope.lookAt(rx, 2.6, rz);
+    rope.rotateX(Math.PI / 2);
+    g.add(rope);
+  }
+  const hull = new THREE.Mesh(createRoundedBoxGeo(2.2, 1.15, 4.6, 0.28, 2), woodMat);
+  hull.position.set(0, -3.45, 0);
+  const deck = new THREE.Mesh(createRoundedBoxGeo(2.35, 0.16, 4.4, 0.05, 1), bronzeMat);
+  deck.position.set(0, -2.85, 0);
+  const bowBeak = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.65, 8), bronzeMat);
+  bowBeak.rotation.x = Math.PI / 2 - 0.25;
+  bowBeak.position.set(0, -2.85, 2.85);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.06, 6, 20), bronzeMat);
+  rail.rotation.x = Math.PI / 2;
+  rail.scale.set(0.78, 1.45, 1);
+  rail.position.set(0, -2.55, 0);
+  g.add(hull, deck, bowBeak, rail);
+  [-1, 1].forEach((s) => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.08, 1.25), wingCanvasMat);
+    wing.position.set(s * 2.15, -3.2, 0.1);
+    wing.rotation.z = s * 0.12;
+    wing.rotation.y = s * -0.22;
+    g.add(wing);
+  });
+  const propPivot = new THREE.Group();
+  propPivot.position.set(0, -2.9, -2.6);
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 8, 18), bronzeMat);
+  wheel.rotation.y = Math.PI / 2;
+  propPivot.add(wheel);
+  for (let b = 0; b < 6; b++) {
+    const spoke = new THREE.Mesh(createRoundedBoxGeo(0.24, 1.85, 0.1, 0.02, 1), bronzeMat);
+    spoke.rotation.x = (b / 6) * Math.PI;
+    propPivot.add(spoke);
+  }
+  g.add(propPivot);
+  g.userData.propPivot = propPivot;
+  return g;
+}
+function buildLanternBlimpShip(haloTexture) {
+  const g = new THREE.Group();
+  const blimpTex = createLanternBlimpTexture();
+  const blimpMat = new THREE.MeshStandardMaterial({
+    map: blimpTex,
+    emissive: 0xffd07a,
+    emissiveMap: blimpTex,
+    emissiveIntensity: 0.72,
+    roughness: 0.45
+  });
+  const warmWoodMat = new THREE.MeshStandardMaterial({ color: 0x8f4e22, roughness: 0.62 });
+  const redHullMat = new THREE.MeshStandardMaterial({ color: 0xc23824, roughness: 0.56 });
+  const goldLampMat = new THREE.MeshStandardMaterial({ color: 0xffe8a6, emissive: 0xffc448, emissiveIntensity: 1.9 });
+  const blueRudderMat = new THREE.MeshStandardMaterial({ color: 0x3ea6d8, roughness: 0.48 });
+  const envelope = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 18), blimpMat);
+  envelope.scale.set(0.88, 0.74, 1.38);
+  envelope.position.set(0, 2.3, 0);
+  g.add(envelope);
+  const flagCols = [0xe63946, 0xffbe0b, 0x3a86ff];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const x = Math.cos(a) * 3.05;
+    const z = Math.sin(a) * 4.65;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), goldLampMat);
+    bulb.position.set(x, 2.3, z);
+    g.add(bulb);
+    if (i % 2 === 0) {
+      const flag = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.52, 3),
+        new THREE.MeshStandardMaterial({ color: flagCols[(i / 2) % flagCols.length], roughness: 0.5 })
+      );
+      flag.rotation.x = Math.PI;
+      flag.position.set(x * 0.78, 0.35, z * 0.78);
+      g.add(flag);
+    }
+  }
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 3.2, 12), warmWoodMat);
+  mast.position.set(0, -0.7, 0);
+  g.add(mast);
+  [-1, 1].forEach((sx) => {
+    [-1, 1].forEach((sz) => {
+      const cable = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 4.4, 6),
+        new THREE.MeshStandardMaterial({ color: 0xd9be8a })
+      );
+      cable.position.set(sx * 1.4, -0.2, sz * 1.8);
+      cable.rotation.z = sx * 0.25;
+      cable.rotation.x = sz * -0.22;
+      g.add(cable);
+    });
+  });
+  const hull = new THREE.Mesh(createRoundedBoxGeo(2.3, 1.1, 4.5, 0.28, 2), warmWoodMat);
+  hull.position.set(0, -3.25, 0);
+  const keel = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.75, 3.2, 0.22, 1), redHullMat);
+  keel.position.set(0, -3.85, 0.2);
+  const wheelhouse = new THREE.Mesh(createRoundedBoxGeo(1.4, 1.1, 1.5, 0.14, 1), warmWoodMat);
+  wheelhouse.position.set(0, -2.35, -0.35);
+  const houseWin = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.48), goldLampMat);
+  houseWin.position.set(0, -2.25, 0.42);
+  const rudder = new THREE.Mesh(createRoundedBoxGeo(0.14, 1.15, 0.9, 0.04, 1), blueRudderMat);
+  rudder.position.set(0, -3.7, -2.35);
+  g.add(hull, keel, wheelhouse, houseWin, rudder);
+  [-1, 1].forEach((side) => {
+    [-0.9, 0, 0.9].forEach((pz) => {
+      const port = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), goldLampMat);
+      port.scale.x = 0.35;
+      port.position.set(side * 1.15, -3.2, pz);
+      g.add(port);
+    });
+  });
+  const propPivot = new THREE.Group();
+  propPivot.position.set(0, -3.1, 2.45);
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), warmWoodMat);
+  propPivot.add(hub);
+  for (let b = 0; b < 4; b++) {
+    const blade = new THREE.Mesh(createRoundedBoxGeo(0.16, 1.45, 0.06, 0.02, 1), warmWoodMat);
+    blade.rotation.z = (b / 4) * Math.PI * 2;
+    propPivot.add(blade);
+  }
+  g.add(propPivot);
+  if (haloTexture) {
+    const aura = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd284, transparent: true, opacity: 0.45, depthWrite: false })
+    );
+    aura.scale.set(14, 10, 1);
+    aura.position.set(0, 1.6, 0);
+    g.add(aura);
+  }
+  g.userData.propPivot = propPivot;
+  return g;
+}
+function createTownAirship(haloTexture) {
+  const group = new THREE.Group();
+  const ship0 = buildCrimsonSteampunkShip();
+  const ship1 = buildLanternBlimpShip(haloTexture);
+  ship1.visible = false;
+  group.add(ship0, ship1);
+  const STYLES = [
+    { id: 0, label: '🔴 绯红奇幻飞艇', mesh: ship0 },
+    { id: 1, label: '🟠 暖光星海飞艇', mesh: ship1 }
+  ];
+  let styleIdx = 0;
+  tagEditable(group, '🎈 奇幻圣诞飞艇');
+  tagInteractive(group, {
+    type: 'townAirship',
+    label: '🎈 奇幻飞艇（双击切换两种飞艇造型；长按登艇用摇杆俯瞰圣诞小镇！）'
+  });
+  const state = {
+    piloting: false,
+    x: 0,
+    y: 18.5,
+    z: -14,
+    heading: Math.PI, // facing south toward central plaza at autopilot start
+    pitch: 0,
+    roll: 0,
+    input: { moveX: 0, moveY: 0, vert: 0 }
+  };
+  function toggleStyle() {
+    STYLES[styleIdx].mesh.visible = false;
+    styleIdx = (styleIdx + 1) % STYLES.length;
+    STYLES[styleIdx].mesh.visible = true;
+    return STYLES[styleIdx].label;
+  }
+  function setPiloting(active) {
+    state.piloting = Boolean(active);
+    if (!active) {
+      state.input.moveX = 0;
+      state.input.moveY = 0;
+      state.input.vert = 0;
+    }
+  }
+  function setPilotInput({ moveX = 0, moveY = 0, vert = 0 } = {}) {
+    state.input.moveX = THREE.MathUtils.clamp(moveX, -1, 1);
+    state.input.moveY = THREE.MathUtils.clamp(moveY, -1, 1);
+    state.input.vert = THREE.MathUtils.clamp(vert, -1, 1);
+  }
+  const _camLocal = new THREE.Vector3();
+  const _lookLocal = new THREE.Vector3();
+  function getFirstPersonCameraPose(outPos, outLook, yawOffset = 0, pitchOffset = 0) {
+    _camLocal.set(0, -2.05, 1.55);
+    outPos.copy(_camLocal).applyMatrix4(group.matrixWorld);
+    const lookDist = 28;
+    const ly = -5.5 - pitchOffset * 18;
+    _lookLocal.set(Math.sin(yawOffset) * lookDist, ly, 1.55 + Math.cos(yawOffset) * lookDist);
+    outLook.copy(_lookLocal).applyMatrix4(group.matrixWorld);
+    return true;
+  }
+  function update(dt, elapsed) {
+    const stepDt = Math.min(dt || 0.016, 0.05);
+    if (!state.piloting) {
+      const t = elapsed * 0.16;
+      const nx = Math.sin(t) * 23.0;
+      const nz = -13.0 + Math.sin(t * 2) * 11.5;
+      const ny = 18.2 + Math.sin(elapsed * 0.7) * 0.9;
+      const dx = nx - state.x;
+      const dz = nz - state.z;
+      if (Math.hypot(dx, dz) > 0.001) {
+        state.heading = Math.atan2(dx, dz);
+      }
+      state.x = nx;
+      state.y = ny;
+      state.z = nz;
+      state.roll = THREE.MathUtils.lerp(state.roll, Math.cos(t) * -0.06, stepDt * 3);
+      state.pitch = THREE.MathUtils.lerp(state.pitch, Math.sin(elapsed * 0.7) * 0.03, stepDt * 3);
+    } else {
+      const turnRate = -state.input.moveX * 1.15;
+      state.heading += turnRate * stepDt;
+      const speed = state.input.moveY * 14.5;
+      state.x = THREE.MathUtils.clamp(state.x + Math.sin(state.heading) * speed * stepDt, -85, 85);
+      state.z = THREE.MathUtils.clamp(state.z + Math.cos(state.heading) * speed * stepDt, -138, 52);
+      state.y = THREE.MathUtils.clamp(
+        state.y + state.input.vert * 7.5 * stepDt + Math.sin(elapsed * 1.1) * 0.004,
+        8.5,
+        42
+      );
+      state.roll = THREE.MathUtils.lerp(state.roll, -state.input.moveX * 0.14, stepDt * 5);
+      state.pitch = THREE.MathUtils.lerp(state.pitch, state.input.moveY * 0.05, stepDt * 5);
+    }
+    group.position.set(state.x, state.y, state.z);
+    group.rotation.order = 'YXZ';
+    group.rotation.set(state.pitch, state.heading, state.roll);
+    group.updateMatrixWorld();
+    const propSpeed = state.piloting ? 3.5 + Math.abs(state.input.moveY) * 6.5 : 2.8;
+    if (ship0.userData.propPivot) ship0.userData.propPivot.rotation.x += stepDt * propSpeed;
+    if (ship1.userData.propPivot) ship1.userData.propPivot.rotation.z += stepDt * (propSpeed * 1.8);
+  }
+  return {
+    group,
+    toggleStyle,
+    getStyleLabel: () => STYLES[styleIdx].label,
+    setPiloting,
+    isPiloting: () => state.piloting,
+    setPilotInput,
+    getFirstPersonCameraPose,
+    update
+  };
+}
+  return { createTownAirship };
+})();
+const __mod_10 = (() => {
+const { tagEditable, tagInteractive } = __mod_3;
+const { createAOPlasterTexture, createRoundedBoxGeo } = __mod_5;
+/**
+ * Twin-Spire Gothic Infinity Cathedral (`哥特双塔光环大教堂`)
+ * Placed behind the Town Plaza (`z = -33.5`) inspired by Photo 6:
+ *  - Stepped limestone Gothic facade with pointed arches, buttress piers & grand central Rose Window
+ *  - Warm golden-amber architectural uplighting illuminating the lower portals & spire belfries
+ *  - Symmetrical Twin Towering Open-Work Spires (`height ~ 23.5`) crowned with a luminous
+ *    white Neon Infinity Ring (`∞`) looping cleanly around both upper spires!
+ */
+function createRoseWindowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#181e2b';
+  ctx.fillRect(0, 0, 256, 256);
+  const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 114);
+  grad.addColorStop(0.0, '#ffeaab');
+  grad.addColorStop(0.45, '#e89d4c');
+  grad.addColorStop(0.85, '#4c7cb8');
+  grad.addColorStop(1.0, '#222a3a');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(128, 128, 112, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#333b48';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(128, 128);
+    ctx.lineTo(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(128, 128, 56, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(128, 128, 112, 0, Math.PI * 2);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function buildGothicSpire(stoneMat, warmGoldMat, haloTexture) {
+  const spire = new THREE.Group();
+  const lower = new THREE.Mesh(createRoundedBoxGeo(2.3, 9.2, 2.3, 0.08, 1), stoneMat);
+  lower.position.y = 4.6;
+  lower.castShadow = true;
+  spire.add(lower);
+  const lancet = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 2.4, 6, 10), warmGoldMat);
+  lancet.scale.z = 0.25;
+  lancet.position.set(0, 4.8, 1.16);
+  spire.add(lancet);
+  const belfryCore = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 4.2, 8), warmGoldMat);
+  belfryCore.position.y = 11.4;
+  spire.add(belfryCore);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const rib = new THREE.Mesh(createRoundedBoxGeo(0.32, 4.8, 0.32, 0.04, 1), stoneMat);
+    rib.position.set(Math.cos(a) * 0.92, 11.4, Math.sin(a) * 0.92);
+    spire.add(rib);
+    const pinnacle = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.8, 6), stoneMat);
+    pinnacle.position.set(Math.cos(a) * 1.05, 14.3, Math.sin(a) * 1.05);
+    spire.add(pinnacle);
+  }
+  const coneBaseGlow = new THREE.Mesh(new THREE.ConeGeometry(0.82, 4.0, 8), warmGoldMat);
+  coneBaseGlow.position.y = 15.8;
+  const stoneSpire = new THREE.Mesh(new THREE.ConeGeometry(0.95, 9.4, 8), stoneMat);
+  stoneSpire.position.y = 18.2;
+  stoneSpire.castShadow = true;
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), warmGoldMat);
+  finial.position.y = 23.0;
+  spire.add(coneBaseGlow, stoneSpire, finial);
+  if (haloTexture) {
+    const upHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffc66e, transparent: true, opacity: 0.45, depthWrite: false })
+    );
+    upHalo.scale.set(4.5, 6.2, 1);
+    upHalo.position.set(0, 15.2, 0.6);
+    spire.add(upHalo);
+  }
+  return spire;
+}
+function createGothicInfinityCathedral(haloTexture) {
+  const group = new THREE.Group();
+  const stoneTex = createAOPlasterTexture('#6d7380', '#383d48', 0.34);
+  const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.84 });
+  const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x454a54, roughness: 0.88 });
+  const warmGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xffd588,
+    emissive: 0xffae3d,
+    emissiveIntensity: 1.55,
+    roughness: 0.35
+  });
+  const plinth = new THREE.Mesh(createRoundedBoxGeo(11.6, 0.55, 10.6, 0.08, 1), darkStoneMat);
+  plinth.position.set(0, 0.28, 0);
+  plinth.receiveShadow = true;
+  const nave = new THREE.Mesh(createRoundedBoxGeo(9.4, 10.2, 9.0, 0.12, 2), stoneMat);
+  nave.position.set(0, 5.4, -0.4);
+  nave.castShadow = true;
+  const naveRoof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 4.4, 4), darkStoneMat);
+  naveRoof.rotation.y = Math.PI / 4;
+  naveRoof.scale.set(1.0, 1.0, 1.45);
+  naveRoof.position.set(0, 12.6, -0.6);
+  group.add(plinth, nave, naveRoof);
+  [-4.9, 4.9].forEach((wx) => {
+    const wing = new THREE.Mesh(createRoundedBoxGeo(1.8, 6.4, 6.8, 0.08, 1), stoneMat);
+    wing.position.set(wx, 3.5, -0.5);
+    group.add(wing);
+  });
+  const centerNeedle = new THREE.Mesh(new THREE.ConeGeometry(0.42, 4.8, 8), darkStoneMat);
+  centerNeedle.position.set(0, 15.8, -0.8);
+  group.add(centerNeedle);
+  [-2.2, 0, 2.2].forEach((px, idx) => {
+    const w = idx === 1 ? 1.55 : 0.95;
+    const h = idx === 1 ? 3.2 : 2.5;
+    const portal = new THREE.Mesh(new THREE.CapsuleGeometry(w * 0.48, h * 0.52, 6, 12), warmGoldMat);
+    portal.scale.z = 0.28;
+    portal.position.set(px, 0.6 + h * 0.5, 4.18);
+    group.add(portal);
+  });
+  const centralGable = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3.8, 3), stoneMat);
+  centralGable.rotation.y = Math.PI;
+  centralGable.scale.z = 0.32;
+  centralGable.position.set(0, 12.0, 4.15);
+  group.add(centralGable);
+  const roseTex = createRoseWindowTexture();
+  const roseWin = new THREE.Mesh(
+    new THREE.CircleGeometry(1.18, 24),
+    new THREE.MeshStandardMaterial({ map: roseTex, emissive: 0xffc470, emissiveMap: roseTex, emissiveIntensity: 1.25 })
+  );
+  roseWin.position.set(0, 6.9, 4.16);
+  group.add(roseWin);
+  if (haloTexture) {
+    [-2.4, 0, 2.4].forEach((lx) => {
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: haloTexture, color: 0xffb84d, transparent: true, opacity: 0.44, depthWrite: false })
+      );
+      sp.scale.set(4.6, 5.2, 1);
+      sp.position.set(lx, 2.4, 4.6);
+      group.add(sp);
+    });
+  }
+  [-3.1, 3.1].forEach((tx) => {
+    const spire = buildGothicSpire(stoneMat, warmGoldMat, haloTexture);
+    spire.position.set(tx, 0.45, 3.15);
+    group.add(spire);
+  });
+  const infPoints = [];
+  const N = 96;
+  for (let i = 0; i < N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    const ix = 4.75 * Math.cos(t);
+    const iz = 3.15 + 1.65 * Math.sin(2 * t);
+    const iy = 18.25 + 0.35 * Math.sin(t);
+    infPoints.push(new THREE.Vector3(ix, iy, iz));
+  }
+  const infCurve = new THREE.CatmullRomCurve3(infPoints, true);
+  const infRing = new THREE.Mesh(
+    new THREE.TubeGeometry(infCurve, 110, 0.145, 10, true),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xffffff,
+      emissiveIntensity: 3.0,
+      roughness: 0.1
+    })
+  );
+  group.add(infRing);
+  group.position.set(0, 0.1, -33.5);
+  tagEditable(group, '⛪ 哥特双塔光环大教堂');
+  tagInteractive(group, {
+    type: 'decorToast',
+    message: '⛪ 哥特双塔光环大教堂：暖金射灯映照玫瑰花窗与对称双尖塔，塔顶悬浮着纯白发光的「∞」无限光环！'
+  });
+  return group;
+}
+  return { createGothicInfinityCathedral };
+})();
 const __mod_2 = (() => {
 const {
   createCandyStripeTexture,
@@ -5816,6 +6352,8 @@ const { createFairyLampVillage } = __mod_4;
 const { createVintageCarousel } = __mod_6;
 const { createAlpineWorldBackdrop } = __mod_7;
 const { createSeasideWorld } = __mod_8;
+const { createTownAirship } = __mod_9;
+const { createGothicInfinityCathedral } = __mod_10;
 function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
   const skyTex = createStarrySkyTexture();
@@ -5868,6 +6406,10 @@ function createTownDecor(haloTexture, snowTexture) {
   group.add(alpineBackdrop.group);
   const seasideWorld = createSeasideWorld(haloTexture);
   group.add(seasideWorld.group);
+  const gothicCathedral = createGothicInfinityCathedral(haloTexture);
+  group.add(gothicCathedral);
+  const townAirship = createTownAirship(haloTexture);
+  group.add(townAirship.group);
   const skyMoodTexCache = {};
   function buildSkyMoodTexture(moodKey) {
     if (skyMoodTexCache[moodKey]) return skyMoodTexCache[moodKey];
@@ -7093,6 +7635,8 @@ function createTownDecor(haloTexture, snowTexture) {
     townCarousel.group,
     alpineBackdrop.group,
     seasideWorld.group,
+    gothicCathedral,
+    townAirship.group,
     ...musicians.map((m) => m.mesh)
   ]);
   const SETTLED_SNOW_COUNT = 850;
@@ -7164,6 +7708,7 @@ function createTownDecor(haloTexture, snowTexture) {
     townCarousel.update(dt, elapsed);
     alpineBackdrop.update(dt, elapsed);
     seasideWorld.update(dt, elapsed);
+    townAirship.update(dt, elapsed);
     if (paradeState.active) {
       paradeState.elapsed += dt;
       const p = Math.min(1, paradeState.elapsed / paradeState.duration);
@@ -7368,12 +7913,14 @@ function createTownDecor(haloTexture, snowTexture) {
     townCarousel,
     alpineBackdrop,
     seasideWorld,
+    gothicCathedral,
+    townAirship,
     update
   };
 }
   return { createTownDecor };
 })();
-const __mod_9 = (() => {
+const __mod_11 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -8041,7 +8588,7 @@ function createGingerbreadHouse(haloTexture) {
 }
   return { createGingerbreadHouse };
 })();
-const __mod_11 = (() => {
+const __mod_13 = (() => {
 const { createFairyPineTree, tagInteractive } = __mod_3;
 const { createTweedFabricTexture } = __mod_1;
 const CAROL_CHARACTER_PROFILES = {
@@ -8949,7 +9496,7 @@ function createCarolCastAndPlay({
 }
   return { createCarolCastAndPlay, CAROL_CHARACTER_PROFILES, CAROL_ACT_NARRATIONS };
 })();
-const __mod_12 = (() => {
+const __mod_14 = (() => {
 const { createCandyStripeTexture } = __mod_1;
 const { createFairyPineTree } = __mod_3;
 /**
@@ -9246,7 +9793,7 @@ function createChristmasExpressTrain(scale = 0.56) {
 }
   return { createChristmasExpressTrain };
 })();
-const __mod_10 = (() => {
+const __mod_12 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -9261,8 +9808,8 @@ const {
   tagEditable,
   tagInteractive
 } = __mod_3;
-const { createCarolCastAndPlay } = __mod_11;
-const { createChristmasExpressTrain } = __mod_12;
+const { createCarolCastAndPlay } = __mod_13;
+const { createChristmasExpressTrain } = __mod_14;
 function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
   const { onWindBellChime = null } = opts;
   const group = new THREE.Group();
@@ -10429,9 +10976,9 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
 }
   return { createChristmasTreeAndGifts };
 })();
-const __mod_13 = (() => {
+const __mod_15 = (() => {
 const { tagEditable, tagInteractive } = __mod_3;
-const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_11;
+const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_13;
 function createChristmasCarolCorner(haloTexture) {
   const group = new THREE.Group();
   tagEditable(group, '📖 圣诞颂歌舞台');
@@ -10511,7 +11058,7 @@ function createChristmasCarolCorner(haloTexture) {
 }
   return { createChristmasCarolCorner };
 })();
-const __mod_15 = (() => {
+const __mod_17 = (() => {
 const { createLuxuryChristmasStar, tagInteractive } = __mod_3;
 const PHOTO_FRAME_SHAPES = [
   { id: 'polaroid', label: '📷 拍立得相框' },
@@ -11790,7 +12337,7 @@ function createParticlePhotoTreeWorld(snowTexture) {
 }
   return { createParticlePhotoTreeWorld, PHOTO_FRAME_SHAPES };
 })();
-const __mod_16 = (() => {
+const __mod_18 = (() => {
 const { tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -13241,7 +13788,7 @@ function createPlushChristmasRug(radius = 1.04) {
 }
   return { createStripedValanceWall, createCarvedMandalaSideTable, createVintageStripedDomeLamp, createFrenchWhiteFireplace, createFrenchOrnateCeiling, createWChevronWoodMaterial, createPlushChristmasRug };
 })();
-const __mod_14 = (() => {
+const __mod_16 = (() => {
 const {
   createDefaultStoryPhotos,
   createGingerbreadTexture,
@@ -13251,7 +13798,7 @@ const {
   createWoodLogTexture
 } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
-const { createParticlePhotoTreeWorld } = __mod_15;
+const { createParticlePhotoTreeWorld } = __mod_17;
 const { createVintageCarousel } = __mod_6;
 const {
   createCarvedMandalaSideTable,
@@ -13261,7 +13808,7 @@ const {
   createStripedValanceWall,
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
-} = __mod_16;
+} = __mod_18;
 function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
   cabinGroup.position.set(-6.8, 0, -2.0);
@@ -13999,7 +14546,7 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 }
   return { createCozyCabinAndPhotoWorld };
 })();
-const __mod_18 = (() => {
+const __mod_20 = (() => {
 const { createGingerbreadPerson, tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -14599,9 +15146,9 @@ function createGabriadzeClockTower(haloTexture) {
 }
   return { createBoyPuppet, createGirlPuppet, createGabriadzeClockTower };
 })();
-const __mod_19 = (() => {
+const __mod_21 = (() => {
 const { mergeStaticMeshes, tagInteractive } = __mod_3;
-const { createBoyPuppet, createGirlPuppet } = __mod_18;
+const { createBoyPuppet, createGirlPuppet } = __mod_20;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -15250,7 +15797,7 @@ function createGothicChurchTower(haloTexture) {
 }
   return { createGothicChurchTower };
 })();
-const __mod_20 = (() => {
+const __mod_22 = (() => {
 const { tagInteractive } = __mod_3;
 const {
   addFoundationPlinth,
@@ -16696,11 +17243,11 @@ function createAFrameGlassChalet(haloTexture) {
 }
   return { createSemperoperDresden, createGrandBudapestHotel, createParisianBoulangerie, createChristmasCinema, createFlowerTruckCafe, createLibrairieDesReves, createMadamMalkins, createEeylopsOwlEmporium, createMagicalMenagerie, createGlassDomeGardenPavilion, createFrenchPergolaTerrace, createMinModGlasshouseCafe, createSnowdropGothicCottage, createMagicCoffeeShop, createAutumnPorchHouse, createBlueRoofFrenchChateau, createAFrameGlassChalet };
 })();
-const __mod_17 = (() => {
+const __mod_19 = (() => {
 const { createCandyStripeTexture, createSparklingSnowTexture } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
-const { createGabriadzeClockTower } = __mod_18;
-const { createGothicChurchTower } = __mod_19;
+const { createGabriadzeClockTower } = __mod_20;
+const { createGothicChurchTower } = __mod_21;
 const {
   createAFrameGlassChalet,
   createAutumnPorchHouse,
@@ -16718,7 +17265,7 @@ const {
   createMinModGlasshouseCafe,
   createParisianBoulangerie,
   createSnowdropGothicCottage
-} = __mod_20;
+} = __mod_22;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -17281,7 +17828,7 @@ function createEuropeanStreetArc(haloTexture) {
 }
   return { createEuropeanStreetArc };
 })();
-const __mod_21 = (() => {
+const __mod_23 = (() => {
 /**
  * Interactive 3D Free Builder / Decoration Mode Controller:
  *  - Select any tagged `userData.editable` building, tree, plant, lamp, or indoor furniture
@@ -18311,7 +18858,7 @@ function createSceneBuilder({
 }
   return { createSceneBuilder };
 })();
-const __mod_22 = (() => {
+const __mod_24 = (() => {
 /**
  * High-Performance Interactive 3D Snow Mountain & Terrain Sculpting + Digging/Tunneling Engine:
  *  - Independent tool toggles: click any active tool (增高 / 凹陷 / 挖洞) again to pause sculpting
@@ -18956,7 +19503,7 @@ function createTerrainSculptor({
 }
   return { createTerrainSculptor };
 })();
-const __mod_24 = (() => {
+const __mod_26 = (() => {
 const {
   createOrganicLatheBody,
   createPlushFurMaterial,
@@ -20881,14 +21428,14 @@ function animateAvatarPose(avatar, state, dt, elapsed) {
 }
   return { buildFlightPropMesh, createPlayableAvatar, animateAvatarPose, AVATAR_CATALOG, FLIGHT_PROPS };
 })();
-const __mod_23 = (() => {
+const __mod_25 = (() => {
 const {
   AVATAR_CATALOG,
   FLIGHT_PROPS,
   animateAvatarPose,
   buildFlightPropMesh,
   createPlayableAvatar
-} = __mod_24;
+} = __mod_26;
 const TP_SETTINGS_KEY = 'fairy_christmas_town_tp_ui_v2';
 const TP_AVATAR_KEY = 'fairy_christmas_town_tp_avatar_v2';
 const DEFAULT_UI_CONFIG = {
@@ -21802,7 +22349,7 @@ function createThirdPersonController({
 }
   return { createThirdPersonController };
 })();
-const __mod_25 = (() => {
+const __mod_27 = (() => {
 /**
  * Interactive "Christmas Town Silhouette Umbrella" Art Overlay
  * - Triggered by double-clicking the Giant Central Christmas Tree in the Town.
@@ -22752,7 +23299,7 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
 }
   return { createUmbrellaSnowOverlay };
 })();
-const __mod_26 = (() => {
+const __mod_28 = (() => {
 const { createFairyPineTree } = __mod_3;
 const { createRoundedBoxGeo } = __mod_5;
 /**
@@ -23488,7 +24035,7 @@ function createSkiJumpGame({ haloTexture, snowflakeTexture, getPlayerName, onPla
 }
   return { createSkiJumpGame };
 })();
-const __mod_27 = (() => {
+const __mod_29 = (() => {
 const { createRoundedBoxGeo, createTaperedCurveGeo } = __mod_5;
 /**
  * Redesigned 3D Fantasy Abyssal Underwater Sanctuary (`奇幻深海世界 · Abyssal Sanctuary`)
@@ -24377,7 +24924,7 @@ function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
 }
   return { createUnderwaterWorld };
 })();
-const __mod_28 = (() => {
+const __mod_30 = (() => {
 /**
  * Typewriter Night-Town Overlay (`打字机敲出圣诞夜城`)
  * Triggered by long-pressing the Giant Christmas Tree Top Star in the Town Plaza.
@@ -24690,7 +25237,7 @@ function createTypewriterTownOverlay({ onPlayKeyClick, onPlayChime, onShowToast 
 }
   return { createTypewriterTownOverlay };
 })();
-const __mod_29 = (() => {
+const __mod_31 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 /**
  * 3D "NICE CREAM" Blue-Christmas Gelato Café + Sculpted Owner Girl Avatar + Papa's Freezeria Mini-Game
@@ -24931,99 +25478,290 @@ function createGiantPlushGingerbread() {
   g.add(head, torso, smile, collar);
   return g;
 }
+function createAnimeDollFaceTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff3f0';
+  ctx.fillRect(0, 0, 512, 512);
+  const cheekGlow = ctx.createRadialGradient(256, 290, 20, 256, 290, 145);
+  cheekGlow.addColorStop(0, 'rgba(255, 224, 224, 0.42)');
+  cheekGlow.addColorStop(1, 'rgba(255, 243, 240, 0)');
+  ctx.fillStyle = cheekGlow;
+  ctx.fillRect(0, 0, 512, 512);
+  [-48, 48].forEach((dx) => {
+    const bg = ctx.createRadialGradient(256 + dx, 298, 2, 256 + dx, 298, 28);
+    bg.addColorStop(0, 'rgba(244, 138, 158, 0.56)');
+    bg.addColorStop(1, 'rgba(244, 138, 158, 0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.ellipse(256 + dx, 298, 28, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  [-32, 32].forEach((dx, idx) => {
+    const ex = 256 + dx;
+    const ey = 266;
+    const dir = idx === 0 ? -1 : 1;
+    ctx.strokeStyle = 'rgba(184, 162, 130, 0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(ex - 16, ey - 32);
+    ctx.quadraticCurveTo(ex, ey - 36, ex + 16, ey - 32);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(222, 132, 146, 0.65)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(ex - 16, ey + 18);
+    ctx.quadraticCurveTo(ex, ey + 24, ex + 16, ey + 17);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 18, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const irisGrad = ctx.createLinearGradient(ex, ey - 13, ex, ey + 13);
+    irisGrad.addColorStop(0.0, '#6a7ec4');
+    irisGrad.addColorStop(0.5, '#9ab5f2');
+    irisGrad.addColorStop(1.0, '#cfc2fa');
+    ctx.fillStyle = irisGrad;
+    ctx.beginPath();
+    ctx.ellipse(ex, ey + 1, 12.2, 12.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#31395c';
+    ctx.beginPath();
+    ctx.arc(ex, ey + 1.5, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#241b1e';
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ex - 19, ey + 1);
+    ctx.quadraticCurveTo(ex, ey - 17, ex + 19, ey + 1);
+    ctx.stroke();
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(ex + dir * 16, ey - 2);
+    ctx.lineTo(ex + dir * 23, ey - 6);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ex - 4.5, ey - 4.2, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ex + 5.2, ey + 4.8, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = 'rgba(218, 152, 146, 0.55)';
+  ctx.beginPath();
+  ctx.ellipse(256, 297, 3.5, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#d46a82';
+  ctx.beginPath();
+  ctx.moveTo(238, 326);
+  ctx.quadraticCurveTo(247, 320, 256, 324);
+  ctx.quadraticCurveTo(265, 320, 274, 326);
+  ctx.quadraticCurveTo(256, 338, 238, 326);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 230, 238, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(256, 329, 6, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function createSilkyHairTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#faf5dc';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 4) {
+    ctx.fillStyle = x % 8 === 0 ? 'rgba(255, 255, 250, 0.55)' : 'rgba(224, 206, 158, 0.32)';
+    ctx.fillRect(x, 0, 2, 256);
+  }
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.25, 'rgba(255,255,255,0)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.38)');
+  grad.addColorStop(0.65, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 /**
- * Sculpted 3D Cute Owner Girl ("漂亮小姐姐 / 也就是我") faithful to Photos 4 & 6:
- *  - Long dark-brown layered wavy hair + delicate curtain bangs + sparkling eyes + rosy blush
- *  - Camel wool coat (#c9aa86) over cream-white turtleneck (#fbf7f0), camel skirt, white knit knee socks & boots
+ * High-Detail Platinum-Blonde Gothic-Lolita ZEPETO/Anime Doll ("漂亮小姐姐 / 也就是我")
+ * Faithful to User Reference Photos 1-3:
+ *  - UV-painted dreamy lavender-blue eyes, aegyo-sal blush, porcelain V-line face, rosy cheeks & glossy lips
+ *  - Long silky platinum-blonde hair with straight wispy bangs & cascading shoulder locks
+ *  - Off-shoulder black velvet puff-sleeve dress with white lace ruffles, pleated lace-hem skirt,
+ *    gold necklace pendant, porcelain legs, white socks & chunky black Mary-Jane platform boots!
  */
 function createCuteOwnerGirl() {
   const g = new THREE.Group();
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2d4, roughness: 0.48 });
-  const blushMat = new THREE.MeshStandardMaterial({ color: 0xf4909e, roughness: 0.65 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x261a16, roughness: 0.42, metalness: 0.08 });
-  const coatMat = new THREE.MeshStandardMaterial({ color: 0xc9aa86, roughness: 0.78 });
-  const sweaterMat = new THREE.MeshStandardMaterial({ color: 0xfcf8f2, roughness: 0.82 });
-  const lipMat = new THREE.MeshStandardMaterial({ color: 0xe66f7a, roughness: 0.34 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.16 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0xb08b64, roughness: 0.74 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfff3f0, roughness: 0.42 });
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: createAnimeDollFaceTexture(),
+    roughness: 0.44,
+    metalness: 0.02
+  });
+  const hairMat = new THREE.MeshStandardMaterial({
+    map: createSilkyHairTexture(),
+    color: 0xfdfae6,
+    roughness: 0.36,
+    metalness: 0.08
+  });
+  const blackVelvetMat = new THREE.MeshStandardMaterial({ color: 0x17171d, roughness: 0.68 });
+  const whiteLaceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c968, roughness: 0.24, metalness: 0.85 });
+  const eyeBlinkMat = new THREE.MeshStandardMaterial({ color: 0x1c1518, roughness: 0.2 });
   const torsoPivot = new THREE.Group();
-  torsoPivot.position.set(0, 0.46, 0);
-  const innerSweater = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.52, 16), sweaterMat);
-  innerSweater.position.y = 0.26;
-  const turtleneck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.13, 14), sweaterMat);
-  turtleneck.position.y = 0.56;
-  const coatBack = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.56, 0.22, 0.08, 2), coatMat);
-  coatBack.position.set(0, 0.26, -0.04);
-  [-1, 1].forEach((side) => {
-    const lapel = new THREE.Mesh(createRoundedBoxGeo(0.16, 0.52, 0.14, 0.05, 2), coatMat);
-    lapel.position.set(side * 0.13, 0.26, 0.07);
-    lapel.rotation.y = side * -0.18;
-    torsoPivot.add(lapel);
+  torsoPivot.position.set(0, 0.48, 0);
+  const upperChest = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.145, 0.16, 16), skinMat);
+  upperChest.scale.set(1.25, 1, 0.78);
+  upperChest.position.y = 0.47;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.14, 14), skinMat);
+  neck.position.y = 0.58;
+  const necklace = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.006, 6, 18), goldMat);
+  necklace.rotation.x = Math.PI / 2 + 0.28;
+  necklace.position.set(0, 0.51, 0.025);
+  const pendant = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.032, 0.012), goldMat);
+  pendant.position.set(0, 0.47, 0.1);
+  const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.105, 0.32, 18), blackVelvetMat);
+  bodice.scale.set(1.16, 1, 0.78);
+  bodice.position.y = 0.28;
+  [0.37, 0.3, 0.23, 0.16].forEach((by) => {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), blackVelvetMat);
+    btn.position.set(0, by, 0.118);
+    torsoPivot.add(btn);
   });
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.26, 16), coatMat);
-  skirt.position.set(0, 0.0, 0.12);
+  const offShoulderCollar = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 8, 24), whiteLaceMat);
+  offShoulderCollar.rotation.x = Math.PI / 2;
+  offShoulderCollar.scale.set(1.25, 0.76, 1.15);
+  offShoulderCollar.position.set(0, 0.42, 0.01);
+  const skirtProfile = [
+    new THREE.Vector2(0.105, 0.14),
+    new THREE.Vector2(0.16, 0.04),
+    new THREE.Vector2(0.28, -0.10),
+    new THREE.Vector2(0.36, -0.22)
+  ];
+  const skirt = new THREE.Mesh(new THREE.LatheGeometry(skirtProfile, 26), blackVelvetMat);
+  const skirtLace = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.024, 8, 28), whiteLaceMat);
+  skirtLace.rotation.x = Math.PI / 2;
+  skirtLace.position.y = -0.22;
   [-1, 1].forEach((side) => {
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.28, 6, 10), skinMat);
-    thigh.rotation.x = Math.PI / 2 - 0.12;
-    thigh.position.set(side * 0.12, -0.08, 0.24);
-    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.062, 0.24, 12), sweaterMat);
-    sock.position.set(side * 0.12, -0.25, 0.38);
-    const boot = new THREE.Mesh(createRoundedBoxGeo(0.13, 0.16, 0.2, 0.04, 1), bootMat);
-    boot.position.set(side * 0.12, -0.4, 0.41);
-    torsoPivot.add(thigh, sock, boot);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.26, 8, 12), skinMat);
+    thigh.rotation.x = Math.PI / 2 - 0.14;
+    thigh.position.set(side * 0.11, -0.16, 0.2);
+    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.28, 8, 12), skinMat);
+    calf.position.set(side * 0.11, -0.34, 0.33);
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.045, 0.11, 12), whiteLaceMat);
+    sock.position.set(side * 0.11, -0.44, 0.33);
+    const shoeSole = new THREE.Mesh(createRoundedBoxGeo(0.095, 0.065, 0.16, 0.02, 1), blackVelvetMat);
+    shoeSole.position.set(side * 0.11, -0.52, 0.36);
+    const shoeUpper = new THREE.Mesh(createRoundedBoxGeo(0.088, 0.09, 0.14, 0.025, 1), blackVelvetMat);
+    shoeUpper.position.set(side * 0.11, -0.47, 0.35);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.018, 0.03), whiteLaceMat);
+    strap.position.set(side * 0.11, -0.45, 0.37);
+    torsoPivot.add(thigh, calf, sock, shoeSole, shoeUpper, strap);
   });
-  const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.32, 6, 10), coatMat);
-  leftArm.position.set(-0.26, 0.28, 0.12);
-  leftArm.rotation.set(-0.55, 0, 0.28);
-  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), skinMat);
-  leftHand.position.set(-0.22, 0.18, 0.26);
+  const leftPuff = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), blackVelvetMat);
+  leftPuff.position.set(-0.22, 0.39, 0.02);
+  const leftCuff = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 16), whiteLaceMat);
+  leftCuff.rotation.x = Math.PI / 2;
+  leftCuff.position.set(-0.23, 0.31, 0.03);
+  const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.28, 8, 10), skinMat);
+  leftArm.position.set(-0.23, 0.2, 0.11);
+  leftArm.rotation.set(-0.55, 0, 0.18);
+  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), skinMat);
+  leftHand.position.set(-0.2, 0.12, 0.23);
   const rightArmPivot = new THREE.Group();
-  rightArmPivot.position.set(0.25, 0.44, 0.02);
-  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.32, 6, 10), coatMat);
-  rightArm.position.set(0.06, -0.14, 0.1);
-  rightArm.rotation.set(-0.7, 0, -0.22);
-  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), skinMat);
-  rightHand.position.set(0.1, -0.24, 0.24);
-  rightArmPivot.add(rightArm, rightHand);
-  torsoPivot.add(innerSweater, turtleneck, coatBack, skirt, leftArm, leftHand, rightArmPivot);
+  rightArmPivot.position.set(0.22, 0.4, 0.02);
+  const rightPuff = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), blackVelvetMat);
+  const rightCuff = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 16), whiteLaceMat);
+  rightCuff.rotation.x = Math.PI / 2;
+  rightCuff.position.set(0.01, -0.08, 0.01);
+  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.28, 8, 10), skinMat);
+  rightArm.position.set(0.03, -0.2, 0.09);
+  rightArm.rotation.set(-0.62, 0, -0.16);
+  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), skinMat);
+  rightHand.position.set(0.06, -0.29, 0.2);
+  rightArmPivot.add(rightPuff, rightCuff, rightArm, rightHand);
+  torsoPivot.add(
+    upperChest,
+    neck,
+    necklace,
+    pendant,
+    bodice,
+    offShoulderCollar,
+    skirt,
+    skirtLace,
+    leftPuff,
+    leftCuff,
+    leftArm,
+    leftHand,
+    rightArmPivot
+  );
   const headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.68, 0.03);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.21, 22, 18), skinMat);
-  face.scale.set(0.95, 1.04, 0.94);
-  face.position.set(0, 0, 0.04);
-  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.228, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
-  hairCrown.position.set(0, 0.042, -0.035);
-  hairCrown.rotation.x = -0.36;
-  const hairBackSphere = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14), hairMat);
-  hairBackSphere.position.set(0, 0.01, -0.095);
-  const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.56, 16), hairMat);
-  hairBack.position.set(0, -0.18, -0.11);
-  hairBack.scale.set(1.06, 1, 0.72);
+  headPivot.position.set(0, 0.76, 0.04);
+  const faceGeo = new THREE.SphereGeometry(0.185, 32, 24);
+  const fPos = faceGeo.attributes.position;
+  for (let i = 0; i < fPos.count; i++) {
+    const vx = fPos.getX(i);
+    const vy = fPos.getY(i);
+    const vz = fPos.getZ(i);
+    const jawScale = vy < 0 ? 1 + vy * 1.45 : 1.0;
+    fPos.setXYZ(i, vx * Math.max(0.62, jawScale), vy * 1.06, vz * Math.max(0.68, jawScale) * 0.94);
+  }
+  faceGeo.computeVertexNormals();
+  const face = new THREE.Mesh(faceGeo, faceMat);
+  face.rotation.y = -Math.PI / 2; // Maps U = 0.5 center face directly onto +Z!
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.198, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+  hairCap.position.set(0, 0.036, -0.025);
+  hairCap.rotation.x = -0.32;
+  const backHairProfile = [
+    new THREE.Vector2(0.16, 0.12),
+    new THREE.Vector2(0.21, -0.06),
+    new THREE.Vector2(0.25, -0.34),
+    new THREE.Vector2(0.28, -0.66)
+  ];
+  const backHair = new THREE.Mesh(
+    new THREE.LatheGeometry(backHairProfile, 22, Math.PI * 0.15, Math.PI * 1.7),
+    hairMat
+  );
+  backHair.rotation.y = Math.PI;
+  backHair.position.set(0, 0.0, -0.045);
+  for (let b = -4; b <= 4; b++) {
+    const bx = b * 0.032;
+    const bz = 0.155 - Math.abs(b) * 0.008;
+    const strand = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.13, 8), hairMat);
+    strand.rotation.z = Math.PI - b * 0.03;
+    strand.rotation.x = -0.14;
+    strand.position.set(bx, 0.095, bz);
+    headPivot.add(strand);
+  }
+  [-1, 1].forEach((side) => {
+    const frontLock = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.54, 10), hairMat);
+    frontLock.rotation.z = Math.PI + side * 0.08;
+    frontLock.rotation.x = 0.08;
+    frontLock.position.set(side * 0.155, -0.12, 0.08);
+    const outerLock = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.68, 10), hairMat);
+    outerLock.rotation.z = Math.PI + side * 0.12;
+    outerLock.position.set(side * 0.195, -0.16, 0.0);
+    headPivot.add(frontLock, outerLock);
+  });
   const eyeMeshes = [];
   [-1, 1].forEach((side) => {
-    const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.34, 8, 10), hairMat);
-    sideLock.position.set(side * 0.185, -0.05, 0.02);
-    sideLock.rotation.z = side * 0.14;
-    const bang = new THREE.Mesh(createRoundedBoxGeo(0.14, 0.10, 0.08, 0.04, 1), hairMat);
-    bang.position.set(side * 0.10, 0.15, 0.15);
-    bang.rotation.z = side * -0.45;
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), blushMat);
-    cheek.scale.set(1.2, 0.72, 0.35);
-    cheek.position.set(side * 0.094, -0.035, 0.212);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), eyeMat);
-    eye.scale.set(0.95, 1.15, 0.5);
-    eye.position.set(side * 0.068, 0.028, 0.226);
-    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), sweaterMat);
-    catchlight.position.set(side * 0.074, 0.036, 0.239);
-    headPivot.add(sideLock, bang, cheek, eye, catchlight);
-    eyeMeshes.push(eye);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.01), eyeBlinkMat);
+    lid.position.set(side * 0.055, 0.015, 0.172);
+    lid.visible = false;
+    headPivot.add(lid);
+    eyeMeshes.push(lid);
   });
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), skinMat);
-  nose.position.set(0, -0.006, 0.238);
-  const lips = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0075, 6, 12, Math.PI), lipMat);
-  lips.rotation.z = Math.PI;
-  lips.position.set(0, -0.062, 0.225);
-  headPivot.add(face, hairCrown, hairBackSphere, hairBack, nose, lips);
+  headPivot.add(face, hairCap, backHair);
   torsoPivot.add(headPivot);
   g.add(torsoPivot);
   g.userData.headPivot = headPivot;
@@ -25412,9 +26150,9 @@ function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = {}) {
     }
     if (ownerGirl.userData.eyeMeshes) {
       const blinkCycle = t % 4.2;
-      const eyeY = blinkCycle > 4.02 ? 0.18 : 1.15;
+      const blinking = blinkCycle > 4.04;
       ownerGirl.userData.eyeMeshes.forEach((em) => {
-        em.scale.y = eyeY;
+        em.visible = blinking;
       });
     }
     if (ownerGirl.userData.rightArmPivot) {
@@ -25550,7 +26288,7 @@ function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = {}) {
 }
   return { createNiceCreamShop };
 })();
-const __mod_30 = (() => {
+const __mod_32 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -26433,7 +27171,7 @@ function playTypewriterKeyClick() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_31 = (() => {
+const __mod_33 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -26677,21 +27415,21 @@ const {
   createSnowflakeTexture
 } = __mod_1;
 const { createTownDecor } = __mod_2;
-const { createGingerbreadHouse } = __mod_9;
-const { createChristmasTreeAndGifts } = __mod_10;
-const { createChristmasCarolCorner } = __mod_13;
-const { CAROL_CHARACTER_PROFILES } = __mod_11;
-const { createCozyCabinAndPhotoWorld } = __mod_14;
-const { createEuropeanStreetArc } = __mod_17;
-const { createSceneBuilder } = __mod_21;
-const { createTerrainSculptor } = __mod_22;
-const { createThirdPersonController } = __mod_23;
-const { createUmbrellaSnowOverlay } = __mod_25;
-const { createSkiJumpGame } = __mod_26;
-const { createUnderwaterWorld } = __mod_27;
-const { createTypewriterTownOverlay } = __mod_28;
-const { createNiceCreamShop } = __mod_29;
-const { PHOTO_FRAME_SHAPES } = __mod_15;
+const { createGingerbreadHouse } = __mod_11;
+const { createChristmasTreeAndGifts } = __mod_12;
+const { createChristmasCarolCorner } = __mod_15;
+const { CAROL_CHARACTER_PROFILES } = __mod_13;
+const { createCozyCabinAndPhotoWorld } = __mod_16;
+const { createEuropeanStreetArc } = __mod_19;
+const { createSceneBuilder } = __mod_23;
+const { createTerrainSculptor } = __mod_24;
+const { createThirdPersonController } = __mod_25;
+const { createUmbrellaSnowOverlay } = __mod_27;
+const { createSkiJumpGame } = __mod_28;
+const { createUnderwaterWorld } = __mod_29;
+const { createTypewriterTownOverlay } = __mod_30;
+const { createNiceCreamShop } = __mod_31;
+const { PHOTO_FRAME_SHAPES } = __mod_17;
 const {
   carolStoryAudio,
   marchingBandAudio,
@@ -26710,8 +27448,8 @@ const {
   playSoftWindBellChime,
   playTypewriterKeyClick,
   townAmbienceAudio
-} = __mod_30;
-const { createHandGestureController } = __mod_31;
+} = __mod_32;
+const { createHandGestureController } = __mod_33;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -28379,6 +29117,152 @@ if (ncEntryBtn) {
     niceCreamShop.open();
   });
 }
+let airshipFpvActive = false;
+let airshipLookYaw = 0;
+let airshipLookPitch = 0.08;
+let airshipDraggingLook = false;
+let airshipLastPtr = { x: 0, y: 0 };
+const airshipSavedPos = new THREE.Vector3();
+const airshipSavedTarget = new THREE.Vector3();
+const _airshipFpPos = new THREE.Vector3();
+const _airshipFpLook = new THREE.Vector3();
+const airshipKeys = new Set();
+const airshipJoy = { x: 0, y: 0, active: false };
+let airshipHoldUp = false;
+let airshipHoldDown = false;
+const airshipHud = document.getElementById('airship-pilot-hud');
+const btnBoardAirship = document.getElementById('btn-board-airship');
+const btnAirshipStyle = document.getElementById('btn-airship-style');
+const btnAirshipExit = document.getElementById('btn-airship-exit');
+const airshipJoyEl = document.getElementById('airship-joystick');
+const airshipJoyKnob = document.getElementById('airship-joy-knob');
+const btnAirshipUp = document.getElementById('btn-airship-up');
+const btnAirshipDown = document.getElementById('btn-airship-down');
+function syncAirshipStyleBtn() {
+  if (btnAirshipStyle) {
+    btnAirshipStyle.textContent = `🔄 切换造型：${townDecor.townAirship.getStyleLabel()}`;
+  }
+}
+function enterAirshipFpv() {
+  if (airshipFpvActive) return;
+  if (currentWorld !== 'town' && currentWorld !== 'seaside') enterWorld('town', true);
+  airshipSavedPos.copy(camera.position);
+  airshipSavedTarget.copy(controls.target);
+  camTransition = null;
+  airshipFpvActive = true;
+  airshipLookYaw = 0;
+  airshipLookPitch = 0.08;
+  townDecor.townAirship.setPiloting(true);
+  document.body.classList.add('subworld-active');
+  if (airshipHud) airshipHud.hidden = false;
+  syncAirshipStyleBtn();
+  playMagicChime();
+  showToast('🎈 已登上奇幻飞艇第一视角！用左下角摇杆或 WASD 操控飞艇巡游圣诞小镇上空～', 4800);
+}
+function exitAirshipFpv() {
+  if (!airshipFpvActive) return;
+  airshipFpvActive = false;
+  airshipDraggingLook = false;
+  airshipKeys.clear();
+  airshipJoy.active = false;
+  airshipJoy.x = 0;
+  airshipJoy.y = 0;
+  if (airshipJoyKnob) airshipJoyKnob.style.transform = 'translate(0px, 0px)';
+  airshipHoldUp = false;
+  airshipHoldDown = false;
+  townDecor.townAirship.setPiloting(false);
+  if (airshipHud) airshipHud.hidden = true;
+  document.body.classList.remove('subworld-active');
+  flyCameraTo(airshipSavedPos, airshipSavedTarget, 1.25);
+  playMagicChime();
+  showToast('🎈 已回到地面小镇视角！随时可再次登艇飞行～');
+}
+if (btnBoardAirship) {
+  btnBoardAirship.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    if (airshipFpvActive) exitAirshipFpv();
+    else enterAirshipFpv();
+  });
+}
+if (btnAirshipExit) btnAirshipExit.addEventListener('click', exitAirshipFpv);
+if (btnAirshipStyle) {
+  btnAirshipStyle.addEventListener('click', () => {
+    const lbl = townDecor.townAirship.toggleStyle();
+    syncAirshipStyleBtn();
+    playMagicChime();
+    showToast(`🎈 已切换飞艇造型为：${lbl}`);
+  });
+}
+if (btnAirshipUp) {
+  btnAirshipUp.addEventListener('pointerdown', (e) => { e.stopPropagation(); airshipHoldUp = true; });
+  window.addEventListener('pointerup', () => { airshipHoldUp = false; });
+}
+if (btnAirshipDown) {
+  btnAirshipDown.addEventListener('pointerdown', (e) => { e.stopPropagation(); airshipHoldDown = true; });
+  window.addEventListener('pointerup', () => { airshipHoldDown = false; });
+}
+function updateAirshipJoy(cx, cy) {
+  if (!airshipJoyEl || !airshipJoyKnob) return;
+  const r = airshipJoyEl.getBoundingClientRect();
+  const maxR = r.width * 0.36;
+  let dx = cx - (r.left + r.width / 2);
+  let dy = cy - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) {
+    dx = (dx / d) * maxR;
+    dy = (dy / d) * maxR;
+  }
+  airshipJoyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  airshipJoy.x = dx / maxR;
+  airshipJoy.y = -dy / maxR; // up on joystick = forward!
+}
+if (airshipJoyEl) {
+  airshipJoyEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    airshipJoy.active = true;
+    updateAirshipJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (airshipFpvActive && airshipJoy.active) updateAirshipJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', () => {
+    if (airshipJoy.active) {
+      airshipJoy.active = false;
+      airshipJoy.x = 0;
+      airshipJoy.y = 0;
+      if (airshipJoyKnob) airshipJoyKnob.style.transform = 'translate(0px, 0px)';
+    }
+  });
+}
+window.addEventListener('pointerdown', (e) => {
+  if (!airshipFpvActive) return;
+  if (e.target && e.target.closest('button, .airship-joystick')) return;
+  airshipDraggingLook = true;
+  airshipLastPtr = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!airshipFpvActive || !airshipDraggingLook) return;
+  const dx = e.clientX - airshipLastPtr.x;
+  const dy = e.clientY - airshipLastPtr.y;
+  airshipLastPtr = { x: e.clientX, y: e.clientY };
+  airshipLookYaw = THREE.MathUtils.clamp(airshipLookYaw - dx * 0.005, -1.5, 1.5);
+  airshipLookPitch = THREE.MathUtils.clamp(airshipLookPitch + dy * 0.004, -0.45, 0.72);
+});
+window.addEventListener('pointerup', () => {
+  airshipDraggingLook = false;
+});
+window.addEventListener('keydown', (e) => {
+  if (!airshipFpvActive) return;
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    exitAirshipFpv();
+    return;
+  }
+  airshipKeys.add(e.code);
+});
+window.addEventListener('keyup', (e) => {
+  airshipKeys.delete(e.code);
+});
 const uwEntryBtn = document.getElementById('btn-enter-underwater');
 if (uwEntryBtn) {
   uwEntryBtn.addEventListener('click', () => {
@@ -28517,9 +29401,11 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
       ? 750
       : mode === 'townTreeStar'
         ? 650
-        : mode === 'scroll'
-          ? 1000
-          : 2000;
+        : mode === 'townAirship'
+          ? 650
+          : mode === 'scroll'
+            ? 1000
+            : 2000;
   lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
@@ -28529,9 +29415,11 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
         ? '全开'
         : mode === 'townTreeStar'
           ? '打字机'
-          : mode === 'scroll'
-            ? '编辑'
-            : '原图';
+          : mode === 'townAirship'
+            ? '登艇'
+            : mode === 'scroll'
+              ? '编辑'
+              : '原图';
   }
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
@@ -28555,6 +29443,8 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
       } else if (doneMode === 'townTreeStar') {
         playMagicChime();
         typewriterTown.open();
+      } else if (doneMode === 'townAirship') {
+        enterAirshipFpv();
       } else if (doneMode === 'scroll') {
         playScrollUnfurlSound();
         openScrollOverlayForPhoto(idx);
@@ -28588,13 +29478,16 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !skiJumpGame.isOpen() &&
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
-    !niceCreamShop.isOpen()
+    !niceCreamShop.isOpen() &&
+    !airshipFpvActive
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
       startLongPressWatch('fairyLampAll', hitMeta.lampIndex ?? 0, e.clientX, e.clientY);
     } else if (hitMeta && hitMeta.type === 'townTreeStar') {
       startLongPressWatch('townTreeStar', 0, e.clientX, e.clientY);
+    } else if (hitMeta && hitMeta.type === 'townAirship') {
+      startLongPressWatch('townAirship', 0, e.clientX, e.clientY);
     }
   }
   if (worldUnlocked && currentWorld === 'photoWorld' && !sceneBuilder.isEnabled()) {
@@ -28811,6 +29704,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'niceCreamShop':
       showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店制作蓝调圣诞冰淇淋（漂亮小姐姐在等你哦）！', 4800);
       break;
+    case 'townAirship':
+      showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);
+      break;
     case 'decorToast':
       showToast(meta.message);
       break;
@@ -28883,6 +29779,13 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'niceCreamShop') {
     playMagicChime();
     niceCreamShop.open();
+    return;
+  }
+  if (meta.type === 'townAirship') {
+    const lbl = townDecor.townAirship.toggleStyle();
+    syncAirshipStyleBtn();
+    playMagicChime();
+    showToast(`🎈 飞艇已切换造型：${lbl}（长按飞艇或点顶部「🎈 坐飞艇」可第一视角驾驶哦！）`, 4500);
     return;
   }
   if (meta.type === 'santaMoonSleigh') {
@@ -29085,7 +29988,7 @@ function animate(nowTs) {
     if (t >= 1) camTransition = null;
   }
   const tpActive = thirdPerson.isActive();
-  const anyFpv = trainFpvActive || Boolean(carouselFpvActive);
+  const anyFpv = trainFpvActive || airshipFpvActive || Boolean(carouselFpvActive);
   controls.enabled =
     worldUnlocked &&
     !magicActive &&
@@ -29125,6 +30028,22 @@ function animate(nowTs) {
     if (treeAndGifts.getTrainCabCameraPose(_trainCabPos, _trainCabLook)) {
       camera.position.lerp(_trainCabPos, Math.min(1, dt * 16));
       controls.target.lerp(_trainCabLook, Math.min(1, dt * 16));
+      camera.lookAt(controls.target);
+    }
+  } else if (airshipFpvActive) {
+    let mx = airshipJoy.active ? airshipJoy.x : 0;
+    let my = airshipJoy.active ? airshipJoy.y : 0;
+    if (airshipKeys.has('KeyA') || airshipKeys.has('ArrowLeft')) mx -= 1;
+    if (airshipKeys.has('KeyD') || airshipKeys.has('ArrowRight')) mx += 1;
+    if (airshipKeys.has('KeyW') || airshipKeys.has('ArrowUp')) my += 1;
+    if (airshipKeys.has('KeyS') || airshipKeys.has('ArrowDown')) my -= 1;
+    let mv = 0;
+    if (airshipHoldUp || airshipKeys.has('Space') || airshipKeys.has('KeyE')) mv += 1;
+    if (airshipHoldDown || airshipKeys.has('ShiftLeft') || airshipKeys.has('KeyQ')) mv -= 1;
+    townDecor.townAirship.setPilotInput({ moveX: mx, moveY: my, vert: mv });
+    if (townDecor.townAirship.getFirstPersonCameraPose(_airshipFpPos, _airshipFpLook, airshipLookYaw, airshipLookPitch)) {
+      camera.position.lerp(_airshipFpPos, Math.min(1, dt * 12));
+      controls.target.lerp(_airshipFpLook, Math.min(1, dt * 12));
       camera.lookAt(controls.target);
     }
   } else if (tpActive) {

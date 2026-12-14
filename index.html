@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612150142" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612150205" />
   <script type="importmap">
     {
       "imports": {
@@ -109,6 +109,7 @@
       <button class="nav-pill" data-world="gingerbread">🍪 姜饼屋</button>
       <button class="nav-pill" data-world="cabin">🔥 温暖小屋</button>
       <button id="btn-enter-nicecream" class="nav-pill" type="button" title="进入 NICE CREAM 蓝调圣诞冰淇淋店做冰淇淋，漂亮小姐姐在店里等你！">🍦 冰淇淋店</button>
+      <button id="btn-board-airship" class="nav-pill" type="button" title="第一视角坐上小镇上空飞艇，用摇杆操控飞行轨迹俯瞰全镇与教堂">🎈 坐飞艇</button>
       <button class="nav-pill" data-world="carolStage">📖 故事舞台</button>
       <button class="nav-pill" data-world="snowGlobe">🔮 水晶球世界</button>
       <button class="nav-pill" data-world="photoWorld">🖼️ 圣诞树照片世界</button>
@@ -853,6 +854,33 @@
     </div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612150142"></script>
+  <!-- First-Person Town Airship Pilot HUD (`飞艇第一视角驾驶`) -->
+  <section id="airship-pilot-hud" class="airship-pilot-hud" hidden aria-label="飞艇第一视角驾驶控制">
+    <div class="airship-top">
+      <div class="airship-badge">
+        <span>🎈 飞艇第一视角驾驶 · 俯瞰圣诞小镇</span>
+      </div>
+      <div class="airship-top-actions">
+        <button id="btn-airship-style" type="button" class="airship-btn primary">🔄 切换造型：绯红奇幻飞艇</button>
+        <button id="btn-airship-exit" type="button" class="airship-btn">✕ 离开飞艇</button>
+      </div>
+    </div>
+
+    <div class="airship-bottom-bar">
+      <div id="airship-joystick" class="airship-joystick" aria-label="飞艇摇杆控制方向">
+        <div class="airship-joy-ring"></div>
+        <div id="airship-joy-knob" class="airship-joy-knob">🧭</div>
+      </div>
+
+      <p class="airship-hint">左下角摇杆 / WASD 操控飞艇轨迹与转向 · 拖拽屏幕自由环视下方小镇与教堂 · 右侧调节飞行高度</p>
+
+      <div class="airship-vert-btns">
+        <button id="btn-airship-up" type="button" class="airship-vert-btn">⬆️ 爬升</button>
+        <button id="btn-airship-down" type="button" class="airship-vert-btn">⬇️ 下降</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612150205"></script>
 </body>
 </html>

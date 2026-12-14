@@ -1936,6 +1936,161 @@ if (ncEntryBtn) {
   });
 }
 
+// =========================================================================
+// FIRST-PERSON TOWN AIRSHIP PILOT CONTROLS (`🎈 飞艇第一视角驾驶`)
+// =========================================================================
+let airshipFpvActive = false;
+let airshipLookYaw = 0;
+let airshipLookPitch = 0.08;
+let airshipDraggingLook = false;
+let airshipLastPtr = { x: 0, y: 0 };
+const airshipSavedPos = new THREE.Vector3();
+const airshipSavedTarget = new THREE.Vector3();
+const _airshipFpPos = new THREE.Vector3();
+const _airshipFpLook = new THREE.Vector3();
+const airshipKeys = new Set();
+const airshipJoy = { x: 0, y: 0, active: false };
+let airshipHoldUp = false;
+let airshipHoldDown = false;
+
+const airshipHud = document.getElementById('airship-pilot-hud');
+const btnBoardAirship = document.getElementById('btn-board-airship');
+const btnAirshipStyle = document.getElementById('btn-airship-style');
+const btnAirshipExit = document.getElementById('btn-airship-exit');
+const airshipJoyEl = document.getElementById('airship-joystick');
+const airshipJoyKnob = document.getElementById('airship-joy-knob');
+const btnAirshipUp = document.getElementById('btn-airship-up');
+const btnAirshipDown = document.getElementById('btn-airship-down');
+
+function syncAirshipStyleBtn() {
+  if (btnAirshipStyle) {
+    btnAirshipStyle.textContent = `🔄 切换造型：${townDecor.townAirship.getStyleLabel()}`;
+  }
+}
+
+function enterAirshipFpv() {
+  if (airshipFpvActive) return;
+  if (currentWorld !== 'town' && currentWorld !== 'seaside') enterWorld('town', true);
+  airshipSavedPos.copy(camera.position);
+  airshipSavedTarget.copy(controls.target);
+  camTransition = null;
+  airshipFpvActive = true;
+  airshipLookYaw = 0;
+  airshipLookPitch = 0.08;
+  townDecor.townAirship.setPiloting(true);
+  document.body.classList.add('subworld-active');
+  if (airshipHud) airshipHud.hidden = false;
+  syncAirshipStyleBtn();
+  playMagicChime();
+  showToast('🎈 已登上奇幻飞艇第一视角！用左下角摇杆或 WASD 操控飞艇巡游圣诞小镇上空～', 4800);
+}
+
+function exitAirshipFpv() {
+  if (!airshipFpvActive) return;
+  airshipFpvActive = false;
+  airshipDraggingLook = false;
+  airshipKeys.clear();
+  airshipJoy.active = false;
+  airshipJoy.x = 0;
+  airshipJoy.y = 0;
+  if (airshipJoyKnob) airshipJoyKnob.style.transform = 'translate(0px, 0px)';
+  airshipHoldUp = false;
+  airshipHoldDown = false;
+  townDecor.townAirship.setPiloting(false);
+  if (airshipHud) airshipHud.hidden = true;
+  document.body.classList.remove('subworld-active');
+  flyCameraTo(airshipSavedPos, airshipSavedTarget, 1.25);
+  playMagicChime();
+  showToast('🎈 已回到地面小镇视角！随时可再次登艇飞行～');
+}
+
+if (btnBoardAirship) {
+  btnBoardAirship.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    if (airshipFpvActive) exitAirshipFpv();
+    else enterAirshipFpv();
+  });
+}
+if (btnAirshipExit) btnAirshipExit.addEventListener('click', exitAirshipFpv);
+if (btnAirshipStyle) {
+  btnAirshipStyle.addEventListener('click', () => {
+    const lbl = townDecor.townAirship.toggleStyle();
+    syncAirshipStyleBtn();
+    playMagicChime();
+    showToast(`🎈 已切换飞艇造型为：${lbl}`);
+  });
+}
+if (btnAirshipUp) {
+  btnAirshipUp.addEventListener('pointerdown', (e) => { e.stopPropagation(); airshipHoldUp = true; });
+  window.addEventListener('pointerup', () => { airshipHoldUp = false; });
+}
+if (btnAirshipDown) {
+  btnAirshipDown.addEventListener('pointerdown', (e) => { e.stopPropagation(); airshipHoldDown = true; });
+  window.addEventListener('pointerup', () => { airshipHoldDown = false; });
+}
+function updateAirshipJoy(cx, cy) {
+  if (!airshipJoyEl || !airshipJoyKnob) return;
+  const r = airshipJoyEl.getBoundingClientRect();
+  const maxR = r.width * 0.36;
+  let dx = cx - (r.left + r.width / 2);
+  let dy = cy - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) {
+    dx = (dx / d) * maxR;
+    dy = (dy / d) * maxR;
+  }
+  airshipJoyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  airshipJoy.x = dx / maxR;
+  airshipJoy.y = -dy / maxR; // up on joystick = forward!
+}
+if (airshipJoyEl) {
+  airshipJoyEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    airshipJoy.active = true;
+    updateAirshipJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (airshipFpvActive && airshipJoy.active) updateAirshipJoy(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', () => {
+    if (airshipJoy.active) {
+      airshipJoy.active = false;
+      airshipJoy.x = 0;
+      airshipJoy.y = 0;
+      if (airshipJoyKnob) airshipJoyKnob.style.transform = 'translate(0px, 0px)';
+    }
+  });
+}
+window.addEventListener('pointerdown', (e) => {
+  if (!airshipFpvActive) return;
+  if (e.target && e.target.closest('button, .airship-joystick')) return;
+  airshipDraggingLook = true;
+  airshipLastPtr = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!airshipFpvActive || !airshipDraggingLook) return;
+  const dx = e.clientX - airshipLastPtr.x;
+  const dy = e.clientY - airshipLastPtr.y;
+  airshipLastPtr = { x: e.clientX, y: e.clientY };
+  airshipLookYaw = THREE.MathUtils.clamp(airshipLookYaw - dx * 0.005, -1.5, 1.5);
+  airshipLookPitch = THREE.MathUtils.clamp(airshipLookPitch + dy * 0.004, -0.45, 0.72);
+});
+window.addEventListener('pointerup', () => {
+  airshipDraggingLook = false;
+});
+window.addEventListener('keydown', (e) => {
+  if (!airshipFpvActive) return;
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    exitAirshipFpv();
+    return;
+  }
+  airshipKeys.add(e.code);
+});
+window.addEventListener('keyup', (e) => {
+  airshipKeys.delete(e.code);
+});
+
 const uwEntryBtn = document.getElementById('btn-enter-underwater');
 if (uwEntryBtn) {
   uwEntryBtn.addEventListener('click', () => {
@@ -2095,9 +2250,11 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
       ? 750
       : mode === 'townTreeStar'
         ? 650
-        : mode === 'scroll'
-          ? 1000
-          : 2000;
+        : mode === 'townAirship'
+          ? 650
+          : mode === 'scroll'
+            ? 1000
+            : 2000;
   lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
@@ -2107,9 +2264,11 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
         ? '全开'
         : mode === 'townTreeStar'
           ? '打字机'
-          : mode === 'scroll'
-            ? '编辑'
-            : '原图';
+          : mode === 'townAirship'
+            ? '登艇'
+            : mode === 'scroll'
+              ? '编辑'
+              : '原图';
   }
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
@@ -2133,6 +2292,8 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
       } else if (doneMode === 'townTreeStar') {
         playMagicChime();
         typewriterTown.open();
+      } else if (doneMode === 'townAirship') {
+        enterAirshipFpv();
       } else if (doneMode === 'scroll') {
         playScrollUnfurlSound();
         openScrollOverlayForPhoto(idx);
@@ -2168,13 +2329,16 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !skiJumpGame.isOpen() &&
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
-    !niceCreamShop.isOpen()
+    !niceCreamShop.isOpen() &&
+    !airshipFpvActive
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
       startLongPressWatch('fairyLampAll', hitMeta.lampIndex ?? 0, e.clientX, e.clientY);
     } else if (hitMeta && hitMeta.type === 'townTreeStar') {
       startLongPressWatch('townTreeStar', 0, e.clientX, e.clientY);
+    } else if (hitMeta && hitMeta.type === 'townAirship') {
+      startLongPressWatch('townAirship', 0, e.clientX, e.clientY);
     }
   }
   // In Photo World:
@@ -2402,6 +2566,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'niceCreamShop':
       showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店制作蓝调圣诞冰淇淋（漂亮小姐姐在等你哦）！', 4800);
       break;
+    case 'townAirship':
+      showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);
+      break;
     case 'decorToast':
       showToast(meta.message);
       break;
@@ -2484,6 +2651,14 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'niceCreamShop') {
     playMagicChime();
     niceCreamShop.open();
+    return;
+  }
+
+  if (meta.type === 'townAirship') {
+    const lbl = townDecor.townAirship.toggleStyle();
+    syncAirshipStyleBtn();
+    playMagicChime();
+    showToast(`🎈 飞艇已切换造型：${lbl}（长按飞艇或点顶部「🎈 坐飞艇」可第一视角驾驶哦！）`, 4500);
     return;
   }
 
@@ -2722,7 +2897,7 @@ function animate(nowTs) {
   }
 
   const tpActive = thirdPerson.isActive();
-  const anyFpv = trainFpvActive || Boolean(carouselFpvActive);
+  const anyFpv = trainFpvActive || airshipFpvActive || Boolean(carouselFpvActive);
   controls.enabled =
     worldUnlocked &&
     !magicActive &&
@@ -2765,6 +2940,22 @@ function animate(nowTs) {
     if (treeAndGifts.getTrainCabCameraPose(_trainCabPos, _trainCabLook)) {
       camera.position.lerp(_trainCabPos, Math.min(1, dt * 16));
       controls.target.lerp(_trainCabLook, Math.min(1, dt * 16));
+      camera.lookAt(controls.target);
+    }
+  } else if (airshipFpvActive) {
+    let mx = airshipJoy.active ? airshipJoy.x : 0;
+    let my = airshipJoy.active ? airshipJoy.y : 0;
+    if (airshipKeys.has('KeyA') || airshipKeys.has('ArrowLeft')) mx -= 1;
+    if (airshipKeys.has('KeyD') || airshipKeys.has('ArrowRight')) mx += 1;
+    if (airshipKeys.has('KeyW') || airshipKeys.has('ArrowUp')) my += 1;
+    if (airshipKeys.has('KeyS') || airshipKeys.has('ArrowDown')) my -= 1;
+    let mv = 0;
+    if (airshipHoldUp || airshipKeys.has('Space') || airshipKeys.has('KeyE')) mv += 1;
+    if (airshipHoldDown || airshipKeys.has('ShiftLeft') || airshipKeys.has('KeyQ')) mv -= 1;
+    townDecor.townAirship.setPilotInput({ moveX: mx, moveY: my, vert: mv });
+    if (townDecor.townAirship.getFirstPersonCameraPose(_airshipFpPos, _airshipFpLook, airshipLookYaw, airshipLookPitch)) {
+      camera.position.lerp(_airshipFpPos, Math.min(1, dt * 12));
+      controls.target.lerp(_airshipFpLook, Math.min(1, dt * 12));
       camera.lookAt(controls.target);
     }
   } else if (tpActive) {
