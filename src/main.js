@@ -421,6 +421,18 @@ let currentWorld = 'town';
 let camTransition = null;
 let cabinCameraMode = 'edit'; // 'edit' (open front, can see void) | 'immersive' (enclosed 4-wall interior clamp)
 
+function flyCameraTo(endPos, endTarget, speed = 1.35) {
+  camTransition = {
+    startPos: camera.position.clone(),
+    viaPos: null,
+    endPos: endPos.clone(),
+    startTarget: controls.target.clone(),
+    endTarget: endTarget.clone(),
+    progress: 0,
+    speed
+  };
+}
+
 const subtitleEl = document.getElementById('world-subtitle');
 const btnExitWorld = document.getElementById('btn-exit-world');
 const btnCabinCamMode = document.getElementById('btn-cabin-cam-mode');
