@@ -32,6 +32,17 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     haloTexture
   });
   tree.position.copy(treePos);
+  // Conical invisible hitbox above y = 0.9 so gifts & snow globe underneath stay 100% clickable!
+  const treeClickCone = new THREE.Mesh(
+    new THREE.ConeGeometry(2.15, 5.4, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  treeClickCone.position.y = 3.6;
+  tree.add(treeClickCone);
+  tagInteractive(tree, {
+    type: 'townChristmasTree',
+    label: '🎄 广场大圣诞树（双击打开「圣诞小镇剪影伞 · 灯光化雪」页面！）'
+  });
   group.add(tree);
 
   // Warm golden tree glow

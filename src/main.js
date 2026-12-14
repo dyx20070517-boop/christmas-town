@@ -16,6 +16,7 @@ import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=2026120
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612140110';
+import { createUmbrellaSnowOverlay } from './umbrellaSnowOverlay.js?v=202612142250';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -1725,9 +1726,11 @@ function getThirdPersonInteractionZones(worldKey) {
     { id: 'nutcracker', x: 0.2, z: 5.8, radius: 2.8, shortName: '胡桃夹子乐队', label: '🎺 邀请胡桃夹子乐队绕镇游行演奏' },
     { id: 'centerClock', x: 0.2, z: -11.2, radius: 3.8, shortName: '中央斜钟楼', label: '🕰️ 拉响中央斜钟楼报点演出' },
     { id: 'gothicClock', x: 12.2, z: -7.8, radius: 4.2, shortName: '哥特钟楼教堂', label: '⛪ 触发哥特教堂姜饼屋报点' },
-    { id: 'fairyLampShow', x: -2.5, z: 4.2, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' },
+    { id: 'fairyLampShow', x: -2.5, z: 4.2, radius: 2.8, shortName: '精灵树屋路灯与缆车站', label: '🚡 唤醒路灯小动物跳花环·走钢丝·坐缆车到小镇玩·拐杖糖滑轨！' },
     { id: 'fairyLampShow', x: 3.1, z: 4.6, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' },
-    { id: 'fairyLampShow', x: -8.2, z: 2.6, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' }
+    { id: 'fairyLampShow', x: -8.2, z: 2.6, radius: 2.8, shortName: '70号动物缆车始发站', label: '🚡 呼唤小兔子坐上70号吊椅缆车到小镇雪地玩耍！' },
+    { id: 'fairyLampShow', x: -5.8, z: 3.2, radius: 2.8, shortName: '小动物高空缆车', label: '🚡 呼唤小动物乘坐70/71号吊椅缆车到小镇广场玩耍！' },
+    { id: 'fairyLampShow', x: 1.6, z: 9.2, radius: 2.8, shortName: '71号前广场动物缆车站', label: '🚡 呼唤小动物坐上71号吊椅缆车到小镇雪地玩耍！' }
   ];
 }
 
@@ -1806,6 +1809,11 @@ const thirdPerson = createThirdPersonController({
     });
   },
   showToast
+});
+
+const umbrellaSnow = createUmbrellaSnowOverlay({
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
 });
 
 const hoverCache = new Map();
@@ -2186,8 +2194,17 @@ renderer.domElement.addEventListener('click', (e) => {
         showToast('⛪ 钟楼教堂正在报点搭建姜饼屋中，等本次报点结束关门后才可以再次触发哦～', 2800);
       }
       break;
+    case 'animalChairlift': {
+      playMagicChime();
+      const msg = townDecor.fairyLampVillage.triggerLampShow();
+      showToast(msg, 6500);
+      break;
+    }
     case 'fairyLamp':
-      showToast('🏮 双击路灯或吊椅缆车即可唤醒里面的小松鼠、小熊、小兔子与姜饼人表演花环挥手、走钢丝、坐缆车和拐杖糖滑轨串门！', 4200);
+      showToast('🏮 双击路灯（或直接点击70/71号吊椅缆车）即可唤醒小松鼠跳花环、小熊走钢丝、小兔子坐缆车到小镇玩、姜饼人滑拐杖糖串门！', 4200);
+      break;
+    case 'townChristmasTree':
+      showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -2201,7 +2218,7 @@ let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
 
   if (currentWorld === 'snowGlobe') {
@@ -2241,6 +2258,12 @@ function handleDoubleAction(clientX, clientY) {
 
   if (!meta) return;
 
+  if (meta.type === 'townChristmasTree') {
+    playMagicChime();
+    umbrellaSnow.open();
+    return;
+  }
+
   if (meta.type === 'santaMoonSleigh') {
     playSantaReindeerHoHoHo();
     townDecor.alpineBackdrop.triggerSleighGreet();
@@ -2248,7 +2271,7 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
 
-  if (meta.type === 'fairyLamp') {
+  if (meta.type === 'fairyLamp' || meta.type === 'animalChairlift') {
     playMagicChime();
     const msg = townDecor.fairyLampVillage.triggerLampShow();
     showToast(msg, 6500);
@@ -2428,6 +2451,7 @@ function animate(nowTs) {
   if (renderer.shadowMap.enabled && ts - lastShadowRefreshTs > 100) {
     const hasMovingShadows =
       townDecor.paradeState.active ||
+      townDecor.fairyLampVillage.showState.active ||
       gingerbreadHouse.state.doorOpen ||
       sceneBuilder.isDragging() ||
       thirdPerson.isActive();

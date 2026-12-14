@@ -3147,35 +3147,65 @@ function createMiniAnimalActor(species = 'squirrel') {
  * - Warm caramel-orange padded 3-seat bench with stitched cushions & black side armrests
  * - Silver pull-down safety bar with twin T-footrest bars!
  */
-function createAnimalChairlift() {
+function createAnimalChairlift(badgeNumber = '70', haloTexture = null) {
   const lift = new THREE.Group();
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xc2ccd6, roughness: 0.34, metalness: 0.78 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xc8d2dc, roughness: 0.32, metalness: 0.80 });
   const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.42, metalness: 0.65 });
-  const leatherMat = new THREE.MeshStandardMaterial({ color: 0xc97432, roughness: 0.52, metalness: 0.06 });
+  const leatherMat = new THREE.MeshStandardMaterial({ color: 0xd07a34, roughness: 0.48, metalness: 0.06 });
   const seamMat = new THREE.MeshStandardMaterial({ color: 0x7a4218, roughness: 0.68 });
   const blueGripMat = new THREE.MeshStandardMaterial({ color: 0x2e64b8, roughness: 0.45 });
-  const clamp = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.085, 0.075, 0.015, 1), steelMat);
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3c4,
+    emissive: 0xffbf48,
+    emissiveIntensity: 2.35,
+    roughness: 0.2
+  });
+  const clamp = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.095, 0.085, 0.018, 1), steelMat);
   clamp.position.y = -0.02;
   lift.add(clamp);
+  [-0.12, 0.12].forEach((rx) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.032, 12), darkSteelMat);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(rx, 0.025, 0);
+    lift.add(wheel);
+  });
+  const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), beaconMat);
+  beaconBulb.position.set(0, 0.075, 0);
+  lift.add(beaconBulb);
+  if (haloTexture) {
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: haloTexture,
+        color: 0xffd272,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false
+      })
+    );
+    halo.scale.set(0.68, 0.68, 1);
+    halo.position.set(0, 0.075, 0);
+    lift.add(halo);
+  }
   const nc = document.createElement('canvas');
   nc.width = 128;
   nc.height = 64;
   const nctx = nc.getContext('2d');
-  nctx.fillStyle = '#dde4ec';
+  nctx.fillStyle = '#e4ebf2';
   nctx.fillRect(0, 0, 128, 64);
-  nctx.fillStyle = '#203652';
+  nctx.fillStyle = '#1c3452';
   nctx.font = 'bold 42px sans-serif';
   nctx.textAlign = 'center';
   nctx.textBaseline = 'middle';
-  nctx.fillText('70', 64, 34);
+  nctx.fillText(String(badgeNumber), 64, 34);
   const numTex = new THREE.CanvasTexture(nc);
   numTex.colorSpace = THREE.SRGBColorSpace;
-  const badge = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.16, 0.075),
-    new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.4 })
-  );
-  badge.position.set(0, -0.02, 0.042);
-  lift.add(badge);
+  const badgeMat = new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.38 });
+  const badgeFront = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.08), badgeMat);
+  badgeFront.position.set(0, -0.02, 0.046);
+  const badgeBack = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.08), badgeMat);
+  badgeBack.rotation.y = Math.PI;
+  badgeBack.position.set(0, -0.02, -0.046);
+  lift.add(badgeFront, badgeBack);
   const hangerCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.46, -0.66, 0),
     new THREE.Vector3(-0.48, -0.14, 0),
@@ -3184,16 +3214,18 @@ function createAnimalChairlift() {
     new THREE.Vector3(0.48, -0.14, 0),
     new THREE.Vector3(0.46, -0.66, 0)
   ]);
-  const hangerMesh = new THREE.Mesh(new THREE.TubeGeometry(hangerCurve, 24, 0.022, 8, false), steelMat);
+  const hangerMesh = new THREE.Mesh(new THREE.TubeGeometry(hangerCurve, 24, 0.024, 8, false), steelMat);
   lift.add(hangerMesh);
   const frameBar = new THREE.Mesh(createRoundedBoxGeo(0.92, 0.045, 0.34, 0.012, 1), steelMat);
   frameBar.position.set(0, -0.70, 0);
   lift.add(frameBar);
   const seat = new THREE.Mesh(createRoundedBoxGeo(0.88, 0.095, 0.32, 0.032, 2), leatherMat);
   seat.position.set(0, -0.635, 0.02);
+  seat.castShadow = true;
   const back = new THREE.Mesh(createRoundedBoxGeo(0.88, 0.28, 0.085, 0.028, 2), leatherMat);
   back.position.set(0, -0.49, -0.12);
   back.rotation.x = -0.14;
+  back.castShadow = true;
   lift.add(seat, back);
   [-0.15, 0.15].forEach((sx) => {
     const seam = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.26, 0.095), seamMat);
@@ -3208,25 +3240,38 @@ function createAnimalChairlift() {
     lift.add(arm);
   });
   const safetyBar = new THREE.Group();
-  safetyBar.position.set(0, -0.44, 0.18);
+  safetyBar.position.set(0, -0.36, 0.02);
   const hBar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.88, 8), steelMat);
   hBar.rotation.z = Math.PI / 2;
+  hBar.position.set(0, -0.08, 0.16);
   safetyBar.add(hBar);
+  [-0.44, 0.44].forEach((sx) => {
+    const sideArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.19, 6), steelMat);
+    sideArm.rotation.x = Math.PI / 2.6;
+    sideArm.position.set(sx, -0.04, 0.08);
+    safetyBar.add(sideArm);
+  });
   [-0.2, 0.2].forEach((fx) => {
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.12, 8), blueGripMat);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 8), blueGripMat);
     grip.rotation.z = Math.PI / 2;
-    grip.position.x = fx;
+    grip.position.set(fx, -0.08, 0.16);
     const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6), steelMat);
-    drop.position.set(fx, -0.21, 0.02);
+    drop.position.set(fx, -0.29, 0.18);
     const footT = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6), darkSteelMat);
     footT.rotation.z = Math.PI / 2;
-    footT.position.set(fx, -0.42, 0.05);
+    footT.position.set(fx, -0.50, 0.21);
     safetyBar.add(grip, drop, footT);
   });
   lift.add(safetyBar);
   const seatAnchor = new THREE.Group();
-  seatAnchor.position.set(0, -0.59, 0.02);
+  seatAnchor.position.set(0, -0.585, 0.03);
   lift.add(seatAnchor);
+  const chairHitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(1.55, 1.45, 1.15),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  chairHitBox.position.set(0, -0.42, 0.04);
+  lift.add(chairHitBox);
   lift.userData.seatAnchor = seatAnchor;
   lift.userData.safetyBar = safetyBar;
   return lift;
@@ -3269,9 +3314,9 @@ function createFairyLampVillage(haloTexture) {
   const lampSpecs = [
     { pos: [-2.5, 4.2], species: 'squirrel', name: '🐿️ 小松鼠树屋路灯', role: 'wreath' },
     { pos: [3.1, 4.6], species: 'bear', name: '🐻 小熊树屋路灯', role: 'tightrope' },
-    { pos: [-8.2, 2.6], species: 'rabbit', name: '🐰 小兔子树屋路灯', role: 'chairlift' },
+    { pos: [-8.2, 2.6], species: 'rabbit', name: '🐰 小兔子树屋路灯（70号缆车站）', role: 'chairlift' },
     { pos: [9.4, -1.2], species: 'gingerbread', name: '🍪 姜饼人树屋路灯', role: 'zipline' },
-    { pos: [1.6, 9.2], species: 'rabbit', name: '🐰 小兔好友树屋路灯', role: 'wreath2' }
+    { pos: [1.6, 9.2], species: 'rabbit', name: '🐰 糯米兔树屋路灯（71号前广场缆车站）', role: 'chairlift2' }
   ];
   const lamps = [];
   const hearthFlames = [];
@@ -3457,19 +3502,28 @@ function createFairyLampVillage(haloTexture) {
     emissiveIntensity: 2.1,
     roughness: 0.2
   });
-  function buildWire(idxA, idxB, sag = 0.65, addBulbs = false) {
+  function buildWire(idxA, idxB, sag = 0.65, addBulbs = false, interactType = 'fairyLamp') {
     const pA = lamps[idxA].wireTopWorldPos.clone();
     const pB = lamps[idxB].wireTopWorldPos.clone();
     const mid = pA.clone().lerp(pB, 0.5);
     mid.y -= sag;
     const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.022, 6, false), wireMat);
-    tagInteractive(tube, {
-      type: 'fairyLamp',
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.024, 6, false), wireMat);
+    const wireHitTube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 14, 0.28, 6, false),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    const wireMeta = {
+      type: interactType,
       lampIndex: idxA,
-      label: '⚡ 小动物高空钢丝与缆车索道（双击任意路灯/索道，开启小动物高空派对！）'
-    });
-    group.add(tube);
+      label:
+        interactType === 'animalChairlift'
+          ? '🚡 小动物专属高空缆车索道（点击或双击，看小兔子坐吊椅缆车到小镇雪地玩耍！）'
+          : '⚡ 小动物高空钢丝与滑轨索道（双击任意路灯或点击缆车，开启小动物高空派对！）'
+    };
+    tagInteractive(tube, wireMeta);
+    tagInteractive(wireHitTube, wireMeta);
+    group.add(tube, wireHitTube);
     if (addBulbs) {
       for (let k = 1; k <= 6; k++) {
         const pt = curve.getPoint(k / 7);
@@ -3480,46 +3534,208 @@ function createFairyLampVillage(haloTexture) {
     }
     return curve;
   }
-  const chairliftWire = buildWire(2, 0, 0.55, false); // Lamp 2 (Rabbit) -> Lamp 0 (Town Center!)
-  const tightropeWire = buildWire(1, 0, 0.48, false); // Lamp 1 (Bear) -> Lamp 0 (Tightrope!)
-  const ziplineWire = buildWire(3, 1, 0.62, false);   // Lamp 3 (Gingerbread) -> Lamp 1 (Candy Cane Zipline!)
-  buildWire(0, 4, 0.72, true);                        // Lamp 0 -> Lamp 4 (Warm Festoon Bulbs!)
-  const chairlift = createAnimalChairlift();
-  chairlift.scale.setScalar(1.06);
+  const chairliftWire = buildWire(2, 0, 0.52, false, 'animalChairlift'); // Lamp 2 (Rabbit #70) -> Lamp 0 (Town Center!)
+  const tightropeWire = buildWire(1, 0, 0.48, false, 'fairyLamp');       // Lamp 1 (Bear) -> Lamp 0 (Tightrope!)
+  const ziplineWire = buildWire(3, 1, 0.62, false, 'fairyLamp');         // Lamp 3 (Gingerbread) -> Lamp 1 (Candy Cane Zipline!)
+  const frontChairliftWire = buildWire(4, 0, 0.66, true, 'animalChairlift'); // Lamp 4 (Bunny #71) -> Lamp 0 (Front Promenade!)
+  const chairlift = createAnimalChairlift('70', haloTexture);
+  chairlift.scale.setScalar(1.18);
   const _chairPt = chairliftWire.getPoint(0.28);
   const _chairTan = chairliftWire.getTangent(0.28);
   chairlift.position.copy(_chairPt);
   chairlift.rotation.y = Math.atan2(_chairTan.x, _chairTan.z) + Math.PI / 2;
   tagInteractive(chairlift, {
-    type: 'fairyLamp',
+    type: 'animalChairlift',
     lampIndex: 2,
-    label: '🚡 小动物专属70号吊椅缆车（双击路灯或缆车，看小兔子坐缆车游小镇！）'
+    label: '🚡 小动物专属70号吊椅缆车（点击或双击，看小兔子坐缆车到小镇广场玩耍！）'
   });
   group.add(chairlift);
+  const frontChairlift = createAnimalChairlift('71', haloTexture);
+  frontChairlift.scale.setScalar(1.18);
+  const _frontPt = frontChairliftWire.getPoint(0.32);
+  const _frontTan = frontChairliftWire.getTangent(0.32);
+  frontChairlift.position.copy(_frontPt);
+  frontChairlift.rotation.y = Math.atan2(_frontTan.x, _frontTan.z) + Math.PI / 2;
+  tagInteractive(frontChairlift, {
+    type: 'animalChairlift',
+    lampIndex: 4,
+    label: '🚡 小动物专属71号吊椅缆车（点击或双击，看糯米兔坐缆车到小镇广场玩耍！）'
+  });
+  group.add(frontChairlift);
   const showState = {
     active: false,
     elapsed: 0,
-    duration: 18.0
+    duration: 20.0,
+    startU70: 0.28,
+    startU71: 0.32
   };
+  let liveIdleU70 = 0.28;
+  let liveIdleU71 = 0.32;
   function triggerLampShow() {
+    if (showState.active && showState.elapsed < 0.8) {
+      return '🚡 吊椅缆车与路灯小动物派对开启！小兔子正搭缆车前往小镇广场玩耍，小松鼠跳花环、小熊走钢丝、姜饼人滑拐杖糖串门啦～';
+    }
+    showState.startU70 = showState.active ? 0.28 : liveIdleU70;
+    showState.startU71 = showState.active ? 0.32 : liveIdleU71;
     showState.active = true;
     showState.elapsed = 0;
-    return '🏮 路灯小动物派对开启！小松鼠跳上千鸟格花环打招呼，小熊上电线走钢丝，小兔子坐上专属吊椅缆车游小镇，姜饼人用拐杖糖滑轨去邻居家串门啦～';
+    return '🚡 吊椅缆车发车啦！70号与71号缆车接上小兔子驶向小镇广场下车撒欢玩雪，小松鼠跳花环挥手、小熊走高空钢丝、姜饼人滑拐杖糖串门～';
   }
   const _tmpPos = new THREE.Vector3();
   const _tmpTan = new THREE.Vector3();
+  const _seatWorldPos = new THREE.Vector3();
+  const _plazaPlayPos = new THREE.Vector3();
+  function smooth01(x) {
+    const t = THREE.MathUtils.clamp(x, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function animateChairliftAndRider(lift, wire, item, p, elapsed, startU, idleBaseU, playCx, playCz, phaseSeed) {
+    const r = item.resident;
+    const bar = lift.userData.safetyBar;
+    let u = idleBaseU;
+    let barAngle = 0;
+    if (p < 0.06) {
+      const k = smooth01(p / 0.06);
+      u = THREE.MathUtils.lerp(startU, 0.08, k);
+      barAngle = THREE.MathUtils.lerp(0, -0.85, k);
+    } else if (p < 0.12) {
+      u = 0.08;
+      barAngle = -0.85;
+    } else if (p < 0.38) {
+      const barClose = smooth01((p - 0.12) / 0.04);
+      barAngle = THREE.MathUtils.lerp(-0.85, 0, barClose);
+      const rideK = smooth01((p - 0.14) / 0.24);
+      u = THREE.MathUtils.lerp(0.08, 0.88, rideK);
+    } else if (p < 0.72) {
+      u = 0.88;
+      if (p < 0.41) {
+        barAngle = THREE.MathUtils.lerp(0, -0.85, smooth01((p - 0.38) / 0.03));
+      } else if (p < 0.69) {
+        barAngle = -0.85;
+      } else {
+        barAngle = THREE.MathUtils.lerp(-0.85, 0, smooth01((p - 0.69) / 0.03));
+      }
+    } else if (p < 0.91) {
+      barAngle = 0;
+      const backK = smooth01((p - 0.72) / 0.19);
+      u = THREE.MathUtils.lerp(0.88, 0.08, backK);
+    } else if (p < 0.97) {
+      u = 0.08;
+      barAngle = THREE.MathUtils.lerp(0, -0.85, smooth01((p - 0.91) / 0.025));
+    } else {
+      const endK = smooth01((p - 0.97) / 0.03);
+      u = THREE.MathUtils.lerp(0.08, idleBaseU, endK);
+      barAngle = THREE.MathUtils.lerp(-0.85, 0, endK);
+    }
+    wire.getPoint(u, _tmpPos);
+    wire.getTangent(u, _tmpTan);
+    lift.position.copy(_tmpPos);
+    lift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
+    lift.rotation.z = Math.sin(elapsed * 2.8 + phaseSeed) * 0.085;
+    if (bar) bar.rotation.x = barAngle;
+    lift.updateMatrixWorld(true);
+    lift.userData.seatAnchor.getWorldPosition(_seatWorldPos);
+    if (p < 0.06) {
+      r.position.copy(item.homeWorldPos);
+      r.position.y += Math.abs(Math.sin(elapsed * 9)) * 0.08;
+      r.rotation.set(0, Math.atan2(_seatWorldPos.x - r.position.x, _seatWorldPos.z - r.position.z), 0);
+      r.userData.armL.rotation.set(0, 0, 2.3 + Math.sin(elapsed * 12) * 0.35);
+      r.userData.armR.rotation.set(0, 0, -2.3 - Math.sin(elapsed * 12) * 0.35);
+      r.userData.legL.rotation.x = 0;
+      r.userData.legR.rotation.x = 0;
+    } else if (p < 0.12) {
+      const hopK = smooth01((p - 0.06) / 0.06);
+      r.position.lerpVectors(item.homeWorldPos, _seatWorldPos, hopK);
+      r.position.y += Math.sin(hopK * Math.PI) * 0.55;
+      r.rotation.set(0, THREE.MathUtils.lerp(0, lift.rotation.y, hopK), 0);
+      r.userData.armL.rotation.set(0, 0, 2.2);
+      r.userData.armR.rotation.set(0, 0, -2.2);
+      r.userData.legL.rotation.x = -0.6 * hopK;
+      r.userData.legR.rotation.x = -0.6 * hopK;
+    } else if (p < 0.38 || (p >= 0.72 && p < 0.91)) {
+      r.position.copy(_seatWorldPos);
+      r.rotation.set(0, lift.rotation.y, lift.rotation.z);
+      r.userData.legL.rotation.x = -1.25 + Math.sin(elapsed * 6.8 + phaseSeed) * 0.28;
+      r.userData.legR.rotation.x = -1.25 - Math.sin(elapsed * 6.8 + phaseSeed) * 0.28;
+      r.userData.armL.rotation.set(-0.4, 0, 0.32);
+      r.userData.armR.rotation.set(0, 0, -2.38 + Math.sin(elapsed * 10.5 + phaseSeed) * 0.44);
+    } else if (p < 0.44) {
+      const jumpK = smooth01((p - 0.38) / 0.06);
+      _plazaPlayPos.set(playCx, 0.11, playCz);
+      r.position.lerpVectors(_seatWorldPos, _plazaPlayPos, jumpK);
+      r.position.y += Math.sin(jumpK * Math.PI) * 0.72;
+      r.rotation.set(0, lift.rotation.y + jumpK * Math.PI * 0.5, 0);
+      r.userData.armL.rotation.set(0, 0, 2.5);
+      r.userData.armR.rotation.set(0, 0, -2.5);
+      r.userData.legL.rotation.x = Math.sin(jumpK * Math.PI) * 0.5;
+      r.userData.legR.rotation.x = -Math.sin(jumpK * Math.PI) * 0.5;
+    } else if (p < 0.66) {
+      const playT = (p - 0.44) / 0.22;
+      const theta = playT * Math.PI * 2 * 1.5 + phaseSeed;
+      const px = playCx + Math.sin(theta) * 1.05;
+      const pz = playCz + Math.sin(theta * 2) * 0.52;
+      const vx = Math.cos(theta) * 1.05;
+      const vz = Math.cos(theta * 2) * 1.04;
+      const hopWave = Math.abs(Math.sin(playT * Math.PI * 10));
+      r.position.set(px, 0.11 + hopWave * 0.36, pz);
+      r.rotation.set(0, Math.atan2(vx, vz), Math.sin(elapsed * 9 + phaseSeed) * 0.14);
+      r.userData.armL.rotation.set(0, 0, 2.35 + Math.sin(elapsed * 13) * 0.45);
+      r.userData.armR.rotation.set(0, 0, -2.35 - Math.sin(elapsed * 13) * 0.45);
+      r.userData.legL.rotation.x = Math.sin(elapsed * 12) * 0.58;
+      r.userData.legR.rotation.x = -Math.sin(elapsed * 12) * 0.58;
+    } else if (p < 0.72) {
+      const boardK = smooth01((p - 0.66) / 0.06);
+      const endTheta = Math.PI * 2 * 1.5 + phaseSeed;
+      _plazaPlayPos.set(
+        playCx + Math.sin(endTheta) * 1.05,
+        0.11,
+        playCz + Math.sin(endTheta * 2) * 0.52
+      );
+      r.position.lerpVectors(_plazaPlayPos, _seatWorldPos, boardK);
+      r.position.y += Math.sin(boardK * Math.PI) * 0.78;
+      r.rotation.set(0, lift.rotation.y, 0);
+      r.userData.armL.rotation.set(0, 0, 2.4);
+      r.userData.armR.rotation.set(0, 0, -2.4);
+      r.userData.legL.rotation.x = -1.1 * boardK;
+      r.userData.legR.rotation.x = -1.1 * boardK;
+    } else if (p < 0.97) {
+      const homeK = smooth01((p - 0.91) / 0.06);
+      r.position.lerpVectors(_seatWorldPos, item.homeWorldPos, homeK);
+      r.position.y += Math.sin(homeK * Math.PI) * 0.52;
+      r.rotation.set(0, THREE.MathUtils.lerp(lift.rotation.y, 0, homeK), 0);
+      r.userData.armL.rotation.set(0, 0, 1.8 * (1 - homeK) + 0.2);
+      r.userData.armR.rotation.set(0, 0, -1.8 * (1 - homeK) - 0.2);
+      r.userData.legL.rotation.x = 0;
+      r.userData.legR.rotation.x = 0;
+    } else {
+      r.position.copy(item.homeWorldPos);
+      r.rotation.set(0, 0, 0);
+      r.userData.armL.rotation.set(0, 0, 0.25);
+      r.userData.armR.rotation.set(0, 0, -0.25);
+      r.userData.legL.rotation.x = 0;
+      r.userData.legR.rotation.x = 0;
+    }
+  }
   function update(dt, elapsed) {
     for (const f of hearthFlames) {
       const s = 0.86 + Math.sin(elapsed * 11 + f.phase) * 0.2;
       f.mesh.scale.set(1, s, 1);
     }
     if (!showState.active) {
-      const idleU = 0.28 + Math.sin(elapsed * 0.25) * 0.06;
-      chairliftWire.getPoint(idleU, _tmpPos);
-      chairliftWire.getTangent(idleU, _tmpTan);
+      liveIdleU70 = 0.28 + Math.sin(elapsed * 0.28) * 0.06;
+      chairliftWire.getPoint(liveIdleU70, _tmpPos);
+      chairliftWire.getTangent(liveIdleU70, _tmpTan);
       chairlift.position.copy(_tmpPos);
       chairlift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
       chairlift.rotation.z = Math.sin(elapsed * 1.4) * 0.05;
+      if (chairlift.userData.safetyBar) chairlift.userData.safetyBar.rotation.x = 0;
+      liveIdleU71 = 0.32 + Math.cos(elapsed * 0.26) * 0.06;
+      frontChairliftWire.getPoint(liveIdleU71, _tmpPos);
+      frontChairliftWire.getTangent(liveIdleU71, _tmpTan);
+      frontChairlift.position.copy(_tmpPos);
+      frontChairlift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
+      frontChairlift.rotation.z = Math.cos(elapsed * 1.35) * 0.05;
+      if (frontChairlift.userData.safetyBar) frontChairlift.userData.safetyBar.rotation.x = 0;
       for (const item of lamps) {
         const r = item.resident;
         const lp = item.lamp.position;
@@ -3547,7 +3763,7 @@ function createFairyLampVillage(haloTexture) {
       item.homeWorldPos.set(lp.x, 2.35, lp.z + 0.10);
       item.wreathWorldPos.set(lp.x, 1.92, lp.z + 0.42);
       const role = item.spec.role;
-      r.scale.setScalar(1.48);
+      r.scale.setScalar(1.52);
       if (r.userData.greetSparkles) {
         r.userData.greetSparkles.visible = true;
         r.userData.greetSparkles.rotation.y = elapsed * 4.2;
@@ -3580,20 +3796,31 @@ function createFairyLampVillage(haloTexture) {
         r.userData.legL.rotation.x = Math.sin(elapsed * 8.5) * 0.62;
         r.userData.legR.rotation.x = -Math.sin(elapsed * 8.5) * 0.62;
       } else if (role === 'chairlift') {
-        const rideT = THREE.MathUtils.clamp((p - 0.04) / 0.92, 0, 1);
-        const u = rideT < 0.5 ? 0.06 + rideT * 2 * 0.86 : 0.06 + (1 - (rideT - 0.5) * 2) * 0.86;
-        chairliftWire.getPoint(u, _tmpPos);
-        chairliftWire.getTangent(u, _tmpTan);
-        chairlift.position.copy(_tmpPos);
-        chairlift.rotation.y = Math.atan2(_tmpTan.x, _tmpTan.z) + Math.PI / 2;
-        chairlift.rotation.z = Math.sin(elapsed * 2.8) * 0.09;
-        chairlift.updateMatrixWorld(true);
-        chairlift.userData.seatAnchor.getWorldPosition(r.position);
-        r.rotation.set(0, chairlift.rotation.y, chairlift.rotation.z);
-        r.userData.legL.rotation.x = -1.25 + Math.sin(elapsed * 6.5) * 0.26;
-        r.userData.legR.rotation.x = -1.25 - Math.sin(elapsed * 6.5) * 0.26;
-        r.userData.armL.rotation.set(-0.4, 0, 0.3);
-        r.userData.armR.rotation.set(0, 0, -2.35 + Math.sin(elapsed * 10) * 0.42);
+        animateChairliftAndRider(
+          chairlift,
+          chairliftWire,
+          item,
+          p,
+          elapsed,
+          showState.startU70,
+          0.28,
+          -1.85,
+          5.05,
+          0.0
+        );
+      } else if (role === 'chairlift2') {
+        animateChairliftAndRider(
+          frontChairlift,
+          frontChairliftWire,
+          item,
+          p,
+          elapsed,
+          showState.startU71,
+          0.32,
+          -0.35,
+          5.55,
+          1.6
+        );
       } else if (role === 'zipline') {
         if (item.candyHook) item.candyHook.visible = p > 0.04 && p < 0.96;
         const zipT = THREE.MathUtils.clamp((p - 0.05) / 0.90, 0, 1);
@@ -7777,6 +8004,16 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     haloTexture
   });
   tree.position.copy(treePos);
+  const treeClickCone = new THREE.Mesh(
+    new THREE.ConeGeometry(2.15, 5.4, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  treeClickCone.position.y = 3.6;
+  tree.add(treeClickCone);
+  tagInteractive(tree, {
+    type: 'townChristmasTree',
+    label: '🎄 广场大圣诞树（双击打开「圣诞小镇剪影伞 · 灯光化雪」页面！）'
+  });
   group.add(tree);
   const treeLight = new THREE.PointLight(0xffcf6e, 3.8, 13, 1.5);
   treeLight.position.set(treePos.x, 3.8, treePos.z + 0.6);
@@ -20234,6 +20471,573 @@ function createThirdPersonController({
 })();
 const __mod_24 = (() => {
 /**
+ * Interactive "Christmas Town Silhouette Umbrella" Art Overlay
+ * - Triggered by double-clicking the Giant Central Christmas Tree in the Town.
+ * - Faithfully captures the cobalt-blue dome + crescent moon + pitch-black skyline silhouette
+ *   + cobalt-blue J-hook handle + glowing miniature window lights aesthetic.
+ * - Double-clicking the umbrella transforms the Christmas Town's glowing window & tree lights
+ *   into cascading luminous falling snow with silky vertical light trails!
+ */
+function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
+  const overlay = document.getElementById('umbrella-snow-overlay');
+  const canvas = document.getElementById('umbrella-snow-canvas');
+  const statusEl = document.getElementById('umbrella-snow-status');
+  const closeBtn = document.getElementById('btn-umbrella-close');
+  if (!overlay || !canvas) {
+    return {
+      open: () => {},
+      close: () => {},
+      isOpen: () => false
+    };
+  }
+  const ctx = canvas.getContext('2d');
+  let openFlag = false;
+  let snowMode = false;
+  let rafId = 0;
+  let lastTs = 0;
+  let elapsed = 0;
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  let dpr = 1;
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function createTownLightSeeds() {
+    const rng = mulberry32(20261225);
+    const list = [];
+    const palette = ['#fff8de', '#ffe8a3', '#ffd275'];
+    const pushLight = (nx, ny, radius = 2.0, kind = 'window') => {
+      list.push({
+        nx,
+        ny,
+        r: radius,
+        kind,
+        color: palette[Math.floor(rng() * palette.length)],
+        phase: rng() * Math.PI * 2,
+        speed: 1.4 + rng() * 2.2
+      });
+    };
+    const addWindowGrid = (x0, x1, yTop, yBot, cols, rows, r = 1.9) => {
+      for (let row = 0; row < rows; row++) {
+        const ny = rows === 1 ? (yTop + yBot) * 0.5 : yTop + ((yBot - yTop) * row) / (rows - 1);
+        for (let col = 0; col < cols; col++) {
+          if (rng() < 0.14) continue; // natural lived-in variation
+          const nx = cols === 1 ? (x0 + x1) * 0.5 : x0 + ((x1 - x0) * col) / (cols - 1);
+          pushLight(nx + (rng() - 0.5) * 0.008, ny, r, 'window');
+        }
+      }
+    };
+    addWindowGrid(-0.88, -0.77, -0.10, 0.14, 3, 5, 1.8);
+    pushLight(-0.83, -0.17, 2.1, 'window');
+    addWindowGrid(-0.71, -0.57, -0.16, 0.16, 4, 6, 2.0);
+    pushLight(-0.64, -0.24, 2.4, 'window');
+    for (let i = 0; i <= 7; i++) {
+      const nx = -0.52 + (0.16 * i) / 7;
+      pushLight(nx, -0.19, 2.1, 'carousel');
+    }
+    addWindowGrid(-0.51, -0.37, -0.12, 0.14, 4, 4, 1.9);
+    addWindowGrid(-0.31, -0.17, -0.16, 0.15, 4, 5, 1.9);
+    for (let i = -1; i <= 1; i++) {
+      pushLight(-0.24 + i * 0.032, -0.24, 2.0, 'window');
+    }
+    pushLight(0.01, -0.57, 3.3, 'treeStar');
+    const treeTiers = [
+      { ny: -0.47, halfW: 0.025, count: 3 },
+      { ny: -0.39, halfW: 0.048, count: 5 },
+      { ny: -0.31, halfW: 0.072, count: 6 },
+      { ny: -0.22, halfW: 0.095, count: 8 },
+      { ny: -0.13, halfW: 0.115, count: 9 },
+      { ny: -0.04, halfW: 0.128, count: 9 },
+      { ny: 0.05, halfW: 0.132, count: 8 },
+      { ny: 0.14, halfW: 0.118, count: 6 }
+    ];
+    for (const tier of treeTiers) {
+      for (let k = 0; k < tier.count; k++) {
+        const u = tier.count === 1 ? 0 : (k / (tier.count - 1)) * 2 - 1;
+        const nx = 0.01 + u * tier.halfW + (rng() - 0.5) * 0.012;
+        const ny = tier.ny + (rng() - 0.5) * 0.026;
+        pushLight(nx, ny, 2.25, 'tree');
+      }
+    }
+    addWindowGrid(0.19, 0.34, -0.14, 0.15, 4, 5, 2.0);
+    pushLight(0.265, -0.21, 2.2, 'window');
+    addWindowGrid(0.36, 0.49, -0.18, 0.16, 4, 6, 1.9);
+    addWindowGrid(0.54, 0.74, -0.24, 0.16, 5, 7, 1.95);
+    pushLight(0.64, -0.45, 2.2, 'window');
+    pushLight(0.64, -0.52, 2.0, 'window');
+    addWindowGrid(0.79, 0.90, -0.08, 0.14, 3, 4, 1.8);
+    for (let i = 0; i < 42; i++) {
+      const nx = -0.88 + (i / 41) * 1.76 + (rng() - 0.5) * 0.02;
+      const ny = 0.17 + rng() * 0.12;
+      pushLight(nx, ny, 1.55 + rng() * 0.8, 'street');
+    }
+    return list;
+  }
+  const lightSeeds = createTownLightSeeds();
+  const snowParticles = [];
+  const ambientDrops = [];
+  const prng = mulberry32(991224);
+  function spawnSnowFlake(p, fromTopBias = false) {
+    const src = lightSeeds[Math.floor(Math.random() * lightSeeds.length)];
+    p.nx = src.nx + (Math.random() - 0.5) * 0.032;
+    p.startNy = src.ny;
+    p.ny = fromTopBias ? src.ny + Math.random() * 0.95 : src.ny;
+    p.vy = 0.16 + Math.random() * 0.24; // normalized R-units / sec
+    p.trailLen = 0.28 + Math.random() * 0.46; // long silky vertical streak in R-units
+    p.driftAmp = 0.012 + Math.random() * 0.024;
+    p.driftFreq = 1.1 + Math.random() * 1.6;
+    p.phase = Math.random() * Math.PI * 2;
+    p.size = 1.6 + Math.random() * 2.5;
+    p.isStar = Math.random() < 0.22;
+    p.color = src.color;
+    p.alpha = 0.68 + Math.random() * 0.32;
+  }
+  for (let i = 0; i < 340; i++) {
+    const p = {};
+    spawnSnowFlake(p, true);
+    snowParticles.push(p);
+  }
+  for (let i = 0; i < 110; i++) {
+    const src = lightSeeds[Math.floor(prng() * lightSeeds.length)];
+    ambientDrops.push({
+      nx: src.nx,
+      ny: src.ny + 0.04 + prng() * 0.55,
+      len: 0.12 + prng() * 0.26,
+      phase: prng() * Math.PI * 2,
+      size: 1.0 + prng() * 1.1,
+      color: src.color
+    });
+  }
+  function resize() {
+    width = Math.max(320, window.innerWidth);
+    height = Math.max(320, window.innerHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function getMetrics() {
+    const cx = width * 0.5;
+    const cy = height * 0.44;
+    const R = Math.min(width * 0.41, height * 0.295);
+    return { cx, cy, R };
+  }
+  function drawFivePointStar(x, y, outerR, innerR, fillStyle) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rad = i % 2 === 0 ? outerR : innerR;
+      const px = x + Math.cos(ang) * rad;
+      const py = y + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+  }
+  function drawSnowCrystal(x, y, r, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.15;
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI) / 3 + elapsed * 0.4;
+      const dx = Math.cos(a) * r;
+      const dy = Math.sin(a) * r;
+      ctx.beginPath();
+      ctx.moveTo(x - dx, y - dy);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawSkylineSilhouette(cx, cy, R) {
+    const px = (nx) => cx + nx * R;
+    const py = (ny) => cy + ny * R;
+    const baseY = py(0.32);
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.moveTo(px(-1.04), baseY);
+    ctx.lineTo(px(-1.02), py(-0.08));
+    ctx.lineTo(px(-0.97), py(-0.18));
+    ctx.lineTo(px(-0.92), py(-0.06));
+    ctx.lineTo(px(-0.91), py(-0.24));
+    ctx.lineTo(px(-0.87), py(-0.12));
+    ctx.lineTo(px(-0.87), py(-0.14));
+    ctx.lineTo(px(-0.82), py(-0.23));
+    ctx.lineTo(px(-0.76), py(-0.14));
+    ctx.lineTo(px(-0.74), py(-0.12));
+    ctx.lineTo(px(-0.74), py(-0.21));
+    ctx.lineTo(px(-0.69), py(-0.21));
+    ctx.lineTo(px(-0.69), py(-0.29)); // Chimney
+    ctx.lineTo(px(-0.66), py(-0.29));
+    ctx.lineTo(px(-0.66), py(-0.23));
+    ctx.lineTo(px(-0.61), py(-0.32)); // Steep Cabin gable
+    ctx.lineTo(px(-0.55), py(-0.19));
+    ctx.lineTo(px(-0.53), py(-0.21));
+    ctx.quadraticCurveTo(px(-0.48), py(-0.30), px(-0.44), py(-0.35));
+    ctx.lineTo(px(-0.44), py(-0.39)); // Carousel spire
+    ctx.lineTo(px(-0.43), py(-0.35));
+    ctx.quadraticCurveTo(px(-0.39), py(-0.30), px(-0.35), py(-0.21));
+    ctx.lineTo(px(-0.33), py(-0.20));
+    ctx.lineTo(px(-0.31), py(-0.24));
+    ctx.quadraticCurveTo(px(-0.24), py(-0.37), px(-0.17), py(-0.24));
+    ctx.lineTo(px(-0.15), py(-0.18));
+    const tx = 0.01;
+    ctx.lineTo(px(tx - 0.14), py(0.05));
+    ctx.lineTo(px(tx - 0.10), py(-0.04));
+    ctx.lineTo(px(tx - 0.13), py(-0.05));
+    ctx.lineTo(px(tx - 0.08), py(-0.15));
+    ctx.lineTo(px(tx - 0.11), py(-0.16));
+    ctx.lineTo(px(tx - 0.06), py(-0.27));
+    ctx.lineTo(px(tx - 0.09), py(-0.28));
+    ctx.lineTo(px(tx - 0.04), py(-0.38));
+    ctx.lineTo(px(tx - 0.06), py(-0.39));
+    ctx.lineTo(px(tx - 0.02), py(-0.48));
+    ctx.lineTo(px(tx), py(-0.56)); // Tree Apex
+    ctx.lineTo(px(tx + 0.02), py(-0.48));
+    ctx.lineTo(px(tx + 0.06), py(-0.39));
+    ctx.lineTo(px(tx + 0.04), py(-0.38));
+    ctx.lineTo(px(tx + 0.09), py(-0.28));
+    ctx.lineTo(px(tx + 0.06), py(-0.27));
+    ctx.lineTo(px(tx + 0.11), py(-0.16));
+    ctx.lineTo(px(tx + 0.08), py(-0.15));
+    ctx.lineTo(px(tx + 0.13), py(-0.05));
+    ctx.lineTo(px(tx + 0.10), py(-0.04));
+    ctx.lineTo(px(tx + 0.14), py(0.05));
+    ctx.lineTo(px(0.16), py(-0.12));
+    ctx.lineTo(px(0.18), py(-0.19));
+    ctx.lineTo(px(0.265), py(-0.29)); // Gingerbread peak
+    ctx.lineTo(px(0.35), py(-0.19));
+    ctx.lineTo(px(0.37), py(-0.24));
+    ctx.lineTo(px(0.42), py(-0.31)); // Stepped European turret
+    ctx.lineTo(px(0.47), py(-0.24));
+    ctx.lineTo(px(0.51), py(-0.22));
+    ctx.lineTo(px(0.54), py(-0.26));
+    ctx.lineTo(px(0.57), py(-0.26));
+    ctx.lineTo(px(0.57), py(-0.39)); // Belfry block
+    ctx.lineTo(px(0.60), py(-0.42));
+    ctx.lineTo(px(0.64), py(-0.62)); // Tall spire peak
+    ctx.lineTo(px(0.68), py(-0.42));
+    ctx.lineTo(px(0.71), py(-0.39));
+    ctx.lineTo(px(0.71), py(-0.25));
+    ctx.lineTo(px(0.76), py(-0.25));
+    ctx.lineTo(px(0.79), py(-0.14));
+    ctx.lineTo(px(0.84), py(-0.22));
+    ctx.lineTo(px(0.89), py(-0.13));
+    ctx.lineTo(px(0.92), py(-0.25));
+    ctx.lineTo(px(0.96), py(-0.12));
+    ctx.lineTo(px(1.04), baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function renderFrame(ts) {
+    if (!openFlag) return;
+    rafId = requestAnimationFrame(renderFrame);
+    const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+    lastTs = ts;
+    elapsed += dt;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+    const { cx, cy, R } = getMetrics();
+    const px = (nx) => cx + nx * R;
+    const py = (ny) => cy + ny * R;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, Math.PI, 0, false);
+    ctx.lineTo(cx + R, cy + R * 0.16);
+    ctx.lineTo(cx - R, cy + R * 0.16);
+    ctx.closePath();
+    ctx.clip();
+    const domeGrad = ctx.createLinearGradient(0, cy - R, 0, cy + R * 0.16);
+    domeGrad.addColorStop(0, '#2764f0');
+    domeGrad.addColorStop(0.65, '#1d52d4');
+    domeGrad.addColorStop(1, '#143eb0');
+    ctx.fillStyle = domeGrad;
+    ctx.fillRect(cx - R - 2, cy - R - 2, R * 2 + 4, R * 1.2 + 4);
+    const moonX = cx - R * 0.36;
+    const moonY = cy - R * 0.58;
+    const moonR = Math.max(8, R * 0.072);
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 3.0);
+    moonGlow.addColorStop(0, 'rgba(235, 245, 255, 0.35)');
+    moonGlow.addColorStop(1, 'rgba(39, 100, 240, 0)');
+    ctx.fillStyle = moonGlow;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+    ctx.fillStyle = '#f8faff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(moonX + moonR * 0.38, moonY - moonR * 0.24, moonR * 0.88, 0, Math.PI * 2);
+    ctx.fillStyle = domeGrad;
+    ctx.fill();
+    ctx.restore();
+    drawSkylineSilhouette(cx, cy, R);
+    const clockX = px(0.64);
+    const clockY = py(-0.34);
+    const clockR = Math.max(4.5, R * 0.024);
+    ctx.save();
+    ctx.globalAlpha = snowMode ? 0.35 : 0.92;
+    ctx.beginPath();
+    ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff5d6';
+    ctx.fill();
+    ctx.strokeStyle = '#1b1b1b';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(clockX, clockY);
+    ctx.lineTo(clockX, clockY - clockR * 0.65);
+    ctx.moveTo(clockX, clockY);
+    ctx.lineTo(clockX + clockR * 0.48, clockY + clockR * 0.15);
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore(); // End dome clip
+    const voidFade = ctx.createLinearGradient(0, py(0.10), 0, py(0.32));
+    voidFade.addColorStop(0, 'rgba(0,0,0,0)');
+    voidFade.addColorStop(1, 'rgba(0,0,0,1)');
+    ctx.fillStyle = voidFade;
+    ctx.fillRect(cx - R - 4, py(0.10), R * 2 + 8, R * 0.24);
+    const staticDim = snowMode ? 0.24 : 1.0;
+    for (const s of lightSeeds) {
+      const lx = px(s.nx);
+      const ly = py(s.ny);
+      const twinkle = 0.72 + 0.28 * Math.sin(elapsed * s.speed + s.phase);
+      const alpha = twinkle * staticDim;
+      if (s.kind === 'treeStar') {
+        const starR = Math.max(4.5, R * 0.032);
+        const sg = ctx.createRadialGradient(lx, ly, 0, lx, ly, starR * 2.8);
+        sg.addColorStop(0, `rgba(255, 244, 178, ${0.85 * alpha})`);
+        sg.addColorStop(1, 'rgba(255, 210, 90, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(lx, ly, starR * 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        drawFivePointStar(lx, ly, starR, starR * 0.45, '#fff6cc');
+        ctx.restore();
+        continue;
+      }
+      const glowR = s.r * (s.kind === 'tree' ? 2.6 : 2.1);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(lx, ly, glowR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#fffdf2';
+      ctx.beginPath();
+      ctx.arc(lx, ly, s.r * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (!snowMode) {
+      for (const d of ambientDrops) {
+        const dx = px(d.nx) + Math.sin(elapsed * 0.9 + d.phase) * 2.2;
+        const dy = py(d.ny);
+        const lenPx = d.len * R;
+        const shimmer = 0.22 + 0.18 * Math.sin(elapsed * 1.6 + d.phase);
+        const grad = ctx.createLinearGradient(dx, dy - lenPx, dx, dy);
+        grad.addColorStop(0, 'rgba(255, 245, 210, 0)');
+        grad.addColorStop(0.7, `rgba(255, 242, 200, ${shimmer * 0.45})`);
+        grad.addColorStop(1, `rgba(255, 250, 232, ${shimmer})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy - lenPx);
+        ctx.lineTo(dx, dy);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255, 250, 230, ${shimmer * 1.15})`;
+        ctx.beginPath();
+        ctx.arc(dx, dy, d.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const topPinY = cy - R - R * 0.082;
+    const shaftBottomY = cy + R * 0.74;
+    const hookR = R * 0.185;
+    const lineW = Math.max(3.0, R * 0.025);
+    ctx.save();
+    ctx.strokeStyle = '#1f54db';
+    ctx.fillStyle = '#1f54db';
+    ctx.lineWidth = lineW;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, topPinY);
+    ctx.lineTo(cx, shaftBottomY);
+    ctx.stroke();
+    ctx.lineWidth = lineW * 1.85;
+    ctx.beginPath();
+    ctx.moveTo(cx, shaftBottomY - R * 0.04);
+    ctx.lineTo(cx, shaftBottomY);
+    ctx.arc(cx - hookR, shaftBottomY, hookR, 0, Math.PI, false);
+    ctx.stroke();
+    ctx.restore();
+    if (snowMode) {
+      const bottomLimit = 1.24;
+      for (const p of snowParticles) {
+        p.ny += p.vy * dt;
+        if (p.ny > bottomLimit) {
+          spawnSnowFlake(p, false);
+        }
+        const lifeProg = (p.ny - p.startNy) / (bottomLimit - p.startNy);
+        const fadeEdge =
+          lifeProg < 0.08
+            ? lifeProg / 0.08
+            : lifeProg > 0.76
+              ? Math.max(0, 1 - (lifeProg - 0.76) / 0.24)
+              : 1;
+        const sway = Math.sin(elapsed * p.driftFreq + p.phase) * p.driftAmp * R;
+        const fx = px(p.nx) + sway;
+        const fy = py(p.ny);
+        const trailTopX = fx - sway * 0.45;
+        const trailTopY = fy - p.trailLen * R;
+        const alpha = p.alpha * fadeEdge;
+        if (alpha <= 0.02) continue;
+        const trailGrad = ctx.createLinearGradient(trailTopX, trailTopY, fx, fy);
+        trailGrad.addColorStop(0, 'rgba(255, 248, 224, 0)');
+        trailGrad.addColorStop(0.55, `rgba(255, 240, 195, ${(0.28 * alpha).toFixed(3)})`);
+        trailGrad.addColorStop(1, `rgba(255, 252, 240, ${(0.78 * alpha).toFixed(3)})`);
+        ctx.strokeStyle = trailGrad;
+        ctx.lineWidth = Math.max(0.85, p.size * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(trailTopX, trailTopY);
+        ctx.quadraticCurveTo((trailTopX + fx) * 0.5 + sway * 0.25, (trailTopY + fy) * 0.5, fx, fy);
+        ctx.stroke();
+        if (p.isStar) {
+          drawSnowCrystal(fx, fy, p.size * 1.45, '#fffdf5', alpha * 0.95);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = alpha * 0.42;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(fx, fy, p.size * 1.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(fx, fy, p.size * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+  }
+  function updateStatusText() {
+    if (!statusEl) return;
+    statusEl.textContent = snowMode
+      ? '❄️ 灯光已化作漫天雪丝飘落 · 再次双击伞面可收拢灯火'
+      : '✨ 双击伞面 · 让圣诞小镇的灯光化作落雪';
+  }
+  function isInsideUmbrella(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const { cx, cy, R } = getMetrics();
+    const dx = Math.abs(x - cx);
+    const topBound = cy - R * 1.15;
+    const botBound = cy + R * 1.05;
+    return dx <= R * 1.08 && y >= topBound && y <= botBound;
+  }
+  let lastToggleTs = 0;
+  function toggleSnowMode(clientX, clientY) {
+    if (!openFlag) return;
+    if (!isInsideUmbrella(clientX, clientY)) return;
+    const now = Date.now();
+    if (now - lastToggleTs < 300) return;
+    lastToggleTs = now;
+    snowMode = !snowMode;
+    if (snowMode) {
+      for (const p of snowParticles) {
+        spawnSnowFlake(p, false);
+        p.ny += Math.random() * 0.14;
+      }
+    }
+    updateStatusText();
+    onPlayChime?.();
+    if (onShowToast) {
+      onShowToast(
+        snowMode
+          ? '☂️❄️ 魔法伞亮起！圣诞小镇的每一盏灯都化作了漫天飞雪～'
+          : '☂️✨ 落雪轻收，圣诞小镇的暖金灯火重新点亮！',
+        3600
+      );
+    }
+  }
+  canvas.addEventListener('dblclick', (e) => {
+    toggleSnowMode(e.clientX, e.clientY);
+  });
+  let lastTapTime = 0;
+  let lastTapPos = { x: 0, y: 0 };
+  canvas.addEventListener('pointerup', (e) => {
+    const now = Date.now();
+    const dist = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
+    if (now - lastTapTime < 460 && dist < 38) {
+      lastTapTime = 0;
+      toggleSnowMode(e.clientX, e.clientY);
+    } else {
+      lastTapTime = now;
+      lastTapPos = { x: e.clientX, y: e.clientY };
+    }
+  });
+  function open() {
+    if (openFlag) return;
+    openFlag = true;
+    snowMode = false;
+    elapsed = 0;
+    lastTs = 0;
+    updateStatusText();
+    resize();
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
+    rafId = requestAnimationFrame(renderFrame);
+  }
+  function close() {
+    if (!openFlag) return;
+    openFlag = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+  closeBtn?.addEventListener('click', close);
+  window.addEventListener('resize', () => {
+    if (openFlag) resize();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openFlag) close();
+  });
+  return {
+    open,
+    close,
+    isOpen: () => openFlag
+  };
+}
+  return { createUmbrellaSnowOverlay };
+})();
+const __mod_25 = (() => {
+/**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
  * using Web Audio API, with exact duration matching the Nutcracker parade loop.
@@ -21054,7 +21858,7 @@ function playSantaReindeerHoHoHo() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_25 = (() => {
+const __mod_26 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -21307,6 +22111,7 @@ const { createEuropeanStreetArc } = __mod_16;
 const { createSceneBuilder } = __mod_20;
 const { createTerrainSculptor } = __mod_21;
 const { createThirdPersonController } = __mod_22;
+const { createUmbrellaSnowOverlay } = __mod_24;
 const { PHOTO_FRAME_SHAPES } = __mod_14;
 const {
   carolStoryAudio,
@@ -21323,8 +22128,8 @@ const {
   playScrollCloseSound,
   playScrollUnfurlSound,
   townAmbienceAudio
-} = __mod_24;
-const { createHandGestureController } = __mod_25;
+} = __mod_25;
+const { createHandGestureController } = __mod_26;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -22805,9 +23610,11 @@ function getThirdPersonInteractionZones(worldKey) {
     { id: 'nutcracker', x: 0.2, z: 5.8, radius: 2.8, shortName: '胡桃夹子乐队', label: '🎺 邀请胡桃夹子乐队绕镇游行演奏' },
     { id: 'centerClock', x: 0.2, z: -11.2, radius: 3.8, shortName: '中央斜钟楼', label: '🕰️ 拉响中央斜钟楼报点演出' },
     { id: 'gothicClock', x: 12.2, z: -7.8, radius: 4.2, shortName: '哥特钟楼教堂', label: '⛪ 触发哥特教堂姜饼屋报点' },
-    { id: 'fairyLampShow', x: -2.5, z: 4.2, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' },
+    { id: 'fairyLampShow', x: -2.5, z: 4.2, radius: 2.8, shortName: '精灵树屋路灯与缆车站', label: '🚡 唤醒路灯小动物跳花环·走钢丝·坐缆车到小镇玩·拐杖糖滑轨！' },
     { id: 'fairyLampShow', x: 3.1, z: 4.6, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' },
-    { id: 'fairyLampShow', x: -8.2, z: 2.6, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' }
+    { id: 'fairyLampShow', x: -8.2, z: 2.6, radius: 2.8, shortName: '70号动物缆车始发站', label: '🚡 呼唤小兔子坐上70号吊椅缆车到小镇雪地玩耍！' },
+    { id: 'fairyLampShow', x: -5.8, z: 3.2, radius: 2.8, shortName: '小动物高空缆车', label: '🚡 呼唤小动物乘坐70/71号吊椅缆车到小镇广场玩耍！' },
+    { id: 'fairyLampShow', x: 1.6, z: 9.2, radius: 2.8, shortName: '71号前广场动物缆车站', label: '🚡 呼唤小动物坐上71号吊椅缆车到小镇雪地玩耍！' }
   ];
 }
 function executeThirdPersonInteraction(zone, phase) {
@@ -22883,6 +23690,10 @@ const thirdPerson = createThirdPersonController({
     });
   },
   showToast
+});
+const umbrellaSnow = createUmbrellaSnowOverlay({
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
 });
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
@@ -23231,8 +24042,17 @@ renderer.domElement.addEventListener('click', (e) => {
         showToast('⛪ 钟楼教堂正在报点搭建姜饼屋中，等本次报点结束关门后才可以再次触发哦～', 2800);
       }
       break;
+    case 'animalChairlift': {
+      playMagicChime();
+      const msg = townDecor.fairyLampVillage.triggerLampShow();
+      showToast(msg, 6500);
+      break;
+    }
     case 'fairyLamp':
-      showToast('🏮 双击路灯或吊椅缆车即可唤醒里面的小松鼠、小熊、小兔子与姜饼人表演花环挥手、走钢丝、坐缆车和拐杖糖滑轨串门！', 4200);
+      showToast('🏮 双击路灯（或直接点击70/71号吊椅缆车）即可唤醒小松鼠跳花环、小熊走钢丝、小兔子坐缆车到小镇玩、姜饼人滑拐杖糖串门！', 4200);
+      break;
+    case 'townChristmasTree':
+      showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -23244,7 +24064,7 @@ renderer.domElement.addEventListener('click', (e) => {
 let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
   if (currentWorld === 'snowGlobe') {
     if (meta && meta.type === 'snowGlobeStar') {
@@ -23279,13 +24099,18 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
   if (!meta) return;
+  if (meta.type === 'townChristmasTree') {
+    playMagicChime();
+    umbrellaSnow.open();
+    return;
+  }
   if (meta.type === 'santaMoonSleigh') {
     playSantaReindeerHoHoHo();
     townDecor.alpineBackdrop.triggerSleighGreet();
     showToast('🦌 驯鹿发出欢快鸣叫！🎅 圣诞老人乘雪橇掠过圆月大笑：“吼——吼——吼—— Merry Christmas!”', 5600);
     return;
   }
-  if (meta.type === 'fairyLamp') {
+  if (meta.type === 'fairyLamp' || meta.type === 'animalChairlift') {
     playMagicChime();
     const msg = townDecor.fairyLampVillage.triggerLampShow();
     showToast(msg, 6500);
@@ -23436,6 +24261,7 @@ function animate(nowTs) {
   if (renderer.shadowMap.enabled && ts - lastShadowRefreshTs > 100) {
     const hasMovingShadows =
       townDecor.paradeState.active ||
+      townDecor.fairyLampVillage.showState.active ||
       gingerbreadHouse.state.doorOpen ||
       sceneBuilder.isDragging() ||
       thirdPerson.isActive();

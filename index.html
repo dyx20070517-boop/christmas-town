@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612140142" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612142250" />
   <script type="importmap">
     {
       "imports": {
@@ -720,6 +720,16 @@
     </div>
   </aside>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612140142"></script>
+  <!-- Christmas Town Silhouette Umbrella Art Page (triggered by double-clicking the Giant Christmas Tree!) -->
+  <section id="umbrella-snow-overlay" class="umbrella-snow-overlay hidden" aria-hidden="true">
+    <canvas id="umbrella-snow-canvas"></canvas>
+    <button id="btn-umbrella-close" type="button" class="umbrella-close-btn">✕ 返回圣诞小镇</button>
+    <div class="umbrella-caption">
+      <p class="umbrella-quote">Stay a little longer.</p>
+      <p id="umbrella-snow-status" class="umbrella-hint">✨ 双击伞面 · 让圣诞小镇的灯光化作落雪</p>
+    </div>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612142250"></script>
 </body>
 </html>
