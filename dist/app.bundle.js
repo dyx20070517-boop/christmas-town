@@ -5387,7 +5387,7 @@ function createLeapingDolphin() {
  * Builds the 3D Illuminated Ski Resort, Chairlift, Snowboard Lodge, & Stadium Ski Jump Arena
  * (`雪山滑雪场 + 跳台滑雪`) tucked behind the Moon Snow Mountain!
  */
-function createSkiResortAndJumpArena() {
+function createSkiResortAndJumpArena(haloTexture) {
   const arena = new THREE.Group();
   const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.72 });
   const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0x6f4b2f, roughness: 0.78 });
@@ -5676,7 +5676,7 @@ function createSeasideWorld(haloTexture) {
     group.add(d);
     return { ...cfg, mesh: d, wasAbove: false };
   });
-  const { arena: skiArena, updateSkiArena } = createSkiResortAndJumpArena();
+  const { arena: skiArena, updateSkiArena } = createSkiResortAndJumpArena(haloTexture);
   skiArena.position.set(48, 0.25, -80);
   skiArena.rotation.y = 0.26;
   tagEditable(skiArena, '⛷️ 北国雪山跳台滑雪场');
