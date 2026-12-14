@@ -5237,7 +5237,12 @@ function createCoastalBlueCottage(clapboardTex, haloTexture, scale = 1.0) {
  */
 function createHumpbackWhale() {
   const whale = new THREE.Group();
-  const dorsalMat = new THREE.MeshStandardMaterial({ color: 0x203b58, roughness: 0.32, metalness: 0.16 });
+  const dorsalMat = new THREE.MeshStandardMaterial({
+    color: 0x203b58,
+    roughness: 0.32,
+    metalness: 0.16,
+    side: THREE.DoubleSide
+  });
   const bellyMat = new THREE.MeshStandardMaterial({ color: 0xdfeaf4, roughness: 0.45 });
   const bodyGeo = createTaperedCurveGeo(
     [
@@ -5294,7 +5299,12 @@ function createHumpbackWhale() {
  */
 function createLeapingDolphin() {
   const dolphin = new THREE.Group();
-  const backMat = new THREE.MeshStandardMaterial({ color: 0x3f78a4, roughness: 0.24, metalness: 0.22 });
+  const backMat = new THREE.MeshStandardMaterial({
+    color: 0x3b76a8,
+    roughness: 0.24,
+    metalness: 0.22,
+    side: THREE.DoubleSide
+  });
   const bellyMat = new THREE.MeshStandardMaterial({ color: 0xeaf4fc, roughness: 0.35 });
   const bodyGeo = createTaperedCurveGeo(
     [
@@ -5342,36 +5352,40 @@ function createLeapingDolphin() {
 function createSeasideWorld(haloTexture) {
   const group = new THREE.Group();
   const waveTex = createOceanWaveTexture();
+  waveTex.repeat.set(34, 15);
   const oceanMat = new THREE.MeshStandardMaterial({
     map: waveTex,
     color: 0xffffff,
     roughness: 0.22,
     metalness: 0.32
   });
-  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(460, 175, 1, 1), oceanMat);
+  const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(680, 260, 1, 1), oceanMat);
   oceanMesh.rotation.x = -Math.PI / 2;
-  oceanMesh.position.set(0, -0.35, -162);
+  oceanMesh.position.set(0, -0.35, -200);
   oceanMesh.receiveShadow = true;
   group.add(oceanMesh);
-  const coastSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef5ff, roughness: 0.86 });
-  const shoreFoamMat = new THREE.MeshStandardMaterial({
-    color: 0xf4fbff,
-    transparent: true,
-    opacity: 0.65,
-    roughness: 0.55
-  });
-  const coastalRidge = new THREE.Mesh(createRoundedBoxGeo(165, 2.2, 22, 0.9, 2), coastSnowMat);
-  coastalRidge.position.set(0, -0.75, -83);
+  const coastSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef5ff, roughness: 0.88 });
+  const shoreGeo = new THREE.PlaneGeometry(240, 34, 72, 14);
+  shoreGeo.rotateX(-Math.PI / 2);
+  const sPos = shoreGeo.attributes.position;
+  for (let i = 0; i < sPos.count; i++) {
+    const sx = sPos.getX(i);
+    const sz = sPos.getZ(i);
+    const bayWave = Math.sin(sx * 0.045) * 4.2 + Math.cos(sx * 0.11) * 1.8;
+    const zNorm = THREE.MathUtils.clamp((sz - (-17 + bayWave)) / 30, 0, 1);
+    const y = THREE.MathUtils.lerp(-1.1, 0.55, zNorm) + Math.sin(sx * 0.08 + sz * 0.12) * 0.22 * zNorm;
+    sPos.setY(i, y);
+  }
+  shoreGeo.computeVertexNormals();
+  const coastalRidge = new THREE.Mesh(shoreGeo, coastSnowMat);
+  coastalRidge.position.set(0, 0.0, -84);
   coastalRidge.receiveShadow = true;
-  const foamStrip = new THREE.Mesh(new THREE.PlaneGeometry(210, 4.2), shoreFoamMat);
-  foamStrip.rotation.x = -Math.PI / 2;
-  foamStrip.position.set(0, -0.28, -93.5);
-  group.add(coastalRidge, foamStrip);
+  group.add(coastalRidge);
   const clapboardTex = createClapboardBlueTexture();
   const coastalSpecs = [
-    { pos: [-26, 0.15, -87], rotY: -0.28, scale: 1.02, name: '🏡 海岸粉蓝圣诞木屋 · 西湾' },
-    { pos: [4, 0.18, -89], rotY: 0.12, scale: 1.08, name: '🏡 海岸粉蓝圣诞木屋 · 中央港湾' },
-    { pos: [33, 0.15, -86], rotY: 0.36, scale: 1.0, name: '🏡 海岸粉蓝圣诞木屋 · 东湾' }
+    { pos: [-24, 0.15, -88], rotY: 0.58, scale: 1.04, name: '🏡 海岸粉蓝圣诞木屋 · 西湾' },
+    { pos: [-3, 0.18, -91], rotY: 0.42, scale: 1.08, name: '🏡 海岸粉蓝圣诞木屋 · 中央港湾' },
+    { pos: [27, 0.15, -90], rotY: -0.36, scale: 1.02, name: '🏡 海岸粉蓝圣诞木屋 · 东湾' }
   ];
   coastalSpecs.forEach((sp) => {
     const c = createCoastalBlueCottage(clapboardTex, haloTexture, sp.scale);
