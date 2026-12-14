@@ -713,137 +713,34 @@ if (btnTownAmbience) {
   btnTownAmbience.addEventListener('click', () => {
     const on = townAmbienceAudio.toggle();
     btnTownAmbience.textContent = on ? '🎵 音乐风雪：开' : '🎵 音乐风雪：关';
-    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微风风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
+    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微冬风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
   });
 }
 
-// =========================================================================
-// TOWN-WIDE & PER-BUILDING LIGHT SWITCH CONTROLLER (全镇建筑灯光一键/单栋开关)
-// =========================================================================
-const buildingLightCache = new WeakMap();
-const buildingLightState = new WeakMap();
-let allTownBuildingsLit = true;
-
-function getBuildingLightParts(rootObj) {
-  if (!rootObj) return null;
-  let parts = buildingLightCache.get(rootObj);
-  if (parts) return parts;
-
-  const emissiveMeshes = [];
-  const pointLights = [];
-  const haloSprites = [];
-
-  rootObj.traverse((obj) => {
-    if (obj.isPointLight || obj.isSpotLight) {
-      pointLights.push({ light: obj, origIntensity: obj.intensity });
-    } else if (obj.isSprite) {
-      haloSprites.push({ sprite: obj, origVisible: obj.visible });
-    } else if (obj.isMesh && obj.material && !obj.userData?.isOutline) {
+// Keep all genuine warm building windows & street lanterns warmly glowing continuously
+function ensureAllBuildingWindowsLit() {
+  const roots = [
+    europeanStreet.group,
+    cabinAndPhotos.cabinGroup,
+    gingerbreadHouse.group,
+    townDecor.alpineBackdrop.group
+  ];
+  for (const r of roots) {
+    if (!r) continue;
+    r.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      const nextMats = mats.map((m) => {
-        if (!m || !m.emissive || typeof m.emissiveIntensity !== 'number') return m;
-        // Clone once so per-building clicks never toggle neighboring houses!
-        const cloned = m.__clonedForBuildingLight ? m : m.clone();
-        cloned.__clonedForBuildingLight = true;
-        if (cloned.emissiveIntensity > 0 || cloned.color?.getHex?.() === 0xffe4a0) {
-          emissiveMeshes.push({
-            mat: cloned,
-            origEmissiveHex: cloned.emissive.getHex(),
-            origEmissiveIntensity: cloned.emissiveIntensity > 0 ? cloned.emissiveIntensity : 0.9,
-            origColorHex: cloned.color ? cloned.color.getHex() : 0xffffff
-          });
+      for (const m of mats) {
+        if (!m || !m.emissive || typeof m.emissiveIntensity !== 'number') continue;
+        // Boost ONLY genuine warm-lit window panes/lanterns (never dark walls, snow, or foliage!)
+        if (m.emissiveIntensity >= 0.32 && m.emissive.r > 0.55 && m.emissive.g > 0.35) {
+          m.emissiveIntensity = Math.max(1.2, m.emissiveIntensity);
         }
-        return cloned;
-      });
-      obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
-    }
-  });
-
-  parts = { emissiveMeshes, pointLights, haloSprites };
-  buildingLightCache.set(rootObj, parts);
-  if (!buildingLightState.has(rootObj)) buildingLightState.set(rootObj, true);
-  return parts;
-}
-
-function setBuildingLightsState(rootObj, isOn) {
-  const parts = getBuildingLightParts(rootObj);
-  if (!parts) return;
-  buildingLightState.set(rootObj, isOn);
-
-  for (const e of parts.emissiveMeshes) {
-    if (isOn) {
-      e.mat.emissive.setHex(e.origEmissiveHex || 0xffcc6e);
-      e.mat.emissiveIntensity = Math.max(0.95, e.origEmissiveIntensity);
-      if (e.mat.color) e.mat.color.setHex(e.origColorHex);
-    } else {
-      e.mat.emissiveIntensity = 0;
-      if (e.mat.color) e.mat.color.setHex(0x162238);
-    }
-  }
-  for (const p of parts.pointLights) {
-    p.light.intensity = isOn ? p.origIntensity : 0;
-  }
-  for (const h of parts.haloSprites) {
-    h.sprite.visible = isOn ? h.origVisible : false;
+      }
+    });
   }
 }
-
-function toggleSingleBuildingLights(rootObj) {
-  if (!rootObj) return true;
-  const cur = buildingLightState.has(rootObj) ? buildingLightState.get(rootObj) : true;
-  const next = !cur;
-  setBuildingLightsState(rootObj, next);
-  return next;
-}
-
-function findEditableAncestor(obj) {
-  let cur = obj;
-  while (cur) {
-    if (cur.userData && cur.userData.editable) return cur;
-    cur = cur.parent;
-  }
-  return null;
-}
-
-function collectAllTownBuildingRoots() {
-  const roots = [];
-  const skipPrefixes = ['🌲', '❄️', '🏮', '🎠', '🏔️', '🎄', '💂', '📖'];
-  europeanStreet.group.traverse((obj) => {
-    if (obj.userData?.editable) {
-      const n = String(obj.userData.editableName || '');
-      if (!skipPrefixes.some((p) => n.startsWith(p))) roots.push(obj);
-    }
-  });
-  townDecor.alpineBackdrop.group.traverse((obj) => {
-    if (obj.userData?.interact?.type === 'buildingLight') roots.push(obj);
-  });
-  if (cabinAndPhotos.cabinGroup) roots.push(cabinAndPhotos.cabinGroup);
-  if (gingerbreadHouse.group) roots.push(gingerbreadHouse.group);
-  return Array.from(new Set(roots));
-}
-
-function setAllTownBuildingsLights(isOn) {
-  allTownBuildingsLit = isOn;
-  for (const r of collectAllTownBuildingRoots()) {
-    setBuildingLightsState(r, isOn);
-  }
-  const btn = document.getElementById('btn-town-lights');
-  if (btn) btn.textContent = isOn ? '💡 建筑灯光：开' : '🌙 建筑灯光：关';
-}
-
-const btnTownLights = document.getElementById('btn-town-lights');
-if (btnTownLights) {
-  btnTownLights.addEventListener('click', () => {
-    setAllTownBuildingsLights(!allTownBuildingsLit);
-    playMagicChime();
-    showToast(
-      allTownBuildingsLit
-        ? '💡 已点亮全镇所有建筑与雪屋的温暖灯光！（也可点击单栋建筑单独开关哦～）'
-        : '🌙 已关闭全镇所有建筑的灯光（可再次点击按钮或点击任意单栋建筑重新亮灯～）',
-      3200
-    );
-  });
-}
+ensureAllBuildingWindowsLit();
 
 // =========================================================================
 // LIVE 3D ACTED STORY PLAY CONTROLS (Town Book Stage & Snow Globe Star)
@@ -2223,8 +2120,7 @@ renderer.domElement.addEventListener('click', (e) => {
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (dist > 6) return;
 
-  const hitRes = getHitResult(e.clientX, e.clientY);
-  const meta = hitRes?.interact || null;
+  const meta = getHitMeta(e.clientX, e.clientY);
   if (!meta) {
     // Clicking empty background space in Photo World returns the inspected photo back to the Christmas Tree!
     if (currentWorld === 'photoWorld') {
@@ -2285,17 +2181,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'carolCharacter':
       openCarolBioModal(meta.characterId);
       break;
-    case 'cozyCabin': {
-      const lit = toggleSingleBuildingLights(cabinAndPhotos.cabinGroup);
-      playMagicChime();
-      showToast(
-        lit
-          ? '💡 已打开「温暖小屋」的灯光！（双击大门或大烟囱仍可进屋大空间哦～）'
-          : '🌙 已关闭「温暖小屋」外墙灯光（双击大门/烟囱照样可进屋～）',
-        4600
-      );
+    case 'cozyCabin':
+      showToast('🏡 两种进入方式：【双击大门】直接推门进屋，或【双击屋顶大烟囱】跟随圣诞老人一起钻进大空间！', 4800);
       break;
-    }
     case 'cozyCabinDoor':
       showToast('🚪 提示：【双击两下】温暖小屋大门，直接推门进入宽敞的大空间客厅！', 4200);
       break;
@@ -2367,28 +2255,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'townChristmasTree':
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
-    case 'buildingLight': {
-      const buildingRoot = findEditableAncestor(hitRes.object);
-      if (buildingRoot) {
-        const lit = toggleSingleBuildingLights(buildingRoot);
-        const name = buildingRoot.userData.editableName || '山坡雪屋';
-        playMagicChime();
-        showToast(lit ? `💡 已点亮「${name}」的温暖灯光！` : `🌙 已关闭「${name}」的灯光`, 2800);
-      }
+    case 'decorToast':
+      showToast(meta.message);
       break;
-    }
-    case 'decorToast': {
-      const buildingRoot = findEditableAncestor(hitRes.object);
-      if (buildingRoot) {
-        const lit = toggleSingleBuildingLights(buildingRoot);
-        const bName = buildingRoot.userData.editableName || '建筑';
-        playMagicChime();
-        showToast(`${lit ? '💡 已开灯' : '🌙 已关灯'}「${bName}」 · ${meta.message}`, 4200);
-      } else {
-        showToast(meta.message);
-      }
-      break;
-    }
     default:
       break;
   }

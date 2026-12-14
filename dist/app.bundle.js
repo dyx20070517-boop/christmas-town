@@ -2998,141 +2998,330 @@ const { tagEditable, tagInteractive } = __mod_3;
 const {
   addSnowCap,
   createHoundstoothWreath,
+  createOrganicLatheBody,
+  createPlushFurMaterial,
   createRoundedBoxGeo,
   createTaperedCurveGeo
 } = __mod_5;
 /**
- * Creates an adorable miniature articulated animal/gingerbread resident for the Fairy Streetlamps
- * and the Cozy Cabin Mini Carousel!
+ * Adds Third-Person style 4-layer soulful glossy eyes + rosy oval blush!
+ */
+function addMiniSoulfulEyes(parent, { xOff = 0.042, y = 0.372, z = 0.092, eyeR = 0.022, irisColor = 0x7c4218 } = {}) {
+  const lashMat = new THREE.MeshStandardMaterial({ color: 0x160e12, roughness: 0.22 });
+  const irisMat = new THREE.MeshStandardMaterial({
+    color: irisColor,
+    roughness: 0.16,
+    emissive: irisColor,
+    emissiveIntensity: 0.18
+  });
+  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x08060a, roughness: 0.06, metalness: 0.15 });
+  const specMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.0 });
+  const blushMat = new THREE.MeshStandardMaterial({
+    color: 0xff94a2,
+    roughness: 0.78,
+    transparent: true,
+    opacity: 0.55
+  });
+  [-1, 1].forEach((s) => {
+    const eg = new THREE.Group();
+    eg.position.set(s * xOff, y, z);
+    eg.rotation.y = s * 0.18;
+    const base = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 12, 10), lashMat);
+    base.scale.set(0.95, 1.08, 0.62);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.84, 12, 10), irisMat);
+    iris.scale.set(0.95, 1.02, 0.58);
+    iris.position.set(0, -eyeR * 0.04, eyeR * 0.16);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.56, 10, 8), pupilMat);
+    pupil.scale.set(0.95, 1.02, 0.54);
+    pupil.position.set(0, 0, eyeR * 0.34);
+    const glBig = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.28, 7, 7), specMat);
+    glBig.position.set(s * eyeR * 0.22, eyeR * 0.28, eyeR * 0.58);
+    const glSmall = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.14, 6, 6), specMat);
+    glSmall.position.set(-s * eyeR * 0.22, -eyeR * 0.26, eyeR * 0.58);
+    const lid = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 0.94, eyeR * 0.11, 6, 12, Math.PI * 0.88), lashMat);
+    lid.rotation.z = Math.PI * 0.06;
+    lid.position.set(0, eyeR * 0.08, eyeR * 0.22);
+    eg.add(base, iris, pupil, glBig, glSmall, lid);
+    parent.add(eg);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.84, 9, 7), blushMat);
+    cheek.scale.set(1.32, 0.62, 0.32);
+    cheek.position.set(s * (xOff + eyeR * 0.72), y - eyeR * 1.15, z - eyeR * 0.16);
+    cheek.rotation.y = s * 0.32;
+    parent.add(cheek);
+  });
+}
+/**
+ * Adds Third-Person signature velvet Christmas capelet with Champagne-Gold Satin Bow & Golden Bell!
+ */
+function addMiniVelvetCapelet(parent, capeColor = 0x8a101c, y = 0.255) {
+  const grp = new THREE.Group();
+  grp.position.y = y;
+  const velvetMat = createPlushFurMaterial(capeColor, { roughness: 0.78 });
+  const goldSatin = new THREE.MeshStandardMaterial({ color: 0xf0cb85, roughness: 0.28, metalness: 0.42 });
+  const goldMetal = new THREE.MeshStandardMaterial({ color: 0xe8b84a, roughness: 0.2, metalness: 0.88 });
+  const pineMat = createPlushFurMaterial(0x235e36, { roughness: 0.86 });
+  const capeGeo = createOrganicLatheBody(
+    [
+      [0.065, 0.032],
+      [0.092, 0.015],
+      [0.128, -0.028],
+      [0.142, -0.068],
+      [0.118, -0.074]
+    ],
+    { segments: 18 }
+  );
+  grp.add(new THREE.Mesh(capeGeo, velvetMat));
+  [-1, 1].forEach((s) => {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.009, 6, 12), goldSatin);
+    loop.scale.set(1.25, 0.72, 0.55);
+    loop.position.set(s * 0.028, -0.008, 0.098);
+    loop.rotation.z = s * 0.28;
+    grp.add(loop);
+  });
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), goldSatin);
+  knot.position.set(0, -0.008, 0.105);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.018, 9, 7), goldMetal);
+  bell.position.set(0, -0.032, 0.108);
+  const sprig = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.042, 6), pineMat);
+  sprig.position.set(0.018, -0.026, 0.102);
+  sprig.rotation.z = -0.6;
+  grp.add(knot, bell, sprig);
+  parent.add(grp);
+}
+/**
+ * Creates a Third-Person Cute Plush Sculpted miniature character for Fairy Streetlamps
+ * and the Town / Cabin Carousels ('squirrel' | 'bear' | 'rabbit' | 'gingerbread' | 'santa')!
  */
 function createMiniAnimalActor(species = 'squirrel') {
   const g = new THREE.Group();
-  const darkEye = new THREE.MeshStandardMaterial({ color: 0x1a1412, roughness: 0.25 });
-  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf48c96, roughness: 0.65 });
-  const redScarfMat = new THREE.MeshStandardMaterial({ color: 0xd42b38, roughness: 0.72 });
+  const darkNoseMat = new THREE.MeshStandardMaterial({ color: 0x1e1416, roughness: 0.24 });
+  const blushPinkNose = new THREE.MeshStandardMaterial({ color: 0xff8ea2, roughness: 0.4 });
+  const mouthLineMat = new THREE.MeshStandardMaterial({ color: 0x4a2c26, roughness: 0.55 });
+  const whiteTrimMat = createPlushFurMaterial(0xfffaf2, { roughness: 0.88 });
+  const hatRedMat = createPlushFurMaterial(0xc81e2c, { roughness: 0.76 });
   let bodyMat;
   let bellyMat;
+  let irisColor = 0x7c4218;
   if (species === 'squirrel') {
-    bodyMat = new THREE.MeshStandardMaterial({ color: 0xc8642c, roughness: 0.84 });
-    bellyMat = new THREE.MeshStandardMaterial({ color: 0xfae6cc, roughness: 0.86 });
+    bodyMat = createPlushFurMaterial(0xc8642c, { roughness: 0.86 });
+    bellyMat = createPlushFurMaterial(0xfae6cc, { roughness: 0.88 });
+    irisColor = 0x8a4c1c;
   } else if (species === 'bear') {
-    bodyMat = new THREE.MeshStandardMaterial({ color: 0x8d5834, roughness: 0.86 });
-    bellyMat = new THREE.MeshStandardMaterial({ color: 0xe6c8a2, roughness: 0.86 });
+    bodyMat = createPlushFurMaterial(0x9a623c, { roughness: 0.90 });
+    bellyMat = createPlushFurMaterial(0xefd3ad, { roughness: 0.88 });
+    irisColor = 0x6b3818;
   } else if (species === 'rabbit') {
-    bodyMat = new THREE.MeshStandardMaterial({ color: 0xfff8f2, roughness: 0.86 });
-    bellyMat = new THREE.MeshStandardMaterial({ color: 0xffd2da, roughness: 0.82 });
+    bodyMat = createPlushFurMaterial(0xfff8f4, { roughness: 0.90 });
+    bellyMat = createPlushFurMaterial(0xffd2de, { roughness: 0.84 });
+    irisColor = 0x7a4452;
+  } else if (species === 'santa') {
+    bodyMat = hatRedMat;
+    bellyMat = new THREE.MeshStandardMaterial({ color: 0xffd2b8, roughness: 0.62 });
+    irisColor = 0x3b5882;
   } else {
-    bodyMat = new THREE.MeshStandardMaterial({ color: 0xb66a34, roughness: 0.72 });
-    bellyMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.35 });
+    bodyMat = new THREE.MeshStandardMaterial({ color: 0xba6e38, roughness: 0.74 });
+    bellyMat = new THREE.MeshStandardMaterial({ color: 0xfffaf4, roughness: 0.32 });
+    irisColor = 0x5c2e14;
   }
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), bodyMat);
-  torso.scale.set(0.95, 1.12, 0.88);
-  torso.position.y = 0.17;
-  g.add(torso);
-  if (species !== 'gingerbread') {
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), bellyMat);
-    belly.scale.set(0.95, 1.05, 0.55);
-    belly.position.set(0, 0.16, 0.065);
+  const torsoGeo = createOrganicLatheBody(
+    [
+      [0.002, 0.05],
+      [0.078, 0.06],
+      [0.118, 0.115],
+      [0.116, 0.185],
+      [0.088, 0.245],
+      [0.055, 0.285],
+      [0.002, 0.295]
+    ],
+    { segments: 20, scaleX: 1.0, scaleZ: 0.92 }
+  );
+  const torsoMesh = new THREE.Mesh(torsoGeo, bodyMat);
+  g.add(torsoMesh);
+  if (species === 'santa') {
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.022, 8, 18), whiteTrimMat);
+    hem.rotation.x = Math.PI / 2;
+    hem.position.y = 0.065;
+    const belt = new THREE.Mesh(
+      new THREE.TorusGeometry(0.116, 0.016, 8, 18),
+      new THREE.MeshStandardMaterial({ color: 0x1b1d24, roughness: 0.35 })
+    );
+    belt.rotation.x = Math.PI / 2;
+    belt.position.y = 0.145;
+    const buckle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.044, 0.022),
+      new THREE.MeshStandardMaterial({ color: 0xffd258, metalness: 0.85, roughness: 0.22 })
+    );
+    buckle.position.set(0, 0.145, 0.112);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.022, 8, 16), whiteTrimMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.275;
+    g.add(hem, belt, buckle, collar);
+  } else if (species !== 'gingerbread') {
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), bellyMat);
+    belly.scale.set(0.95, 1.05, 0.48);
+    belly.position.set(0, 0.155, 0.074);
     g.add(belly);
+    const capeColor = species === 'squirrel' ? 0x245e3c : 0x8a101c;
+    addMiniVelvetCapelet(g, capeColor, 0.262);
   } else {
-    [0.2, 0.13].forEach((by, i) => {
-      const btn = new THREE.Mesh(
-        new THREE.SphereGeometry(0.022, 8, 6),
-        i === 0 ? redScarfMat : new THREE.MeshStandardMaterial({ color: 0x2ca85c, roughness: 0.4 })
-      );
-      btn.position.set(0, by, 0.095);
+    const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x238c50, roughness: 0.38 });
+    [0.20, 0.135].forEach((by, i) => {
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.021, 9, 7), i === 0 ? hatRedMat : bellyMat);
+      btn.position.set(0, by, 0.104);
       g.add(btn);
     });
-    const bow = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.036, 0.026), redScarfMat);
-    bow.position.set(0, 0.27, 0.088);
-    g.add(bow);
+    [-1, 1].forEach((s) => {
+      const bowWing = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.042, 7), emeraldMat);
+      bowWing.rotation.z = s * Math.PI * 0.5;
+      bowWing.position.set(s * 0.024, 0.268, 0.09);
+      g.add(bowWing);
+    });
+    const bowCenter = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), emeraldMat);
+    bowCenter.position.set(0, 0.268, 0.095);
+    g.add(bowCenter);
   }
-  if (species !== 'gingerbread') {
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.024, 8, 14), redScarfMat);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.27;
-    g.add(scarf);
-  }
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), bodyMat);
-  head.position.y = 0.355;
+  const headMat = species === 'santa' ? bellyMat : bodyMat;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.104, 18, 16), headMat);
+  head.scale.set(1.06, 0.96, 0.98);
+  head.position.y = 0.362;
   g.add(head);
-  [-0.036, 0.036].forEach((ex) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), darkEye);
-    eye.position.set(ex, 0.37, 0.084);
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), cheekMat);
-    cheek.position.set(ex * 1.45, 0.345, 0.074);
-    g.add(eye, cheek);
-  });
   if (species === 'bear' || species === 'squirrel' || species === 'rabbit') {
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), bellyMat);
-    muzzle.scale.set(1.2, 0.85, 0.75);
-    muzzle.position.set(0, 0.34, 0.085);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), darkEye);
-    nose.position.set(0, 0.352, 0.105);
-    g.add(muzzle, nose);
-  } else {
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 12, Math.PI), bellyMat);
-    smile.rotation.z = Math.PI;
-    smile.position.set(0, 0.345, 0.09);
-    g.add(smile);
-  }
-  if (species === 'squirrel') {
-    [-0.06, 0.06].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.068, 7), bodyMat);
-      ear.position.set(ex, 0.445, 0);
-      ear.rotation.z = ex > 0 ? -0.25 : 0.25;
-      g.add(ear);
-    });
-    const tailGeo = createTaperedCurveGeo(
-      [
-        new THREE.Vector3(0, 0.12, -0.07),
-        new THREE.Vector3(0, 0.22, -0.17),
-        new THREE.Vector3(0, 0.38, -0.15),
-        new THREE.Vector3(0, 0.43, -0.07)
-      ],
-      (t) => 0.032 + Math.sin(t * Math.PI) * 0.055,
-      14,
-      8
+    const faceMask = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), bellyMat);
+    faceMask.scale.set(1.22, 0.88, 0.72);
+    faceMask.position.set(0, 0.338, 0.072);
+    g.add(faceMask);
+    const nose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.017, 10, 8),
+      species === 'rabbit' ? blushPinkNose : darkNoseMat
     );
-    g.add(new THREE.Mesh(tailGeo, bodyMat));
-  } else if (species === 'bear') {
-    [-0.072, 0.072].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), bodyMat);
-      ear.position.set(ex, 0.435, 0);
-      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), bellyMat);
-      inner.position.set(ex, 0.435, 0.022);
-      g.add(ear, inner);
+    nose.scale.set(1.25, 0.86, 0.9);
+    nose.position.set(0, 0.355, 0.108);
+    g.add(nose);
+    [-1, 1].forEach((s) => {
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 10, Math.PI * 0.88), mouthLineMat);
+      arc.rotation.z = Math.PI * 1.06;
+      arc.position.set(s * 0.015, 0.338, 0.103);
+      g.add(arc);
     });
-    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), bodyMat);
-    tail.position.set(0, 0.12, -0.095);
-    g.add(tail);
-  } else if (species === 'rabbit') {
-    [-0.042, 0.042].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.12, 5, 8), bodyMat);
-      ear.position.set(ex, 0.50, -0.01);
-      ear.rotation.z = ex > 0 ? -0.18 : 0.18;
-      const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.085, 4, 6), bellyMat);
-      inner.position.set(ex, 0.495, 0.012);
+  } else if (species === 'santa') {
+    const beardGeo = createOrganicLatheBody(
+      [
+        [0.002, -0.055],
+        [0.048, -0.04],
+        [0.088, 0.00],
+        [0.098, 0.038],
+        [0.002, 0.045]
+      ],
+      { segments: 14, scaleX: 1.08, scaleZ: 0.72 }
+    );
+    const beard = new THREE.Mesh(beardGeo, whiteTrimMat);
+    beard.position.set(0, 0.305, 0.058);
+    g.add(beard);
+    [-1, 1].forEach((s) => {
+      const stache = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), whiteTrimMat);
+      stache.scale.set(1.35, 0.75, 0.7);
+      stache.position.set(s * 0.024, 0.338, 0.105);
+      stache.rotation.z = s * -0.25;
+      g.add(stache);
+    });
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.021, 10, 8), hatRedMat);
+    nose.position.set(0, 0.354, 0.112);
+    g.add(nose);
+    const hatGroup = new THREE.Group();
+    hatGroup.position.set(0, 0.435, -0.006);
+    hatGroup.rotation.z = -0.16;
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.026, 8, 16), whiteTrimMat);
+    brim.rotation.x = Math.PI / 2;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.094, 0.19, 12), hatRedMat);
+    cone.position.y = 0.09;
+    cone.rotation.x = -0.22;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), whiteTrimMat);
+    pom.position.set(0, 0.18, -0.04);
+    hatGroup.add(brim, cone, pom);
+    g.add(hatGroup);
+  } else {
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.007, 6, 12, Math.PI), bellyMat);
+    smile.rotation.z = Math.PI;
+    smile.position.set(0, 0.342, 0.102);
+    const hatGroup = new THREE.Group();
+    hatGroup.position.set(0.015, 0.438, -0.005);
+    hatGroup.rotation.z = -0.22;
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.022, 8, 14), whiteTrimMat);
+    brim.rotation.x = Math.PI / 2;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.076, 0.16, 12), hatRedMat);
+    cone.position.y = 0.078;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), whiteTrimMat);
+    pom.position.y = 0.16;
+    hatGroup.add(brim, cone, pom);
+    g.add(smile, hatGroup);
+  }
+  addMiniSoulfulEyes(g, { xOff: 0.044, y: 0.376, z: 0.092, eyeR: 0.022, irisColor });
+  if (species === 'squirrel') {
+    [-0.068, 0.068].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.074, 9), bodyMat);
+      ear.position.set(ex, 0.455, 0);
+      ear.rotation.z = ex > 0 ? -0.26 : 0.26;
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.046, 7), bellyMat);
+      inner.position.set(ex * 0.98, 0.450, 0.014);
       inner.rotation.z = ear.rotation.z;
       g.add(ear, inner);
     });
-    const cottonTail = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), bodyMat);
-    cottonTail.position.set(0, 0.12, -0.10);
+    const tailGeo = createTaperedCurveGeo(
+      [
+        new THREE.Vector3(0, 0.11, -0.07),
+        new THREE.Vector3(0, 0.22, -0.18),
+        new THREE.Vector3(0, 0.39, -0.16),
+        new THREE.Vector3(0, 0.45, -0.07)
+      ],
+      (t) => 0.036 + Math.sin(t * Math.PI) * 0.062,
+      16,
+      10
+    );
+    g.add(new THREE.Mesh(tailGeo, bodyMat));
+  } else if (species === 'bear') {
+    [-0.076, 0.076].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), bodyMat);
+      ear.position.set(ex, 0.445, 0);
+      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), bellyMat);
+      inner.position.set(ex, 0.445, 0.022);
+      g.add(ear, inner);
+    });
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), bodyMat);
+    tail.position.set(0, 0.11, -0.10);
+    g.add(tail);
+  } else if (species === 'rabbit') {
+    [-0.046, 0.046].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.125, 6, 10), bodyMat);
+      ear.position.set(ex, 0.51, -0.008);
+      ear.rotation.z = ex > 0 ? -0.18 : 0.18;
+      const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.09, 5, 8), bellyMat);
+      inner.position.set(ex, 0.505, 0.012);
+      inner.rotation.z = ear.rotation.z;
+      g.add(ear, inner);
+    });
+    const cottonTail = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), bodyMat);
+    cottonTail.position.set(0, 0.11, -0.105);
     g.add(cottonTail);
   }
-  const makeLimb = (x, y, len, r) => {
+  const makeLimb = (x, y, len, r, isArm) => {
     const p = new THREE.Group();
     p.position.set(x, y, 0);
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 5, 8), bodyMat);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 10), bodyMat);
     m.position.y = -len * 0.5;
     p.add(m);
+    if (species === 'santa') {
+      const tipMat = isArm ? whiteTrimMat : new THREE.MeshStandardMaterial({ color: 0x1b1d24, roughness: 0.4 });
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(r * 1.15, 8, 8), tipMat);
+      paw.position.y = -len;
+      p.add(paw);
+    }
     g.add(p);
     return p;
   };
-  const armL = makeLimb(-0.105, 0.24, 0.09, 0.028);
-  const armR = makeLimb(0.105, 0.24, 0.09, 0.028);
-  const legL = makeLimb(-0.048, 0.085, 0.07, 0.032);
-  const legR = makeLimb(0.048, 0.085, 0.07, 0.032);
+  const armL = makeLimb(-0.108, 0.235, 0.085, 0.032, true);
+  const armR = makeLimb(0.108, 0.235, 0.085, 0.032, true);
+  const legL = makeLimb(-0.052, 0.082, 0.068, 0.035, false);
+  const legR = makeLimb(0.052, 0.082, 0.068, 0.035, false);
   g.userData.armL = armL;
   g.userData.armR = armR;
   g.userData.legL = legL;
@@ -3394,13 +3583,72 @@ function createFairyLampVillage(haloTexture) {
     hearthFlames.push({ mesh: hearthFire, phase: idx * 1.4 });
     chamber.add(trunkHearth, hearthFire);
     const miniShelf = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.07, 0.024, 10), mushroomMat);
-    miniShelf.position.set(0.24, 0.34, 0.08);
+    miniShelf.position.set(0.24, 0.42, 0.06);
     const miniCandle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.07, 6), warmCandleMat);
-    miniCandle.position.set(0.24, 0.39, 0.08);
+    miniCandle.position.set(0.24, 0.47, 0.06);
     const painting = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.02), goldFrameMat);
-    painting.position.set(0.26, 0.56, 0.06);
+    painting.position.set(0.26, 0.62, 0.04);
     painting.rotation.y = -0.35;
     chamber.add(miniShelf, miniCandle, painting);
+    const oakMat = new THREE.MeshStandardMaterial({ color: 0x7c4c28, roughness: 0.78 });
+    const quiltMat = new THREE.MeshStandardMaterial({ color: 0xb82936, roughness: 0.85 });
+    const creamClothMat = new THREE.MeshStandardMaterial({ color: 0xfff3de, roughness: 0.88 });
+    const cocoaCupMat = new THREE.MeshStandardMaterial({ color: 0xd6323e, roughness: 0.45 });
+    const floorRug = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.012, 16), quiltMat);
+    floorRug.position.set(0, 0.092, 0.06);
+    const rugInner = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.014, 16), creamClothMat);
+    rugInner.position.set(0, 0.093, 0.06);
+    chamber.add(floorRug, rugInner);
+    const bedGroup = new THREE.Group();
+    bedGroup.position.set(-0.22, 0.09, -0.05);
+    const bedFrame = new THREE.Mesh(createRoundedBoxGeo(0.20, 0.055, 0.30, 0.012, 1), oakMat);
+    bedFrame.position.y = 0.045;
+    const headboard = new THREE.Mesh(createRoundedBoxGeo(0.20, 0.15, 0.032, 0.01, 1), oakMat);
+    headboard.position.set(0, 0.11, -0.14);
+    const mattress = new THREE.Mesh(createRoundedBoxGeo(0.175, 0.042, 0.26, 0.014, 1), creamClothMat);
+    mattress.position.set(0, 0.082, 0.005);
+    const duvet = new THREE.Mesh(createRoundedBoxGeo(0.18, 0.046, 0.175, 0.015, 1), quiltMat);
+    duvet.position.set(0, 0.088, 0.045);
+    const pillow = new THREE.Mesh(createRoundedBoxGeo(0.13, 0.038, 0.07, 0.016, 1), creamClothMat);
+    pillow.position.set(0, 0.112, -0.085);
+    bedGroup.add(bedFrame, headboard, mattress, duvet, pillow);
+    chamber.add(bedGroup);
+    const nightstand = new THREE.Mesh(createRoundedBoxGeo(0.13, 0.11, 0.12, 0.012, 1), oakMat);
+    nightstand.position.set(-0.23, 0.145, 0.19);
+    const book1 = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.022, 0.065),
+      new THREE.MeshStandardMaterial({ color: 0x2b6b4e, roughness: 0.7 })
+    );
+    book1.position.set(-0.23, 0.212, 0.19);
+    const book2 = new THREE.Mesh(
+      new THREE.BoxGeometry(0.072, 0.02, 0.058),
+      new THREE.MeshStandardMaterial({ color: 0xd49635, roughness: 0.7 })
+    );
+    book2.position.set(-0.23, 0.232, 0.19);
+    book2.rotation.y = 0.28;
+    chamber.add(nightstand, book1, book2);
+    const teaTableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.022, 14), oakMat);
+    teaTableTop.position.set(0.21, 0.21, 0.17);
+    const teaTableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.035, 0.12, 8), oakMat);
+    teaTableLeg.position.set(0.21, 0.145, 0.17);
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.034, 8), cocoaCupMat);
+    mug.position.set(0.19, 0.238, 0.18);
+    const cocoaFoam = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), creamClothMat);
+    cocoaFoam.position.set(0.19, 0.254, 0.18);
+    const cookiePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.008, 10), goldFrameMat);
+    cookiePlate.position.set(0.245, 0.225, 0.155);
+    chamber.add(teaTableTop, teaTableLeg, mug, cocoaFoam, cookiePlate);
+    const stoolSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.022, 12), oakMat);
+    stoolSeat.position.set(0.16, 0.17, -0.11);
+    const stoolLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.038, 0.08, 8), oakMat);
+    stoolLeg.position.set(0.16, 0.125, -0.11);
+    chamber.add(stoolSeat, stoolLeg);
+    for (let fl = 0; fl < 8; fl++) {
+      const ang = (fl / 8) * Math.PI * 2;
+      const microBulb = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), warmCandleMat);
+      microBulb.position.set(Math.cos(ang) * 0.29, chamberH - 0.10 - Math.abs(Math.sin(ang * 2)) * 0.04, Math.sin(ang) * 0.29);
+      chamber.add(microBulb);
+    }
     const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.56, 0.34, 4), copperRoofMat);
     hood.rotation.y = Math.PI / 4;
     hood.position.y = chamberH + 0.17;
@@ -3974,43 +4222,6 @@ function createAmberReliefTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-function createMiniatureSantaRider() {
-  const g = new THREE.Group();
-  const red = new THREE.MeshStandardMaterial({ color: 0xcc222e, roughness: 0.58 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.8 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xffd2b5, roughness: 0.55 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x1b1d24, roughness: 0.35 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffd258, metalness: 0.8, roughness: 0.25 });
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), red);
-  belly.position.y = 0.22;
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.024, 6, 14), black);
-  belt.rotation.x = Math.PI / 2;
-  belt.position.y = 0.19;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), gold);
-  buckle.position.set(0, 0.19, 0.18);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skin);
-  head.position.y = 0.46;
-  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), white);
-  beard.scale.set(1.0, 1.15, 0.72);
-  beard.position.set(0, 0.39, 0.085);
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 10), red);
-  hat.position.set(0, 0.65, -0.02);
-  hat.rotation.x = -0.18;
-  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 6, 14), white);
-  brim.rotation.x = Math.PI / 2;
-  brim.position.y = 0.54;
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), white);
-  pom.position.set(0, 0.77, -0.06);
-  [-0.17, 0.17].forEach((ax) => {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.16, 4, 8), red);
-    arm.position.set(ax, 0.32, 0.06);
-    arm.rotation.z = ax > 0 ? -0.9 : 0.9;
-    arm.rotation.x = -0.45;
-    g.add(arm);
-  });
-  g.add(belly, belt, buckle, head, beard, hat, brim, pom);
-  return g;
-}
 function createCarouselMount(variantIdx) {
   const m = new THREE.Group();
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfb248, roughness: 0.28, metalness: 0.82 });
@@ -4030,21 +4241,33 @@ function createCarouselMount(variantIdx) {
   }
   const colors = [0xfbf8f2, 0xd9a148, 0xf2f7fc, 0x26262a, 0x5c3420];
   const bodyColor = colors[variantIdx % colors.length];
-  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.42 });
-  const barrel = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.38, 8, 12), bodyMat);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.52 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x160e12, roughness: 0.2 });
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff94a2, roughness: 0.65 });
+  const barrel = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.36, 10, 14), bodyMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.y = 0.34;
-  const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 6, 10), bodyMat);
-  neck.position.set(0, 0.5, 0.22);
-  neck.rotation.x = 0.45;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bodyMat);
-  head.scale.set(0.85, 0.9, 1.38);
-  head.position.set(0, 0.62, 0.34);
-  const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.16, 12), variantIdx % 2 === 0 ? saddleMat : crimsonMat);
+  const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.22, 8, 12), bodyMat);
+  neck.position.set(0, 0.50, 0.21);
+  neck.rotation.x = 0.44;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), bodyMat);
+  head.scale.set(0.88, 0.92, 1.32);
+  head.position.set(0, 0.62, 0.33);
+  [-0.072, 0.072].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeMat);
+    eye.position.set(ex, 0.65, 0.40);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), cheekMat);
+    cheek.position.set(ex * 1.12, 0.60, 0.39);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.068, 8), bodyMat);
+    ear.position.set(ex * 0.72, 0.73, 0.29);
+    ear.rotation.z = ex > 0 ? -0.25 : 0.25;
+    m.add(eye, cheek, ear);
+  });
+  const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.16, 14), variantIdx % 2 === 0 ? saddleMat : crimsonMat);
   saddle.rotation.x = Math.PI / 2;
   saddle.position.y = 0.36;
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 7), goldMat);
-  tail.position.set(0, 0.32, -0.32);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.24, 9), goldMat);
+  tail.position.set(0, 0.33, -0.32);
   tail.rotation.x = -0.6;
   m.add(barrel, neck, head, saddle, tail);
   [
@@ -4196,23 +4419,29 @@ function createVintageCarousel({
     }
     if (mode === 'town') {
       if (i === 1) {
-        const santa = createMiniatureSantaRider();
-        santa.scale.setScalar(1.05);
-        santa.position.set(0, 0.42, -0.02);
+        const santa = createMiniAnimalActor('santa');
+        santa.scale.setScalar(1.38);
+        santa.position.set(0, 0.36, -0.02);
+        if (santa.userData.legL) santa.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (santa.userData.legR) santa.userData.legR.rotation.set(-0.55, 0, 0.25);
         santa.visible = false;
         mountHolder.add(santa);
         riders.push(santa);
       } else if (i === 3) {
         const ginger = createMiniAnimalActor('gingerbread');
-        ginger.scale.setScalar(1.45);
-        ginger.position.set(0, 0.40, -0.02);
+        ginger.scale.setScalar(1.42);
+        ginger.position.set(0, 0.36, -0.02);
+        if (ginger.userData.legL) ginger.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (ginger.userData.legR) ginger.userData.legR.rotation.set(-0.55, 0, 0.25);
         ginger.visible = false;
         mountHolder.add(ginger);
         riders.push(ginger);
       } else if (i === 4) {
-        const santa2 = createMiniatureSantaRider();
-        santa2.scale.setScalar(0.95);
-        santa2.position.set(0, 0.42, -0.02);
+        const santa2 = createMiniAnimalActor('santa');
+        santa2.scale.setScalar(1.25);
+        santa2.position.set(0, 0.36, -0.02);
+        if (santa2.userData.legL) santa2.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (santa2.userData.legR) santa2.userData.legR.rotation.set(-0.55, 0, 0.25);
         santa2.visible = false;
         mountHolder.add(santa2);
         riders.push(santa2);
@@ -4221,8 +4450,10 @@ function createVintageCarousel({
       const cabinSpecies = ['squirrel', 'bear', 'rabbit', 'gingerbread'];
       if (i >= 1 && i <= 4) {
         const critter = createMiniAnimalActor(cabinSpecies[i - 1]);
-        critter.scale.setScalar(1.45);
-        critter.position.set(0, 0.40, -0.02);
+        critter.scale.setScalar(1.42);
+        critter.position.set(0, 0.36, -0.02);
+        if (critter.userData.legL) critter.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (critter.userData.legR) critter.userData.legR.rotation.set(-0.55, 0, 0.25);
         critter.visible = false;
         mountHolder.add(critter);
         riders.push(critter);
@@ -4288,9 +4519,9 @@ function createVintageCarousel({
     return true;
   }
   function update(dt, elapsed) {
-    const targetSpeed = state.stage === 0 ? 0.12 : state.stage === 1 ? 0.92 : 0.56;
+    const targetSpeed = state.stage === 0 ? 0.14 : state.stage === 1 ? 0.92 : 0.56;
     state.spinSpeed += (targetSpeed - state.spinSpeed) * Math.min(1, dt * 3.5);
-    turntable.rotation.y += dt * state.spinSpeed;
+    turntable.rotation.y -= dt * state.spinSpeed;
     const bobAmp = state.stage === 0 ? 0.04 : 0.16;
     for (const m of mounts) {
       m.holder.position.y = 0.30 + Math.sin(elapsed * (state.stage === 0 ? 1.5 : 3.4) + m.phase) * bobAmp;
@@ -4328,8 +4559,8 @@ function createSantaSleighSilhouetteTexture() {
   c.height = 320;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 1024, 320);
-  ctx.shadowColor = 'rgba(180, 220, 255, 0.35)';
-  ctx.shadowBlur = 10;
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
   ctx.fillStyle = '#090e1c';
   ctx.strokeStyle = '#090e1c';
   ctx.lineCap = 'round';
@@ -4441,8 +4672,13 @@ function createSantaSleighSilhouetteTexture() {
   drawReindeer(590, 162, 1.0, -1);
   drawReindeer(735, 148, 1.04, 1);
   drawReindeer(880, 134, 1.08, -1);
+  ctx.fillStyle = '#e84838';
+  ctx.beginPath();
+  ctx.arc(944, 102, 4.5, 0, Math.PI * 2);
+  ctx.fill();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.premultiplyAlpha = false;
   return tex;
 }
 /**
@@ -4662,10 +4898,6 @@ function createAlpineWorldBackdrop(haloTexture) {
     c.rotation.y = rotY;
     const styleName = style === 'red' ? '北欧红木雪屋' : style === 'cream' ? '北欧奶油雪屋' : '北欧原木雪屋';
     tagEditable(c, `🏔️ ${styleName} #${idx + 1}`);
-    tagInteractive(c, {
-      type: 'buildingLight',
-      label: `🏔️ ${styleName} #${idx + 1}（点击开灯/关灯）`
-    });
     cottageGroup.add(c);
     cottageList.push(c);
     const pine = createFairyPineTree({
@@ -4682,9 +4914,10 @@ function createAlpineWorldBackdrop(haloTexture) {
   const sleighTex = createSantaSleighSilhouetteTexture();
   const sleighMat = new THREE.MeshBasicMaterial({
     map: sleighTex,
-    transparent: true,
-    opacity: 0.96,
-    depthWrite: false,
+    transparent: false,
+    alphaTest: 0.45,
+    fog: false,
+    depthWrite: true,
     side: THREE.DoubleSide
   });
   const sleighPlane = new THREE.Mesh(new THREE.PlaneGeometry(22, 6.8), sleighMat);
@@ -4715,29 +4948,55 @@ function createAlpineWorldBackdrop(haloTexture) {
   sleighGroup.add(hitBox);
   tagInteractive(sleighGroup, {
     type: 'santaMoonSleigh',
-    label: '🛷 月下圣诞老人驯鹿雪橇剪影（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
+    label: '🛷 绕雪山穿月飞行的圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
   });
   const moonAnchor = new THREE.Vector3(14, 34, -62);
+  let flightCurve = null;
+  function buildFlightCurve(anchor) {
+    const ax = anchor.x;
+    const ay = anchor.y;
+    const az = anchor.z;
+    const signLeft = ax >= 0 ? -1 : 1;
+    flightCurve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(ax - 28, ay - 3, az + 8),
+        new THREE.Vector3(ax, ay, az), // Sweeps right across the glowing Moon face!
+        new THREE.Vector3(ax + 34, ay - 2, az + 12),
+        new THREE.Vector3(64, 24, -42), // Wraps around the eastern snow mountain shoulder
+        new THREE.Vector3(36, 33, -72), // Soars behind east Meili peak
+        new THREE.Vector3(0, 41, -78), // Arches high above Kawagarbo main snow peak
+        new THREE.Vector3(-40, 32, -70), // Wraps behind west snow ridge
+        new THREE.Vector3(-64, 23, -44), // Circles left alpine ridge
+        new THREE.Vector3(signLeft * 26, Math.max(25, ay - 6), -36)
+      ],
+      true
+    );
+  }
+  buildFlightCurve(moonAnchor);
   sleighGroup.position.copy(moonAnchor);
   group.add(sleighGroup);
   const sleighState = {
-    swoopTimer: 0,
-    baseOrbitX: 0
+    swoopTimer: 0
   };
   function setMoonAnchor(posVec) {
     moonAnchor.copy(posVec).multiplyScalar(0.76);
+    buildFlightCurve(moonAnchor);
   }
   function triggerSleighGreet() {
     sleighState.swoopTimer = 3.2;
   }
+  const _flightPos = new THREE.Vector3();
+  const _flightTan = new THREE.Vector3();
   function update(dt, elapsed) {
-    let glideX = Math.sin(elapsed * 0.24) * 11.5;
-    let glideY = Math.sin(elapsed * 0.48) * 1.6;
+    if (!flightCurve) return;
+    const u = ((elapsed / 32.0) % 1 + 1) % 1;
+    flightCurve.getPointAt(u, _flightPos);
+    flightCurve.getTangentAt(u, _flightTan);
     let boostScale = 1.0;
     if (sleighState.swoopTimer > 0) {
       sleighState.swoopTimer = Math.max(0, sleighState.swoopTimer - dt);
       const k = 1 - sleighState.swoopTimer / 3.2;
-      glideY += Math.sin(k * Math.PI) * 3.4;
+      _flightPos.y += Math.sin(k * Math.PI) * 3.4;
       boostScale = 1.0 + Math.sin(k * Math.PI) * 0.22;
       trailMat.size = 1.15;
       trailMat.opacity = 0.98;
@@ -4745,9 +5004,11 @@ function createAlpineWorldBackdrop(haloTexture) {
       trailMat.size = 0.65;
       trailMat.opacity = 0.68 + Math.sin(elapsed * 3.5) * 0.16;
     }
-    sleighGroup.position.set(moonAnchor.x + glideX, moonAnchor.y + glideY, moonAnchor.z);
+    sleighGroup.position.copy(_flightPos);
     sleighGroup.scale.setScalar(boostScale);
-    sleighGroup.rotation.z = Math.cos(elapsed * 0.24) * 0.09;
+    sleighGroup.rotation.order = 'YXZ';
+    sleighGroup.rotation.y = Math.atan2(-_flightTan.z, _flightTan.x);
+    sleighGroup.rotation.z = Math.atan2(_flightTan.y, Math.hypot(_flightTan.x, _flightTan.z)) * 0.65;
   }
   return {
     group,
@@ -20801,23 +21062,6 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
       speed: 1.8 + prng() * 2.5
     });
   }
-  const goldPalette = ['#fff7cc', '#ffe57f', '#ffd046', '#ffbd2e'];
-  const goldenAuraParticles = [];
-  for (let i = 0; i < 84; i++) {
-    const dir = i % 2 === 0 ? 1 : -1;
-    goldenAuraParticles.push({
-      angle: (i / 84) * Math.PI * 2 + (prng() - 0.5) * 0.14,
-      angularVel: dir * (0.08 + prng() * 0.14),
-      rxNorm: 1.04 + prng() * 0.28,
-      ryNorm: 0.98 + prng() * 0.30,
-      bobAmp: 0.015 + prng() * 0.032,
-      bobFreq: 1.2 + prng() * 2.0,
-      size: 1.6 + prng() * 2.6,
-      flashSpeed: 2.2 + prng() * 3.2,
-      flashPhase: prng() * Math.PI * 2,
-      color: goldPalette[Math.floor(prng() * goldPalette.length)]
-    });
-  }
   function resize() {
     width = Math.max(320, window.innerWidth);
     height = Math.max(320, window.innerHeight);
@@ -21364,54 +21608,6 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
           ctx.restore();
         }
       }
-    }
-    const auraCy = cy + R * 0.06;
-    for (const g of goldenAuraParticles) {
-      g.angle += g.angularVel * dt;
-      const radialBob = Math.sin(elapsed * g.bobFreq + g.flashPhase) * g.bobAmp * R;
-      const gx = cx + Math.cos(g.angle) * (g.rxNorm * R + radialBob);
-      const gy = auraCy + Math.sin(g.angle) * (g.ryNorm * R + radialBob * 0.85);
-      const wave = 0.5 + 0.5 * Math.sin(elapsed * g.flashSpeed + g.flashPhase);
-      const baseSpark = 0.22 + 0.78 * Math.pow(wave, 2.4);
-      const sparkle = Math.min(1, baseSpark * (snowMode ? 1.14 : 1.0));
-      const glowRadius = g.size * (3.4 + sparkle * 2.2);
-      const haloGrad = ctx.createRadialGradient(gx, gy, 0, gx, gy, glowRadius);
-      haloGrad.addColorStop(0, `rgba(255, 251, 230, ${(0.95 * sparkle).toFixed(3)})`);
-      haloGrad.addColorStop(0.32, `rgba(255, 210, 72, ${(0.65 * sparkle).toFixed(3)})`);
-      haloGrad.addColorStop(1, 'rgba(255, 180, 20, 0)');
-      ctx.fillStyle = haloGrad;
-      ctx.beginPath();
-      ctx.arc(gx, gy, glowRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.save();
-      ctx.globalAlpha = 0.45 + sparkle * 0.55;
-      ctx.fillStyle = g.color;
-      ctx.beginPath();
-      ctx.arc(gx, gy, g.size * 0.68, 0, Math.PI * 2);
-      ctx.fill();
-      if (sparkle > 0.62) {
-        const arm = g.size * (2.6 + (sparkle - 0.62) * 5.2);
-        const glintAlpha = Math.min(1, (sparkle - 0.55) * 2.2);
-        ctx.globalAlpha = glintAlpha;
-        ctx.strokeStyle = '#fff9d6';
-        ctx.lineWidth = Math.max(0.9, g.size * 0.28);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(gx - arm, gy);
-        ctx.lineTo(gx + arm, gy);
-        ctx.moveTo(gx, gy - arm);
-        ctx.lineTo(gx, gy + arm);
-        ctx.stroke();
-        const diagArm = arm * 0.45;
-        ctx.lineWidth = Math.max(0.7, g.size * 0.18);
-        ctx.beginPath();
-        ctx.moveTo(gx - diagArm, gy - diagArm);
-        ctx.lineTo(gx + diagArm, gy + diagArm);
-        ctx.moveTo(gx - diagArm, gy + diagArm);
-        ctx.lineTo(gx + diagArm, gy - diagArm);
-        ctx.stroke();
-      }
-      ctx.restore();
     }
   }
   function THREE_LERP(a, b, t) {
@@ -23242,121 +23438,31 @@ if (btnTownAmbience) {
   btnTownAmbience.addEventListener('click', () => {
     const on = townAmbienceAudio.toggle();
     btnTownAmbience.textContent = on ? '🎵 音乐风雪：开' : '🎵 音乐风雪：关';
-    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微风风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
+    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微冬风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
   });
 }
-const buildingLightCache = new WeakMap();
-const buildingLightState = new WeakMap();
-let allTownBuildingsLit = true;
-function getBuildingLightParts(rootObj) {
-  if (!rootObj) return null;
-  let parts = buildingLightCache.get(rootObj);
-  if (parts) return parts;
-  const emissiveMeshes = [];
-  const pointLights = [];
-  const haloSprites = [];
-  rootObj.traverse((obj) => {
-    if (obj.isPointLight || obj.isSpotLight) {
-      pointLights.push({ light: obj, origIntensity: obj.intensity });
-    } else if (obj.isSprite) {
-      haloSprites.push({ sprite: obj, origVisible: obj.visible });
-    } else if (obj.isMesh && obj.material && !obj.userData?.isOutline) {
+function ensureAllBuildingWindowsLit() {
+  const roots = [
+    europeanStreet.group,
+    cabinAndPhotos.cabinGroup,
+    gingerbreadHouse.group,
+    townDecor.alpineBackdrop.group
+  ];
+  for (const r of roots) {
+    if (!r) continue;
+    r.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      const nextMats = mats.map((m) => {
-        if (!m || !m.emissive || typeof m.emissiveIntensity !== 'number') return m;
-        const cloned = m.__clonedForBuildingLight ? m : m.clone();
-        cloned.__clonedForBuildingLight = true;
-        if (cloned.emissiveIntensity > 0 || cloned.color?.getHex?.() === 0xffe4a0) {
-          emissiveMeshes.push({
-            mat: cloned,
-            origEmissiveHex: cloned.emissive.getHex(),
-            origEmissiveIntensity: cloned.emissiveIntensity > 0 ? cloned.emissiveIntensity : 0.9,
-            origColorHex: cloned.color ? cloned.color.getHex() : 0xffffff
-          });
+      for (const m of mats) {
+        if (!m || !m.emissive || typeof m.emissiveIntensity !== 'number') continue;
+        if (m.emissiveIntensity >= 0.32 && m.emissive.r > 0.55 && m.emissive.g > 0.35) {
+          m.emissiveIntensity = Math.max(1.2, m.emissiveIntensity);
         }
-        return cloned;
-      });
-      obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
-    }
-  });
-  parts = { emissiveMeshes, pointLights, haloSprites };
-  buildingLightCache.set(rootObj, parts);
-  if (!buildingLightState.has(rootObj)) buildingLightState.set(rootObj, true);
-  return parts;
-}
-function setBuildingLightsState(rootObj, isOn) {
-  const parts = getBuildingLightParts(rootObj);
-  if (!parts) return;
-  buildingLightState.set(rootObj, isOn);
-  for (const e of parts.emissiveMeshes) {
-    if (isOn) {
-      e.mat.emissive.setHex(e.origEmissiveHex || 0xffcc6e);
-      e.mat.emissiveIntensity = Math.max(0.95, e.origEmissiveIntensity);
-      if (e.mat.color) e.mat.color.setHex(e.origColorHex);
-    } else {
-      e.mat.emissiveIntensity = 0;
-      if (e.mat.color) e.mat.color.setHex(0x162238);
-    }
-  }
-  for (const p of parts.pointLights) {
-    p.light.intensity = isOn ? p.origIntensity : 0;
-  }
-  for (const h of parts.haloSprites) {
-    h.sprite.visible = isOn ? h.origVisible : false;
+      }
+    });
   }
 }
-function toggleSingleBuildingLights(rootObj) {
-  if (!rootObj) return true;
-  const cur = buildingLightState.has(rootObj) ? buildingLightState.get(rootObj) : true;
-  const next = !cur;
-  setBuildingLightsState(rootObj, next);
-  return next;
-}
-function findEditableAncestor(obj) {
-  let cur = obj;
-  while (cur) {
-    if (cur.userData && cur.userData.editable) return cur;
-    cur = cur.parent;
-  }
-  return null;
-}
-function collectAllTownBuildingRoots() {
-  const roots = [];
-  const skipPrefixes = ['🌲', '❄️', '🏮', '🎠', '🏔️', '🎄', '💂', '📖'];
-  europeanStreet.group.traverse((obj) => {
-    if (obj.userData?.editable) {
-      const n = String(obj.userData.editableName || '');
-      if (!skipPrefixes.some((p) => n.startsWith(p))) roots.push(obj);
-    }
-  });
-  townDecor.alpineBackdrop.group.traverse((obj) => {
-    if (obj.userData?.interact?.type === 'buildingLight') roots.push(obj);
-  });
-  if (cabinAndPhotos.cabinGroup) roots.push(cabinAndPhotos.cabinGroup);
-  if (gingerbreadHouse.group) roots.push(gingerbreadHouse.group);
-  return Array.from(new Set(roots));
-}
-function setAllTownBuildingsLights(isOn) {
-  allTownBuildingsLit = isOn;
-  for (const r of collectAllTownBuildingRoots()) {
-    setBuildingLightsState(r, isOn);
-  }
-  const btn = document.getElementById('btn-town-lights');
-  if (btn) btn.textContent = isOn ? '💡 建筑灯光：开' : '🌙 建筑灯光：关';
-}
-const btnTownLights = document.getElementById('btn-town-lights');
-if (btnTownLights) {
-  btnTownLights.addEventListener('click', () => {
-    setAllTownBuildingsLights(!allTownBuildingsLit);
-    playMagicChime();
-    showToast(
-      allTownBuildingsLit
-        ? '💡 已点亮全镇所有建筑与雪屋的温暖灯光！（也可点击单栋建筑单独开关哦～）'
-        : '🌙 已关闭全镇所有建筑的灯光（可再次点击按钮或点击任意单栋建筑重新亮灯～）',
-      3200
-    );
-  });
-}
+ensureAllBuildingWindowsLit();
 const stageBanner = document.getElementById('stage-banner');
 const stageBannerText = document.getElementById('stage-banner-text');
 const starStoryPanel = document.getElementById('carol-star-story');
@@ -24591,8 +24697,7 @@ renderer.domElement.addEventListener('click', (e) => {
   }
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (dist > 6) return;
-  const hitRes = getHitResult(e.clientX, e.clientY);
-  const meta = hitRes?.interact || null;
+  const meta = getHitMeta(e.clientX, e.clientY);
   if (!meta) {
     if (currentWorld === 'photoWorld') {
       const st = pwWorld.getInspectState();
@@ -24651,17 +24756,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'carolCharacter':
       openCarolBioModal(meta.characterId);
       break;
-    case 'cozyCabin': {
-      const lit = toggleSingleBuildingLights(cabinAndPhotos.cabinGroup);
-      playMagicChime();
-      showToast(
-        lit
-          ? '💡 已打开「温暖小屋」的灯光！（双击大门或大烟囱仍可进屋大空间哦～）'
-          : '🌙 已关闭「温暖小屋」外墙灯光（双击大门/烟囱照样可进屋～）',
-        4600
-      );
+    case 'cozyCabin':
+      showToast('🏡 两种进入方式：【双击大门】直接推门进屋，或【双击屋顶大烟囱】跟随圣诞老人一起钻进大空间！', 4800);
       break;
-    }
     case 'cozyCabinDoor':
       showToast('🚪 提示：【双击两下】温暖小屋大门，直接推门进入宽敞的大空间客厅！', 4200);
       break;
@@ -24731,28 +24828,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'townChristmasTree':
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
-    case 'buildingLight': {
-      const buildingRoot = findEditableAncestor(hitRes.object);
-      if (buildingRoot) {
-        const lit = toggleSingleBuildingLights(buildingRoot);
-        const name = buildingRoot.userData.editableName || '山坡雪屋';
-        playMagicChime();
-        showToast(lit ? `💡 已点亮「${name}」的温暖灯光！` : `🌙 已关闭「${name}」的灯光`, 2800);
-      }
+    case 'decorToast':
+      showToast(meta.message);
       break;
-    }
-    case 'decorToast': {
-      const buildingRoot = findEditableAncestor(hitRes.object);
-      if (buildingRoot) {
-        const lit = toggleSingleBuildingLights(buildingRoot);
-        const bName = buildingRoot.userData.editableName || '建筑';
-        playMagicChime();
-        showToast(`${lit ? '💡 已开灯' : '🌙 已关灯'}「${bName}」 · ${meta.message}`, 4200);
-      } else {
-        showToast(meta.message);
-      }
-      break;
-    }
     default:
       break;
   }

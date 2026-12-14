@@ -12,9 +12,9 @@ function createSantaSleighSilhouetteTexture() {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 1024, 320);
 
-  // Subtle moonlight rim halo behind silhouette so it pops against both bright moon & dark night sky
-  ctx.shadowColor = 'rgba(180, 220, 255, 0.35)';
-  ctx.shadowBlur = 10;
+  // Razor-sharp solid dark silhouette ink with ZERO shadowBlur (eliminates white halo/fringe!)
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
   ctx.fillStyle = '#090e1c';
   ctx.strokeStyle = '#090e1c';
   ctx.lineCap = 'round';
@@ -157,8 +157,15 @@ function createSantaSleighSilhouetteTexture() {
   drawReindeer(735, 148, 1.04, 1);
   drawReindeer(880, 134, 1.08, -1);
 
+  // Warm solid Rudolph nose beacon on lead reindeer
+  ctx.fillStyle = '#e84838';
+  ctx.beginPath();
+  ctx.arc(944, 102, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.premultiplyAlpha = false;
   return tex;
 }
 
@@ -427,10 +434,6 @@ export function createAlpineWorldBackdrop(haloTexture) {
     c.rotation.y = rotY;
     const styleName = style === 'red' ? '北欧红木雪屋' : style === 'cream' ? '北欧奶油雪屋' : '北欧原木雪屋';
     tagEditable(c, `🏔️ ${styleName} #${idx + 1}`);
-    tagInteractive(c, {
-      type: 'buildingLight',
-      label: `🏔️ ${styleName} #${idx + 1}（点击开灯/关灯）`
-    });
     cottageGroup.add(c);
     cottageList.push(c);
 
@@ -448,14 +451,16 @@ export function createAlpineWorldBackdrop(haloTexture) {
   mergeStaticMeshes(cottageGroup, cottageList);
   group.add(cottageGroup);
 
-  // 3. Image 7 — Interactive Flying Santa & 4-Reindeer Sleigh Silhouette Crossing the Moon!
+  // 3. Image 7 — Interactive Flying Santa & 4-Reindeer Sleigh Silhouette
+  //    Zero white-edge alphaTest cutout, continuous forward flight wrapping around the Snow Mountains & sweeping across the Moon!
   const sleighGroup = new THREE.Group();
   const sleighTex = createSantaSleighSilhouetteTexture();
   const sleighMat = new THREE.MeshBasicMaterial({
     map: sleighTex,
-    transparent: true,
-    opacity: 0.96,
-    depthWrite: false,
+    transparent: false,
+    alphaTest: 0.45,
+    fog: false,
+    depthWrite: true,
     side: THREE.DoubleSide
   });
   const sleighPlane = new THREE.Mesh(new THREE.PlaneGeometry(22, 6.8), sleighMat);
@@ -491,39 +496,69 @@ export function createAlpineWorldBackdrop(haloTexture) {
 
   tagInteractive(sleighGroup, {
     type: 'santaMoonSleigh',
-    label: '🛷 月下圣诞老人驯鹿雪橇剪影（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
+    label: '🛷 绕雪山穿月飞行的圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
   });
 
-  // Base anchor near the Moon (z = -62, y = 34) so it silhouettes clearly across the Moon!
+  // Base anchor right in front of the Moon so the grand loop sweeps squarely across the Moon disk!
   const moonAnchor = new THREE.Vector3(14, 34, -62);
+  let flightCurve = null;
+
+  function buildFlightCurve(anchor) {
+    // Closed scenic 3D loop:
+    // Approach from upper-left sky -> sweep forward across the Moon -> curve behind & around the right/central/left Meili Snow Mountains -> climb back across the Moon!
+    const ax = anchor.x;
+    const ay = anchor.y;
+    const az = anchor.z;
+    const signLeft = ax >= 0 ? -1 : 1;
+    flightCurve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(ax - 28, ay - 3, az + 8),
+        new THREE.Vector3(ax, ay, az), // Sweeps right across the glowing Moon face!
+        new THREE.Vector3(ax + 34, ay - 2, az + 12),
+        new THREE.Vector3(64, 24, -42), // Wraps around the eastern snow mountain shoulder
+        new THREE.Vector3(36, 33, -72), // Soars behind east Meili peak
+        new THREE.Vector3(0, 41, -78), // Arches high above Kawagarbo main snow peak
+        new THREE.Vector3(-40, 32, -70), // Wraps behind west snow ridge
+        new THREE.Vector3(-64, 23, -44), // Circles left alpine ridge
+        new THREE.Vector3(signLeft * 26, Math.max(25, ay - 6), -36)
+      ],
+      true
+    );
+  }
+
+  buildFlightCurve(moonAnchor);
   sleighGroup.position.copy(moonAnchor);
   group.add(sleighGroup);
 
   const sleighState = {
-    swoopTimer: 0,
-    baseOrbitX: 0
+    swoopTimer: 0
   };
 
   function setMoonAnchor(posVec) {
     // Sit slightly in front of the moon toward the town camera so it silhouettes cleanly across the moon face!
     moonAnchor.copy(posVec).multiplyScalar(0.76);
+    buildFlightCurve(moonAnchor);
   }
 
   function triggerSleighGreet() {
     sleighState.swoopTimer = 3.2;
   }
 
-  function update(dt, elapsed) {
-    // Gentle scenic glide back & forth across the luminous full moon face (Image 7!)
-    let glideX = Math.sin(elapsed * 0.24) * 11.5;
-    let glideY = Math.sin(elapsed * 0.48) * 1.6;
-    let boostScale = 1.0;
+  const _flightPos = new THREE.Vector3();
+  const _flightTan = new THREE.Vector3();
 
+  function update(dt, elapsed) {
+    if (!flightCurve) return;
+    // Continuous forward scenic flight wrapping around snow mountains & sweeping across the Moon (32s per loop)
+    const u = ((elapsed / 32.0) % 1 + 1) % 1;
+    flightCurve.getPointAt(u, _flightPos);
+    flightCurve.getTangentAt(u, _flightTan);
+
+    let boostScale = 1.0;
     if (sleighState.swoopTimer > 0) {
       sleighState.swoopTimer = Math.max(0, sleighState.swoopTimer - dt);
       const k = 1 - sleighState.swoopTimer / 3.2;
-      // Joyful celebratory arc & sparkle burst!
-      glideY += Math.sin(k * Math.PI) * 3.4;
+      _flightPos.y += Math.sin(k * Math.PI) * 3.4;
       boostScale = 1.0 + Math.sin(k * Math.PI) * 0.22;
       trailMat.size = 1.15;
       trailMat.opacity = 0.98;
@@ -532,10 +567,13 @@ export function createAlpineWorldBackdrop(haloTexture) {
       trailMat.opacity = 0.68 + Math.sin(elapsed * 3.5) * 0.16;
     }
 
-    sleighGroup.position.set(moonAnchor.x + glideX, moonAnchor.y + glideY, moonAnchor.z);
+    sleighGroup.position.copy(_flightPos);
     sleighGroup.scale.setScalar(boostScale);
-    // Slight banking tilt matching flight direction
-    sleighGroup.rotation.z = Math.cos(elapsed * 0.24) * 0.09;
+
+    // Orient sleigh strictly FORWARD so local +X (reindeer noses) ALWAYS leads along _flightTan!
+    sleighGroup.rotation.order = 'YXZ';
+    sleighGroup.rotation.y = Math.atan2(-_flightTan.z, _flightTan.x);
+    sleighGroup.rotation.z = Math.atan2(_flightTan.y, Math.hypot(_flightTan.x, _flightTan.z)) * 0.65;
   }
 
   return {

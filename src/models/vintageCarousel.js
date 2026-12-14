@@ -50,46 +50,6 @@ function createAmberReliefTexture() {
   return tex;
 }
 
-function createMiniatureSantaRider() {
-  const g = new THREE.Group();
-  const red = new THREE.MeshStandardMaterial({ color: 0xcc222e, roughness: 0.58 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.8 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xffd2b5, roughness: 0.55 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x1b1d24, roughness: 0.35 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffd258, metalness: 0.8, roughness: 0.25 });
-
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), red);
-  belly.position.y = 0.22;
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.024, 6, 14), black);
-  belt.rotation.x = Math.PI / 2;
-  belt.position.y = 0.19;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), gold);
-  buckle.position.set(0, 0.19, 0.18);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skin);
-  head.position.y = 0.46;
-  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), white);
-  beard.scale.set(1.0, 1.15, 0.72);
-  beard.position.set(0, 0.39, 0.085);
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 10), red);
-  hat.position.set(0, 0.65, -0.02);
-  hat.rotation.x = -0.18;
-  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 6, 14), white);
-  brim.rotation.x = Math.PI / 2;
-  brim.position.y = 0.54;
-  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), white);
-  pom.position.set(0, 0.77, -0.06);
-
-  [-0.17, 0.17].forEach((ax) => {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.16, 4, 8), red);
-    arm.position.set(ax, 0.32, 0.06);
-    arm.rotation.z = ax > 0 ? -0.9 : 0.9;
-    arm.rotation.x = -0.45;
-    g.add(arm);
-  });
-  g.add(belly, belt, buckle, head, beard, hat, brim, pom);
-  return g;
-}
-
 function createCarouselMount(variantIdx) {
   const m = new THREE.Group();
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfb248, roughness: 0.28, metalness: 0.82 });
@@ -112,23 +72,35 @@ function createCarouselMount(variantIdx) {
 
   const colors = [0xfbf8f2, 0xd9a148, 0xf2f7fc, 0x26262a, 0x5c3420];
   const bodyColor = colors[variantIdx % colors.length];
-  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.42 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.52 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x160e12, roughness: 0.2 });
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff94a2, roughness: 0.65 });
 
-  // Sculpted galloping animal torso, arched neck, head & legs!
-  const barrel = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.38, 8, 12), bodyMat);
+  // Sculpted plush galloping animal torso, arched neck, cute head & ears!
+  const barrel = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.36, 10, 14), bodyMat);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.y = 0.34;
-  const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 6, 10), bodyMat);
-  neck.position.set(0, 0.5, 0.22);
-  neck.rotation.x = 0.45;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bodyMat);
-  head.scale.set(0.85, 0.9, 1.38);
-  head.position.set(0, 0.62, 0.34);
-  const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.16, 12), variantIdx % 2 === 0 ? saddleMat : crimsonMat);
+  const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.098, 0.22, 8, 12), bodyMat);
+  neck.position.set(0, 0.50, 0.21);
+  neck.rotation.x = 0.44;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), bodyMat);
+  head.scale.set(0.88, 0.92, 1.32);
+  head.position.set(0, 0.62, 0.33);
+  [-0.072, 0.072].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeMat);
+    eye.position.set(ex, 0.65, 0.40);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), cheekMat);
+    cheek.position.set(ex * 1.12, 0.60, 0.39);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.068, 8), bodyMat);
+    ear.position.set(ex * 0.72, 0.73, 0.29);
+    ear.rotation.z = ex > 0 ? -0.25 : 0.25;
+    m.add(eye, cheek, ear);
+  });
+  const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.16, 14), variantIdx % 2 === 0 ? saddleMat : crimsonMat);
   saddle.rotation.x = Math.PI / 2;
   saddle.position.y = 0.36;
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 7), goldMat);
-  tail.position.set(0, 0.32, -0.32);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.24, 9), goldMat);
+  tail.position.set(0, 0.33, -0.32);
   tail.rotation.x = -0.6;
   m.add(barrel, neck, head, saddle, tail);
 
@@ -316,37 +288,45 @@ export function createVintageCarousel({
       fpSeatMount = mountHolder;
     }
 
-    // Attach Riders (initially hidden until Stage >= 1!)
+    // Attach Riders using the Third-Person Plush Sculpted Characters (initially hidden until Stage >= 1!)
     if (mode === 'town') {
       if (i === 1) {
-        const santa = createMiniatureSantaRider();
-        santa.scale.setScalar(1.05);
-        santa.position.set(0, 0.42, -0.02);
+        const santa = createMiniAnimalActor('santa');
+        santa.scale.setScalar(1.38);
+        santa.position.set(0, 0.36, -0.02);
+        if (santa.userData.legL) santa.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (santa.userData.legR) santa.userData.legR.rotation.set(-0.55, 0, 0.25);
         santa.visible = false;
         mountHolder.add(santa);
         riders.push(santa);
       } else if (i === 3) {
         const ginger = createMiniAnimalActor('gingerbread');
-        ginger.scale.setScalar(1.45);
-        ginger.position.set(0, 0.40, -0.02);
+        ginger.scale.setScalar(1.42);
+        ginger.position.set(0, 0.36, -0.02);
+        if (ginger.userData.legL) ginger.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (ginger.userData.legR) ginger.userData.legR.rotation.set(-0.55, 0, 0.25);
         ginger.visible = false;
         mountHolder.add(ginger);
         riders.push(ginger);
       } else if (i === 4) {
-        const santa2 = createMiniatureSantaRider();
-        santa2.scale.setScalar(0.95);
-        santa2.position.set(0, 0.42, -0.02);
+        const santa2 = createMiniAnimalActor('santa');
+        santa2.scale.setScalar(1.25);
+        santa2.position.set(0, 0.36, -0.02);
+        if (santa2.userData.legL) santa2.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (santa2.userData.legR) santa2.userData.legR.rotation.set(-0.55, 0, 0.25);
         santa2.visible = false;
         mountHolder.add(santa2);
         riders.push(santa2);
       }
     } else {
-      // Cabin Mini Carousel: 4 adorable miniature animals come play!
+      // Cabin Mini Carousel: 4 adorable third-person sculpted miniature animals come play!
       const cabinSpecies = ['squirrel', 'bear', 'rabbit', 'gingerbread'];
       if (i >= 1 && i <= 4) {
         const critter = createMiniAnimalActor(cabinSpecies[i - 1]);
-        critter.scale.setScalar(1.45);
-        critter.position.set(0, 0.40, -0.02);
+        critter.scale.setScalar(1.42);
+        critter.position.set(0, 0.36, -0.02);
+        if (critter.userData.legL) critter.userData.legL.rotation.set(-0.55, 0, -0.25);
+        if (critter.userData.legR) critter.userData.legR.rotation.set(-0.55, 0, 0.25);
         critter.visible = false;
         mountHolder.add(critter);
         riders.push(critter);
@@ -427,9 +407,10 @@ export function createVintageCarousel({
   }
 
   function update(dt, elapsed) {
-    const targetSpeed = state.stage === 0 ? 0.12 : state.stage === 1 ? 0.92 : 0.56;
+    const targetSpeed = state.stage === 0 ? 0.14 : state.stage === 1 ? 0.92 : 0.56;
     state.spinSpeed += (targetSpeed - state.spinSpeed) * Math.min(1, dt * 3.5);
-    turntable.rotation.y += dt * state.spinSpeed;
+    // Clockwise spin (`顺时针旋转`) matching each horse's forward facing direction (-ang)!
+    turntable.rotation.y -= dt * state.spinSpeed;
 
     const bobAmp = state.stage === 0 ? 0.04 : 0.16;
     for (const m of mounts) {
