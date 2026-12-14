@@ -1191,6 +1191,41 @@ function createFairyPineTree({
   const dustyBlueMat = new THREE.MeshStandardMaterial({ color: 0x5f96b8, roughness: 0.36, metalness: 0.22 });
   const pearlWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.25, metalness: 0.35 });
   const goldCapMat = new THREE.MeshStandardMaterial({ color: 0xffd566, roughness: 0.22, metalness: 0.85 });
+  const bellList = [];
+  group.userData.bells = bellList;
+  const starPools = lightsBucket
+    ? [0, 1, 2, 3].map((sIdx) => {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x6ea6ca,
+          emissive: 0x9ce0ff,
+          emissiveIntensity: 0.25,
+          roughness: 0.32,
+          metalness: 0.28
+        });
+        lightsBucket.push({ mat, phase: sIdx * 1.57, kind: 'ornament' });
+        return mat;
+      })
+    : [dustyBlueMat];
+  const baublePools = lightsBucket
+    ? [0, 1, 2, 3].map((bIdx) => {
+        const base =
+          bIdx === 0
+            ? { color: 0x8f1d2c, emissive: 0xff6e7f }
+            : bIdx === 1
+              ? { color: 0x5f96b8, emissive: 0x88d4ff }
+              : bIdx === 2
+                ? { map: ornamentMats[bIdx % ornamentMats.length].map, color: 0xffffff, emissive: 0xffcf78 }
+                : { color: 0xb88936, emissive: 0xffe296 };
+        const mat = new THREE.MeshStandardMaterial({
+          ...base,
+          emissiveIntensity: 0.18,
+          roughness: 0.42,
+          metalness: 0.24
+        });
+        lightsBucket.push({ mat, phase: bIdx * 1.57 + 0.78, kind: 'ornament' });
+        return mat;
+      })
+    : null;
   const garlandPoints = [];
   const totalTiers = Math.max(5, layers + 1);
   let treeApexY = height;
@@ -1235,7 +1270,8 @@ function createFairyPineTree({
       const oz = Math.sin(ang) * r;
       const kind = (i * 3 + j) % 6;
       if (kind === 0 && i < totalTiers - 1) {
-        const blueStar = createFourPointStar(0.26 * ornScale, dustyBlueMat);
+        const blueStarMat = starPools[(i + j) % starPools.length];
+        const blueStar = createFourPointStar(0.26 * ornScale, blueStarMat);
         blueStar.position.set(ox * 1.03, oy, oz * 1.03);
         blueStar.rotation.y = -ang + Math.PI / 2;
         group.add(blueStar);
@@ -1260,10 +1296,12 @@ function createFairyPineTree({
         bell.rotation.y = -ang;
         bell.rotation.z = 0.14;
         group.add(bell);
+        bellList.push({ mesh: bell, baseRotZ: 0.14, phase: i * 1.1 + j * 0.7 });
       } else {
         const bRadius = (kind === 3 ? 0.135 : 0.115) * ornScale;
-        const bMat =
-          kind === 3
+        const bMat = baublePools
+          ? baublePools[(i + j) % baublePools.length]
+          : kind === 3
             ? burgundyVelvetMat
             : kind === 4
               ? dustyBlueMat
@@ -1401,6 +1439,8 @@ function createLuxuryChristmasStar({
   jewel.scale.set(1, 1, 1.45);
   jewel.position.y = starCenterY;
   starGroup.add(jewel);
+  starGroup.userData.starMat = champagneGoldMat;
+  starGroup.userData.crystalMat = crystalCoreMat;
   if (haloTexture) {
     const halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -1415,6 +1455,7 @@ function createLuxuryChristmasStar({
     halo.scale.set(outerR * 3.6, outerR * 3.6, 1);
     halo.position.y = starCenterY;
     starGroup.add(halo);
+    starGroup.userData.halo = halo;
   }
   return starGroup;
 }
@@ -9222,7 +9263,8 @@ const {
 } = __mod_3;
 const { createCarolCastAndPlay } = __mod_11;
 const { createChristmasExpressTrain } = __mod_12;
-function createChristmasTreeAndGifts(haloTexture, snowTexture) {
+function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
+  const { onWindBellChime = null } = opts;
   const group = new THREE.Group();
   tagEditable(group, '🎄 广场主圣诞树与礼盒');
   const twinklingLights = [];
@@ -9244,8 +9286,25 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture) {
   tree.add(treeClickCone);
   tagInteractive(tree, {
     type: 'townChristmasTree',
-    label: '🎄 广场大圣诞树（双击打开「圣诞小镇剪影伞 · 灯光化雪」页面！）'
+    label: '🎄 广场大圣诞树（双击打开「圣诞小镇剪影伞」；长按顶星打开「打字机敲出夜城」！）'
   });
+  let townStarHit = null;
+  if (tree.userData.star) {
+    townStarHit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.76, 10, 10),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    townStarHit.position.copy(tree.userData.star.position).add(new THREE.Vector3(0, 0.55, 0));
+    tree.add(townStarHit);
+    tagInteractive(tree.userData.star, {
+      type: 'townTreeStar',
+      label: '⭐ 圣诞树顶星（长按用打字机敲出一座圣诞夜城！）'
+    });
+    tagInteractive(townStarHit, {
+      type: 'townTreeStar',
+      label: '⭐ 圣诞树顶星（长按用打字机敲出一座圣诞夜城！）'
+    });
+  }
   group.add(tree);
   const treeLight = new THREE.PointLight(0xffcf6e, 3.8, 13, 1.5);
   treeLight.position.set(treePos.x, 3.8, treePos.z + 0.6);
@@ -10078,6 +10137,7 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture) {
     g.item.visible = true;
     return !wasOpen;
   }
+  const townBells = tree.userData.bells || [];
   mergeStaticMeshes(
     group,
     [
@@ -10085,22 +10145,47 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture) {
       miniSleighPivot,
       stockingLeft,
       stockingRight,
-      ...hangingCookies.map((hc) => hc.pivot)
+      ...hangingCookies.map((hc) => hc.pivot),
+      ...(tree.userData.star ? [tree.userData.star] : []),
+      ...(townStarHit ? [townStarHit] : []),
+      ...townBells.map((b) => b.mesh)
     ],
     twinklingLights.map((l) => l.mat)
   );
   const _tailWorld = new THREE.Vector3();
   const _trainLookTarget = new THREE.Vector3();
   let sgSnowUploadAccum = 0;
+  let lastWindBellChimeElapsed = -9;
   function update(dt, elapsed) {
     if (group.visible) {
       for (const l of twinklingLights) {
-        l.mat.emissiveIntensity = 0.85 + Math.sin(elapsed * 3.2 + l.phase) * 0.75;
+        const wave = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.18 - l.phase), 2.5);
+        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.14 + wave * 0.62 : 0.36 + wave * 0.88;
+      }
+      const starObj = tree.userData.star;
+      if (starObj && starObj.userData.starMat) {
+        const sb = 0.5 + 0.5 * Math.sin(elapsed * 1.35);
+        starObj.userData.starMat.emissiveIntensity = 0.58 + sb * 0.38;
+        if (starObj.userData.halo) {
+          starObj.userData.halo.material.opacity = 0.42 + sb * 0.24;
+        }
+      }
+      for (const b of townBells) {
+        const gust = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * 0.52 + b.phase * 0.35), 2);
+        b.mesh.rotation.z = b.baseRotZ + Math.sin(elapsed * 2.6 + b.phase) * 0.13 * gust;
+      }
+      if (onWindBellChime && elapsed - lastWindBellChimeElapsed > 8.6) {
+        const globalGust = 0.5 + 0.5 * Math.sin(elapsed * 0.52);
+        if (globalGust > 0.84) {
+          lastWindBellChimeElapsed = elapsed;
+          onWindBellChime();
+        }
       }
     }
     if (snowGlobeWorld.visible) {
       for (const l of sgTreeLights) {
-        l.mat.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.5 + l.phase) * 0.8;
+        const wave = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.25 - l.phase), 2.4);
+        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.18 + wave * 0.65 : 0.42 + wave * 0.92;
       }
     }
     Object.values(giftsState).forEach((g, idx) => {
@@ -23391,292 +23476,456 @@ function createSkiJumpGame({ haloTexture, snowflakeTexture, getPlayerName, onPla
 const __mod_27 = (() => {
 const { createRoundedBoxGeo, createTaperedCurveGeo } = __mod_5;
 /**
- * 3D Immersive Underwater Reef World (`海底小世界 · Ring the Reef`)
- * Inspired by the Xiaohongshu Cyber Goat `Ring the Reef` visual showcase:
- *  - Soft turquoise / blue-green misty water atmosphere (`#4c8990`, FogExp2)
- *  - Sculpted bright orange & white striped Clownfish gliding forward through reef corridors
- *  - Dark curved underwater archways (`拱门`) with rows of golden brass bells (`金黄色铃铛`)
- *  - Dense pastel corals (peach branching corals, pink & lavender pleated fans, wireframe lattice domes)
- *  - Giant scalloped pearl oysters (`珍珠贝壳`), horizontally ribbed conical reef towers & tufted sea-moss
- *  - Drifting translucent jellyfish (`水母`), distant school of silvery fish, & floating plankton bubbles
+ * Redesigned 3D Fantasy Abyssal Underwater Sanctuary (`奇幻深海世界 · Abyssal Sanctuary`)
+ * Original 3D spatial sanctuary inspired by the user's 5 deep-sea aesthetic references:
+ *  - Sunlit turquoise-to-sapphire water column, diagonal volumetric sunbeams, caustics seabed
+ *  - Central Floating Coral-Crusted Crystal Citadel hovered amid sunlit reef islands & fish schools
+ *  - Pearl-Blue Tiered Scallop Shell Pagoda & Snow-White Coral Spires
+ *  - Bioluminescent Deep-Sea Light-Garden Plaza under a Giant Bioluminescent Jellyfish Canopy
+ *  - Carved Classical Underwater Stone Staircase, Nautilus Monument, & 3 Towering Sea Arches
+ *  - 5 Switchable 3D Sculpted Marine Creature Avatars (Jellyfish, Dolphin, Butterflyfish, Turtle, Manta)
+ *  - Seamless Third-Person Free Swim (WASD + 360° Touch Joystick + Drag Orbit) AND Cinematic Watch Mode!
  */
-const LYRICS = [
-  'Down in the arcade where the oysters trade · 穿过珊瑚集市与珍珠贝壳',
-  'A little brass bell lost the tune it made · 金色小铜铃在水流中轻晃唤醒旋律',
-  'I took my shell through a ribbon of blue · 橙白小丑鱼掠过青绿海水丝带',
-  'The bells woke up from green to blue · 穿过重重深海拱门，听见金铃叮咚回响',
-  'Send that little hello to a friend · 把这份海底童话的问候带回雪山海岸'
-];
-function createWaterSkyTexture() {
+function createUnderwaterSkyDomeTex() {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0.0, '#72c8cf');
-  g.addColorStop(0.35, '#4f9aa0');
-  g.addColorStop(0.7, '#346f76');
-  g.addColorStop(1.0, '#1e4a52');
+  g.addColorStop(0.0, '#62e0ec');
+  g.addColorStop(0.28, '#1d82aa');
+  g.addColorStop(0.58, '#0c4370');
+  g.addColorStop(1.0, '#051a34');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
+  const sun = ctx.createRadialGradient(256, 36, 8, 256, 48, 210);
+  sun.addColorStop(0, 'rgba(220, 255, 255, 0.72)');
+  sun.addColorStop(0.45, 'rgba(110, 232, 248, 0.25)');
+  sun.addColorStop(1, 'rgba(110, 232, 248, 0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, 512, 260);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-function createSeabedTexture() {
+function createCausticSeabedTex() {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#3c777c';
+  ctx.fillStyle = '#0d3d5c';
   ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 420; i++) {
-    const x = (i * 137.5) % 512;
-    const y = (i * 223.1) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(130, 212, 206, 0.18)' : 'rgba(24, 62, 68, 0.25)';
+  ctx.strokeStyle = 'rgba(104, 242, 255, 0.22)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 22; i++) {
     ctx.beginPath();
-    ctx.arc(x, y, 2 + (i % 5), 0, Math.PI * 2);
-    ctx.fill();
+    const y0 = (i / 22) * 512;
+    for (let x = 0; x <= 512; x += 24) {
+      const y = y0 + Math.sin(x * 0.03 + i * 1.1) * 14 + Math.cos(x * 0.06 - i) * 7;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  for (let i = 0; i < 420; i++) {
+    const x = (i * 157.3) % 512;
+    const y = (i * 211.9) % 512;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(168, 252, 255, 0.18)' : 'rgba(14, 72, 102, 0.28)';
+    ctx.fillRect(x, y, 5, 2);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(14, 24);
+  tex.repeat.set(14, 14);
   return tex;
 }
-function createClownfish() {
-  const fish = new THREE.Group();
-  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff6f28, roughness: 0.34, metalness: 0.08 });
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfff9f4, roughness: 0.3 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.28 });
-  const bodyGeo = createTaperedCurveGeo(
-    [
-      new THREE.Vector3(0, 0, 0.92),
-      new THREE.Vector3(0, 0.04, 0.38),
-      new THREE.Vector3(0, 0.02, -0.25),
-      new THREE.Vector3(0, 0, -0.82)
-    ],
-    (t) => {
-      if (t < 0.28) return THREE.MathUtils.lerp(0.14, 0.42, t / 0.28);
-      if (t < 0.58) return THREE.MathUtils.lerp(0.42, 0.34, (t - 0.28) / 0.3);
-      return THREE.MathUtils.lerp(0.34, 0.1, (t - 0.58) / 0.42);
-    },
-    18,
-    12
-  );
-  const body = new THREE.Mesh(bodyGeo, orangeMat);
-  body.scale.set(0.76, 1.08, 1.0);
-  fish.add(body);
-  [
-    { z: 0.36, r: 0.41, sx: 0.78 },
-    { z: -0.18, r: 0.36, sx: 0.76 }
-  ].forEach((band) => {
-    const trim = new THREE.Mesh(new THREE.TorusGeometry(band.r * 0.96, 0.058, 8, 20), darkMat);
-    trim.scale.set(band.sx, 1.06, 1.15);
-    trim.position.set(0, 0.02, band.z);
-    const whiteBand = new THREE.Mesh(new THREE.TorusGeometry(band.r * 0.97, 0.044, 8, 20), whiteMat);
-    whiteBand.scale.set(band.sx, 1.06, 0.92);
-    whiteBand.position.set(0, 0.02, band.z);
-    fish.add(trim, whiteBand);
-  });
-  const dorsal = new THREE.Mesh(createRoundedBoxGeo(0.06, 0.34, 0.62, 0.025, 1), orangeMat);
-  dorsal.position.set(0, 0.46, 0.04);
-  dorsal.rotation.x = -0.18;
-  fish.add(dorsal);
-  const pectFins = [];
-  [-1, 1].forEach((side) => {
-    const f = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.22, 0.06, 0.025, 1), orangeMat);
-    f.position.set(side * 0.38, -0.06, 0.22);
-    f.rotation.y = side * -0.48;
-    fish.add(f);
-    pectFins.push({ mesh: f, side });
-  });
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, 0, -0.82);
-  const tailFin = new THREE.Mesh(createRoundedBoxGeo(0.06, 0.56, 0.44, 0.025, 1), orangeMat);
-  tailFin.position.set(0, 0, -0.2);
-  const tailEdge = new THREE.Mesh(createRoundedBoxGeo(0.07, 0.52, 0.08, 0.02, 1), darkMat);
-  tailEdge.position.set(0, 0, -0.4);
-  tailPivot.add(tailFin, tailEdge);
-  fish.add(tailPivot);
-  [-1, 1].forEach((side) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), darkMat);
-    eye.position.set(side * 0.19, 0.1, 0.64);
-    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), whiteMat);
-    gl.position.set(side * 0.23, 0.13, 0.68);
-    fish.add(eye, gl);
-  });
-  return { fish, tailPivot, pectFins };
-}
-function createJellyfish(haloTexture) {
-  const jelly = new THREE.Group();
-  const bellMat = new THREE.MeshStandardMaterial({
-    color: 0xdff8ff,
-    emissive: 0x9deeff,
-    emissiveIntensity: 0.72,
-    transparent: true,
-    opacity: 0.56,
-    roughness: 0.15,
-    side: THREE.DoubleSide
-  });
-  const bell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.75, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
-    bellMat
-  );
-  bell.scale.y = 0.78;
-  jelly.add(bell);
-  const tentMat = new THREE.MeshBasicMaterial({
-    color: 0xcdf6ff,
-    transparent: true,
-    opacity: 0.48
-  });
-  const tentacles = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.01, 1.85, 6), tentMat);
-    t.position.set(Math.cos(a) * 0.34, -0.88, Math.sin(a) * 0.34);
-    jelly.add(t);
-    tentacles.push(t);
-  }
-  if (haloTexture) {
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: haloTexture, color: 0xb6f2ff, transparent: true, opacity: 0.32, depthWrite: false })
-    );
-    glow.scale.set(2.4, 2.4, 1);
-    jelly.add(glow);
-  }
-  return { jelly, bell, tentacles };
-}
-function createWireframeCoralDome(radius, colHex) {
-  const mat = new THREE.MeshBasicMaterial({
-    color: colHex,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.52
-  });
-  const geo = new THREE.IcosahedronGeometry(radius, 2);
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.scale.set(0.95, 1.35, 0.95);
-  return mesh;
-}
-function createBranchingCoral(colHex, scale = 1.0) {
+function createAvatarMesh(type, haloTexture) {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.68 });
-  for (let b = 0; b < 5; b++) {
-    const ang = (b / 5) * Math.PI * 2 + 0.3;
-    const spread = (0.45 + (b % 2) * 0.3) * scale;
-    const h = (1.6 + (b % 3) * 0.55) * scale;
-    const branchGeo = createTaperedCurveGeo(
-      [
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(Math.cos(ang) * spread * 0.5, h * 0.52, Math.sin(ang) * spread * 0.5),
-        new THREE.Vector3(Math.cos(ang) * spread, h, Math.sin(ang) * spread)
-      ],
-      (t) => THREE.MathUtils.lerp(0.18 * scale, 0.06 * scale, t),
-      8,
-      7
+  g.userData.type = type;
+  if (type === 'jellyfish') {
+    const bellMat = new THREE.MeshStandardMaterial({
+      color: 0x9cf4ff,
+      emissive: 0x3ad8ff,
+      emissiveIntensity: 0.95,
+      transparent: true,
+      opacity: 0.68,
+      roughness: 0.15,
+      side: THREE.DoubleSide
+    });
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: 0xf4c8ff,
+      emissive: 0xd47cff,
+      emissiveIntensity: 1.4,
+      roughness: 0.2
+    });
+    const bell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.95, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6),
+      bellMat
     );
-    g.add(new THREE.Mesh(branchGeo, mat));
+    bell.scale.y = 0.78;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.06, 8, 24), coreMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.04;
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), coreMat);
+    core.position.y = 0.15;
+    g.add(bell, rim, core);
+    const tentacles = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const tGeo = createTaperedCurveGeo(
+        [
+          new THREE.Vector3(Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45),
+          new THREE.Vector3(Math.cos(a) * 0.58, -1.0, Math.sin(a) * 0.58),
+          new THREE.Vector3(Math.cos(a) * 0.34, -2.05, Math.sin(a) * 0.34)
+        ],
+        (t) => THREE.MathUtils.lerp(0.055, 0.015, t),
+        10,
+        6
+      );
+      const tMesh = new THREE.Mesh(tGeo, coreMat);
+      g.add(tMesh);
+      tentacles.push(tMesh);
+    }
+    if (haloTexture) {
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: haloTexture, color: 0x7df6ff, transparent: true, opacity: 0.55, depthWrite: false })
+      );
+      sp.scale.set(4.2, 4.2, 1);
+      g.add(sp);
+    }
+    g.userData.bell = bell;
+    g.userData.tentacles = tentacles;
+    return g;
   }
+  if (type === 'dolphin') {
+    const backMat = new THREE.MeshStandardMaterial({ color: 0x3b86ba, roughness: 0.24, metalness: 0.22 });
+    const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe6f4ff, roughness: 0.34 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x09131c, roughness: 0.2 });
+    const bodyGeo = createTaperedCurveGeo(
+      [
+        new THREE.Vector3(0, -0.04, 1.45),
+        new THREE.Vector3(0, 0.12, 0.85),
+        new THREE.Vector3(0, 0.2, 0.1),
+        new THREE.Vector3(0, 0.06, -0.75),
+        new THREE.Vector3(0, -0.02, -1.45)
+      ],
+      (t) => (t < 0.24 ? THREE.MathUtils.lerp(0.06, 0.32, t / 0.24) : t < 0.48 ? 0.35 : THREE.MathUtils.lerp(0.35, 0.07, (t - 0.48) / 0.52)),
+      18,
+      12
+    );
+    const body = new THREE.Mesh(bodyGeo, backMat);
+    const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.85, 6, 10), bellyMat);
+    belly.rotation.x = Math.PI / 2;
+    belly.scale.set(0.78, 0.9, 0.52);
+    belly.position.set(0, -0.09, 0.25);
+    const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.44, 8), backMat);
+    dorsal.position.set(0, 0.44, -0.05);
+    dorsal.rotation.x = -0.42;
+    dorsal.scale.x = 0.28;
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, -0.02, -1.45);
+    [-1, 1].forEach((s) => {
+      const fl = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.04, 0.22, 0.015, 1), backMat);
+      fl.position.set(s * 0.2, 0, -0.1);
+      fl.rotation.y = s * -0.35;
+      tailPivot.add(fl);
+      const pec = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.04, 0.2, 0.015, 1), backMat);
+      pec.position.set(s * 0.34, -0.05, 0.38);
+      pec.rotation.y = s * -0.45;
+      pec.rotation.z = s * -0.3;
+      g.add(pec);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 7), eyeMat);
+      eye.position.set(s * 0.19, 0.08, 0.96);
+      g.add(eye);
+    });
+    g.add(body, belly, dorsal, tailPivot);
+    g.userData.tailPivot = tailPivot;
+    return g;
+  }
+  if (type === 'turtle') {
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0x2c786c, roughness: 0.48, metalness: 0.12 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xf4c772, roughness: 0.55 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0x5ab89a, roughness: 0.52 });
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), shellMat);
+    shell.scale.set(0.88, 0.65, 1.15);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.075, 8, 22), rimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.scale.set(0.88, 1.15, 1);
+    const head = new THREE.Mesh(createRoundedBoxGeo(0.3, 0.26, 0.38, 0.1, 1), skinMat);
+    head.position.set(0, 0.08, 0.92);
+    const flippers = [];
+    [-1, 1].forEach((side) => {
+      const f = new THREE.Mesh(createRoundedBoxGeo(0.74, 0.06, 0.3, 0.025, 1), skinMat);
+      f.position.set(side * 0.68, 0.02, 0.28);
+      f.rotation.y = side * -0.35;
+      g.add(f);
+      flippers.push({ mesh: f, side });
+      const back = new THREE.Mesh(createRoundedBoxGeo(0.38, 0.05, 0.24, 0.02, 1), skinMat);
+      back.position.set(side * 0.44, -0.02, -0.68);
+      back.rotation.y = side * 0.45;
+      g.add(back);
+    });
+    g.add(shell, rim, head);
+    g.userData.flippers = flippers;
+    return g;
+  }
+  if (type === 'manta') {
+    const topMat = new THREE.MeshStandardMaterial({
+      color: 0x16446b,
+      emissive: 0x1c78a8,
+      emissiveIntensity: 0.42,
+      roughness: 0.28
+    });
+    const wingGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x62f2ff,
+      emissive: 0x45e8ff,
+      emissiveIntensity: 1.35,
+      roughness: 0.2
+    });
+    const core = new THREE.Mesh(createRoundedBoxGeo(0.62, 0.24, 1.45, 0.1, 1), topMat);
+    const wings = [];
+    [-1, 1].forEach((side) => {
+      const wPivot = new THREE.Group();
+      wPivot.position.set(side * 0.25, 0, 0.05);
+      const wing = new THREE.Mesh(createRoundedBoxGeo(1.15, 0.06, 0.95, 0.025, 1), topMat);
+      wing.position.set(side * 0.56, 0, -0.06);
+      wing.rotation.y = side * -0.35;
+      const trim = new THREE.Mesh(createRoundedBoxGeo(1.08, 0.07, 0.08, 0.02, 1), wingGlowMat);
+      trim.position.set(side * 0.56, 0.01, 0.34);
+      trim.rotation.y = side * -0.35;
+      wPivot.add(wing, trim);
+      g.add(wPivot);
+      wings.push({ pivot: wPivot, side });
+    });
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.008, 1.35, 6), topMat);
+    tail.rotation.x = Math.PI / 2;
+    tail.position.set(0, 0, -1.35);
+    g.add(core, tail);
+    g.userData.wings = wings;
+    return g;
+  }
+  const aquaMat = new THREE.MeshStandardMaterial({ color: 0x35d6e8, emissive: 0x197896, emissiveIntensity: 0.32, roughness: 0.3 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xe69f28, emissiveIntensity: 0.35, roughness: 0.32 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), aquaMat);
+  body.scale.set(0.52, 0.92, 1.25);
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 8, 18), goldMat);
+  stripe.scale.set(0.54, 0.95, 1);
+  stripe.position.z = 0.08;
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0, -0.68);
+  const tail = new THREE.Mesh(createRoundedBoxGeo(0.05, 0.54, 0.42, 0.02, 1), goldMat);
+  tail.position.z = -0.18;
+  tailPivot.add(tail);
+  const dorsal = new THREE.Mesh(createRoundedBoxGeo(0.05, 0.38, 0.58, 0.02, 1), goldMat);
+  dorsal.position.set(0, 0.45, -0.05);
+  g.add(body, stripe, tailPivot, dorsal);
+  g.userData.tailPivot = tailPivot;
   return g;
 }
-function createGiantOyster() {
+function buildFloatingCrystalCitadel(haloTexture) {
   const g = new THREE.Group();
-  const shellMat = new THREE.MeshStandardMaterial({ color: 0xd8c6be, roughness: 0.62 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x1b374d, roughness: 0.86, flatShading: true });
+  const coralCrustMat = new THREE.MeshStandardMaterial({ color: 0xff8b94, emissive: 0xb8324e, emissiveIntensity: 0.35, roughness: 0.65 });
+  const citadelMat = new THREE.MeshStandardMaterial({
+    color: 0xcbefff,
+    emissive: 0x58c4f6,
+    emissiveIntensity: 0.55,
+    roughness: 0.24,
+    metalness: 0.25
+  });
+  const glowArchMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0x9cf6ff,
+    emissiveIntensity: 1.5,
+    roughness: 0.15
+  });
+  const island = new THREE.Mesh(new THREE.ConeGeometry(8.5, 9.5, 9), rockMat);
+  island.rotation.x = Math.PI;
+  island.position.y = -3.8;
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 7.2, 1.4, 12), rockMat);
+  deck.position.y = 0.5;
+  g.add(island, deck);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const c = new THREE.Mesh(new THREE.SphereGeometry(0.65 + (i % 3) * 0.22, 8, 8), coralCrustMat);
+    c.position.set(Math.cos(a) * 6.5, -0.8 - (i % 3) * 1.1, Math.sin(a) * 6.5);
+    g.add(c);
+  }
+  const keep = new THREE.Mesh(createRoundedBoxGeo(8.2, 5.2, 5.4, 0.22, 1), citadelMat);
+  keep.position.y = 3.8;
+  g.add(keep);
+  [-2.6, 0, 2.6].forEach((ax) => {
+    const win = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 1.4, 6, 10), glowArchMat);
+    win.position.set(ax, 3.8, 2.72);
+    g.add(win);
+  });
+  [
+    [-4.1, 2.7],
+    [4.1, 2.7],
+    [-4.1, -2.7],
+    [4.1, -2.7]
+  ].forEach(([tx, tz]) => {
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.92, 7.6, 10), citadelMat);
+    turret.position.set(tx, 5.0, tz);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.4, 10), glowArchMat);
+    spire.position.set(tx, 10.4, tz);
+    g.add(turret, spire);
+  });
+  if (haloTexture) {
+    const aura = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0x9cf2ff, transparent: true, opacity: 0.45, depthWrite: false })
+    );
+    aura.scale.set(22, 16, 1);
+    aura.position.set(0, 5.2, 0);
+    g.add(aura);
+  }
+  const floaters = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.4;
+    const dist = 12.5 + (i % 2) * 3.5;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + (i % 3) * 0.45, 0), rockMat);
+    rock.scale.y = 1.3;
+    rock.position.set(Math.cos(a) * dist, -1.5 + (i % 3) * 2.4, Math.sin(a) * dist);
+    g.add(rock);
+    floaters.push({ mesh: rock, baseY: rock.position.y, phase: i * 1.1 });
+  }
+  return { group: g, floaters };
+}
+function buildPearlShellPagoda() {
+  const g = new THREE.Group();
+  const whiteCoralMat = new THREE.MeshStandardMaterial({ color: 0xf0f6fa, roughness: 0.72, flatShading: true });
+  const shellBlueMat = new THREE.MeshStandardMaterial({
+    color: 0x8be0f2,
+    emissive: 0x2b8ea8,
+    emissiveIntensity: 0.38,
+    roughness: 0.25,
+    metalness: 0.2
+  });
   const pearlMat = new THREE.MeshStandardMaterial({
-    color: 0xfff8f0,
-    emissive: 0xffe0b8,
+    color: 0xfffaf2,
+    emissive: 0xffe4b8,
     emissiveIntensity: 0.85,
     roughness: 0.14
   });
-  const baseShell = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.72, 0.34, 14), shellMat);
-  baseShell.scale.z = 0.82;
-  const topShell = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.72, 0.28, 14), shellMat);
-  topShell.scale.z = 0.82;
-  topShell.position.set(0, 0.62, -0.45);
-  topShell.rotation.x = -0.78;
-  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), pearlMat);
-  pearl.position.set(0, 0.34, 0.08);
-  g.add(baseShell, topShell, pearl);
+  [
+    [-3.8, -3.5, 11.5, 1.8],
+    [3.8, -3.2, 9.8, 1.5],
+    [0, -4.6, 13.0, 2.0]
+  ].forEach(([sx, sz, h, r]) => {
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), whiteCoralMat);
+    spire.position.set(sx, h * 0.46, sz);
+    g.add(spire);
+  });
+  for (let tier = 0; tier < 4; tier++) {
+    const r = 3.6 - tier * 0.65;
+    const fan = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.45, 0.36, 14), shellBlueMat);
+    fan.position.set(0, 1.6 + tier * 1.9, 0);
+    fan.rotation.x = 0.22;
+    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.42 - tier * 0.06, 12, 12), pearlMat);
+    pearl.position.set(0, 2.0 + tier * 1.9, r * 0.32);
+    g.add(fan, pearl);
+  }
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.6, 0.7, 20), shellBlueMat);
+  base.position.set(0, 0.35, 3.8);
+  g.add(base);
+  for (let p = 0; p < 12; p++) {
+    const a = (p / 12) * Math.PI * 2;
+    const post = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), pearlMat);
+    post.position.set(Math.cos(a) * 4.9, 0.9, 3.8 + Math.sin(a) * 4.9);
+    g.add(post);
+  }
   return g;
 }
-function createArchSegment(idx, haloTexture) {
-  const seg = new THREE.Group();
-  const archMat = new THREE.MeshStandardMaterial({ color: 0x26484e, roughness: 0.72, metalness: 0.12 });
-  const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xffd257,
-    emissive: 0xe8a825,
-    emissiveIntensity: 0.65,
+function buildBioluminescentPlaza(haloTexture) {
+  const g = new THREE.Group();
+  const darkBaseMat = new THREE.MeshStandardMaterial({ color: 0x102840, roughness: 0.72 });
+  const neonColors = [0x46f4ff, 0x4ef5b8, 0xb67eff];
+  const centerPad = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 6.0, 0.75, 20), darkBaseMat);
+  centerPad.position.y = 0.35;
+  g.add(centerPad);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const nCol = neonColors[i % neonColors.length];
+    const neonMat = new THREE.MeshStandardMaterial({
+      color: nCol,
+      emissive: nCol,
+      emissiveIntensity: 1.3,
+      roughness: 0.24
+    });
+    const walkway = new THREE.Mesh(createRoundedBoxGeo(1.7, 0.34, 11.5, 0.1, 1), neonMat);
+    walkway.position.set(Math.cos(a) * 9.5, 0.45, Math.sin(a) * 9.5);
+    walkway.rotation.y = -a + Math.PI / 2;
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 0.85, 14), darkBaseMat);
+    pod.position.set(Math.cos(a) * 14.5, 0.42, Math.sin(a) * 14.5);
+    const podRing = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.14, 8, 20), neonMat);
+    podRing.rotation.x = Math.PI / 2;
+    podRing.position.set(Math.cos(a) * 14.5, 0.9, Math.sin(a) * 14.5);
+    g.add(walkway, pod, podRing);
+  }
+  const giantJelly = createAvatarMesh('jellyfish', haloTexture);
+  giantJelly.scale.setScalar(3.6);
+  giantJelly.position.set(0, 9.2, 0);
+  g.add(giantJelly);
+  return { group: g, giantJelly };
+}
+function buildPearlCourtAndStaircase() {
+  const g = new THREE.Group();
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x769aa8, roughness: 0.72 });
+  const coralColors = [0xffa994, 0xf2a7c8, 0xb7a6ec, 0x8ae2c8];
+  const deck = new THREE.Mesh(createRoundedBoxGeo(11, 0.55, 14, 0.12, 1), stoneMat);
+  deck.position.y = 0.28;
+  g.add(deck);
+  for (let s = 0; s < 10; s++) {
+    const step = new THREE.Mesh(createRoundedBoxGeo(4.8, 0.42, 0.88, 0.08, 1), stoneMat);
+    step.position.set(-2.6, 0.75 + s * 0.42, -s * 0.72 + 2.5);
+    g.add(step);
+  }
+  const nautilusMat = new THREE.MeshStandardMaterial({
+    color: 0xc2f0f7,
+    emissive: 0x45b6d6,
+    emissiveIntensity: 0.45,
     roughness: 0.24,
-    metalness: 0.72
+    metalness: 0.22
   });
-  const towerMat = new THREE.MeshStandardMaterial({ color: 0x2c5658, roughness: 0.76 });
-  const seaMossMat = new THREE.MeshStandardMaterial({ color: 0x458b7e, roughness: 0.82 });
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.42, 10, 28, Math.PI), archMat);
-  arch.position.set(0, 1.0, 0);
-  seg.add(arch);
-  [-6.8, 6.8].forEach((ax) => {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 2.2, 10), archMat);
-    col.position.set(ax, 0.1, 0);
-    seg.add(col);
-  });
-  const bells = [];
-  for (let b = -2; b <= 2; b++) {
-    const bx = b * 1.65;
-    const archY = Math.sqrt(Math.max(0, 6.8 * 6.8 - bx * bx)) + 1.0;
-    const hangLen = Math.max(0.55, archY - (4.9 + Math.abs(b) * 0.25));
-    const bellPivot = new THREE.Group();
-    bellPivot.position.set(bx, archY - 0.15, 0);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, hangLen, 6), brassMat);
-    cord.position.y = -hangLen * 0.5;
-    const bellDome = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.52, 12, 1, true), brassMat);
-    bellDome.position.y = -hangLen - 0.18;
-    const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), brassMat);
-    clapper.position.y = -hangLen - 0.42;
-    bellPivot.add(cord, bellDome, clapper);
-    if (haloTexture) {
-      const sp = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe27a, transparent: true, opacity: 0.42, depthWrite: false })
-      );
-      sp.scale.set(1.6, 1.6, 1);
-      sp.position.y = -hangLen - 0.2;
-      bellPivot.add(sp);
-    }
-    seg.add(bellPivot);
-    bells.push({ pivot: bellPivot, phase: b * 0.7 + idx, boost: 0 });
+  const nautilus = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.95, 14, 28, Math.PI * 1.65), nautilusMat);
+  nautilus.position.set(2.4, 2.8, -3.5);
+  nautilus.rotation.z = 0.4;
+  g.add(nautilus);
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const mat = new THREE.MeshStandardMaterial({ color: coralColors[i % coralColors.length], roughness: 0.65 });
+    const coral = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75 + (i % 3) * 0.28, 1), mat);
+    coral.scale.set(1.1, 1.35, 0.95);
+    coral.position.set(side * (5.6 + (i % 3) * 1.1), 0.7, 5.5 - i * 0.95);
+    g.add(coral);
   }
-  [-1, 1].forEach((side) => {
-    const spireX = side * (6.2 + (idx % 2) * 1.4);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15, 5.4, 12), towerMat);
-    spire.position.set(spireX, 1.8, -5.5);
-    seg.add(spire);
-    const wire = createWireframeCoralDome(1.25, side < 0 ? 0xe4f8ff : 0xf4dcff);
-    wire.position.set(side * 4.4, 0.15, -2.5);
-    seg.add(wire);
-    const coralColors = [0xffa987, 0xf3a6c8, 0xc3a8e8, 0xf7e199];
-    const branch = createBranchingCoral(coralColors[(idx + (side > 0 ? 1 : 0)) % coralColors.length], 0.95);
-    branch.position.set(side * 3.6, -0.8, 3.2);
-    seg.add(branch);
-    const moss = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), seaMossMat);
-    moss.scale.set(1.4, 0.65, 1.2);
-    moss.position.set(side * 4.8, -0.85, -8.5);
-    seg.add(moss);
+  return g;
+}
+function buildStoneSeaArch(scale = 1.0) {
+  const g = new THREE.Group();
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x224962, roughness: 0.88, flatShading: true });
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(9.5, 1.9, 8, 18, Math.PI), rockMat);
+  arch.position.y = 1.2;
+  [-9.5, 9.5].forEach((px) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.2, 6.2, 8), rockMat);
+    leg.position.set(px, 1.2, 0);
+    g.add(leg);
   });
-  if (idx % 2 === 0) {
-    const oyster = createGiantOyster();
-    oyster.position.set(idx % 4 === 0 ? -3.2 : 3.2, -0.55, -7.2);
-    oyster.rotation.y = idx % 4 === 0 ? 0.5 : -0.5;
-    seg.add(oyster);
-  }
-  return { seg, bells };
+  g.add(arch);
+  g.scale.setScalar(scale);
+  return g;
 }
 function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
   const overlay = document.getElementById('underwater-overlay');
   const closeBtn = document.getElementById('btn-uw-close');
-  const bellBtn = document.getElementById('btn-uw-ring-bell');
   const camModeBtn = document.getElementById('btn-uw-cam-mode');
-  const subtitleEl = document.getElementById('uw-subtitle');
+  const upBtn = document.getElementById('btn-uw-up');
+  const downBtn = document.getElementById('btn-uw-down');
+  const creatureBtns = Array.from(document.querySelectorAll('.uw-creature-btn'));
+  const joyEl = document.getElementById('uw-joystick');
+  const joyKnob = document.getElementById('uw-joy-knob');
+  const statusHintEl = document.getElementById('uw-subtitle');
   if (!overlay) {
     return {
       open: () => {},
@@ -23688,95 +23937,191 @@ function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
     };
   }
   const uwScene = new THREE.Scene();
-  uwScene.background = new THREE.Color(0x4c8990);
-  uwScene.fog = new THREE.FogExp2(0x4c8990, 0.022);
-  const uwCamera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 180);
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(135, 22, 16),
-    new THREE.MeshBasicMaterial({ map: createWaterSkyTexture(), side: THREE.BackSide, fog: false })
+  uwScene.background = new THREE.Color(0x0a3052);
+  uwScene.fog = new THREE.FogExp2(0x0b3559, 0.0085);
+  const uwCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 280);
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(220, 24, 18),
+    new THREE.MeshBasicMaterial({ map: createUnderwaterSkyDomeTex(), side: THREE.BackSide, fog: false })
   );
-  uwScene.add(dome);
-  const hemi = new THREE.HemisphereLight(0xc2f6fa, 0x1c4a52, 1.4);
-  const topSun = new THREE.DirectionalLight(0xe4ffff, 1.15);
-  topSun.position.set(8, 36, 12);
-  uwScene.add(hemi, topSun);
-  const seabedTex = createSeabedTexture();
+  uwScene.add(skyDome);
+  const hemi = new THREE.HemisphereLight(0x88e8ff, 0x0d2846, 1.38);
+  const sunDir = new THREE.DirectionalLight(0xbef5ff, 1.35);
+  sunDir.position.set(22, 65, 18);
+  const plazaGlow = new THREE.PointLight(0x46f4ff, 4.2, 42, 1.4);
+  plazaGlow.position.set(26, 6, -12);
+  const citadelGlow = new THREE.PointLight(0x9beaff, 4.5, 45, 1.3);
+  citadelGlow.position.set(0, 18, -10);
+  uwScene.add(hemi, sunDir, plazaGlow, citadelGlow);
+  const rayMat = new THREE.MeshBasicMaterial({
+    color: 0x9bf5ff,
+    transparent: true,
+    opacity: 0.095,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  for (let i = 0; i < 8; i++) {
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(5.5 + (i % 3) * 1.8, 72, 12, 1, true), rayMat);
+    const a = (i / 8) * Math.PI * 2;
+    beam.position.set(Math.cos(a) * 26, 26, Math.sin(a) * 24 - 6);
+    beam.rotation.z = -0.18;
+    beam.rotation.x = 0.12;
+    uwScene.add(beam);
+  }
+  const seabedTex = createCausticSeabedTex();
+  const seabedGeo = new THREE.PlaneGeometry(240, 240, 48, 48);
+  seabedGeo.rotateX(-Math.PI / 2);
+  const sbPos = seabedGeo.attributes.position;
+  for (let i = 0; i < sbPos.count; i++) {
+    const x = sbPos.getX(i);
+    const z = sbPos.getZ(i);
+    const edge = Math.max(0, Math.hypot(x, z) - 45);
+    const y = Math.sin(x * 0.07) * 1.2 + Math.cos(z * 0.06) * 1.2 + edge * 0.18;
+    sbPos.setY(i, y);
+  }
+  seabedGeo.computeVertexNormals();
   const seabed = new THREE.Mesh(
-    new THREE.PlaneGeometry(160, 260, 1, 1),
-    new THREE.MeshStandardMaterial({ map: seabedTex, roughness: 0.92 })
+    seabedGeo,
+    new THREE.MeshStandardMaterial({ map: seabedTex, roughness: 0.88 })
   );
-  seabed.rotation.x = -Math.PI / 2;
-  seabed.position.y = -1.0;
   uwScene.add(seabed);
-  const { fish: clownfish, tailPivot, pectFins } = createClownfish();
-  clownfish.rotation.y = Math.PI; // faces forward along -Z
-  clownfish.position.set(0, 1.4, 0);
-  uwScene.add(clownfish);
-  const SEG_LEN = 24;
-  const segments = [];
-  for (let i = 0; i < 6; i++) {
-    const item = createArchSegment(i, haloTexture);
-    item.seg.position.z = -14 - i * SEG_LEN;
-    uwScene.add(item.seg);
-    segments.push(item);
+  const citadel = buildFloatingCrystalCitadel(haloTexture);
+  citadel.group.position.set(0, 14.5, -10);
+  uwScene.add(citadel.group);
+  const shellPagoda = buildPearlShellPagoda();
+  shellPagoda.position.set(-26, 0.5, -6);
+  shellPagoda.rotation.y = 0.45;
+  uwScene.add(shellPagoda);
+  const plaza = buildBioluminescentPlaza(haloTexture);
+  plaza.group.position.set(26, 0.4, -12);
+  uwScene.add(plaza.group);
+  const pearlCourt = buildPearlCourtAndStaircase();
+  pearlCourt.position.set(0, 0.4, 22);
+  pearlCourt.rotation.y = Math.PI;
+  uwScene.add(pearlCourt);
+  [
+    { pos: [-38, 0, -28], rotY: 0.55, s: 1.05 },
+    { pos: [38, 0, -28], rotY: -0.55, s: 1.0 },
+    { pos: [0, 0, -52], rotY: 0.08, s: 1.32 }
+  ].forEach((aCfg) => {
+    const arch = buildStoneSeaArch(aCfg.s);
+    arch.position.set(...aCfg.pos);
+    arch.rotation.y = aCfg.rotY;
+    uwScene.add(arch);
+  });
+  const kelpList = [];
+  const kelpMat = new THREE.MeshStandardMaterial({ color: 0x267d70, roughness: 0.72 });
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const dist = 16 + (i % 4) * 9;
+    const stalk = new THREE.Mesh(new THREE.ConeGeometry(0.45, 5.5 + (i % 3) * 1.8, 6), kelpMat);
+    stalk.position.set(Math.cos(a) * dist, 2.4, Math.sin(a) * dist);
+    uwScene.add(stalk);
+    kelpList.push({ mesh: stalk, phase: i * 0.7 });
   }
-  const jellies = [];
-  for (let i = 0; i < 7; i++) {
-    const j = createJellyfish(haloTexture);
-    const side = i % 2 === 0 ? -1 : 1;
-    j.jelly.position.set(side * (3.6 + (i % 3) * 2.5), 3.6 + (i % 3) * 1.4, -18 - i * 16);
-    j.jelly.scale.setScalar(0.72 + (i % 3) * 0.24);
-    uwScene.add(j.jelly);
-    jellies.push({ ...j, baseY: j.jelly.position.y, phase: i * 1.1 });
+  const fishSchool = [];
+  const sFishGeo = new THREE.ConeGeometry(0.16, 0.65, 6);
+  sFishGeo.rotateX(Math.PI / 2);
+  const sFishMat = new THREE.MeshStandardMaterial({ color: 0x76d6ff, emissive: 0x2277aa, emissiveIntensity: 0.35, roughness: 0.3 });
+  for (let i = 0; i < 36; i++) {
+    const f = new THREE.Mesh(sFishGeo, sFishMat);
+    uwScene.add(f);
+    fishSchool.push({
+      mesh: f,
+      radius: 10 + (i % 5) * 2.4,
+      speed: 0.28 + (i % 4) * 0.06,
+      angle: (i / 36) * Math.PI * 2,
+      yOff: 8.5 + (i % 6) * 1.8
+    });
   }
-  const schoolFish = [];
-  const smallFishGeo = new THREE.ConeGeometry(0.11, 0.42, 6);
-  smallFishGeo.rotateX(-Math.PI / 2);
-  const smallFishMat = new THREE.MeshStandardMaterial({ color: 0x39686d, metalness: 0.35, roughness: 0.3 });
-  for (let i = 0; i < 18; i++) {
-    const m = new THREE.Mesh(smallFishGeo, smallFishMat);
-    m.position.set(-10 + (i % 6) * 0.85, 3.8 + ((i * 0.37) % 1.8), -22 - (i % 4) * 5);
-    uwScene.add(m);
-    schoolFish.push({ mesh: m, offset: i * 0.4, baseY: m.position.y, speed: 3.4 + (i % 3) * 0.6 });
+  const wildJellies = [];
+  for (let i = 0; i < 8; i++) {
+    const j = createAvatarMesh('jellyfish', haloTexture);
+    const a = (i / 8) * Math.PI * 2 + 0.3;
+    const r = 18 + (i % 3) * 10;
+    j.position.set(Math.cos(a) * r, 7 + (i % 4) * 2.5, Math.sin(a) * r - 8);
+    j.scale.setScalar(0.75 + (i % 3) * 0.28);
+    uwScene.add(j);
+    wildJellies.push({ group: j, baseY: j.position.y, phase: i * 1.3 });
   }
-  const BUBBLE_COUNT = 320;
-  const bubblePos = new Float32Array(BUBBLE_COUNT * 3);
+  const BUBBLE_COUNT = 520;
+  const bPos = new Float32Array(BUBBLE_COUNT * 3);
   for (let i = 0; i < BUBBLE_COUNT; i++) {
-    bubblePos[i * 3] = (Math.random() - 0.5) * 32;
-    bubblePos[i * 3 + 1] = Math.random() * 11;
-    bubblePos[i * 3 + 2] = -Math.random() * 110;
+    bPos[i * 3] = (Math.random() - 0.5) * 115;
+    bPos[i * 3 + 1] = Math.random() * 34;
+    bPos[i * 3 + 2] = (Math.random() - 0.5) * 115 - 10;
   }
   const bubbleGeo = new THREE.BufferGeometry();
-  bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bubblePos, 3));
-  const bubbles = new THREE.Points(
+  bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+  const bubblePoints = new THREE.Points(
     bubbleGeo,
     new THREE.PointsMaterial({
-      color: 0xe6ffff,
+      color: 0xcdfaff,
       map: haloTexture || null,
-      size: 0.24,
+      size: 0.34,
       transparent: true,
-      opacity: 0.66,
+      opacity: 0.72,
       depthWrite: false
     })
   );
-  uwScene.add(bubbles);
+  uwScene.add(bubblePoints);
+  const playerRoot = new THREE.Group();
+  playerRoot.position.set(0, 6.2, 8);
+  uwScene.add(playerRoot);
+  const avatars = {
+    jellyfish: createAvatarMesh('jellyfish', haloTexture),
+    dolphin: createAvatarMesh('dolphin', haloTexture),
+    tropical: createAvatarMesh('tropical', haloTexture),
+    turtle: createAvatarMesh('turtle', haloTexture),
+    manta: createAvatarMesh('manta', haloTexture)
+  };
+  Object.values(avatars).forEach((av) => {
+    av.visible = false;
+    playerRoot.add(av);
+  });
+  let currentCreature = 'jellyfish';
+  avatars[currentCreature].visible = true;
   let openFlag = false;
-  let freeLook = false;
-  let lookYaw = 0;
-  let lookPitch = 0.08;
+  let watchMode = false; // false = Third-Person Free Swim, true = Cinematic Watch Mode
+  let camYaw = 0;
+  let camPitch = 0.24;
+  let camDist = 7.5;
   let dragging = false;
   let lastPtr = { x: 0, y: 0 };
-  let travelZ = 0;
-  let lastLyricIdx = 0;
-  function ringNearestBells(silent = false) {
-    for (const s of segments) {
-      if (Math.abs(s.seg.position.z) < 28) {
-        for (const b of s.bells) {
-          b.boost = 1.0;
+  const keys = new Set();
+  const joyVec = { x: 0, y: 0, active: false };
+  let holdUp = false;
+  let holdDown = false;
+  let smoothYaw = 0;
+  function animateCreature(av, t, speedFactor) {
+    if (av.userData.type === 'jellyfish') {
+      const p = 1 + Math.sin(t * 2.6) * 0.12;
+      if (av.userData.bell) av.userData.bell.scale.set(p, 0.78 / p, p);
+      if (av.userData.tentacles) {
+        av.userData.tentacles.forEach((ten, idx) => {
+          ten.rotation.x = Math.sin(t * 2.4 + idx) * (0.08 + speedFactor * 0.14);
+          ten.rotation.z = Math.cos(t * 2.1 + idx) * (0.06 + speedFactor * 0.12);
+        });
+      }
+    } else if (av.userData.type === 'dolphin' || av.userData.type === 'tropical') {
+      if (av.userData.tailPivot) {
+        const freq = 5.0 + speedFactor * 7.5;
+        if (av.userData.type === 'dolphin') {
+          av.userData.tailPivot.rotation.x = Math.sin(t * freq) * 0.36;
+        } else {
+          av.userData.tailPivot.rotation.y = Math.sin(t * freq) * 0.42;
         }
       }
+    } else if (av.userData.type === 'turtle' && av.userData.flippers) {
+      av.userData.flippers.forEach((f) => {
+        f.mesh.rotation.z = f.side * (0.08 + Math.sin(t * (3.2 + speedFactor * 3)) * 0.38);
+      });
+    } else if (av.userData.type === 'manta' && av.userData.wings) {
+      av.userData.wings.forEach((w) => {
+        w.pivot.rotation.z = w.side * Math.sin(t * (2.6 + speedFactor * 2.8)) * 0.34;
+      });
     }
-    if (!silent && onPlayChime) onPlayChime();
   }
   function resize() {
     uwCamera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -23786,64 +24131,93 @@ function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
     if (!openFlag) return;
     const stepDt = Math.min(dt || 0.016, 0.05);
     const t = elapsed || 0;
-    const speed = 4.4;
-    travelZ += stepDt * speed;
-    seabedTex.offset.y = (travelZ / 260) * 24;
-    for (const item of segments) {
-      item.seg.position.z += stepDt * speed;
-      if (item.seg.position.z > 16) {
-        item.seg.position.z -= 6 * SEG_LEN;
-        ringNearestBells(true);
-        lastLyricIdx = (lastLyricIdx + 1) % LYRICS.length;
-        if (subtitleEl) subtitleEl.textContent = LYRICS[lastLyricIdx];
-      }
-      for (const b of item.bells) {
-        b.boost = Math.max(0, b.boost - stepDt * 0.45);
-        const amp = 0.14 + b.boost * 0.42;
-        b.pivot.rotation.z = Math.sin(t * (2.6 + b.boost * 4) + b.phase) * amp;
-      }
+    seabedTex.offset.x = (t * 0.014) % 1;
+    seabedTex.offset.y = (t * 0.011) % 1;
+    citadel.group.position.y = 14.5 + Math.sin(t * 0.65) * 0.75;
+    for (const fl of citadel.floaters) {
+      fl.mesh.position.y = fl.baseY + Math.sin(t * 0.9 + fl.phase) * 0.45;
     }
-    const fishX = Math.sin(t * 0.9) * 1.15;
-    const fishY = 1.55 + Math.sin(t * 1.45) * 0.32;
-    clownfish.position.set(fishX, fishY, 0);
-    clownfish.rotation.y = Math.PI + Math.cos(t * 0.9) * -0.14;
-    clownfish.rotation.z = Math.cos(t * 0.9) * 0.08;
-    tailPivot.rotation.y = Math.sin(t * 9.5) * 0.34;
-    for (const pf of pectFins) {
-      pf.mesh.rotation.y = pf.side * (-0.48 + Math.sin(t * 7.2) * 0.25);
+    plaza.giantJelly.position.y = 9.2 + Math.sin(t * 0.85) * 0.65;
+    animateCreature(plaza.giantJelly, t * 0.7, 0.25);
+    for (const k of kelpList) {
+      k.mesh.rotation.z = Math.sin(t * 1.1 + k.phase) * 0.09;
     }
-    for (const j of jellies) {
-      j.jelly.position.z += stepDt * (speed * 0.72);
-      if (j.jelly.position.z > 14) j.jelly.position.z -= 112;
-      j.jelly.position.y = j.baseY + Math.sin(t * 1.3 + j.phase) * 0.45;
-      const pulse = 1 + Math.sin(t * 2.8 + j.phase) * 0.12;
-      j.bell.scale.set(pulse, 0.78 / pulse, pulse);
+    for (const f of fishSchool) {
+      f.angle += stepDt * f.speed;
+      const x = Math.cos(f.angle) * f.radius;
+      const z = -10 + Math.sin(f.angle) * f.radius;
+      f.mesh.position.set(x, f.yOff + Math.sin(t * 1.5 + f.angle * 2) * 0.7, z);
+      f.mesh.rotation.y = -f.angle;
     }
-    for (const sf of schoolFish) {
-      sf.mesh.position.x += stepDt * sf.speed;
-      sf.mesh.position.y = sf.baseY + Math.sin(t * 2.2 + sf.offset) * 0.18;
-      if (sf.mesh.position.x > 16) sf.mesh.position.x = -16;
+    for (const wj of wildJellies) {
+      wj.group.position.y = wj.baseY + Math.sin(t * 0.9 + wj.phase) * 0.75;
+      animateCreature(wj.group, t + wj.phase, 0.15);
     }
-    const bPos = bubbleGeo.attributes.position;
+    const posAttr = bubbleGeo.attributes.position;
     for (let i = 0; i < BUBBLE_COUNT; i++) {
-      let y = bPos.getY(i) + stepDt * 0.65;
-      let z = bPos.getZ(i) + stepDt * (speed * 0.9);
-      if (y > 11) y = 0.2;
-      if (z > 10) z = -100;
-      bPos.setY(i, y);
-      bPos.setZ(i, z);
+      let y = posAttr.getY(i) + stepDt * 0.85;
+      if (y > 34) y = 0.5;
+      posAttr.setY(i, y);
     }
-    bPos.needsUpdate = true;
-    const camDist = 5.4;
-    const yaw = freeLook ? lookYaw : Math.sin(t * 0.35) * 0.08;
-    const pitch = freeLook ? lookPitch : 0.14;
-    uwCamera.position.set(
-      fishX * 0.55 + Math.sin(yaw) * camDist,
-      fishY + 1.15 + Math.sin(pitch) * 2.4,
-      Math.cos(yaw) * camDist
-    );
-    uwCamera.lookAt(fishX * 0.65, fishY + 0.35, -9.5);
+    posAttr.needsUpdate = true;
+    let moveMag = 0;
+    if (!watchMode) {
+      let fwd = 0;
+      let strafe = 0;
+      let vert = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) strafe += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) strafe -= 1;
+      if (keys.has('Space') || keys.has('KeyE') || holdUp) vert += 1;
+      if (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyQ') || holdDown) vert -= 1;
+      if (joyVec.active) {
+        strafe += joyVec.x;
+        fwd -= joyVec.y;
+      }
+      const len = Math.hypot(fwd, strafe);
+      if (len > 0.05) {
+        const nf = fwd / Math.max(1, len);
+        const ns = strafe / Math.max(1, len);
+        const swimSpeed = 11.5;
+        const dirX = -Math.sin(camYaw) * nf + Math.cos(camYaw) * ns;
+        const dirZ = -Math.cos(camYaw) * nf - Math.sin(camYaw) * ns;
+        playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x + dirX * swimSpeed * stepDt, -48, 48);
+        playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z + dirZ * swimSpeed * stepDt, -54, 42);
+        const targetAngle = Math.atan2(dirX, dirZ);
+        let diff = targetAngle - smoothYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        smoothYaw += diff * Math.min(1, stepDt * 7.5);
+        playerRoot.rotation.y = smoothYaw;
+        moveMag = Math.min(1, len);
+      }
+      if (vert !== 0) {
+        playerRoot.position.y = THREE.MathUtils.clamp(playerRoot.position.y + vert * 8.5 * stepDt, 1.4, 28);
+        moveMag = Math.max(moveMag, 0.5);
+      }
+      playerRoot.visible = true;
+      animateCreature(avatars[currentCreature], t, moveMag);
+      const cx = playerRoot.position.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+      const cy = Math.max(1.0, playerRoot.position.y + Math.sin(camPitch) * camDist + 1.2);
+      const cz = playerRoot.position.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+      uwCamera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, stepDt * 8));
+      uwCamera.lookAt(playerRoot.position.x, playerRoot.position.y + 0.5, playerRoot.position.z);
+    } else {
+      playerRoot.visible = false;
+      const orbA = t * 0.14;
+      uwCamera.position.set(Math.sin(orbA) * 38, 12.5 + Math.sin(t * 0.25) * 4.5, -8 + Math.cos(orbA) * 38);
+      uwCamera.lookAt(0, 6.5, -8);
+    }
     renderer.render(uwScene, uwCamera);
+  }
+  function selectCreature(type) {
+    if (!avatars[type]) return;
+    avatars[currentCreature].visible = false;
+    currentCreature = type;
+    avatars[currentCreature].visible = true;
+    creatureBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.creature === type));
+    if (onPlayChime) onPlayChime();
   }
   function open() {
     if (openFlag) return;
@@ -23852,71 +24226,130 @@ function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
     overlay.hidden = false;
     overlay.classList.add('is-open');
     resize();
-    if (subtitleEl) subtitleEl.textContent = LYRICS[0];
     if (onPlayChime) onPlayChime();
-    if (onShowToast) onShowToast('🐠 欢迎来到「海底小世界 · Ring the Reef」！穿过拱门聆听金色铃铛，拖拽可自由环顾海底～', 4200);
+    if (onShowToast) {
+      onShowToast('🌊 欢迎进入「奇幻深海世界」！底部可切换水母/海豚/珊瑚鱼/海龟/蝠鲼，WASD 或摇杆畅游探索！', 4800);
+    }
   }
   function close() {
     if (!openFlag) return;
     openFlag = false;
     dragging = false;
+    holdUp = false;
+    holdDown = false;
+    keys.clear();
     overlay.classList.remove('is-open');
     overlay.hidden = true;
     document.body.classList.remove('subworld-active');
   }
+  creatureBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectCreature(btn.dataset.creature);
+    });
+  });
+  if (camModeBtn) {
+    camModeBtn.addEventListener('click', () => {
+      watchMode = !watchMode;
+      camModeBtn.textContent = watchMode ? '🎬 模式：沉浸观赏' : '🎮 模式：第三人称畅游';
+      if (statusHintEl) {
+        statusHintEl.textContent = watchMode
+          ? '正在全景巡礼奇幻深海世界（漂浮水晶圣殿 · 贝壳宝塔 · 深海荧光广场 · 海底石拱门）'
+          : 'WASD / 左下角摇杆自由游动 · 拖拽旋转视角 · 底部切换变身水母/海豚/蝠鲼等海洋生物！';
+      }
+      if (onPlayChime) onPlayChime();
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (upBtn) {
+    upBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); holdUp = true; });
+    window.addEventListener('pointerup', () => { holdUp = false; });
+  }
+  if (downBtn) {
+    downBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); holdDown = true; });
+    window.addEventListener('pointerup', () => { holdDown = false; });
+  }
+  function updateJoystick(clientX, clientY) {
+    if (!joyEl || !joyKnob) return;
+    const rect = joyEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.38;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyVec.x = dx / maxR;
+    joyVec.y = dy / maxR;
+  }
+  if (joyEl) {
+    joyEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyVec.active = true;
+      updateJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (openFlag && joyVec.active) updateJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => {
+      if (joyVec.active) {
+        joyVec.active = false;
+        joyVec.x = 0;
+        joyVec.y = 0;
+        if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+    });
+  }
   function onPtrDown(e) {
     if (!openFlag) return;
-    if (e.target && e.target.closest('button')) return;
+    if (e.target && e.target.closest('button, .uw-joystick, .uw-creature-bar')) return;
     dragging = true;
     lastPtr = { x: e.clientX, y: e.clientY };
-    ringNearestBells(false);
   }
   function onPtrMove(e) {
     if (!openFlag || !dragging) return;
     const dx = e.clientX - lastPtr.x;
     const dy = e.clientY - lastPtr.y;
     lastPtr = { x: e.clientX, y: e.clientY };
-    freeLook = true;
-    lookYaw = THREE.MathUtils.clamp(lookYaw - dx * 0.0045, -1.1, 1.1);
-    lookPitch = THREE.MathUtils.clamp(lookPitch + dy * 0.0035, -0.25, 0.72);
-    if (camModeBtn) camModeBtn.textContent = '🎥 视角：自由环顾';
+    camYaw -= dx * 0.006;
+    camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.005, -0.35, 1.05);
   }
   function onPtrUp() {
     dragging = false;
   }
+  function onWheel(e) {
+    if (!openFlag || watchMode) return;
+    camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.01, 4.0, 22.0);
+  }
   function onKeyDown(e) {
-    if (openFlag && e.code === 'Escape') {
+    if (!openFlag) return;
+    if (e.code === 'Escape') {
       e.preventDefault();
       close();
+      return;
     }
+    keys.add(e.code);
   }
-  if (closeBtn) closeBtn.addEventListener('click', close);
-  if (bellBtn) {
-    bellBtn.addEventListener('click', () => {
-      ringNearestBells(false);
-      if (onShowToast) onShowToast('🔔 叮咚——海底拱门金色铜铃响起回声！', 2200);
-    });
-  }
-  if (camModeBtn) {
-    camModeBtn.addEventListener('click', () => {
-      freeLook = !freeLook;
-      if (!freeLook) {
-        lookYaw = 0;
-        lookPitch = 0.08;
-      }
-      camModeBtn.textContent = freeLook ? '🎥 视角：自由环顾' : '🎥 视角：跟随漫游';
-    });
+  function onKeyUp(e) {
+    keys.delete(e.code);
   }
   window.addEventListener('pointerdown', onPtrDown);
   window.addEventListener('pointermove', onPtrMove);
   window.addEventListener('pointerup', onPtrUp);
+  window.addEventListener('wheel', onWheel, { passive: true });
   window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
   function destroy() {
     close();
     window.removeEventListener('pointerdown', onPtrDown);
     window.removeEventListener('pointermove', onPtrMove);
     window.removeEventListener('pointerup', onPtrUp);
+    window.removeEventListener('wheel', onWheel);
     window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
   }
   return {
     open,
@@ -23930,6 +24363,319 @@ function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
   return { createUnderwaterWorld };
 })();
 const __mod_28 = (() => {
+/**
+ * Typewriter Night-Town Overlay (`打字机敲出圣诞夜城`)
+ * Triggered by long-pressing the Giant Christmas Tree Top Star in the Town Plaza.
+ * Modeled after the midnight-navy ASCII Typewriter Night-City reference:
+ *  - Upper ~42%: Christmas Town ASCII Skyline (Alpine Roofs, Grand Budapest Cupolas,
+ *    Central Christmas Tree + Top Star, Clock Tower Spire, Semperoper Dome, & Marquee Signs)
+ *  - Middle divider: Crisp dashed shoreline (`- - - - - -`)
+ *  - Lower-middle ~24%: Inverted upside-down animated water reflection shimmering with waves
+ *  - Bottom ~22%: Centered ASCII Mechanical Typewriter with glowing active keys & rising ink strokes
+ */
+const GLYPHS = 'QOMW8BZNHkr7:;.,';
+function buildChristmasTownSkylineGrid() {
+  const COLS = 72;
+  const ROWS = 19;
+  const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(' '));
+  const litMask = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+  const amberAlways = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+  function fillRect(c0, c1, r0, r1, density = 0.85, warmProb = 0.34, seedOff = 0) {
+    for (let r = Math.max(0, r0); r <= Math.min(ROWS - 1, r1); r++) {
+      for (let c = Math.max(0, c0); c <= Math.min(COLS - 1, c1); c++) {
+        const h = Math.abs(Math.sin(c * 12.9898 + r * 78.233 + seedOff) * 43758.5453) % 1;
+        if (c === c0 || c === c1 || r === r1) {
+          grid[r][c] = c === c0 || c === c1 ? ':' : '-';
+          continue;
+        }
+        if (h < density) {
+          const gi = Math.floor(((h * 97.3 + r * 3 + c * 5) % 1) * GLYPHS.length);
+          grid[r][c] = GLYPHS[gi];
+          if (((h * 19.7 + c * 0.13) % 1) < warmProb) {
+            litMask[r][c] = true;
+          }
+        } else {
+          grid[r][c] = '.';
+        }
+      }
+    }
+  }
+  fillRect(3, 10, 0, 7, 0.72, 0.32, 1);
+  grid[8][6] = '/'; grid[8][7] = '\\';
+  fillRect(10, 17, 0, 10, 0.78, 0.38, 2);
+  grid[11][13] = '^'; grid[12][13] = '*'; amberAlways[12][13] = true;
+  fillRect(17, 29, 0, 13, 0.84, 0.44, 3);
+  grid[14][20] = '^'; grid[15][20] = '*'; amberAlways[15][20] = true;
+  grid[14][26] = '^'; grid[15][26] = '*'; amberAlways[15][26] = true;
+  grid[14][23] = '|'; grid[15][23] = '✦'; amberAlways[15][23] = true;
+  fillRect(29, 34, 0, 6, 0.74, 0.35, 4);
+  for (let r = 1; r <= 12; r++) {
+    const half = Math.max(0, Math.round(((13 - r) / 12) * 3.4));
+    for (let c = 38 - half; c <= 38 + half; c++) {
+      grid[r][c] = (c + r) % 2 === 0 ? 'Q' : ((r % 3 === 0) ? 'O' : '*');
+      if ((r + c) % 3 === 0) litMask[r][c] = true;
+    }
+  }
+  grid[0][38] = '|';
+  grid[13][38] = '|'; amberAlways[13][38] = true;
+  grid[14][38] = '✦'; amberAlways[14][38] = true;
+  fillRect(43, 50, 0, 14, 0.82, 0.46, 5);
+  grid[12][46] = '('; grid[12][47] = 'O'; grid[12][48] = ')';
+  amberAlways[12][47] = true;
+  grid[15][46] = '/'; grid[15][47] = 'A'; grid[15][48] = '\\';
+  grid[16][47] = '|';
+  grid[17][47] = '*'; amberAlways[17][47] = true;
+  fillRect(51, 61, 0, 9, 0.78, 0.36, 6);
+  grid[10][55] = '('; grid[10][56] = 'M'; grid[10][57] = ')';
+  fillRect(61, 68, 0, 11, 0.74, 0.35, 7);
+  grid[12][64] = '^'; grid[13][64] = '·';
+  return { COLS, ROWS, grid, litMask, amberAlways };
+}
+const TYPEWRITER_LINES = [
+  '           =[====================]=',
+  '     ((:)___\\  \\  \\  |  |  /  /  /___(:))',
+  '      |      ---- CHRISTMAS TOWN ----      |',
+  '      |   1  2  3  4  5  6  7  8  9  0     |',
+  '      |  (Q)(W)(E)(R)(T)(Y)(U)(I)(O)(P)    |',
+  '      |   (A)(S)(D)(F)(G)(H)(J)(K)(L)      |',
+  '      |   (Z)(X)(C)(V)(B)(N)(M)(,)(.)(-)   |',
+  '      |      [_____________________]       |',
+  '      o====================================o'
+];
+function createTypewriterTownOverlay({ onPlayKeyClick, onPlayChime, onShowToast } = {}) {
+  const overlay = document.getElementById('typewriter-town-overlay');
+  const canvas = document.getElementById('typewriter-town-canvas');
+  const replayBtn = document.getElementById('btn-tw-replay');
+  const closeBtn = document.getElementById('btn-tw-close');
+  if (!overlay || !canvas) {
+    return { open: () => {}, close: () => {}, isOpen: () => false, destroy: () => {} };
+  }
+  const ctx = canvas.getContext('2d');
+  const city = buildChristmasTownSkylineGrid();
+  const stars = Array.from({ length: 44 }, (_, i) => ({
+    x: 0.06 + ((i * 193.7) % 88) / 100,
+    y: 0.04 + ((i * 73.1) % 34) / 100,
+    ch: i % 5 === 0 ? '✦' : (i % 2 === 0 ? '*' : '.'),
+    phase: i * 0.7
+  }));
+  let openFlag = false;
+  let rafId = 0;
+  let animTime = 0;
+  let lastNow = 0;
+  let buildProgress = 0; // 0..1 across typing animation (~3.4s)
+  let lastClickBucket = -1;
+  let activeKeyFlash = { ch: 'X', age: 0 };
+  let marqueeMsg = 'MERRY CHRISTMAS · ';
+  let verticalMsg = 'XMAS';
+  function triggerKey(ch = '') {
+    const upper = (ch || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random() * 26)]).toUpperCase();
+    activeKeyFlash = { ch: upper, age: 0.28 };
+    if (onPlayKeyClick) onPlayKeyClick();
+  }
+  function replay() {
+    animTime = 0;
+    buildProgress = 0;
+    lastClickBucket = -1;
+    if (onPlayChime) onPlayChime();
+  }
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(640, Math.round(window.innerWidth * dpr));
+    const h = Math.max(480, Math.round(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+  function drawFrame(dt) {
+    animTime += dt;
+    if (buildProgress < 1) {
+      buildProgress = Math.min(1, buildProgress + dt / 3.4);
+      const bucket = Math.floor(buildProgress * 38);
+      if (bucket !== lastClickBucket) {
+        lastClickBucket = bucket;
+        const sampleKeys = 'CHRISTMASTOWN2026XMASLIGHTWAVE';
+        triggerKey(sampleKeys[bucket % sampleKeys.length]);
+      }
+    }
+    if (activeKeyFlash.age > 0) {
+      activeKeyFlash.age = Math.max(0, activeKeyFlash.age - dt);
+    }
+    const w = canvas.width;
+    const h = canvas.height;
+    const t = animTime;
+    ctx.fillStyle = '#08101c';
+    ctx.fillRect(0, 0, w, h);
+    const centerGlow = ctx.createRadialGradient(w * 0.5, h * 0.48, 12, w * 0.5, h * 0.48, Math.min(w, h) * 0.46);
+    centerGlow.addColorStop(0, 'rgba(30, 56, 98, 0.22)');
+    centerGlow.addColorStop(1, 'rgba(8, 16, 28, 0)');
+    ctx.fillStyle = centerGlow;
+    ctx.fillRect(0, 0, w, h);
+    const cellW = Math.min(w * 0.0112, h * 0.017);
+    const rowH = cellW * 1.18;
+    const skylineW = city.COLS * cellW;
+    const originX = (w - skylineW) * 0.5;
+    const waterLineY = h * 0.49;
+    ctx.font = `600 ${Math.max(10, Math.round(cellW * 1.06))}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const starVis = Math.min(1, buildProgress * 1.35);
+    for (let i = 0; i < Math.floor(stars.length * starVis); i++) {
+      const s = stars[i];
+      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.8 + s.phase));
+      ctx.fillStyle = s.ch === '✦'
+        ? `rgba(255, 224, 130, ${(0.55 + tw * 0.42).toFixed(2)})`
+        : `rgba(182, 206, 238, ${(0.32 + tw * 0.46).toFixed(2)})`;
+      ctx.fillText(s.ch, s.x * w, s.y * h);
+    }
+    const revealCols = Math.ceil(city.COLS * Math.min(1, buildProgress * 1.05));
+    const scrollShift = Math.floor(t * 2.4);
+    for (let r = 0; r < city.ROWS; r++) {
+      const sy = waterLineY - (r + 1) * rowH;
+      for (let c = 0; c < revealCols; c++) {
+        let ch = city.grid[r][c];
+        let isMarquee = false;
+        if (r === 8 && c >= 19 && c <= 27 && buildProgress > 0.45) {
+          ch = marqueeMsg[(c - 19 + scrollShift) % marqueeMsg.length];
+          isMarquee = true;
+        }
+        if (c === 47 && r >= 4 && r <= 7 && buildProgress > 0.65) {
+          const vIdx = (7 - r + Math.floor(t * 1.6)) % verticalMsg.length;
+          ch = verticalMsg[vIdx];
+          isMarquee = true;
+        }
+        if (ch === ' ') continue;
+        const sx = originX + (c + 0.5) * cellW;
+        const waveGlow = 0.5 + 0.5 * Math.sin(t * 1.25 + c * 0.41 + r * 0.67);
+        const lit =
+          isMarquee ||
+          city.amberAlways[r][c] ||
+          (city.litMask[r][c] && buildProgress > 0.28 && waveGlow > 0.28);
+        if (lit) {
+          const alpha = isMarquee || city.amberAlways[r][c] ? 0.96 : 0.62 + waveGlow * 0.36;
+          ctx.fillStyle = `rgba(255, 218, 122, ${alpha.toFixed(2)})`;
+        } else {
+          ctx.fillStyle = 'rgba(176, 194, 222, 0.58)';
+        }
+        ctx.fillText(ch, sx, sy);
+        if (buildProgress > 0.34 && r < 15) {
+          const refFade = (1 - r / 15) * 0.66;
+          const waveDx =
+            Math.sin(t * 2.35 + r * 0.58 + c * 0.11) * (cellW * (0.45 + r * 0.14)) +
+            Math.cos(t * 1.4 - r * 0.42) * (cellW * 0.22);
+          const ry = waterLineY + (r + 1.35) * rowH;
+          if ((r + Math.floor(t * 2)) % 9 !== 0 || waveGlow > 0.45) {
+            ctx.fillStyle = lit
+              ? `rgba(255, 212, 114, ${(refFade * 0.88).toFixed(2)})`
+              : `rgba(148, 174, 212, ${(refFade * 0.42).toFixed(2)})`;
+            ctx.fillText(ch, sx + waveDx, ry);
+          }
+        }
+      }
+    }
+    ctx.fillStyle = 'rgba(196, 218, 246, 0.45)';
+    for (let c = 0; c < city.COLS; c += 2) {
+      ctx.fillText('-', originX + (c + 0.5) * cellW, waterLineY + rowH * 0.18);
+    }
+    if (buildProgress < 1 || activeKeyFlash.age > 0) {
+      const beamAlpha = buildProgress < 1 ? 0.32 : (activeKeyFlash.age / 0.28) * 0.42;
+      const beamGrad = ctx.createLinearGradient(0, h * 0.72, 0, h * 0.32);
+      beamGrad.addColorStop(0, `rgba(255, 216, 117, ${beamAlpha.toFixed(2)})`);
+      beamGrad.addColorStop(1, 'rgba(255, 216, 117, 0)');
+      ctx.strokeStyle = beamGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const targetX = originX + ((lastClickBucket * 3) % city.COLS) * cellW;
+      ctx.moveTo(w * 0.5, h * 0.73);
+      ctx.lineTo(targetX, h * 0.44);
+      ctx.stroke();
+    }
+    const twFontSize = Math.max(10, Math.round(Math.min(w * 0.0115, h * 0.0175)));
+    ctx.font = `600 ${twFontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+    const twRowH = twFontSize * 1.32;
+    const twStartY = h * 0.745;
+    TYPEWRITER_LINES.forEach((line, li) => {
+      const y = twStartY + li * twRowH;
+      const lineW = line.length * (twFontSize * 0.62);
+      const x0 = (w - lineW) * 0.5;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === ' ') continue;
+        const isLitKey =
+          activeKeyFlash.age > 0 &&
+          activeKeyFlash.ch === ch.toUpperCase() &&
+          li >= 3 &&
+          li <= 6;
+        ctx.fillStyle = isLitKey
+          ? '#ffd875'
+          : li === 2
+            ? 'rgba(255, 218, 128, 0.88)'
+            : 'rgba(202, 216, 238, 0.78)';
+        ctx.fillText(ch, x0 + (i + 0.5) * (twFontSize * 0.62), y);
+      }
+    });
+  }
+  function loop(now) {
+    if (!openFlag) return;
+    const dt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    resize();
+    drawFrame(dt);
+    rafId = requestAnimationFrame(loop);
+  }
+  function open() {
+    if (openFlag) return;
+    openFlag = true;
+    document.body.classList.add('subworld-active');
+    overlay.hidden = false;
+    overlay.classList.add('is-open');
+    resize();
+    replay();
+    lastNow = performance.now();
+    rafId = requestAnimationFrame(loop);
+    if (onShowToast) onShowToast('⌨️ 用打字机敲出一座亮灯倒影的圣诞夜城！可按键盘任意键敲击互动～', 4200);
+  }
+  function close() {
+    if (!openFlag) return;
+    openFlag = false;
+    overlay.classList.remove('is-open');
+    overlay.hidden = true;
+    document.body.classList.remove('subworld-active');
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  function onKeyDown(e) {
+    if (!openFlag) return;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key && e.key.length === 1) {
+      triggerKey(e.key);
+    }
+  }
+  if (replayBtn) replayBtn.addEventListener('click', replay);
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  canvas.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    triggerKey();
+  });
+  window.addEventListener('keydown', onKeyDown, true);
+  function destroy() {
+    close();
+    window.removeEventListener('keydown', onKeyDown, true);
+  }
+  return {
+    open,
+    close,
+    isOpen: () => openFlag,
+    destroy
+  };
+}
+  return { createTypewriterTownOverlay };
+})();
+const __mod_29 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -24767,9 +25513,52 @@ function playSantaReindeerHoHoHo() {
   } catch {
   }
 }
-  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
+/**
+ * Delicate quiet crystalline chime triggered subtly when winter breeze sways tree bells.
+ */
+function playSoftWindBellChime() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    playChimeNotes(
+      ctx,
+      [
+        { f: 1975.53, t: 0.0, d: 0.55 },
+        { f: 2637.02, t: 0.14, d: 0.68 },
+        { f: 2959.96, t: 0.3, d: 0.75 }
+      ],
+      0.036
+    );
+  } catch {
+  }
+}
+/**
+ * Crisp tactile mechanical typewriter keystroke click for the Typewriter Night-Town page.
+ */
+function playTypewriterKeyClick() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    playFilteredNoiseSweep(ctx, { startFreq: 2800, endFreq: 950, duration: 0.032, peakGain: 0.055, delay: 0 });
+    const thud = ctx.createOscillator();
+    const env = ctx.createGain();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(240 + Math.random() * 45, now);
+    thud.frequency.exponentialRampToValueAtTime(95, now + 0.038);
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.048, now + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    thud.connect(env);
+    env.connect(ctx.destination);
+    thud.start(now);
+    thud.stop(now + 0.05);
+  } catch {
+  }
+}
+  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_29 = (() => {
+const __mod_30 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -25025,6 +25814,7 @@ const { createThirdPersonController } = __mod_23;
 const { createUmbrellaSnowOverlay } = __mod_25;
 const { createSkiJumpGame } = __mod_26;
 const { createUnderwaterWorld } = __mod_27;
+const { createTypewriterTownOverlay } = __mod_28;
 const { PHOTO_FRAME_SHAPES } = __mod_15;
 const {
   carolStoryAudio,
@@ -25041,9 +25831,11 @@ const {
   playSantaReindeerHoHoHo,
   playScrollCloseSound,
   playScrollUnfurlSound,
+  playSoftWindBellChime,
+  playTypewriterKeyClick,
   townAmbienceAudio
-} = __mod_28;
-const { createHandGestureController } = __mod_29;
+} = __mod_29;
+const { createHandGestureController } = __mod_30;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -25131,7 +25923,20 @@ const townDecor = createTownDecor(haloTex, snowTex);
 scene.add(townDecor.group);
 const gingerbreadHouse = createGingerbreadHouse(haloTex);
 scene.add(gingerbreadHouse.group);
-const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex);
+const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
+  onWindBellChime: () => {
+    if (
+      worldUnlocked &&
+      currentWorld === 'town' &&
+      !umbrellaSnow.isOpen() &&
+      !skiJumpGame.isOpen() &&
+      !underwaterWorld.isOpen() &&
+      !typewriterTown.isOpen()
+    ) {
+      playSoftWindBellChime();
+    }
+  }
+});
 scene.add(treeAndGifts.group);
 scene.add(treeAndGifts.snowGlobeWorld);
 const carolCorner = createChristmasCarolCorner(haloTex);
@@ -26680,6 +27485,11 @@ const underwaterWorld = createUnderwaterWorld({
   onPlayChime: playMagicChime,
   onShowToast: showToast
 });
+const typewriterTown = createTypewriterTownOverlay({
+  onPlayKeyClick: playTypewriterKeyClick,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
 const uwEntryBtn = document.getElementById('btn-enter-underwater');
 if (uwEntryBtn) {
   uwEntryBtn.addEventListener('click', () => {
@@ -26813,11 +27623,27 @@ function cancelLongPress() {
 function startLongPressWatch(mode, targetIdx, clientX, clientY) {
   cancelLongPress();
   lpMode = mode;
-  lpDurationMs = mode === 'fairyLampAll' ? 750 : mode === 'scroll' ? 1000 : 2000;
+  lpDurationMs =
+    mode === 'fairyLampAll'
+      ? 750
+      : mode === 'townTreeStar'
+        ? 650
+        : mode === 'scroll'
+          ? 1000
+          : 2000;
   lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
-  if (lpLabel) lpLabel.textContent = mode === 'fairyLampAll' ? '全开' : mode === 'scroll' ? '编辑' : '原图';
+  if (lpLabel) {
+    lpLabel.textContent =
+      mode === 'fairyLampAll'
+        ? '全开'
+        : mode === 'townTreeStar'
+          ? '打字机'
+          : mode === 'scroll'
+            ? '编辑'
+            : '原图';
+  }
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
     lpRing.style.top = `${clientY}px`;
@@ -26837,6 +27663,9 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
         playMagicChime();
         const msg = townDecor.fairyLampVillage.triggerLampShow();
         showToast(msg, 6500);
+      } else if (doneMode === 'townTreeStar') {
+        playMagicChime();
+        typewriterTown.open();
       } else if (doneMode === 'scroll') {
         playScrollUnfurlSound();
         openScrollOverlayForPhoto(idx);
@@ -26868,11 +27697,15 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !terrainSculptor.isEnabled() &&
     !umbrellaSnow.isOpen() &&
     !skiJumpGame.isOpen() &&
-    !underwaterWorld.isOpen()
+    !underwaterWorld.isOpen() &&
+    !typewriterTown.isOpen() &&
+    !typewriterTown.isOpen()
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
       startLongPressWatch('fairyLampAll', hitMeta.lampIndex ?? 0, e.clientX, e.clientY);
+    } else if (hitMeta && hitMeta.type === 'townTreeStar') {
+      startLongPressWatch('townTreeStar', 0, e.clientX, e.clientY);
     }
   }
   if (worldUnlocked && currentWorld === 'photoWorld' && !sceneBuilder.isEnabled()) {
@@ -26929,7 +27762,16 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   }
 });
 renderer.domElement.addEventListener('click', (e) => {
-  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
+  if (
+    !worldUnlocked ||
+    sceneBuilder.isEnabled() ||
+    umbrellaSnow.isOpen() ||
+    skiJumpGame.isOpen() ||
+    underwaterWorld.isOpen() ||
+    typewriterTown.isOpen()
+  ) {
+    return;
+  }
   if (suppressNextClick) {
     suppressNextClick = false;
     return;
@@ -27065,7 +27907,10 @@ renderer.domElement.addEventListener('click', (e) => {
       showToast('🏮 【双击】这一盏路灯单独唤醒它里面的小动物；【长按】任意路灯可让全部小动物一起出来开派对！', 4600);
       break;
     case 'townChristmasTree':
-      showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
+      showToast('🎄 提示：【双击】大圣诞树打开「圣诞小镇剪影伞」；【长按顶星】用打字机敲出亮灯夜城！', 4800);
+      break;
+    case 'townTreeStar':
+      showToast('⭐ 提示：【长按】这颗圣诞树顶星，用打字机敲出一座亮灯倒影的圣诞夜城！', 4800);
       break;
     case 'skiMountain':
       showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入第一人称 3D「跳台滑雪」挑战房间排名！', 4800);
@@ -27083,7 +27928,7 @@ renderer.domElement.addEventListener('click', (e) => {
 let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen() || typewriterTown.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
   if (currentWorld === 'snowGlobe') {
     if (meta && meta.type === 'snowGlobeStar') {
@@ -27335,6 +28180,7 @@ function animate(nowTs) {
     !umbrellaSnow.isOpen() &&
     !skiJumpGame.isOpen() &&
     !underwaterWorld.isOpen() &&
+    !typewriterTown.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !tpActive &&

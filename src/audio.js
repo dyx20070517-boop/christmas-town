@@ -987,3 +987,53 @@ export function playSantaReindeerHoHoHo() {
     // ignore
   }
 }
+
+/**
+ * Delicate quiet crystalline chime triggered subtly when winter breeze sways tree bells.
+ */
+export function playSoftWindBellChime() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    playChimeNotes(
+      ctx,
+      [
+        { f: 1975.53, t: 0.0, d: 0.55 },
+        { f: 2637.02, t: 0.14, d: 0.68 },
+        { f: 2959.96, t: 0.3, d: 0.75 }
+      ],
+      0.036
+    );
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Crisp tactile mechanical typewriter keystroke click for the Typewriter Night-Town page.
+ */
+export function playTypewriterKeyClick() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Crisp mechanical clack transient
+    playFilteredNoiseSweep(ctx, { startFreq: 2800, endFreq: 950, duration: 0.032, peakGain: 0.055, delay: 0 });
+
+    const thud = ctx.createOscillator();
+    const env = ctx.createGain();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(240 + Math.random() * 45, now);
+    thud.frequency.exponentialRampToValueAtTime(95, now + 0.038);
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.048, now + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    thud.connect(env);
+    env.connect(ctx.destination);
+    thud.start(now);
+    thud.stop(now + 0.05);
+  } catch {
+    // ignore
+  }
+}

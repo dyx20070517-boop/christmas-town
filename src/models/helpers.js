@@ -445,6 +445,43 @@ export function createFairyPineTree({
   const pearlWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.25, metalness: 0.35 });
   const goldCapMat = new THREE.MeshStandardMaterial({ color: 0xffd566, roughness: 0.22, metalness: 0.85 });
 
+  // Staggered sequential shimmer pools for hero trees so ornaments & stars twinkle softly one after another
+  const bellList = [];
+  group.userData.bells = bellList;
+  const starPools = lightsBucket
+    ? [0, 1, 2, 3].map((sIdx) => {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x6ea6ca,
+          emissive: 0x9ce0ff,
+          emissiveIntensity: 0.25,
+          roughness: 0.32,
+          metalness: 0.28
+        });
+        lightsBucket.push({ mat, phase: sIdx * 1.57, kind: 'ornament' });
+        return mat;
+      })
+    : [dustyBlueMat];
+  const baublePools = lightsBucket
+    ? [0, 1, 2, 3].map((bIdx) => {
+        const base =
+          bIdx === 0
+            ? { color: 0x8f1d2c, emissive: 0xff6e7f }
+            : bIdx === 1
+              ? { color: 0x5f96b8, emissive: 0x88d4ff }
+              : bIdx === 2
+                ? { map: ornamentMats[bIdx % ornamentMats.length].map, color: 0xffffff, emissive: 0xffcf78 }
+                : { color: 0xb88936, emissive: 0xffe296 };
+        const mat = new THREE.MeshStandardMaterial({
+          ...base,
+          emissiveIntensity: 0.18,
+          roughness: 0.42,
+          metalness: 0.24
+        });
+        lightsBucket.push({ mat, phase: bIdx * 1.57 + 0.78, kind: 'ornament' });
+        return mat;
+      })
+    : null;
+
   const garlandPoints = [];
   const totalTiers = Math.max(5, layers + 1);
   let treeApexY = height;
@@ -499,8 +536,9 @@ export function createFairyPineTree({
 
       const kind = (i * 3 + j) % 6;
       if (kind === 0 && i < totalTiers - 1) {
-        // Signature Image-1 large sculptural Dusty-Blue 4-Point Star!
-        const blueStar = createFourPointStar(0.26 * ornScale, dustyBlueMat);
+        // Signature Image-1 large sculptural Dusty-Blue 4-Point Star with staggered soft twinkle!
+        const blueStarMat = starPools[(i + j) % starPools.length];
+        const blueStar = createFourPointStar(0.26 * ornScale, blueStarMat);
         blueStar.position.set(ox * 1.03, oy, oz * 1.03);
         blueStar.rotation.y = -ang + Math.PI / 2;
         group.add(blueStar);
@@ -521,17 +559,19 @@ export function createFairyPineTree({
         });
         group.add(cluster);
       } else if (kind === 2) {
-        // Sculpted 3D Golden Bell scaled proportionally!
+        // Sculpted 3D Golden Bell scaled proportionally (sways gently in wind gusts!)
         const bell = createChristmasBell(1.05 * ornScale);
         bell.position.set(ox, oy, oz);
         bell.rotation.y = -ang;
         bell.rotation.z = 0.14;
         group.add(bell);
+        bellList.push({ mesh: bell, baseRotZ: 0.14, phase: i * 1.1 + j * 0.7 });
       } else {
-        // Proportionally scaled Burgundy Velvet, Dusty-Blue, or Patterned Bauble with Gold Cap!
+        // Proportionally scaled Burgundy Velvet, Dusty-Blue, or Patterned Bauble with gentle staggered glow!
         const bRadius = (kind === 3 ? 0.135 : 0.115) * ornScale;
-        const bMat =
-          kind === 3
+        const bMat = baublePools
+          ? baublePools[(i + j) % baublePools.length]
+          : kind === 3
             ? burgundyVelvetMat
             : kind === 4
               ? dustyBlueMat
@@ -692,6 +732,9 @@ export function createLuxuryChristmasStar({
   jewel.position.y = starCenterY;
   starGroup.add(jewel);
 
+  starGroup.userData.starMat = champagneGoldMat;
+  starGroup.userData.crystalMat = crystalCoreMat;
+
   // 5. Soft warm starlight aura halo
   if (haloTexture) {
     const halo = new THREE.Sprite(
@@ -707,6 +750,7 @@ export function createLuxuryChristmasStar({
     halo.scale.set(outerR * 3.6, outerR * 3.6, 1);
     halo.position.y = starCenterY;
     starGroup.add(halo);
+    starGroup.userData.halo = halo;
   }
 
   return starGroup;

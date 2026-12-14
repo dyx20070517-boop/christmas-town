@@ -2845,7 +2845,72 @@ body.subworld-active .hud-bottom {
 }
 
 /* =========================================================================
-   3D UNDERWATER REEF WORLD OVERLAY (`海底小世界 · Ring the Reef`)
+   TYPEWRITER NIGHT-TOWN OVERLAY (`打字机敲出圣诞夜城`)
+   ========================================================================= */
+.typewriter-town-overlay[hidden] {
+  display: none !important;
+}
+
+.typewriter-town-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  background: #08101c;
+  user-select: none;
+}
+
+#typewriter-town-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.tw-top-actions {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 85;
+  display: flex;
+  gap: 10px;
+}
+
+.tw-btn {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 145, 0.34);
+  background: rgba(12, 20, 36, 0.78);
+  backdrop-filter: blur(10px);
+  color: #edf2fc;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tw-btn.primary {
+  background: linear-gradient(135deg, #ffd875, #d49b38);
+  color: #1c1303;
+  border-color: rgba(255, 232, 168, 0.78);
+}
+
+.tw-bottom-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 85;
+  margin: 0;
+  font-size: 12px;
+  color: rgba(235, 214, 158, 0.76);
+  pointer-events: none;
+  text-align: center;
+  width: min(92vw, 620px);
+}
+
+/* =========================================================================
+   3D FANTASY ABYSSAL SANCTUARY OVERLAY (`奇幻深海世界`)
    ========================================================================= */
 .underwater-overlay[hidden] {
   display: none !important;
@@ -2858,7 +2923,7 @@ body.subworld-active .hud-bottom {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px 22px 26px;
+  padding: 16px 22px 20px;
   pointer-events: none;
   user-select: none;
 }
@@ -2874,13 +2939,13 @@ body.subworld-active .hud-bottom {
 .uw-badge {
   padding: 9px 16px;
   border-radius: 999px;
-  background: rgba(16, 56, 62, 0.68);
-  border: 1px solid rgba(130, 236, 242, 0.42);
+  background: rgba(8, 34, 62, 0.72);
+  border: 1px solid rgba(112, 226, 255, 0.45);
   backdrop-filter: blur(10px);
-  color: #e6ffff;
+  color: #e6f8ff;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .uw-actions {
@@ -2892,10 +2957,10 @@ body.subworld-active .hud-bottom {
 .uw-btn {
   padding: 9px 15px;
   border-radius: 999px;
-  border: 1px solid rgba(162, 240, 244, 0.36);
-  background: rgba(14, 48, 54, 0.72);
+  border: 1px solid rgba(132, 228, 255, 0.36);
+  background: rgba(10, 40, 72, 0.76);
   backdrop-filter: blur(10px);
-  color: #ebffff;
+  color: #ebfbff;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -2904,26 +2969,116 @@ body.subworld-active .hud-bottom {
 
 .uw-btn:hover {
   transform: translateY(-1px);
-  background: rgba(32, 92, 102, 0.86);
+  background: rgba(24, 86, 132, 0.88);
 }
 
-.uw-btn.primary {
-  background: linear-gradient(135deg, #ffd257, #e59a1e);
-  color: #211603;
-  border-color: rgba(255, 232, 150, 0.75);
+.uw-bottom-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.uw-joystick {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(10, 42, 74, 0.56);
+  border: 1.5px solid rgba(125, 232, 255, 0.45);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.uw-joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(145, 240, 255, 0.35);
+}
+
+.uw-joy-knob {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6cf2ff, #2c92ff);
+  box-shadow: 0 0 14px rgba(108, 242, 255, 0.6);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+.uw-center-controls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.uw-creature-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.uw-creature-btn {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(132, 228, 255, 0.32);
+  background: rgba(8, 36, 66, 0.74);
+  backdrop-filter: blur(10px);
+  color: #daf6ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uw-creature-btn.is-active {
+  background: linear-gradient(135deg, #42e8ff, #2788ff);
+  color: #ffffff;
+  border-color: #9bf6ff;
+  box-shadow: 0 0 16px rgba(66, 232, 255, 0.55);
 }
 
 .uw-subtitle {
-  margin: 0 auto;
-  padding: 8px 20px;
+  margin: 0;
+  padding: 7px 18px;
   border-radius: 999px;
-  background: rgba(12, 42, 46, 0.62);
-  border: 1px solid rgba(255, 224, 130, 0.34);
+  background: rgba(8, 32, 58, 0.65);
+  border: 1px solid rgba(132, 228, 255, 0.28);
   backdrop-filter: blur(8px);
-  color: #ffe99e;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
+  color: #d6f7ff;
+  font-size: 12.5px;
+  font-weight: 500;
   text-align: center;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.uw-vert-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.uw-vert-btn {
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(132, 228, 255, 0.4);
+  background: rgba(10, 42, 74, 0.74);
+  backdrop-filter: blur(8px);
+  color: #ebfbff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
 }

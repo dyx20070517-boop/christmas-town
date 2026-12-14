@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612150035" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612150110" />
   <script type="importmap">
     {
       "imports": {
@@ -774,21 +774,52 @@
     </div>
   </section>
 
-  <!-- 3D Underwater Reef World Overlay (`海底小世界 · Ring the Reef`) -->
-  <section id="underwater-overlay" class="underwater-overlay" hidden aria-label="海底小世界">
+  <!-- Typewriter Night-Town Overlay (Long-press the Giant Christmas Tree Top Star!) -->
+  <section id="typewriter-town-overlay" class="typewriter-town-overlay" hidden aria-label="打字机敲出圣诞夜城">
+    <canvas id="typewriter-town-canvas"></canvas>
+    <div class="tw-top-actions">
+      <button id="btn-tw-replay" type="button" class="tw-btn primary">⌨️ 重新敲击夜城</button>
+      <button id="btn-tw-close" type="button" class="tw-btn">✕ 返回圣诞小镇</button>
+    </div>
+    <p class="tw-bottom-hint">✨ 长按圣诞树顶星唤醒 · 可按键盘字母或点击夜空敲击打字机，灯光与水波倒影会随节奏跃动</p>
+  </section>
+
+  <!-- 3D Fantasy Abyssal Underwater Sanctuary (`奇幻深海世界 · Abyssal Sanctuary`) -->
+  <section id="underwater-overlay" class="underwater-overlay" hidden aria-label="奇幻深海世界">
     <div class="uw-top">
       <div class="uw-badge">
-        <span>🐠 海底小世界 · Ring the Reef</span>
+        <span>🌊 奇幻深海世界 · Abyssal Sanctuary</span>
       </div>
       <div class="uw-actions">
-        <button id="btn-uw-ring-bell" type="button" class="uw-btn primary">🔔 敲响珊瑚铃</button>
-        <button id="btn-uw-cam-mode" type="button" class="uw-btn">🎥 视角：跟随漫游</button>
+        <button id="btn-uw-cam-mode" type="button" class="uw-btn">🎮 模式：第三人称畅游</button>
         <button id="btn-uw-close" type="button" class="uw-btn">✕ 浮出海面</button>
       </div>
     </div>
-    <p id="uw-subtitle" class="uw-subtitle">Down in the arcade where the oysters trade · 穿过珊瑚集市与珍珠贝壳</p>
+
+    <div class="uw-bottom-bar">
+      <div id="uw-joystick" class="uw-joystick" aria-label="海底自由移动摇杆">
+        <div class="uw-joy-ring"></div>
+        <div id="uw-joy-knob" class="uw-joy-knob">🫧</div>
+      </div>
+
+      <div class="uw-center-controls">
+        <div class="uw-creature-bar" aria-label="切换海洋生物形态">
+          <button type="button" class="uw-creature-btn is-active" data-creature="jellyfish">🪼 琉璃水母</button>
+          <button type="button" class="uw-creature-btn" data-creature="dolphin">🐬 蓝海海豚</button>
+          <button type="button" class="uw-creature-btn" data-creature="tropical">🐠 珊瑚蝶鱼</button>
+          <button type="button" class="uw-creature-btn" data-creature="turtle">🐢 碧海海龟</button>
+          <button type="button" class="uw-creature-btn" data-creature="manta">🦈 发光蝠鲼</button>
+        </div>
+        <p id="uw-subtitle" class="uw-subtitle">WASD / 左下角摇杆自由游动 · 拖拽旋转视角 · 底部切换变身水母/海豚/蝠鲼等海洋生物！</p>
+      </div>
+
+      <div class="uw-vert-btns">
+        <button id="btn-uw-up" type="button" class="uw-vert-btn">⬆️ 上升</button>
+        <button id="btn-uw-down" type="button" class="uw-vert-btn">⬇️ 下潜</button>
+      </div>
+    </div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612150035"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612150110"></script>
 </body>
 </html>

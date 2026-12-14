@@ -17,8 +17,9 @@ import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612140110';
 import { createUmbrellaSnowOverlay } from './umbrellaSnowOverlay.js?v=202612142250';
-import { createSkiJumpGame } from './skiJumpGame.js?v=202612150035';
-import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150035';
+import { createSkiJumpGame } from './skiJumpGame.js?v=202612150110';
+import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
+import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -35,6 +36,8 @@ import {
   playSantaReindeerHoHoHo,
   playScrollCloseSound,
   playScrollUnfurlSound,
+  playSoftWindBellChime,
+  playTypewriterKeyClick,
   townAmbienceAudio
 } from './audio.js?v=202612080220';
 import { createHandGestureController } from './handControl.js?v=202612071645';
@@ -157,7 +160,20 @@ scene.add(townDecor.group);
 const gingerbreadHouse = createGingerbreadHouse(haloTex);
 scene.add(gingerbreadHouse.group);
 
-const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex);
+const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
+  onWindBellChime: () => {
+    if (
+      worldUnlocked &&
+      currentWorld === 'town' &&
+      !umbrellaSnow.isOpen() &&
+      !skiJumpGame.isOpen() &&
+      !underwaterWorld.isOpen() &&
+      !typewriterTown.isOpen()
+    ) {
+      playSoftWindBellChime();
+    }
+  }
+});
 scene.add(treeAndGifts.group);
 scene.add(treeAndGifts.snowGlobeWorld);
 
@@ -1898,6 +1914,12 @@ const underwaterWorld = createUnderwaterWorld({
   onShowToast: showToast
 });
 
+const typewriterTown = createTypewriterTownOverlay({
+  onPlayKeyClick: playTypewriterKeyClick,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
 const uwEntryBtn = document.getElementById('btn-enter-underwater');
 if (uwEntryBtn) {
   uwEntryBtn.addEventListener('click', () => {
@@ -2052,11 +2074,27 @@ function cancelLongPress() {
 function startLongPressWatch(mode, targetIdx, clientX, clientY) {
   cancelLongPress();
   lpMode = mode;
-  lpDurationMs = mode === 'fairyLampAll' ? 750 : mode === 'scroll' ? 1000 : 2000;
+  lpDurationMs =
+    mode === 'fairyLampAll'
+      ? 750
+      : mode === 'townTreeStar'
+        ? 650
+        : mode === 'scroll'
+          ? 1000
+          : 2000;
   lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
-  if (lpLabel) lpLabel.textContent = mode === 'fairyLampAll' ? '全开' : mode === 'scroll' ? '编辑' : '原图';
+  if (lpLabel) {
+    lpLabel.textContent =
+      mode === 'fairyLampAll'
+        ? '全开'
+        : mode === 'townTreeStar'
+          ? '打字机'
+          : mode === 'scroll'
+            ? '编辑'
+            : '原图';
+  }
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
     lpRing.style.top = `${clientY}px`;
@@ -2076,6 +2114,9 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
         playMagicChime();
         const msg = townDecor.fairyLampVillage.triggerLampShow();
         showToast(msg, 6500);
+      } else if (doneMode === 'townTreeStar') {
+        playMagicChime();
+        typewriterTown.open();
       } else if (doneMode === 'scroll') {
         playScrollUnfurlSound();
         openScrollOverlayForPhoto(idx);
@@ -2101,7 +2142,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     isDraggingCamera = false;
     return;
   }
-  // In Town: long-press (0.75s) any fairy streetlamp or chairlift to unleash ALL streetlamp animals at once!
+  // In Town: long-press streetlamps OR the Giant Christmas Tree Top Star (`打字机敲出夜城`)!
   if (
     worldUnlocked &&
     currentWorld === 'town' &&
@@ -2109,11 +2150,15 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !terrainSculptor.isEnabled() &&
     !umbrellaSnow.isOpen() &&
     !skiJumpGame.isOpen() &&
-    !underwaterWorld.isOpen()
+    !underwaterWorld.isOpen() &&
+    !typewriterTown.isOpen() &&
+    !typewriterTown.isOpen()
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
       startLongPressWatch('fairyLampAll', hitMeta.lampIndex ?? 0, e.clientX, e.clientY);
+    } else if (hitMeta && hitMeta.type === 'townTreeStar') {
+      startLongPressWatch('townTreeStar', 0, e.clientX, e.clientY);
     }
   }
   // In Photo World:
@@ -2176,7 +2221,16 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 
 renderer.domElement.addEventListener('click', (e) => {
-  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
+  if (
+    !worldUnlocked ||
+    sceneBuilder.isEnabled() ||
+    umbrellaSnow.isOpen() ||
+    skiJumpGame.isOpen() ||
+    underwaterWorld.isOpen() ||
+    typewriterTown.isOpen()
+  ) {
+    return;
+  }
   if (suppressNextClick) {
     suppressNextClick = false;
     return;
@@ -2317,7 +2371,10 @@ renderer.domElement.addEventListener('click', (e) => {
       showToast('🏮 【双击】这一盏路灯单独唤醒它里面的小动物；【长按】任意路灯可让全部小动物一起出来开派对！', 4600);
       break;
     case 'townChristmasTree':
-      showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
+      showToast('🎄 提示：【双击】大圣诞树打开「圣诞小镇剪影伞」；【长按顶星】用打字机敲出亮灯夜城！', 4800);
+      break;
+    case 'townTreeStar':
+      showToast('⭐ 提示：【长按】这颗圣诞树顶星，用打字机敲出一座亮灯倒影的圣诞夜城！', 4800);
       break;
     case 'skiMountain':
       showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入第一人称 3D「跳台滑雪」挑战房间排名！', 4800);
@@ -2337,7 +2394,7 @@ let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen() || typewriterTown.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
 
   if (currentWorld === 'snowGlobe') {
@@ -2632,6 +2689,7 @@ function animate(nowTs) {
     !umbrellaSnow.isOpen() &&
     !skiJumpGame.isOpen() &&
     !underwaterWorld.isOpen() &&
+    !typewriterTown.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !tpActive &&

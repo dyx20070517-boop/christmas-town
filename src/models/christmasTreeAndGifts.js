@@ -16,7 +16,8 @@ import {
 import { createCarolCastAndPlay } from './carolStagePlay.js';
 import { createChristmasExpressTrain } from './christmasTrain.js';
 
-export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
+export function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
+  const { onWindBellChime = null } = opts;
   const group = new THREE.Group();
   tagEditable(group, '🎄 广场主圣诞树与礼盒');
   const twinklingLights = [];
@@ -41,8 +42,27 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
   tree.add(treeClickCone);
   tagInteractive(tree, {
     type: 'townChristmasTree',
-    label: '🎄 广场大圣诞树（双击打开「圣诞小镇剪影伞 · 灯光化雪」页面！）'
+    label: '🎄 广场大圣诞树（双击打开「圣诞小镇剪影伞」；长按顶星打开「打字机敲出夜城」！）'
   });
+
+  // Generous clickable/long-pressable hitbox around the Town Tree Top Star!
+  let townStarHit = null;
+  if (tree.userData.star) {
+    townStarHit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.76, 10, 10),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    townStarHit.position.copy(tree.userData.star.position).add(new THREE.Vector3(0, 0.55, 0));
+    tree.add(townStarHit);
+    tagInteractive(tree.userData.star, {
+      type: 'townTreeStar',
+      label: '⭐ 圣诞树顶星（长按用打字机敲出一座圣诞夜城！）'
+    });
+    tagInteractive(townStarHit, {
+      type: 'townTreeStar',
+      label: '⭐ 圣诞树顶星（长按用打字机敲出一座圣诞夜城！）'
+    });
+  }
   group.add(tree);
 
   // Warm golden tree glow
@@ -1053,6 +1073,8 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
   }
 
   // Batch static tree foliage, ornaments, garlands, and gift-box walls into minimal draw calls
+  // Exclude top star, wind-swaying bells, & animated gift parts + dynamic ornament/bulb materials!
+  const townBells = tree.userData.bells || [];
   mergeStaticMeshes(
     group,
     [
@@ -1060,7 +1082,10 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
       miniSleighPivot,
       stockingLeft,
       stockingRight,
-      ...hangingCookies.map((hc) => hc.pivot)
+      ...hangingCookies.map((hc) => hc.pivot),
+      ...(tree.userData.star ? [tree.userData.star] : []),
+      ...(townStarHit ? [townStarHit] : []),
+      ...townBells.map((b) => b.mesh)
     ],
     twinklingLights.map((l) => l.mat)
   );
@@ -1068,17 +1093,43 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture) {
   const _tailWorld = new THREE.Vector3();
   const _trainLookTarget = new THREE.Vector3();
   let sgSnowUploadAccum = 0;
+  let lastWindBellChimeElapsed = -9;
 
   function update(dt, elapsed) {
     if (group.visible) {
-      // Twinkle town tree fairy lights
+      // Gentle staggered sequential shimmer across stars, baubles, & micro bulbs (soft & atmospheric!)
       for (const l of twinklingLights) {
-        l.mat.emissiveIntensity = 0.85 + Math.sin(elapsed * 3.2 + l.phase) * 0.75;
+        const wave = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.18 - l.phase), 2.5);
+        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.14 + wave * 0.62 : 0.36 + wave * 0.88;
+      }
+
+      // Gentle top star breath
+      const starObj = tree.userData.star;
+      if (starObj && starObj.userData.starMat) {
+        const sb = 0.5 + 0.5 * Math.sin(elapsed * 1.35);
+        starObj.userData.starMat.emissiveIntensity = 0.58 + sb * 0.38;
+        if (starObj.userData.halo) {
+          starObj.userData.halo.material.opacity = 0.42 + sb * 0.24;
+        }
+      }
+
+      // Wind-swaying Christmas bells + delicate periodic wind chime sound during breeze peaks
+      for (const b of townBells) {
+        const gust = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * 0.52 + b.phase * 0.35), 2);
+        b.mesh.rotation.z = b.baseRotZ + Math.sin(elapsed * 2.6 + b.phase) * 0.13 * gust;
+      }
+      if (onWindBellChime && elapsed - lastWindBellChimeElapsed > 8.6) {
+        const globalGust = 0.5 + 0.5 * Math.sin(elapsed * 0.52);
+        if (globalGust > 0.84) {
+          lastWindBellChimeElapsed = elapsed;
+          onWindBellChime();
+        }
       }
     }
     if (snowGlobeWorld.visible) {
       for (const l of sgTreeLights) {
-        l.mat.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.5 + l.phase) * 0.8;
+        const wave = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.25 - l.phase), 2.4);
+        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.18 + wave * 0.65 : 0.42 + wave * 0.92;
       }
     }
 
