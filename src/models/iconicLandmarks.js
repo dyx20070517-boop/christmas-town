@@ -71,7 +71,7 @@ function makeWarmGlassMat(variant = 'warm') {
     map: tex,
     emissive: variant === 'menagerie' ? 0x8cd8e0 : 0xffc668,
     emissiveMap: tex,
-    emissiveIntensity: 0.9,
+    emissiveIntensity: 1.65,
     roughness: 0.18
   });
 }
@@ -230,10 +230,11 @@ export function createGrandBudapestHotel(haloTexture) {
     });
   });
 
-  // Central Grand Pavilion + Recessed Gold Entrance + "1875 GRAND BUDAPEST" Beveled Sign
+  // Central Grand Pavilion + Recessed Gold Entrance + Central Arched Window + "1875 GRAND BUDAPEST" Beveled Sign
   const centerPav = new THREE.Mesh(createRoundedBoxGeo(1.56, 4.22, 2.6, 0.05, 2), rosePink);
   centerPav.position.y = 0.24 + 2.11;
   addRecessedDoor(m, { x: 0, y: 0.24, z: 1.3, w: 0.78, h: 1.18, doorMat: goldMat, frameMat: creamWhite, glassTop: true });
+  addRecessedWindow(m, { x: 0, y: 3.72, z: 1.305, w: 0.56, h: 0.78, arched: true, variant: 'warm', frameMat: creamWhite });
   const doorCanopy = new THREE.Mesh(createRoundedBoxGeo(1.04, 0.08, 0.38, 0.02, 2), goldMat);
   doorCanopy.position.set(0, 1.52, 1.46);
 

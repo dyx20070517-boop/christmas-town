@@ -282,12 +282,20 @@ function createHumpbackWhale() {
   const bodyMesh = new THREE.Mesh(bodyGeo, dorsalMat);
   whale.add(bodyMesh);
 
-  // Cream ventral belly throat-pleat keel
-  const bellyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.86, 4.4, 8, 12), bellyMat);
+  // Streamlined cream ventral throat-pleat keel (tucked cleanly under the dorsal torso; Z rotated becomes height after rotation.x)
+  const bellyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.56, 3.6, 8, 12), bellyMat);
   bellyMesh.rotation.x = Math.PI / 2;
-  bellyMesh.scale.set(0.95, 0.62, 1);
-  bellyMesh.position.set(0, -0.26, 1.0);
+  bellyMesh.scale.set(0.76, 0.92, 0.52);
+  bellyMesh.position.set(0, -0.34, 0.95);
   whale.add(bellyMesh);
+
+  // Subtle dark eyes on each side of the rostrum
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0b1520, roughness: 0.25 });
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), eyeMat);
+    eye.position.set(side * 0.72, 0.14, 2.75);
+    whale.add(eye);
+  });
 
   // Long graceful humpback pectoral flippers
   [-1, 1].forEach((side) => {
@@ -354,12 +362,20 @@ function createLeapingDolphin() {
   );
   dolphin.add(new THREE.Mesh(bodyGeo, backMat));
 
-  // Pale underside
-  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.1, 6, 10), bellyMat);
+  // Tapered pale underside (tucked neatly underneath without protruding!)
+  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.95, 6, 10), bellyMat);
   belly.rotation.x = Math.PI / 2;
-  belly.scale.set(0.9, 0.55, 1);
-  belly.position.set(0, -0.04, 0.35);
+  belly.scale.set(0.78, 0.9, 0.52);
+  belly.position.set(0, -0.09, 0.32);
   dolphin.add(belly);
+
+  // Glossy dark eyes near the melon
+  const dEyeMat = new THREE.MeshStandardMaterial({ color: 0x09131c, roughness: 0.2 });
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 7), dEyeMat);
+    eye.position.set(side * 0.19, 0.08, 1.15);
+    dolphin.add(eye);
+  });
 
   // Curved dorsal fin
   const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 8), backMat);
@@ -384,8 +400,226 @@ function createLeapingDolphin() {
 }
 
 /**
+ * Builds the 3D Illuminated Ski Resort, Chairlift, Snowboard Lodge, & Stadium Ski Jump Arena
+ * (`雪山滑雪场 + 跳台滑雪`) tucked behind the Moon Snow Mountain!
+ */
+function createSkiResortAndJumpArena() {
+  const arena = new THREE.Group();
+
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.72 });
+  const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0x6f4b2f, roughness: 0.78 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x3b485a, roughness: 0.42, metalness: 0.68 });
+  const neonCyanMat = new THREE.MeshStandardMaterial({
+    color: 0x4df4ff,
+    emissive: 0x2de8ff,
+    emissiveIntensity: 2.0,
+    roughness: 0.2
+  });
+  const barrierRedMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.55 });
+  const barrierWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+
+  // 1. Snow Mound Base Platform + Steep High-Altitude Ski Jump Ramp (summit +Z down to launch -Z)
+  const mound = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 14.5, 5.2, 18), snowMat);
+  mound.position.set(0, 2.2, 7.5);
+  arena.add(mound);
+
+  // Steep in-run chute sloping down toward -Z
+  const rampLen = 20.0;
+  const rampGeo = createRoundedBoxGeo(4.4, 0.7, rampLen, 0.14, 1);
+  const ramp = new THREE.Mesh(rampGeo, snowMat);
+  ramp.position.set(0, 7.6, -1.2);
+  ramp.rotation.x = 0.44; // slopes down along -Z
+  arena.add(ramp);
+
+  // Red & white striped guardrails + alternating glowing blue/red gate poles along ramp sides
+  [-1, 1].forEach((side) => {
+    for (let i = 0; i < 8; i++) {
+      const f = i / 7;
+      const pz = THREE.MathUtils.lerp(7.2, -9.4, f);
+      const py = THREE.MathUtils.lerp(11.8, 3.6, f) + 0.55;
+      const railSeg = new THREE.Mesh(
+        createRoundedBoxGeo(0.22, 0.55, 1.9, 0.04, 1),
+        i % 2 === 0 ? barrierRedMat : barrierWhiteMat
+      );
+      railSeg.position.set(side * 2.28, py, pz);
+      railSeg.rotation.x = 0.44;
+      arena.add(railSeg);
+
+      if (i % 2 === 1) {
+        const poleMat = new THREE.MeshStandardMaterial({
+          color: side < 0 ? 0x4aa8ff : 0xff5464,
+          emissive: side < 0 ? 0x1d78ff : 0xe02840,
+          emissiveIntensity: 1.5,
+          roughness: 0.28
+        });
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 8), poleMat);
+        pole.position.set(side * 2.48, py + 0.55, pz);
+        arena.add(pole);
+      }
+    }
+  });
+
+  // Summit yellow start bar + red >> chevron arch
+  const startBar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.08, 4.4, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffaa00, emissiveIntensity: 1.1 })
+  );
+  startBar.rotation.z = Math.PI / 2;
+  startBar.position.set(0, 12.6, 7.2);
+  arena.add(startBar);
+
+  // Glowing Cyan-Blue Launch Gate (`起跳门`) at the takeoff lip
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(0, 3.85, -9.8);
+  [-2.35, 2.35].forEach((gx) => {
+    const post = new THREE.Mesh(createRoundedBoxGeo(0.28, 3.2, 0.28, 0.04, 1), neonCyanMat);
+    post.position.set(gx, 1.6, 0);
+    gateGroup.add(post);
+  });
+  const gateHeader = new THREE.Mesh(createRoundedBoxGeo(5.1, 0.36, 0.34, 0.05, 1), neonCyanMat);
+  gateHeader.position.set(0, 3.2, 0);
+  gateGroup.add(gateHeader);
+  arena.add(gateGroup);
+
+  // 2. Multi-Colored Distance Striped Landing Slope (`黄/橙/红/绿/蓝` zones + checkered finish!)
+  const landGroup = new THREE.Group();
+  landGroup.position.set(0, 1.85, -18.5);
+  landGroup.rotation.x = 0.22;
+  const bandColors = [0xffe066, 0xff9f43, 0xff5d6c, 0x38d399, 0x3fa9f5];
+  bandColors.forEach((col, idx) => {
+    const band = new THREE.Mesh(
+      createRoundedBoxGeo(6.4, 0.25, 3.2, 0.04, 1),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.32, roughness: 0.6 })
+    );
+    band.position.set(0, 0, 6.4 - idx * 3.2);
+    landGroup.add(band);
+  });
+  // Checkered finish arch
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 12; col++) {
+      ctx.fillStyle = (r + col) % 2 === 0 ? '#ffffff' : '#1b2230';
+      ctx.fillRect(col * 22, r * 32, 22, 32);
+    }
+  }
+  const checkerTex = new THREE.CanvasTexture(c);
+  checkerTex.colorSpace = THREE.SRGBColorSpace;
+  const finishBanner = new THREE.Mesh(
+    new THREE.BoxGeometry(6.8, 1.1, 0.2),
+    new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.4 })
+  );
+  finishBanner.position.set(0, 2.2, -9.2);
+  [-3.25, 3.25].forEach((fx) => {
+    const fPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.6, 8), steelMat);
+    fPost.position.set(fx, 1.1, -9.2);
+    landGroup.add(fPost);
+  });
+  landGroup.add(finishBanner);
+  arena.add(landGroup);
+
+  // 3. Wooden Ski Lodge (`选雪板` wooden cabin + warm window + 4 colorful snowboards on rack)
+  const lodge = new THREE.Group();
+  lodge.position.set(-7.2, 0.4, -3.5);
+  lodge.rotation.y = 0.28;
+  const deck = new THREE.Mesh(createRoundedBoxGeo(5.6, 0.32, 4.6, 0.05, 1), deckWoodMat);
+  deck.position.y = 0.16;
+  const cabin = new THREE.Mesh(createRoundedBoxGeo(4.0, 2.4, 3.2, 0.06, 1), deckWoodMat);
+  cabin.position.set(0, 1.5, -0.3);
+  const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.7, 4), snowMat);
+  cabinRoof.rotation.y = Math.PI / 4;
+  cabinRoof.scale.set(1.1, 1, 0.92);
+  cabinRoof.position.set(0, 3.4, -0.3);
+  const cabinWin = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 0.95),
+    new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: 0xffb84d, emissiveIntensity: 1.5 })
+  );
+  cabinWin.position.set(0, 1.55, 1.32);
+  lodge.add(deck, cabin, cabinRoof, cabinWin);
+
+  // 4-board Snowboard Rack outside the ski lodge
+  const boardColors = [0xff4d6d, 0x38d9f5, 0xffd166, 0xa864fd];
+  boardColors.forEach((bCol, idx) => {
+    const board = new THREE.Mesh(
+      createRoundedBoxGeo(0.32, 1.55, 0.06, 0.025, 1),
+      new THREE.MeshStandardMaterial({ color: bCol, emissive: bCol, emissiveIntensity: 0.28, roughness: 0.3 })
+    );
+    board.position.set(-1.6 + idx * 0.52, 1.1, 1.75);
+    board.rotation.x = -0.18;
+    lodge.add(board);
+  });
+  arena.add(lodge);
+
+  // 4. Two-Seater Ski Chairlift (`双人索道缆车`) ascending beside the jump ramp
+  const liftChairs = [];
+  [-7.0, 7.0].forEach((tz, ti) => {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, ti === 0 ? 5.6 : 11.4, 8), steelMat);
+    tower.position.set(5.4, ti === 0 ? 2.8 : 5.7, tz);
+    const cross = new THREE.Mesh(createRoundedBoxGeo(2.8, 0.24, 0.28, 0.03, 1), steelMat);
+    cross.position.set(5.4, ti === 0 ? 5.4 : 11.1, tz);
+    arena.add(tower, cross);
+  });
+  const cableLen = 15.6;
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, cableLen, 6), steelMat);
+  cable.position.set(5.4, 8.25, 0);
+  cable.rotation.x = Math.PI / 2 - Math.atan2(5.7, 14.0);
+  arena.add(cable);
+  [0, 0.5].forEach((phase) => {
+    const ch = new THREE.Group();
+    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.25, 6), steelMat);
+    hanger.position.y = -0.6;
+    const seat = new THREE.Mesh(
+      createRoundedBoxGeo(1.1, 0.14, 0.55, 0.03, 1),
+      new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.5 })
+    );
+    seat.position.y = -1.2;
+    const back = new THREE.Mesh(createRoundedBoxGeo(1.1, 0.55, 0.12, 0.03, 1), barrierRedMat);
+    back.position.set(0, -0.95, 0.22);
+    ch.add(hanger, seat, back);
+    arena.add(ch);
+    liftChairs.push({ group: ch, phase });
+  });
+
+  // 5. Twin Tall Stadium Floodlight Towers illuminating the Ski Jump
+  [-5.2, 5.2].forEach((fx) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 13.5, 8), steelMat);
+    pole.position.set(fx, 6.75, -10.5);
+    const head = new THREE.Mesh(
+      createRoundedBoxGeo(2.2, 0.85, 0.38, 0.04, 1),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff5d8, emissiveIntensity: 2.2 })
+    );
+    head.position.set(fx, 13.4, -10.3);
+    head.rotation.x = 0.45;
+    arena.add(pole, head);
+  });
+
+  // 6. Framing Snowy Pine Trees around the Ski Slope
+  [[-9.5, 0.4, 3.0], [9.5, 0.5, 1.5], [-10.2, 0.3, -12.0], [9.8, 0.3, -13.5]].forEach(([px, py, pz], idx) => {
+    const tree = createFairyPineTree(haloTexture, 0.72 + (idx % 2) * 0.18, idx % 2 === 0 ? 'silver' : 'frost');
+    tree.position.set(px, py, pz);
+    arena.add(tree);
+  });
+
+  function updateSkiArena(elapsed) {
+    for (const cItem of liftChairs) {
+      const t = (elapsed * 0.12 + cItem.phase) % 1;
+      const tri = 1 - Math.abs(t * 2 - 1); // smooth 0..1..0 cable glide
+      cItem.group.position.set(
+        5.4,
+        THREE.MathUtils.lerp(5.4, 11.1, tri),
+        THREE.MathUtils.lerp(-7.0, 7.0, tri)
+      );
+    }
+  }
+
+  return { arena, updateSkiArena };
+}
+
+/**
  * Builds the Northern Ocean Behind the Mountains, 3 Pastel-Blue Coastal Christmas Cottages
- * (per both Reference Images), Breaching Whale, and 3 Leaping Dolphins!
+ * (per both Reference Images), Breaching Whale, 3 Leaping Dolphins, and Ski Jump Resort!
  */
 export function createSeasideWorld(haloTexture) {
   const group = new THREE.Group();
@@ -500,7 +734,19 @@ export function createSeasideWorld(haloTexture) {
     return { ...cfg, mesh: d, wasAbove: false };
   });
 
+  // 5. 3D Illuminated Ski Resort & Floodlit Ski Jump Arena (`雪山后滑雪场 + 跳台滑雪`)
+  const { arena: skiArena, updateSkiArena } = createSkiResortAndJumpArena();
+  skiArena.position.set(48, 0.25, -80);
+  skiArena.rotation.y = 0.26;
+  tagEditable(skiArena, '⛷️ 北国雪山跳台滑雪场');
+  tagInteractive(skiArena, {
+    type: 'skiMountain',
+    label: '⛷️ 跳台滑雪竞技场（双击雪山或跳台立刻进入「跳台滑雪」小游戏！）'
+  });
+  group.add(skiArena);
+
   function update(dt, elapsed) {
+    updateSkiArena(elapsed);
     // Scroll wave ripples smoothly toward shore
     waveTex.offset.x = (elapsed * 0.018) % 1;
     waveTex.offset.y = (elapsed * 0.032) % 1;

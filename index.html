@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612142358" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612150015" />
   <script type="importmap">
     {
       "imports": {
@@ -735,6 +735,46 @@
     </div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612142359"></script>
+  <!-- Twilight Aurora Ski Jump Mini-Game Overlay (Double-Click Snow Mountain or 3D Ski Jump!) -->
+  <section id="ski-jump-overlay" class="ski-jump-overlay" hidden aria-label="跳台滑雪小游戏">
+    <canvas id="ski-jump-canvas"></canvas>
+
+    <div class="ski-jump-top">
+      <div class="ski-jump-title">
+        <span>⛷️ 跳台滑雪 · AURORA SKI JUMP</span>
+        <span id="ski-jump-phase-badge" class="ski-phase-badge">准备出发</span>
+      </div>
+      <div class="ski-jump-metrics">
+        <div class="ski-metric"><span>速度</span><b id="ski-jump-speed">0 km/h</b></div>
+        <div class="ski-metric"><span>距离</span><b id="ski-jump-distance">0.0 m</b></div>
+      </div>
+      <button id="ski-jump-close-btn" type="button" class="ski-close-btn">✕ 退出雪场</button>
+    </div>
+
+    <aside class="ski-leaderboard" aria-label="房间排名">
+      <div class="ski-lb-header">🏆 房间排名</div>
+      <div id="ski-leaderboard-rows" class="ski-lb-rows"></div>
+    </aside>
+
+    <div id="ski-jump-result" class="ski-jump-result" hidden></div>
+
+    <div class="ski-jump-bottom">
+      <div class="ski-board-rack">
+        <span class="ski-rack-label">选雪板：</span>
+        <button type="button" class="ski-board-chip is-active" data-board="aurora">❄️ 极光蓝</button>
+        <button type="button" class="ski-board-chip" data-board="flame">🔥 烈焰红</button>
+        <button type="button" class="ski-board-chip" data-board="gold">⭐ 流金星</button>
+        <button type="button" class="ski-board-chip" data-board="nebula">🌌 星云紫</button>
+      </div>
+      <div id="ski-jump-hint" class="ski-jump-hint">点击「出发滑雪」或在雪道狂点屏幕 / 按空格加速！</div>
+      <div class="ski-jump-cta">
+        <button id="ski-jump-start-btn" type="button" class="ski-btn primary">⛷️ 出发滑雪</button>
+        <button id="ski-jump-action-btn" type="button" class="ski-btn action" hidden>🔥 加速滑行！(狂点/Space)</button>
+        <button id="ski-jump-restart-btn" type="button" class="ski-btn primary" hidden>🔄 再跳一次</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612150015"></script>
 </body>
 </html>

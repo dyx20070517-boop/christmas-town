@@ -1482,7 +1482,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     return heavySnow;
   }
 
-  // Batch static perimeter trees, plaza stones, and fences into minimal draw calls (keep snowTerrain sculptable!)
+  // Batch static perimeter trees, plaza stones, and fences into minimal draw calls (keep snowTerrain & seaside animated creatures excluded!)
   mergeStaticMeshes(group, [
     snowTerrain,
     snowman1,
@@ -1490,6 +1490,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     fairyLampVillage.group,
     townCarousel.group,
     alpineBackdrop.group,
+    seasideWorld.group,
     ...musicians.map((m) => m.mesh)
   ]);
 

@@ -270,6 +270,10 @@ function createMeiliSnowMountainRange() {
   );
   mountainMesh.position.set(0, 1.8, -58);
   mountainMesh.userData.sculptableMountain = true;
+  tagInteractive(mountainMesh, {
+    type: 'skiMountain',
+    label: '⛷️ 梅里雪山滑雪场与跳台滑雪（双击雪山进入「跳台滑雪」小游戏！）'
+  });
   mountainGroup.add(mountainMesh);
   const sculptMeshes = [mountainMesh];
 
@@ -301,6 +305,10 @@ function createMeiliSnowMountainRange() {
     flank.position.set(side * 66, 0.8, -18);
     flank.rotation.y = side * -Math.PI * 0.42;
     flank.userData.sculptableMountain = true;
+    tagInteractive(flank, {
+      type: 'skiMountain',
+      label: '⛷️ 雪山侧翼滑道与跳台滑雪（双击进入「跳台滑雪」小游戏！）'
+    });
     mountainGroup.add(flank);
     sculptMeshes.push(flank);
   });

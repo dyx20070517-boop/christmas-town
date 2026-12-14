@@ -370,17 +370,37 @@ export function addRecessedWindow(parent, {
   const innerW = Math.max(0.2, w - frameT * 1.4);
   const innerH = Math.max(0.2, h - frameT * 1.4);
 
-  // 1. TRUE 3D RECESSED INTERIOR ROOM BOX (visible through semi-transparent glass!)
+  // 1. TRUE 3D RECESSED INTERIOR ROOM BOX (plus flush front warm-glow interior pane so opaque wall boxes never occlude the glow)
+  const glTex = createInteriorGlassTexture(variant);
   const interiorWallMat = new THREE.MeshStandardMaterial({
-    color: variant === 'menagerie' ? 0xffe4a0 : 0xffe2a4,
-    emissive: variant === 'menagerie' ? 0xffc86a : 0xffba4c,
-    emissiveIntensity: variant === 'menagerie' ? 1.35 : 1.45,
-    roughness: 0.72,
+    color: variant === 'menagerie' ? 0xffe8a8 : 0xffe6a6,
+    emissive: variant === 'menagerie' ? 0xffcb66 : 0xffbd48,
+    emissiveMap: glTex,
+    emissiveIntensity: variant === 'menagerie' ? 1.65 : 1.75,
+    roughness: 0.45,
     side: THREE.BackSide
   });
   const roomBox = new THREE.Mesh(new THREE.BoxGeometry(innerW, innerH, roomD), interiorWallMat);
   roomBox.position.z = -roomD * 0.5 + 0.01;
   g.add(roomBox);
+
+  const backdropMat = new THREE.MeshStandardMaterial({
+    map: glTex,
+    color: 0xffffff,
+    emissive: variant === 'menagerie' ? 0x8ce8ee : 0xffbe4a,
+    emissiveMap: glTex,
+    emissiveIntensity: variant === 'menagerie' ? 1.55 : 1.7,
+    roughness: 0.25
+  });
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), backdropMat);
+  backdrop.position.z = 0.028;
+  g.add(backdrop);
+
+  if (arched) {
+    const archGlass = new THREE.Mesh(new THREE.CircleGeometry(w * 0.42, 16, 0, Math.PI), backdropMat);
+    archGlass.position.set(0, h * 0.42, 0.029);
+    g.add(archGlass);
+  }
 
   // Tiny warm glowing interior ceiling lamp inside the room
   const lampBulb = new THREE.Mesh(
@@ -474,19 +494,19 @@ export function addRecessedWindow(parent, {
     g.add(miniTree, miniStar);
   }
 
-  // 2. TRUE SEMI-TRANSPARENT GLASS PANE (Lets you see straight into the 3D interior while glowing warmly!)
+  // 2. TRUE SEMI-TRANSPARENT GLASS PANE (Lets you see warm glowing interior while catching subtle highlights)
   const glassMat = new THREE.MeshStandardMaterial({
     color: variant === 'menagerie' ? 0xdff6fa : 0xfff4d8,
     emissive: variant === 'menagerie' ? 0xffcb6e : 0xffbe52,
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.62,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.34,
     roughness: 0.08,
     metalness: 0.18,
     depthWrite: false
   });
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), glassMat);
-  glass.position.z = 0.022;
+  glass.position.z = 0.036;
   g.add(glass);
 
   // 3. Outer beveled stone/wood surround rails (left, right, top)

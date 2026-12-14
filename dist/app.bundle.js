@@ -2271,16 +2271,34 @@ function addRecessedWindow(parent, {
   const revealD = 0.12;
   const innerW = Math.max(0.2, w - frameT * 1.4);
   const innerH = Math.max(0.2, h - frameT * 1.4);
+  const glTex = createInteriorGlassTexture(variant);
   const interiorWallMat = new THREE.MeshStandardMaterial({
-    color: variant === 'menagerie' ? 0xffe4a0 : 0xffe2a4,
-    emissive: variant === 'menagerie' ? 0xffc86a : 0xffba4c,
-    emissiveIntensity: variant === 'menagerie' ? 1.35 : 1.45,
-    roughness: 0.72,
+    color: variant === 'menagerie' ? 0xffe8a8 : 0xffe6a6,
+    emissive: variant === 'menagerie' ? 0xffcb66 : 0xffbd48,
+    emissiveMap: glTex,
+    emissiveIntensity: variant === 'menagerie' ? 1.65 : 1.75,
+    roughness: 0.45,
     side: THREE.BackSide
   });
   const roomBox = new THREE.Mesh(new THREE.BoxGeometry(innerW, innerH, roomD), interiorWallMat);
   roomBox.position.z = -roomD * 0.5 + 0.01;
   g.add(roomBox);
+  const backdropMat = new THREE.MeshStandardMaterial({
+    map: glTex,
+    color: 0xffffff,
+    emissive: variant === 'menagerie' ? 0x8ce8ee : 0xffbe4a,
+    emissiveMap: glTex,
+    emissiveIntensity: variant === 'menagerie' ? 1.55 : 1.7,
+    roughness: 0.25
+  });
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), backdropMat);
+  backdrop.position.z = 0.028;
+  g.add(backdrop);
+  if (arched) {
+    const archGlass = new THREE.Mesh(new THREE.CircleGeometry(w * 0.42, 16, 0, Math.PI), backdropMat);
+    archGlass.position.set(0, h * 0.42, 0.029);
+    g.add(archGlass);
+  }
   const lampBulb = new THREE.Mesh(
     new THREE.SphereGeometry(Math.min(0.055, innerW * 0.12), 8, 6),
     new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffd268, emissiveIntensity: 2.2 })
@@ -2367,15 +2385,15 @@ function addRecessedWindow(parent, {
   const glassMat = new THREE.MeshStandardMaterial({
     color: variant === 'menagerie' ? 0xdff6fa : 0xfff4d8,
     emissive: variant === 'menagerie' ? 0xffcb6e : 0xffbe52,
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.62,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.34,
     roughness: 0.08,
     metalness: 0.18,
     depthWrite: false
   });
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), glassMat);
-  glass.position.z = 0.022;
+  glass.position.z = 0.036;
   g.add(glass);
   [-1, 1].forEach((s) => {
     const jamb = new THREE.Mesh(createRoundedBoxGeo(frameT, h + 0.02, revealD, 0.015, 1), fMat);
@@ -4762,6 +4780,10 @@ function createMeiliSnowMountainRange() {
   );
   mountainMesh.position.set(0, 1.8, -58);
   mountainMesh.userData.sculptableMountain = true;
+  tagInteractive(mountainMesh, {
+    type: 'skiMountain',
+    label: '⛷️ 梅里雪山滑雪场与跳台滑雪（双击雪山进入「跳台滑雪」小游戏！）'
+  });
   mountainGroup.add(mountainMesh);
   const sculptMeshes = [mountainMesh];
   [-1, 1].forEach((side) => {
@@ -4791,6 +4813,10 @@ function createMeiliSnowMountainRange() {
     flank.position.set(side * 66, 0.8, -18);
     flank.rotation.y = side * -Math.PI * 0.42;
     flank.userData.sculptableMountain = true;
+    tagInteractive(flank, {
+      type: 'skiMountain',
+      label: '⛷️ 雪山侧翼滑道与跳台滑雪（双击进入「跳台滑雪」小游戏！）'
+    });
     mountainGroup.add(flank);
     sculptMeshes.push(flank);
   });
@@ -5262,11 +5288,17 @@ function createHumpbackWhale() {
   );
   const bodyMesh = new THREE.Mesh(bodyGeo, dorsalMat);
   whale.add(bodyMesh);
-  const bellyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.86, 4.4, 8, 12), bellyMat);
+  const bellyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.56, 3.6, 8, 12), bellyMat);
   bellyMesh.rotation.x = Math.PI / 2;
-  bellyMesh.scale.set(0.95, 0.62, 1);
-  bellyMesh.position.set(0, -0.26, 1.0);
+  bellyMesh.scale.set(0.76, 0.92, 0.52);
+  bellyMesh.position.set(0, -0.34, 0.95);
   whale.add(bellyMesh);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0b1520, roughness: 0.25 });
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), eyeMat);
+    eye.position.set(side * 0.72, 0.14, 2.75);
+    whale.add(eye);
+  });
   [-1, 1].forEach((side) => {
     const finGeo = createTaperedCurveGeo(
       [
@@ -5323,11 +5355,17 @@ function createLeapingDolphin() {
     12
   );
   dolphin.add(new THREE.Mesh(bodyGeo, backMat));
-  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.1, 6, 10), bellyMat);
+  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.95, 6, 10), bellyMat);
   belly.rotation.x = Math.PI / 2;
-  belly.scale.set(0.9, 0.55, 1);
-  belly.position.set(0, -0.04, 0.35);
+  belly.scale.set(0.78, 0.9, 0.52);
+  belly.position.set(0, -0.09, 0.32);
   dolphin.add(belly);
+  const dEyeMat = new THREE.MeshStandardMaterial({ color: 0x09131c, roughness: 0.2 });
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 7), dEyeMat);
+    eye.position.set(side * 0.19, 0.08, 1.15);
+    dolphin.add(eye);
+  });
   const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 8), backMat);
   dorsal.position.set(0, 0.46, -0.05);
   dorsal.rotation.x = -0.45;
@@ -5346,8 +5384,198 @@ function createLeapingDolphin() {
   return dolphin;
 }
 /**
+ * Builds the 3D Illuminated Ski Resort, Chairlift, Snowboard Lodge, & Stadium Ski Jump Arena
+ * (`雪山滑雪场 + 跳台滑雪`) tucked behind the Moon Snow Mountain!
+ */
+function createSkiResortAndJumpArena() {
+  const arena = new THREE.Group();
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.72 });
+  const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0x6f4b2f, roughness: 0.78 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x3b485a, roughness: 0.42, metalness: 0.68 });
+  const neonCyanMat = new THREE.MeshStandardMaterial({
+    color: 0x4df4ff,
+    emissive: 0x2de8ff,
+    emissiveIntensity: 2.0,
+    roughness: 0.2
+  });
+  const barrierRedMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.55 });
+  const barrierWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+  const mound = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 14.5, 5.2, 18), snowMat);
+  mound.position.set(0, 2.2, 7.5);
+  arena.add(mound);
+  const rampLen = 20.0;
+  const rampGeo = createRoundedBoxGeo(4.4, 0.7, rampLen, 0.14, 1);
+  const ramp = new THREE.Mesh(rampGeo, snowMat);
+  ramp.position.set(0, 7.6, -1.2);
+  ramp.rotation.x = 0.44; // slopes down along -Z
+  arena.add(ramp);
+  [-1, 1].forEach((side) => {
+    for (let i = 0; i < 8; i++) {
+      const f = i / 7;
+      const pz = THREE.MathUtils.lerp(7.2, -9.4, f);
+      const py = THREE.MathUtils.lerp(11.8, 3.6, f) + 0.55;
+      const railSeg = new THREE.Mesh(
+        createRoundedBoxGeo(0.22, 0.55, 1.9, 0.04, 1),
+        i % 2 === 0 ? barrierRedMat : barrierWhiteMat
+      );
+      railSeg.position.set(side * 2.28, py, pz);
+      railSeg.rotation.x = 0.44;
+      arena.add(railSeg);
+      if (i % 2 === 1) {
+        const poleMat = new THREE.MeshStandardMaterial({
+          color: side < 0 ? 0x4aa8ff : 0xff5464,
+          emissive: side < 0 ? 0x1d78ff : 0xe02840,
+          emissiveIntensity: 1.5,
+          roughness: 0.28
+        });
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 8), poleMat);
+        pole.position.set(side * 2.48, py + 0.55, pz);
+        arena.add(pole);
+      }
+    }
+  });
+  const startBar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.08, 4.4, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffaa00, emissiveIntensity: 1.1 })
+  );
+  startBar.rotation.z = Math.PI / 2;
+  startBar.position.set(0, 12.6, 7.2);
+  arena.add(startBar);
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(0, 3.85, -9.8);
+  [-2.35, 2.35].forEach((gx) => {
+    const post = new THREE.Mesh(createRoundedBoxGeo(0.28, 3.2, 0.28, 0.04, 1), neonCyanMat);
+    post.position.set(gx, 1.6, 0);
+    gateGroup.add(post);
+  });
+  const gateHeader = new THREE.Mesh(createRoundedBoxGeo(5.1, 0.36, 0.34, 0.05, 1), neonCyanMat);
+  gateHeader.position.set(0, 3.2, 0);
+  gateGroup.add(gateHeader);
+  arena.add(gateGroup);
+  const landGroup = new THREE.Group();
+  landGroup.position.set(0, 1.85, -18.5);
+  landGroup.rotation.x = 0.22;
+  const bandColors = [0xffe066, 0xff9f43, 0xff5d6c, 0x38d399, 0x3fa9f5];
+  bandColors.forEach((col, idx) => {
+    const band = new THREE.Mesh(
+      createRoundedBoxGeo(6.4, 0.25, 3.2, 0.04, 1),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.32, roughness: 0.6 })
+    );
+    band.position.set(0, 0, 6.4 - idx * 3.2);
+    landGroup.add(band);
+  });
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 12; col++) {
+      ctx.fillStyle = (r + col) % 2 === 0 ? '#ffffff' : '#1b2230';
+      ctx.fillRect(col * 22, r * 32, 22, 32);
+    }
+  }
+  const checkerTex = new THREE.CanvasTexture(c);
+  checkerTex.colorSpace = THREE.SRGBColorSpace;
+  const finishBanner = new THREE.Mesh(
+    new THREE.BoxGeometry(6.8, 1.1, 0.2),
+    new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.4 })
+  );
+  finishBanner.position.set(0, 2.2, -9.2);
+  [-3.25, 3.25].forEach((fx) => {
+    const fPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.6, 8), steelMat);
+    fPost.position.set(fx, 1.1, -9.2);
+    landGroup.add(fPost);
+  });
+  landGroup.add(finishBanner);
+  arena.add(landGroup);
+  const lodge = new THREE.Group();
+  lodge.position.set(-7.2, 0.4, -3.5);
+  lodge.rotation.y = 0.28;
+  const deck = new THREE.Mesh(createRoundedBoxGeo(5.6, 0.32, 4.6, 0.05, 1), deckWoodMat);
+  deck.position.y = 0.16;
+  const cabin = new THREE.Mesh(createRoundedBoxGeo(4.0, 2.4, 3.2, 0.06, 1), deckWoodMat);
+  cabin.position.set(0, 1.5, -0.3);
+  const cabinRoof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.7, 4), snowMat);
+  cabinRoof.rotation.y = Math.PI / 4;
+  cabinRoof.scale.set(1.1, 1, 0.92);
+  cabinRoof.position.set(0, 3.4, -0.3);
+  const cabinWin = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 0.95),
+    new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: 0xffb84d, emissiveIntensity: 1.5 })
+  );
+  cabinWin.position.set(0, 1.55, 1.32);
+  lodge.add(deck, cabin, cabinRoof, cabinWin);
+  const boardColors = [0xff4d6d, 0x38d9f5, 0xffd166, 0xa864fd];
+  boardColors.forEach((bCol, idx) => {
+    const board = new THREE.Mesh(
+      createRoundedBoxGeo(0.32, 1.55, 0.06, 0.025, 1),
+      new THREE.MeshStandardMaterial({ color: bCol, emissive: bCol, emissiveIntensity: 0.28, roughness: 0.3 })
+    );
+    board.position.set(-1.6 + idx * 0.52, 1.1, 1.75);
+    board.rotation.x = -0.18;
+    lodge.add(board);
+  });
+  arena.add(lodge);
+  const liftChairs = [];
+  [-7.0, 7.0].forEach((tz, ti) => {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, ti === 0 ? 5.6 : 11.4, 8), steelMat);
+    tower.position.set(5.4, ti === 0 ? 2.8 : 5.7, tz);
+    const cross = new THREE.Mesh(createRoundedBoxGeo(2.8, 0.24, 0.28, 0.03, 1), steelMat);
+    cross.position.set(5.4, ti === 0 ? 5.4 : 11.1, tz);
+    arena.add(tower, cross);
+  });
+  const cableLen = 15.6;
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, cableLen, 6), steelMat);
+  cable.position.set(5.4, 8.25, 0);
+  cable.rotation.x = Math.PI / 2 - Math.atan2(5.7, 14.0);
+  arena.add(cable);
+  [0, 0.5].forEach((phase) => {
+    const ch = new THREE.Group();
+    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.25, 6), steelMat);
+    hanger.position.y = -0.6;
+    const seat = new THREE.Mesh(
+      createRoundedBoxGeo(1.1, 0.14, 0.55, 0.03, 1),
+      new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.5 })
+    );
+    seat.position.y = -1.2;
+    const back = new THREE.Mesh(createRoundedBoxGeo(1.1, 0.55, 0.12, 0.03, 1), barrierRedMat);
+    back.position.set(0, -0.95, 0.22);
+    ch.add(hanger, seat, back);
+    arena.add(ch);
+    liftChairs.push({ group: ch, phase });
+  });
+  [-5.2, 5.2].forEach((fx) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 13.5, 8), steelMat);
+    pole.position.set(fx, 6.75, -10.5);
+    const head = new THREE.Mesh(
+      createRoundedBoxGeo(2.2, 0.85, 0.38, 0.04, 1),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff5d8, emissiveIntensity: 2.2 })
+    );
+    head.position.set(fx, 13.4, -10.3);
+    head.rotation.x = 0.45;
+    arena.add(pole, head);
+  });
+  [[-9.5, 0.4, 3.0], [9.5, 0.5, 1.5], [-10.2, 0.3, -12.0], [9.8, 0.3, -13.5]].forEach(([px, py, pz], idx) => {
+    const tree = createFairyPineTree(haloTexture, 0.72 + (idx % 2) * 0.18, idx % 2 === 0 ? 'silver' : 'frost');
+    tree.position.set(px, py, pz);
+    arena.add(tree);
+  });
+  function updateSkiArena(elapsed) {
+    for (const cItem of liftChairs) {
+      const t = (elapsed * 0.12 + cItem.phase) % 1;
+      const tri = 1 - Math.abs(t * 2 - 1); // smooth 0..1..0 cable glide
+      cItem.group.position.set(
+        5.4,
+        THREE.MathUtils.lerp(5.4, 11.1, tri),
+        THREE.MathUtils.lerp(-7.0, 7.0, tri)
+      );
+    }
+  }
+  return { arena, updateSkiArena };
+}
+/**
  * Builds the Northern Ocean Behind the Mountains, 3 Pastel-Blue Coastal Christmas Cottages
- * (per both Reference Images), Breaching Whale, and 3 Leaping Dolphins!
+ * (per both Reference Images), Breaching Whale, 3 Leaping Dolphins, and Ski Jump Resort!
  */
 function createSeasideWorld(haloTexture) {
   const group = new THREE.Group();
@@ -5448,7 +5676,17 @@ function createSeasideWorld(haloTexture) {
     group.add(d);
     return { ...cfg, mesh: d, wasAbove: false };
   });
+  const { arena: skiArena, updateSkiArena } = createSkiResortAndJumpArena();
+  skiArena.position.set(48, 0.25, -80);
+  skiArena.rotation.y = 0.26;
+  tagEditable(skiArena, '⛷️ 北国雪山跳台滑雪场');
+  tagInteractive(skiArena, {
+    type: 'skiMountain',
+    label: '⛷️ 跳台滑雪竞技场（双击雪山或跳台立刻进入「跳台滑雪」小游戏！）'
+  });
+  group.add(skiArena);
   function update(dt, elapsed) {
+    updateSkiArena(elapsed);
     waveTex.offset.x = (elapsed * 0.018) % 1;
     waveTex.offset.y = (elapsed * 0.032) % 1;
     const wCycle = 11.0;
@@ -6809,6 +7047,7 @@ function createTownDecor(haloTexture, snowTexture) {
     fairyLampVillage.group,
     townCarousel.group,
     alpineBackdrop.group,
+    seasideWorld.group,
     ...musicians.map((m) => m.mesh)
   ]);
   const SETTLED_SNOW_COUNT = 850;
@@ -14992,7 +15231,7 @@ function makeWarmGlassMat(variant = 'warm') {
     map: tex,
     emissive: variant === 'menagerie' ? 0x8cd8e0 : 0xffc668,
     emissiveMap: tex,
-    emissiveIntensity: 0.9,
+    emissiveIntensity: 1.65,
     roughness: 0.18
   });
 }
@@ -15125,6 +15364,7 @@ function createGrandBudapestHotel(haloTexture) {
   const centerPav = new THREE.Mesh(createRoundedBoxGeo(1.56, 4.22, 2.6, 0.05, 2), rosePink);
   centerPav.position.y = 0.24 + 2.11;
   addRecessedDoor(m, { x: 0, y: 0.24, z: 1.3, w: 0.78, h: 1.18, doorMat: goldMat, frameMat: creamWhite, glassTop: true });
+  addRecessedWindow(m, { x: 0, y: 3.72, z: 1.305, w: 0.56, h: 0.78, arched: true, variant: 'warm', frameMat: creamWhite });
   const doorCanopy = new THREE.Mesh(createRoundedBoxGeo(1.04, 0.08, 0.38, 0.02, 2), goldMat);
   doorCanopy.position.set(0, 1.52, 1.46);
   const signTex = makeTextPlaqueTexture(['1875', 'GRAND BUDAPEST'], {
@@ -22410,6 +22650,574 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
 })();
 const __mod_26 = (() => {
 /**
+ * Interactive Twilight Aurora Ski Jump Mini-Game (`跳台滑雪`)
+ * Modeled after the user's ZEPETO / Xiaohongshu Ski Jump reference:
+ *  - Orange-pink twilight horizon fading into starry night blue & green-violet aurora borealis
+ *  - Illuminated ski jump ramp with red-white striped guardrails, glowing blue/red gate poles,
+ *    summit >> speed chevrons, glowing cyan Launch Gate (`起跳门`), & stadium floodlights
+ *  - Tap / Space to accelerate downhill (`出发后加速点屏幕`), jump at the cyan Launch Gate
+ *    (`快到终点及时点起跳`), soar through aurora mist, land on multi-colored distance stripes,
+ *    and compete on the persistent `房间排名` leaderboard!
+ */
+const STORAGE_KEY = 'christmas-town-ski-leaderboard-v1';
+const DEFAULT_BOARD = [
+  { name: 'K._', score: 5737, meters: 148.5, board: '极光蓝' },
+  { name: 'W1未弋', score: 2320, meters: 86.2, board: '烈焰红' },
+  { name: '雪山小驯鹿', score: 1980, meters: 74.8, board: '流金星' },
+  { name: '极光旅人', score: 1640, meters: 63.4, board: '星云紫' }
+];
+const BOARDS = [
+  { id: 'aurora', name: '极光蓝', color: '#38e8ff', accent: '#1282ff', boost: 1.04, lift: 1.05 },
+  { id: 'flame', name: '烈焰红', color: '#ff4d6d', accent: '#ff9f1c', boost: 1.08, lift: 0.98 },
+  { id: 'gold', name: '流金星', color: '#ffd166', accent: '#f77f00', boost: 1.03, lift: 1.06 },
+  { id: 'nebula', name: '星云紫', color: '#b565ff', accent: '#5e60ce', boost: 1.01, lift: 1.09 }
+];
+function loadLeaderboard() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_BOARD.map((r) => ({ ...r }));
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.length) return DEFAULT_BOARD.map((r) => ({ ...r }));
+    return parsed
+      .filter((r) => r && typeof r.name === 'string' && Number.isFinite(Number(r.score)))
+      .map((r) => ({
+        name: r.name,
+        score: Math.round(Number(r.score)),
+        meters: Number(r.meters) || 0,
+        board: r.board || '极光蓝',
+        isSelf: !!r.isSelf
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+  } catch {
+    return DEFAULT_BOARD.map((r) => ({ ...r }));
+  }
+}
+function saveLeaderboard(rows) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows.slice(0, 6)));
+  } catch {
+  }
+}
+function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
+  const overlay = document.getElementById('ski-jump-overlay');
+  const canvas = document.getElementById('ski-jump-canvas');
+  const closeBtn = document.getElementById('ski-jump-close-btn');
+  const startBtn = document.getElementById('ski-jump-start-btn');
+  const actionBtn = document.getElementById('ski-jump-action-btn');
+  const restartBtn = document.getElementById('ski-jump-restart-btn');
+  const phaseBadge = document.getElementById('ski-jump-phase-badge');
+  const speedEl = document.getElementById('ski-jump-speed');
+  const distEl = document.getElementById('ski-jump-distance');
+  const hintEl = document.getElementById('ski-jump-hint');
+  const resultBanner = document.getElementById('ski-jump-result');
+  const leaderboardBody = document.getElementById('ski-leaderboard-rows');
+  const boardButtons = Array.from(document.querySelectorAll('.ski-board-chip'));
+  if (!overlay || !canvas) {
+    return { open: () => {}, close: () => {}, isOpen: () => false, destroy: () => {} };
+  }
+  const ctx = canvas.getContext('2d');
+  let leaderboard = loadLeaderboard();
+  let selectedBoard = BOARDS[0];
+  let openFlag = false;
+  let rafId = 0;
+  let lastTime = 0;
+  const stars = Array.from({ length: 78 }, (_, i) => ({
+    x: ((i * 193.7) % 100) / 100,
+    y: ((i * 73.1) % 52) / 100,
+    r: 0.9 + (i % 3) * 0.65,
+    tw: i * 0.8
+  }));
+  const snow = Array.from({ length: 72 }, (_, i) => ({
+    x: ((i * 137.5) % 100) / 100,
+    y: ((i * 89.3) % 100) / 100,
+    s: 0.7 + (i % 4) * 0.45,
+    sp: 0.08 + (i % 5) * 0.03
+  }));
+  const windStreaks = [];
+  const state = {
+    phase: 'ready', // 'ready' | 'inrun' | 'flight' | 'landed'
+    progress: 0, // 0 -> 1 along in-run ramp (gate center at 0.86)
+    speed: 0, // km/h (0..138)
+    tapBurst: 0,
+    jumpRating: '',
+    jumpMult: 1.0,
+    flightT: 0,
+    flightDur: 2.35,
+    flightX: 0,
+    flightY: 0,
+    meters: 0,
+    score: 0,
+    elapsed: 0
+  };
+  function getSelfName() {
+    const raw = typeof getPlayerName === 'function' ? getPlayerName() : '';
+    return (raw && String(raw).trim()) || '我 (圣诞镇长)';
+  }
+  function renderLeaderboard() {
+    if (!leaderboardBody) return;
+    const selfName = getSelfName();
+    leaderboardBody.innerHTML = leaderboard
+      .slice(0, 5)
+      .map((row, idx) => {
+        const isMe = row.isSelf || row.name === selfName;
+        const safeName = row.name.replace(/[<>&"]/g, '');
+        return `<div class="ski-lb-row${isMe ? ' is-self' : ''}">
+          <span class="ski-lb-rank">第${idx + 1}名</span>
+          <span class="ski-lb-name">${safeName}</span>
+          <span class="ski-lb-score">${row.score}</span>
+        </div>`;
+      })
+      .join('');
+  }
+  function recordScore(score, meters) {
+    const selfName = getSelfName();
+    const prevIdx = leaderboard.findIndex((r) => r.isSelf || r.name === selfName);
+    if (prevIdx >= 0) {
+      if (score >= leaderboard[prevIdx].score) {
+        leaderboard[prevIdx] = { name: selfName, score, meters, board: selectedBoard.name, isSelf: true };
+      }
+    } else {
+      leaderboard.push({ name: selfName, score, meters, board: selectedBoard.name, isSelf: true });
+    }
+    leaderboard.sort((a, b) => b.score - a.score);
+    leaderboard = leaderboard.slice(0, 6);
+    saveLeaderboard(leaderboard);
+    renderLeaderboard();
+  }
+  function syncHud() {
+    if (speedEl) speedEl.textContent = `${Math.round(state.speed)} km/h`;
+    if (distEl) distEl.textContent = `${state.meters.toFixed(1)} m`;
+    if (state.phase === 'ready') {
+      if (phaseBadge) phaseBadge.textContent = '准备出发 · 选雪板';
+      if (hintEl) hintEl.textContent = '点击「出发滑雪」或在雪道按 空格 / 点击屏幕 疯狂加速！';
+      if (startBtn) startBtn.hidden = false;
+      if (actionBtn) actionBtn.hidden = true;
+      if (restartBtn) restartBtn.hidden = true;
+    } else if (state.phase === 'inrun') {
+      const inGate = state.progress >= 0.72 && state.progress <= 0.96;
+      if (phaseBadge) phaseBadge.textContent = inGate ? '⚡ 起跳门就在前方！' : '🔥 助滑加速中';
+      if (hintEl) {
+        hintEl.textContent = inGate
+          ? '快到发光起跳门啦！立刻点击起跳 / 按 Space 腾空飞跃！'
+          : '出发后疯狂点击屏幕或连按 Space 加速滑行！';
+      }
+      if (startBtn) startBtn.hidden = true;
+      if (actionBtn) {
+        actionBtn.hidden = false;
+        actionBtn.textContent = inGate ? '🦘 立即起跳！(Space)' : '🔥 加速滑行！(狂点/Space)';
+        actionBtn.classList.toggle('is-jump-window', inGate);
+      }
+      if (restartBtn) restartBtn.hidden = true;
+    } else if (state.phase === 'flight') {
+      if (phaseBadge) phaseBadge.textContent = `✨ 极光腾空 (${state.jumpRating || 'GREAT'})`;
+      if (hintEl) hintEl.textContent = '迎着极光与璀璨霞光飞跃着陆区彩带！';
+      if (startBtn) startBtn.hidden = true;
+      if (actionBtn) actionBtn.hidden = true;
+      if (restartBtn) restartBtn.hidden = true;
+    } else {
+      if (phaseBadge) phaseBadge.textContent = '🏁 完赛登榜';
+      if (hintEl) hintEl.textContent = '彩带着陆完成！查看右侧「房间排名」或再来一跳刷新纪录！';
+      if (startBtn) startBtn.hidden = true;
+      if (actionBtn) actionBtn.hidden = true;
+      if (restartBtn) restartBtn.hidden = false;
+    }
+  }
+  function resetRun() {
+    state.phase = 'ready';
+    state.progress = 0;
+    state.speed = 0;
+    state.tapBurst = 0;
+    state.jumpRating = '';
+    state.jumpMult = 1.0;
+    state.flightT = 0;
+    state.flightX = 0;
+    state.flightY = 0;
+    state.meters = 0;
+    state.score = 0;
+    windStreaks.length = 0;
+    if (resultBanner) resultBanner.hidden = true;
+    syncHud();
+  }
+  function startRun() {
+    resetRun();
+    state.phase = 'inrun';
+    state.speed = 36 * selectedBoard.boost;
+    if (onPlayChime) onPlayChime('bell');
+    syncHud();
+  }
+  function launchFlight(autoLate = false) {
+    if (state.phase !== 'inrun') return;
+    const distFromGate = Math.abs(state.progress - 0.86);
+    if (autoLate) {
+      state.jumpRating = 'LATE · 错过起跳';
+      state.jumpMult = 0.72;
+    } else if (distFromGate <= 0.065) {
+      state.jumpRating = 'PERFECT · 完美起跳！';
+      state.jumpMult = 1.24;
+    } else if (distFromGate <= 0.14) {
+      state.jumpRating = 'GREAT · 漂亮腾空！';
+      state.jumpMult = 1.1;
+    } else {
+      state.jumpRating = 'GOOD · 提前起跳';
+      state.jumpMult = 0.92;
+    }
+    state.phase = 'flight';
+    state.flightT = 0;
+    const rawMeters = (state.speed * 0.86 + 22) * state.jumpMult * selectedBoard.lift;
+    state.targetMeters = Math.max(42, Math.min(168, rawMeters));
+    state.flightDur = 1.85 + (state.targetMeters / 170) * 1.15;
+    if (onPlayChime) onPlayChime(distFromGate <= 0.07 && !autoLate ? 'sparkle' : 'bell');
+    syncHud();
+  }
+  function triggerAction() {
+    if (state.phase === 'ready') {
+      startRun();
+      return;
+    }
+    if (state.phase === 'inrun') {
+      if (state.progress >= 0.72) {
+        launchFlight(false);
+      } else {
+        state.speed = Math.min(142, state.speed + 9.5 * selectedBoard.boost);
+        state.tapBurst = 1.0;
+        for (let i = 0; i < 4; i++) {
+          windStreaks.push({ x: Math.random(), y: Math.random(), life: 1 });
+        }
+      }
+      return;
+    }
+    if (state.phase === 'landed') {
+      startRun();
+    }
+  }
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(640, Math.round((rect.width || window.innerWidth) * dpr));
+    const h = Math.max(420, Math.round((rect.height || window.innerHeight) * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+  function drawScene(w, h) {
+    const t = state.elapsed;
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0.0, '#09142c');
+    sky.addColorStop(0.32, '#1d2452');
+    sky.addColorStop(0.56, '#7a4576');
+    sky.addColorStop(0.72, '#e27b79');
+    sky.addColorStop(0.84, '#f8b17c');
+    sky.addColorStop(1.0, '#d8e6f6');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    for (const s of stars) {
+      const a = 0.45 + 0.5 * Math.sin(t * 2.2 + s.tw);
+      ctx.fillStyle = `rgba(235, 246, 255, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.save();
+    for (let band = 0; band < 2; band++) {
+      const aurGrad = ctx.createLinearGradient(0, h * 0.08, 0, h * 0.38);
+      aurGrad.addColorStop(0, band === 0 ? 'rgba(84, 255, 198, 0)' : 'rgba(182, 118, 255, 0)');
+      aurGrad.addColorStop(0.5, band === 0 ? 'rgba(84, 255, 198, 0.28)' : 'rgba(182, 118, 255, 0.22)');
+      aurGrad.addColorStop(1, 'rgba(84, 255, 198, 0)');
+      ctx.fillStyle = aurGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, h * (0.28 + band * 0.05));
+      for (let x = 0; x <= w; x += w / 16) {
+        const wy = h * (0.2 + band * 0.06) + Math.sin(x * 0.004 + t * 0.7 + band * 1.4) * h * 0.045;
+        ctx.lineTo(x, wy);
+      }
+      ctx.lineTo(w, h * 0.44);
+      ctx.lineTo(0, h * 0.44);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#36486e';
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.68);
+    ctx.lineTo(w * 0.14, h * 0.48);
+    ctx.lineTo(w * 0.28, h * 0.62);
+    ctx.lineTo(w * 0.46, h * 0.42);
+    ctx.lineTo(w * 0.66, h * 0.59);
+    ctx.lineTo(w * 0.85, h * 0.45);
+    ctx.lineTo(w, h * 0.6);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(232, 242, 255, 0.78)';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.46, h * 0.42);
+    ctx.lineTo(w * 0.53, h * 0.48);
+    ctx.lineTo(w * 0.42, h * 0.49);
+    ctx.closePath();
+    ctx.fill();
+    [w * 0.34, w * 0.72].forEach((fx) => {
+      ctx.strokeStyle = 'rgba(30, 42, 66, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(fx, h * 0.56);
+      ctx.lineTo(fx, h * 0.3);
+      ctx.stroke();
+      const beam = ctx.createRadialGradient(fx, h * 0.3, 4, fx, h * 0.48, h * 0.32);
+      beam.addColorStop(0, 'rgba(255, 249, 224, 0.92)');
+      beam.addColorStop(0.25, 'rgba(216, 238, 255, 0.24)');
+      beam.addColorStop(1, 'rgba(216, 238, 255, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.arc(fx, h * 0.3, h * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff9e4';
+      ctx.fillRect(fx - 18, h * 0.285, 36, 11);
+    });
+    const startX = w * 0.14;
+    const startY = h * 0.31;
+    const lipX = w * 0.56;
+    const lipY = h * 0.64;
+    const landStartX = lipX + w * 0.03;
+    const landStartY = h * 0.71;
+    const finishX = w * 0.94;
+    const finishY = h * 0.92;
+    ctx.fillStyle = '#e7f1fc';
+    ctx.beginPath();
+    ctx.moveTo(startX - 28, startY);
+    ctx.lineTo(lipX + 12, lipY);
+    ctx.lineTo(lipX + 12, h);
+    ctx.lineTo(startX - 28, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff4b5c';
+    ctx.font = `bold ${Math.round(h * 0.032)}px sans-serif`;
+    ctx.fillText('>> 加速区 >>', startX - 18, startY - 16);
+    for (let i = 0; i < 9; i++) {
+      const f = i / 8;
+      const px = startX + (lipX - startX) * f;
+      const py = startY + (lipY - startY) * f;
+      ctx.fillStyle = i % 2 === 0 ? '#ef3e4a' : '#ffffff';
+      ctx.fillRect(px - 6, py - 18, 12, 18);
+      if (i % 2 === 1) {
+        ctx.fillStyle = i % 4 === 1 ? '#45b7ff' : '#ff4d6d';
+        ctx.fillRect(px - 2, py - 42, 4, 24);
+      }
+    }
+    ctx.save();
+    ctx.shadowColor = '#32f2ff';
+    ctx.shadowBlur = 22;
+    ctx.strokeStyle = '#4ef6ff';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(lipX - 8, lipY);
+    ctx.lineTo(lipX - 8, lipY - 82);
+    ctx.lineTo(lipX + 26, lipY - 94);
+    ctx.lineTo(lipX + 26, lipY - 10);
+    ctx.stroke();
+    ctx.restore();
+    const zoneColors = ['#ffe066', '#ff9f43', '#ff5d6c', '#38d399', '#3fa9f5'];
+    zoneColors.forEach((zCol, idx) => {
+      const f0 = idx / zoneColors.length;
+      const f1 = (idx + 1) / zoneColors.length;
+      const x0 = landStartX + (finishX - landStartX) * f0;
+      const y0 = landStartY + (finishY - landStartY) * f0;
+      const x1 = landStartX + (finishX - landStartX) * f1;
+      const y1 = landStartY + (finishY - landStartY) * f1;
+      ctx.fillStyle = zCol;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x1, h);
+      ctx.lineTo(x0, h);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(finishX - 24, finishY - 58, 28, 16);
+    ctx.fillStyle = '#1b2230';
+    for (let r = 0; r < 2; r++) {
+      for (let col = 0; col < 4; col++) {
+        if ((r + col) % 2 === 0) ctx.fillRect(finishX - 24 + col * 7, finishY - 58 + r * 8, 7, 8);
+      }
+    }
+    let sx = startX;
+    let sy = startY;
+    let angle = Math.atan2(lipY - startY, lipX - startX);
+    if (state.phase === 'inrun') {
+      const f = Math.min(1, state.progress / 0.88);
+      sx = startX + (lipX - startX) * f;
+      sy = startY + (lipY - startY) * f;
+    } else if (state.phase === 'flight') {
+      const p = Math.min(1, state.flightT / state.flightDur);
+      const landFrac = Math.min(0.95, Math.max(0.18, (state.targetMeters - 38) / 132));
+      const targetX = landStartX + (finishX - landStartX) * landFrac;
+      const targetY = landStartY + (finishY - landStartY) * landFrac;
+      sx = lipX + (targetX - lipX) * p;
+      const baseLineY = lipY + (targetY - lipY) * p;
+      const arcLift = Math.sin(p * Math.PI) * h * (0.24 * state.jumpMult);
+      sy = baseLineY - arcLift;
+      angle = -0.38 * (1 - p) + 0.34 * p;
+      state.meters = state.targetMeters * p;
+    } else if (state.phase === 'landed') {
+      const landFrac = Math.min(0.95, Math.max(0.18, (state.targetMeters - 38) / 132));
+      sx = landStartX + (finishX - landStartX) * landFrac;
+      sy = landStartY + (finishY - landStartY) * landFrac;
+      angle = 0.25;
+      state.meters = state.targetMeters;
+    }
+    for (let i = windStreaks.length - 1; i >= 0; i--) {
+      const ws = windStreaks[i];
+      ws.life -= 0.04;
+      if (ws.life <= 0) {
+        windStreaks.splice(i, 1);
+        continue;
+      }
+      ctx.strokeStyle = `rgba(140, 244, 255, ${ws.life * 0.65})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx - 18 - (1 - ws.life) * 55, sy - 16 + ws.y * 28);
+      ctx.lineTo(sx - 44 - (1 - ws.life) * 55, sy - 24 + ws.y * 28);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(sx, sy - 10);
+    ctx.rotate(angle);
+    ctx.fillStyle = selectedBoard.color;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-24, 4, 48, 7, 3.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f8f9fa';
+    ctx.beginPath();
+    ctx.roundRect(-9, -18, 18, 22, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#ff4d6d';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-4, -14);
+    ctx.quadraticCurveTo(-18, -19 + Math.sin(t * 14) * 4, -29, -14 + Math.cos(t * 11) * 4);
+    ctx.stroke();
+    ctx.fillStyle = selectedBoard.accent;
+    ctx.beginPath();
+    ctx.arc(1, -24, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4ef6ff';
+    ctx.fillRect(1, -27, 8, 5);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    for (const fl of snow) {
+      fl.y = (fl.y + fl.sp * 0.016) % 1;
+      fl.x = (fl.x + Math.sin(t * 1.4 + fl.y * 6) * 0.0012 + 1) % 1;
+      ctx.beginPath();
+      ctx.arc(fl.x * w, fl.y * h, fl.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  function step(now) {
+    if (!openFlag) return;
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    state.elapsed += dt;
+    if (state.phase === 'inrun') {
+      state.speed = Math.min(138, state.speed + dt * 16 * selectedBoard.boost);
+      state.progress += dt * (0.14 + (state.speed / 140) * 0.26);
+      if (state.tapBurst > 0) state.tapBurst = Math.max(0, state.tapBurst - dt * 3);
+      if (state.progress >= 0.97) {
+        launchFlight(true);
+      } else {
+        syncHud();
+      }
+    } else if (state.phase === 'flight') {
+      state.flightT += dt;
+      if (state.flightT >= state.flightDur) {
+        state.phase = 'landed';
+        state.meters = state.targetMeters;
+        state.score = Math.round(state.targetMeters * 38.5);
+        recordScore(state.score, state.meters);
+        if (resultBanner) {
+          resultBanner.hidden = false;
+          resultBanner.innerHTML = `
+            <div class="ski-res-badge">${state.jumpRating}</div>
+            <div class="ski-res-score">${state.score} 分</div>
+            <div class="ski-res-meta">飞行距离 ${state.meters.toFixed(1)} 米 · 使用雪板：${selectedBoard.name}</div>
+          `;
+        }
+        if (onPlayChime) onPlayChime('sparkle');
+        if (onShowToast) onShowToast(`⛷️ 跳台滑雪完成！${state.meters.toFixed(1)} m · 获得 ${state.score} 分！`, 3400);
+      }
+      syncHud();
+    }
+    resizeCanvas();
+    drawScene(canvas.width, canvas.height);
+    rafId = requestAnimationFrame(step);
+  }
+  function open() {
+    if (openFlag) return;
+    openFlag = true;
+    overlay.hidden = false;
+    overlay.classList.add('is-open');
+    resetRun();
+    renderLeaderboard();
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(step);
+  }
+  function close() {
+    if (!openFlag) return;
+    openFlag = false;
+    overlay.classList.remove('is-open');
+    overlay.hidden = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  function onKeyDown(e) {
+    if (!openFlag) return;
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerAction();
+    } else if (e.code === 'Escape') {
+      e.preventDefault();
+      close();
+    }
+  }
+  boardButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const b = BOARDS.find((x) => x.id === btn.dataset.board);
+      if (!b) return;
+      selectedBoard = b;
+      boardButtons.forEach((el) => el.classList.toggle('is-active', el === btn));
+      if (state.phase === 'ready') syncHud();
+    });
+  });
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (startBtn) startBtn.addEventListener('click', startRun);
+  if (actionBtn) actionBtn.addEventListener('click', triggerAction);
+  if (restartBtn) restartBtn.addEventListener('click', startRun);
+  canvas.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    triggerAction();
+  });
+  window.addEventListener('keydown', onKeyDown, true);
+  function destroy() {
+    close();
+    window.removeEventListener('keydown', onKeyDown, true);
+  }
+  return {
+    open,
+    close,
+    isOpen: () => openFlag,
+    destroy
+  };
+}
+  return { createSkiJumpGame };
+})();
+const __mod_27 = (() => {
+/**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
  * using Web Audio API, with exact duration matching the Nutcracker parade loop.
@@ -23248,7 +24056,7 @@ function playSantaReindeerHoHoHo() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_27 = (() => {
+const __mod_28 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -23502,6 +24310,7 @@ const { createSceneBuilder } = __mod_21;
 const { createTerrainSculptor } = __mod_22;
 const { createThirdPersonController } = __mod_23;
 const { createUmbrellaSnowOverlay } = __mod_25;
+const { createSkiJumpGame } = __mod_26;
 const { PHOTO_FRAME_SHAPES } = __mod_15;
 const {
   carolStoryAudio,
@@ -23519,8 +24328,8 @@ const {
   playScrollCloseSound,
   playScrollUnfurlSound,
   townAmbienceAudio
-} = __mod_26;
-const { createHandGestureController } = __mod_27;
+} = __mod_27;
+const { createHandGestureController } = __mod_28;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -23579,9 +24388,10 @@ const bloomPass = null;
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
+controls.enablePan = true;
 controls.maxPolarAngle = Math.PI * 0.485;
 controls.minDistance = 2.5;
-controls.maxDistance = 88;
+controls.maxDistance = 175;
 controls.target.set(0, 2.1, -2.5);
 const hemiLight = new THREE.HemisphereLight(0x88baff, 0x243b68, 1.25);
 scene.add(hemiLight);
@@ -23768,15 +24578,15 @@ const WORLD_PRESETS = {
   town: {
     pos: new THREE.Vector3(0.4, 13.4, 26.8),
     target: new THREE.Vector3(0, 2.3, -3.5),
-    subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 多层次半弧欧式村落 · 拖拽旋转 / 点击互动',
-    maxDist: 56,
+    subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 滚轮缩小可自由转去山后海景与跳台滑雪场 · 点击/双击互动',
+    maxDist: 175,
     minDist: 3.0
   },
   seaside: {
     pos: new THREE.Vector3(-10, 10.5, -81.5),
     target: new THREE.Vector3(6, 2.4, -126),
-    subtitle: '🌊 山后北国海景 · 粉蓝海岸圣诞小屋 · 鲸鱼海豚不时跃出辽阔海面（底部可点「模拟一天」看海上日出日落！）',
-    maxDist: 98,
+    subtitle: '🌊 山后北国海景与滑雪场 · 鲸鱼海豚跃海 · 滚轮缩小旋转可无缝穿梭回圣诞小镇 · 双击雪山进跳台滑雪',
+    maxDist: 175,
     minDist: 4.0
   },
   gingerbread: {
@@ -25144,6 +25954,11 @@ const umbrellaSnow = createUmbrellaSnowOverlay({
   onPlaySantaSleigh: playSantaReindeerHoHoHo,
   onShowToast: showToast
 });
+const skiJumpGame = createSkiJumpGame({
+  getPlayerName: () => lockName,
+  onPlayChime: (kind) => (kind === 'sparkle' ? playGoldenBurstSound() : playMagicChime()),
+  onShowToast: showToast
+});
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
   if (worldKey === 'photoWorld') return [cabinAndPhotos.photoWorld];
@@ -25323,7 +26138,8 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     currentWorld === 'town' &&
     !sceneBuilder.isEnabled() &&
     !terrainSculptor.isEnabled() &&
-    !umbrellaSnow.isOpen()
+    !umbrellaSnow.isOpen() &&
+    !skiJumpGame.isOpen()
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
@@ -25384,7 +26200,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   }
 });
 renderer.domElement.addEventListener('click', (e) => {
-  if (!worldUnlocked || sceneBuilder.isEnabled()) return;
+  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
   if (suppressNextClick) {
     suppressNextClick = false;
     return;
@@ -25522,6 +26338,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'townChristmasTree':
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
+    case 'skiMountain':
+      showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入「跳台滑雪」小游戏挑战房间排名！', 4800);
+      break;
     case 'decorToast':
       showToast(meta.message);
       break;
@@ -25532,7 +26351,7 @@ renderer.domElement.addEventListener('click', (e) => {
 let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked || umbrellaSnow.isOpen()) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
   if (currentWorld === 'snowGlobe') {
     if (meta && meta.type === 'snowGlobeStar') {
@@ -25570,6 +26389,11 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'townChristmasTree') {
     playMagicChime();
     umbrellaSnow.open();
+    return;
+  }
+  if (meta.type === 'skiMountain') {
+    playMagicChime();
+    skiJumpGame.open();
     return;
   }
   if (meta.type === 'santaMoonSleigh') {
@@ -25761,6 +26585,8 @@ function animate(nowTs) {
   controls.enabled =
     worldUnlocked &&
     !magicActive &&
+    !umbrellaSnow.isOpen() &&
+    !skiJumpGame.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !tpActive &&

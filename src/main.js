@@ -17,6 +17,7 @@ import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612140110';
 import { createUmbrellaSnowOverlay } from './umbrellaSnowOverlay.js?v=202612142250';
+import { createSkiJumpGame } from './skiJumpGame.js?v=202612150015';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -113,9 +114,10 @@ const bloomPass = null;
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
+controls.enablePan = true;
 controls.maxPolarAngle = Math.PI * 0.485;
 controls.minDistance = 2.5;
-controls.maxDistance = 88;
+controls.maxDistance = 175;
 controls.target.set(0, 2.1, -2.5);
 
 // =========================================================================
@@ -347,15 +349,15 @@ const WORLD_PRESETS = {
   town: {
     pos: new THREE.Vector3(0.4, 13.4, 26.8),
     target: new THREE.Vector3(0, 2.3, -3.5),
-    subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 多层次半弧欧式村落 · 拖拽旋转 / 点击互动',
-    maxDist: 56,
+    subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 滚轮缩小可自由转去山后海景与跳台滑雪场 · 点击/双击互动',
+    maxDist: 175,
     minDist: 3.0
   },
   seaside: {
     pos: new THREE.Vector3(-10, 10.5, -81.5),
     target: new THREE.Vector3(6, 2.4, -126),
-    subtitle: '🌊 山后北国海景 · 粉蓝海岸圣诞小屋 · 鲸鱼海豚不时跃出辽阔海面（底部可点「模拟一天」看海上日出日落！）',
-    maxDist: 98,
+    subtitle: '🌊 山后北国海景与滑雪场 · 鲸鱼海豚跃海 · 滚轮缩小旋转可无缝穿梭回圣诞小镇 · 双击雪山进跳台滑雪',
+    maxDist: 175,
     minDist: 4.0
   },
   gingerbread: {
@@ -1881,6 +1883,12 @@ const umbrellaSnow = createUmbrellaSnowOverlay({
   onShowToast: showToast
 });
 
+const skiJumpGame = createSkiJumpGame({
+  getPlayerName: () => lockName,
+  onPlayChime: (kind) => (kind === 'sparkle' ? playGoldenBurstSound() : playMagicChime()),
+  onShowToast: showToast
+});
+
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
   if (worldKey === 'photoWorld') return [cabinAndPhotos.photoWorld];
@@ -2082,7 +2090,8 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     currentWorld === 'town' &&
     !sceneBuilder.isEnabled() &&
     !terrainSculptor.isEnabled() &&
-    !umbrellaSnow.isOpen()
+    !umbrellaSnow.isOpen() &&
+    !skiJumpGame.isOpen()
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
@@ -2149,7 +2158,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 
 renderer.domElement.addEventListener('click', (e) => {
-  if (!worldUnlocked || sceneBuilder.isEnabled()) return;
+  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
   if (suppressNextClick) {
     suppressNextClick = false;
     return;
@@ -2292,6 +2301,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'townChristmasTree':
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
+    case 'skiMountain':
+      showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入「跳台滑雪」小游戏挑战房间排名！', 4800);
+      break;
     case 'decorToast':
       showToast(meta.message);
       break;
@@ -2304,7 +2316,7 @@ let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked || umbrellaSnow.isOpen()) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
 
   if (currentWorld === 'snowGlobe') {
@@ -2347,6 +2359,12 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'townChristmasTree') {
     playMagicChime();
     umbrellaSnow.open();
+    return;
+  }
+
+  if (meta.type === 'skiMountain') {
+    playMagicChime();
+    skiJumpGame.open();
     return;
   }
 
@@ -2572,6 +2590,8 @@ function animate(nowTs) {
   controls.enabled =
     worldUnlocked &&
     !magicActive &&
+    !umbrellaSnow.isOpen() &&
+    !skiJumpGame.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !tpActive &&
