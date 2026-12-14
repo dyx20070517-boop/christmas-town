@@ -65,10 +65,12 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {})
   }
   group.add(tree);
 
-  // Warm golden tree glow
-  const treeLight = new THREE.PointLight(0xffcf6e, 3.8, 13, 1.5);
+  // Warm golden tree glow (brightened to illuminate the central town plaza richly!)
+  const treeLight = new THREE.PointLight(0xffd478, 7.2, 20, 1.35);
   treeLight.position.set(treePos.x, 3.8, treePos.z + 0.6);
-  group.add(treeLight);
+  const crownLight = new THREE.PointLight(0xffe096, 4.2, 14, 1.4);
+  crownLight.position.set(treePos.x, 5.8, treePos.z + 0.5);
+  group.add(treeLight, crownLight);
 
   // Procedural crisp festive wrapping-paper texture for luxury gift boxes!
   function createGiftWrapTexture(bgHex, accentHex, variant = 0) {
@@ -1097,19 +1099,19 @@ export function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {})
 
   function update(dt, elapsed) {
     if (group.visible) {
-      // Gentle staggered sequential shimmer across stars, baubles, & micro bulbs (soft & atmospheric!)
+      // Bright, cozy staggered sequential shimmer across stars, baubles, & micro bulbs
       for (const l of twinklingLights) {
         const wave = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.18 - l.phase), 2.5);
-        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.14 + wave * 0.62 : 0.36 + wave * 0.88;
+        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.55 + wave * 1.15 : 1.1 + wave * 1.75;
       }
 
-      // Gentle top star breath
+      // Bright warm top star breath
       const starObj = tree.userData.star;
       if (starObj && starObj.userData.starMat) {
         const sb = 0.5 + 0.5 * Math.sin(elapsed * 1.35);
-        starObj.userData.starMat.emissiveIntensity = 0.58 + sb * 0.38;
+        starObj.userData.starMat.emissiveIntensity = 1.25 + sb * 0.65;
         if (starObj.userData.halo) {
-          starObj.userData.halo.material.opacity = 0.42 + sb * 0.24;
+          starObj.userData.halo.material.opacity = 0.72 + sb * 0.26;
         }
       }
 

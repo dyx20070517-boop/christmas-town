@@ -176,8 +176,8 @@ function createSantaSleighSilhouetteTexture() {
 function createMeiliSnowMountainRange() {
   const mountainGroup = new THREE.Group();
 
-  // High-detail sculpted alpine ridge mesh (width 186, depth 48, 128x44 subdivs for smooth terrain sculpting!)
-  const geo = new THREE.PlaneGeometry(186, 48, 128, 44);
+  // Expanded high-detail sculpted alpine ridge mesh framing the Baroque Manor + Gothic Cathedral + Town!
+  const geo = new THREE.PlaneGeometry(236, 52, 128, 44);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -268,7 +268,7 @@ function createMeiliSnowMountainRange() {
       flatShading: true
     })
   );
-  mountainMesh.position.set(0, 1.8, -58);
+  mountainMesh.position.set(0, 1.8, -66);
   mountainMesh.userData.sculptableMountain = true;
   tagInteractive(mountainMesh, {
     type: 'skiMountain',
@@ -302,7 +302,7 @@ function createMeiliSnowMountainRange() {
       flankGeo,
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, flatShading: true })
     );
-    flank.position.set(side * 66, 0.8, -18);
+    flank.position.set(side * 94, 0.8, -22);
     flank.rotation.y = side * -Math.PI * 0.42;
     flank.userData.sculptableMountain = true;
     tagInteractive(flank, {

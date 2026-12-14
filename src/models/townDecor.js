@@ -13,6 +13,7 @@ import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=2026120811
 import { createSeasideWorld } from './seasideWorld.js';
 import { createTownAirship } from './townAirship.js';
 import { createGothicInfinityCathedral } from './gothicCathedral.js';
+import { createBaroqueManor } from './baroqueManor.js';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -80,6 +81,10 @@ export function createTownDecor(haloTexture, snowTexture) {
   // Twin-Spire Gothic Infinity Cathedral (`∞`) behind the Town Plaza
   const gothicCathedral = createGothicInfinityCathedral(haloTexture);
   group.add(gothicCathedral);
+
+  // Grand French Baroque Château & Fountain Manor to the left of the Gothic Cathedral
+  const baroqueManor = createBaroqueManor(haloTexture);
+  group.add(baroqueManor.group);
 
   // Dual-Style Pilotable Fantasy Town Airship gliding above Christmas Town!
   const townAirship = createTownAirship(haloTexture);
@@ -489,8 +494,8 @@ export function createTownDecor(haloTexture, snowTexture) {
     metalness: 0.08
   });
 
-  // Expanded thick contoured snowy terrain mesh (156x146, 120x112 subdivs for smooth real-time terrain sculpting!)
-  const terrainGeo = new THREE.PlaneGeometry(156, 146, 120, 112);
+  // Expanded thick contoured snowy terrain mesh (236x196, 136x120 subdivs — wide panoramic expansion `扩图`!)
+  const terrainGeo = new THREE.PlaneGeometry(236, 196, 136, 120);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
   const tColors = new Float32Array(tPos.count * 3);
@@ -502,7 +507,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
-    const z = tPos.getZ(i) - 16.0;
+    const z = tPos.getZ(i) - 18.0;
     tPos.setZ(i, z);
 
     // Compute radial distance from central walkable plaza
@@ -514,10 +519,14 @@ export function createTownDecor(haloTexture, snowTexture) {
       const slopeT = Math.min(1, (-13.5 - z) / 4.8);
       const smoothSlope = slopeT * slopeT * (3 - 2 * slopeT);
       y = smoothSlope * 2.55;
-      // Behind the rear row (z < -20.5), rise gently into alpine foothills connecting cleanly into Meili Snow Mountains!
+      // Level Grand Terrace (`y = 2.55`) supporting Gothic Cathedral & Baroque Manor cleanly without snow clipping!
+      const inGrandTerraceX = Math.max(0, 1 - Math.max(0, Math.abs(x + 12) - 24) / 10);
+      const inGrandTerraceZ = Math.max(0, 1 - Math.max(0, Math.abs(z + 32) - 12) / 8);
+      const flatFactor = inGrandTerraceX * inGrandTerraceZ;
       if (z < -20.5) {
         const backT = Math.min(1, (-20.5 - z) / 28.0);
-        y += backT * 4.4 + Math.sin(x * 0.14) * 0.85 * backT + Math.cos(x * 0.08 + z * 0.09) * 0.65 * backT;
+        const hillAdd = backT * 4.4 + Math.sin(x * 0.14) * 0.85 * backT + Math.cos(x * 0.08 + z * 0.09) * 0.65 * backT;
+        y += hillAdd * (1 - flatFactor);
       }
     } else if (plazaDist > 0.92) {
       // Soft natural undulating snowdrifts & Nordic cottage hillsides around the expanded outer snowfields!
@@ -1502,6 +1511,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     alpineBackdrop.group,
     seasideWorld.group,
     gothicCathedral,
+    baroqueManor.group,
     townAirship.group,
     ...musicians.map((m) => m.mesh)
   ]);
@@ -1585,6 +1595,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     townCarousel.update(dt, elapsed);
     alpineBackdrop.update(dt, elapsed);
     seasideWorld.update(dt, elapsed);
+    baroqueManor.update(dt, elapsed);
     townAirship.update(dt, elapsed);
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
@@ -1824,6 +1835,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     alpineBackdrop,
     seasideWorld,
     gothicCathedral,
+    baroqueManor,
     townAirship,
     update
   };

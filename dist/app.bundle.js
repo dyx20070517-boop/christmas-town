@@ -4746,7 +4746,7 @@ function createSantaSleighSilhouetteTexture() {
  */
 function createMeiliSnowMountainRange() {
   const mountainGroup = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(186, 48, 128, 44);
+  const geo = new THREE.PlaneGeometry(236, 52, 128, 44);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -4819,7 +4819,7 @@ function createMeiliSnowMountainRange() {
       flatShading: true
     })
   );
-  mountainMesh.position.set(0, 1.8, -58);
+  mountainMesh.position.set(0, 1.8, -66);
   mountainMesh.userData.sculptableMountain = true;
   tagInteractive(mountainMesh, {
     type: 'skiMountain',
@@ -4851,7 +4851,7 @@ function createMeiliSnowMountainRange() {
       flankGeo,
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, flatShading: true })
     );
-    flank.position.set(side * 66, 0.8, -18);
+    flank.position.set(side * 94, 0.8, -22);
     flank.rotation.y = side * -Math.PI * 0.42;
     flank.userData.sculptableMountain = true;
     tagInteractive(flank, {
@@ -6476,18 +6476,60 @@ function createGothicInfinityCathedral(haloTexture) {
     spire.position.set(tx, 0.5, 3.05);
     group.add(spire);
   });
+  const N = 160;
   const infPoints = [];
-  const N = 128;
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2;
-    const ix = 5.1 * Math.cos(t);
-    const iz = 3.05 + 1.85 * Math.sin(2 * t);
-    const iy = 19.25 + 0.35 * Math.sin(t);
+    const ix = 5.15 * Math.cos(t);
+    const iz = 3.05 + 1.95 * Math.sin(2 * t);
+    const iy = 19.25; // strictly level so left & right loops are 100% symmetrical!
     infPoints.push(new THREE.Vector3(ix, iy, iz));
   }
   const infCurve = new THREE.CatmullRomCurve3(infPoints, true);
+  const mobVerts = [];
+  const mobIndices = [];
+  const halfW = 0.24;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const t = u * Math.PI * 2;
+    const p = infCurve.getPointAt(u % 1);
+    const tan = infCurve.getTangentAt(u % 1).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize();
+    const twist = t; // 360° smooth symmetric twist around closed loop
+    const binorm = side.clone().multiplyScalar(Math.cos(twist)).addScaledVector(up, Math.sin(twist));
+    mobVerts.push(
+      p.x - binorm.x * halfW,
+      p.y - binorm.y * halfW,
+      p.z - binorm.z * halfW,
+      p.x + binorm.x * halfW,
+      p.y + binorm.y * halfW,
+      p.z + binorm.z * halfW
+    );
+    if (i < N) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      mobIndices.push(a, b, c, b, d, c);
+    }
+  }
+  const mobGeo = new THREE.BufferGeometry();
+  mobGeo.setAttribute('position', new THREE.Float32BufferAttribute(mobVerts, 3));
+  mobGeo.setIndex(mobIndices);
+  mobGeo.computeVertexNormals();
+  const mobRibbon = new THREE.Mesh(
+    mobGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xffffff,
+      emissiveIntensity: 3.1,
+      roughness: 0.1,
+      side: THREE.DoubleSide
+    })
+  );
   const infCore = new THREE.Mesh(
-    new THREE.TubeGeometry(infCurve, 144, 0.13, 10, true),
+    new THREE.TubeGeometry(infCurve, 160, 0.11, 10, true),
     new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0xffffff,
@@ -6496,17 +6538,17 @@ function createGothicInfinityCathedral(haloTexture) {
     })
   );
   const infGlowSheath = new THREE.Mesh(
-    new THREE.TubeGeometry(infCurve, 144, 0.28, 10, true),
+    new THREE.TubeGeometry(infCurve, 160, 0.25, 10, true),
     new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.34,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     })
   );
-  group.add(infCore, infGlowSheath);
-  group.position.set(0, 0.1, -33.5);
+  group.add(mobRibbon, infCore, infGlowSheath);
+  group.position.set(0, 2.55, -33.5);
   tagEditable(group, '⛪ 哥特双塔光环大教堂');
   tagInteractive(group, {
     type: 'decorToast',
@@ -6515,6 +6557,275 @@ function createGothicInfinityCathedral(haloTexture) {
   return group;
 }
   return { createGothicInfinityCathedral };
+})();
+const __mod_11 = (() => {
+const { tagEditable, tagInteractive } = __mod_3;
+const {
+  createAOPlasterTexture,
+  createRealFlowerCluster,
+  createRoundedBoxGeo,
+  createShingleRoofTexture
+} = __mod_5;
+/**
+ * Grand French Baroque Château & Fountain Manor (`巴洛克皇家喷泉庄园`)
+ * Faithfully inspired by the user's Baroque Palace Manor reference (`media_1797275587421_48bf71c7.jpg`):
+ *  - Stepped white marble terrace plinth, balustrades & grand forecourt stairs
+ *  - 3-Wing Beaux-Arts Palace with fluted white marble pilasters, warm glowing French arched windows,
+ *    gilded gold wrought-iron balconies & scrollwork, curved side portico, steep blue-slate mansard roof,
+ *    illuminated glass skylight atrium ridge, and twin gilded roof balustrade terraces with finials
+ *  - Circular turquoise fountain basin with animated sparkling rising water plumes + symmetrical
+ *    French parterre hedge-scroll flower gardens & slender cypress trees!
+ */
+function createMarbleWindowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 384;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 384);
+  g.addColorStop(0.0, '#fff4cf');
+  g.addColorStop(0.55, '#ffd784');
+  g.addColorStop(1.0, '#f4ae4c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 384);
+  ctx.strokeStyle = '#c89b3c';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, 240, 368);
+  ctx.beginPath();
+  ctx.moveTo(128, 8);
+  ctx.lineTo(128, 376);
+  for (let y = 96; y < 370; y += 92) {
+    ctx.moveTo(8, y);
+    ctx.lineTo(248, y);
+  }
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function createBaroqueManor(haloTexture) {
+  const group = new THREE.Group();
+  const marbleMat = new THREE.MeshStandardMaterial({
+    map: createAOPlasterTexture('#f4f0e8', '#b8afa0', 0.2),
+    roughness: 0.62
+  });
+  const trimStoneMat = new THREE.MeshStandardMaterial({
+    map: createAOPlasterTexture('#e4ded2', '#9e9485', 0.24),
+    roughness: 0.72
+  });
+  const slateMansardMat = new THREE.MeshStandardMaterial({
+    map: createShingleRoofTexture('#4f6482', '#26344a'),
+    roughness: 0.56,
+    metalness: 0.16
+  });
+  const skylightGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xd8f2ff,
+    emissive: 0x8ed6f6,
+    emissiveIntensity: 0.72,
+    roughness: 0.16,
+    metalness: 0.22
+  });
+  const goldTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xe6be5a,
+    emissive: 0x8f6916,
+    emissiveIntensity: 0.25,
+    roughness: 0.26,
+    metalness: 0.84
+  });
+  const winTex = createMarbleWindowTexture();
+  const warmWinMat = new THREE.MeshStandardMaterial({
+    map: winTex,
+    emissive: 0xffc864,
+    emissiveMap: winTex,
+    emissiveIntensity: 1.55,
+    roughness: 0.24
+  });
+  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x2e6438, roughness: 0.85 });
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x3b8ea8,
+    emissive: 0x165268,
+    emissiveIntensity: 0.45,
+    roughness: 0.14,
+    metalness: 0.28
+  });
+  const lowerCourtyard = new THREE.Mesh(createRoundedBoxGeo(16.6, 0.45, 16.0, 0.12, 1), trimStoneMat);
+  lowerCourtyard.position.set(0, 0.22, 1.2);
+  lowerCourtyard.receiveShadow = true;
+  group.add(lowerCourtyard);
+  const upperTerrace = new THREE.Mesh(createRoundedBoxGeo(14.8, 0.72, 8.8, 0.1, 1), marbleMat);
+  upperTerrace.position.set(0, 0.78, -2.2);
+  upperTerrace.receiveShadow = true;
+  group.add(upperTerrace);
+  for (let s = 0; s < 4; s++) {
+    const step = new THREE.Mesh(createRoundedBoxGeo(5.2, 0.18, 0.65, 0.03, 1), marbleMat);
+    step.position.set(0, 0.48 + s * 0.16, 3.0 - s * 0.42);
+    group.add(step);
+  }
+  [-7.9, 7.9].forEach((bx) => {
+    const rail = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.68, 13.8, 0.04, 1), marbleMat);
+    rail.position.set(bx, 0.72, 1.2);
+    const goldTop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.08, 13.8, 0.02, 1), goldTrimMat);
+    goldTop.position.set(bx, 1.08, 1.2);
+    group.add(rail, goldTop);
+  });
+  [-4.9, 4.9].forEach((gx, sideIdx) => {
+    const border = new THREE.Mesh(createRoundedBoxGeo(4.8, 0.16, 5.2, 0.05, 1), trimStoneMat);
+    border.position.set(gx, 0.48, 5.2);
+    const lawn = new THREE.Mesh(createRoundedBoxGeo(4.3, 0.14, 4.7, 0.04, 1), hedgeMat);
+    lawn.position.set(gx, 0.54, 5.2);
+    group.add(border, lawn);
+    const ringHedge = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.24, 8, 18), hedgeMat);
+    ringHedge.rotation.x = Math.PI / 2;
+    ringHedge.position.set(gx, 0.74, 5.2);
+    const flowerSpray = createRealFlowerCluster({
+      petalColor: sideIdx === 0 ? 0xf5a9bc : 0xffdf8e,
+      leafColor: 0x3b6e3c,
+      blossoms: 6,
+      spread: 0.75,
+      scale: 0.95
+    });
+    flowerSpray.position.set(gx, 0.68, 5.2);
+    group.add(ringHedge, flowerSpray);
+    const cypress = new THREE.Mesh(new THREE.ConeGeometry(0.45, 3.1, 10), hedgeMat);
+    cypress.position.set(gx + (sideIdx === 0 ? -2.2 : 2.2), 1.95, 7.2);
+    group.add(cypress);
+  });
+  const fountainGroup = new THREE.Group();
+  fountainGroup.position.set(0, 0.45, 5.5);
+  const basinRim = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.22, 10, 28), marbleMat);
+  basinRim.rotation.x = Math.PI / 2;
+  basinRim.position.y = 0.22;
+  const basinPool = new THREE.Mesh(new THREE.CylinderGeometry(2.02, 2.02, 0.22, 28), waterMat);
+  basinPool.position.y = 0.14;
+  const centerTier1 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.45, 16), marbleMat);
+  centerTier1.position.y = 0.42;
+  const centerTier2 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.72, 16), marbleMat);
+  centerTier2.position.y = 0.95;
+  fountainGroup.add(basinRim, basinPool, centerTier1, centerTier2);
+  const jetMat = new THREE.MeshStandardMaterial({
+    color: 0xe6fbff,
+    emissive: 0x9cf0ff,
+    emissiveIntensity: 1.0,
+    transparent: true,
+    opacity: 0.78,
+    roughness: 0.12
+  });
+  const fountainJets = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.85, 8), jetMat);
+    plume.rotation.x = Math.PI;
+    plume.position.set(Math.cos(a) * 0.22, 1.85, Math.sin(a) * 0.22);
+    plume.rotation.z = Math.cos(a) * 0.14;
+    fountainGroup.add(plume);
+    fountainJets.push({ mesh: plume, phase: i * 1.05 });
+  }
+  const mainSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.26, 2.5, 10), jetMat);
+  mainSpout.position.y = 2.15;
+  fountainGroup.add(mainSpout);
+  group.add(fountainGroup);
+  const baseY = 1.14;
+  const centerBody = new THREE.Mesh(createRoundedBoxGeo(6.4, 5.2, 5.2, 0.08, 2), marbleMat);
+  centerBody.position.set(0, baseY + 2.6, -3.2);
+  centerBody.castShadow = true;
+  group.add(centerBody);
+  [-1.6, 0, 1.6].forEach((wx) => {
+    const gWin = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), warmWinMat);
+    gWin.position.set(wx, baseY + 1.15, -0.58);
+    const uWin = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.85), warmWinMat);
+    uWin.position.set(wx, baseY + 3.65, -0.58);
+    group.add(gWin, uWin);
+  });
+  const centerBalcony = new THREE.Mesh(createRoundedBoxGeo(5.8, 0.16, 0.85, 0.03, 1), marbleMat);
+  centerBalcony.position.set(0, baseY + 2.55, -0.25);
+  const centerGoldRail = new THREE.Mesh(createRoundedBoxGeo(5.8, 0.52, 0.08, 0.02, 1), goldTrimMat);
+  centerGoldRail.position.set(0, baseY + 2.86, 0.14);
+  group.add(centerBalcony, centerGoldRail);
+  [-4.5, 4.5].forEach((px, pIdx) => {
+    const pav = new THREE.Mesh(createRoundedBoxGeo(3.6, 5.6, 6.2, 0.08, 2), marbleMat);
+    pav.position.set(px, baseY + 2.8, -2.7);
+    pav.castShadow = true;
+    group.add(pav);
+    [-1.45, -0.5, 0.5, 1.45].forEach((cx) => {
+      const colLower = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.4, 12), trimStoneMat);
+      colLower.position.set(px + cx, baseY + 1.25, 0.44);
+      const colUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 2.4, 12), trimStoneMat);
+      colUpper.position.set(px + cx, baseY + 3.9, 0.44);
+      const capG = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.36), goldTrimMat);
+      capG.position.set(px + cx, baseY + 5.15, 0.44);
+      group.add(colLower, colUpper, capG);
+    });
+    const pWin1 = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.1), warmWinMat);
+    pWin1.position.set(px, baseY + 1.25, 0.42);
+    const pWin2 = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.95), warmWinMat);
+    pWin2.position.set(px, baseY + 3.85, 0.42);
+    group.add(pWin1, pWin2);
+    const sideWin = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.85), warmWinMat);
+    sideWin.rotation.y = pIdx === 0 ? -Math.PI / 2 : Math.PI / 2;
+    sideWin.position.set(px + (pIdx === 0 ? -1.82 : 1.82), baseY + 3.85, -2.7);
+    group.add(sideWin);
+    const pedGold = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.1, 3), goldTrimMat);
+    pedGold.rotation.y = Math.PI;
+    pedGold.scale.z = 0.24;
+    pedGold.position.set(px, baseY + 6.05, 0.44);
+    const roofPav = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.55, 1.75, 4), slateMansardMat);
+    roofPav.rotation.y = Math.PI / 4;
+    roofPav.scale.set(1.06, 1, 1.72);
+    roofPav.position.set(px, baseY + 6.45, -2.7);
+    group.add(pedGold, roofPav);
+    const crownRail = new THREE.Mesh(createRoundedBoxGeo(2.0, 0.42, 2.6, 0.02, 1), goldTrimMat);
+    crownRail.position.set(px, baseY + 7.52, -2.7);
+    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.48, 10), goldTrimMat);
+    urn.position.set(px, baseY + 7.82, -2.7);
+    group.add(crownRail, urn);
+  });
+  const porticoDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.24, 18), marbleMat);
+  porticoDeck.position.set(6.5, baseY + 2.45, -1.6);
+  const porticoRail = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.07, 8, 22), goldTrimMat);
+  porticoRail.rotation.x = Math.PI / 2;
+  porticoRail.position.set(6.5, baseY + 2.75, -1.6);
+  [
+    [7.4, -2.4],
+    [7.6, -1.6],
+    [7.4, -0.8]
+  ].forEach(([cx, cz]) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.4, 10), trimStoneMat);
+    col.position.set(cx, baseY + 1.22, cz);
+    group.add(col);
+  });
+  group.add(porticoDeck, porticoRail);
+  const mainRoof = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.6, 1.7, 4), slateMansardMat);
+  mainRoof.rotation.y = Math.PI / 4;
+  mainRoof.scale.set(1.85, 1, 1.45);
+  mainRoof.position.set(0, baseY + 6.05, -3.1);
+  const skylight = new THREE.Mesh(createRoundedBoxGeo(5.8, 0.42, 1.6, 0.08, 1), skylightGlassMat);
+  skylight.position.set(0, baseY + 6.95, -3.1);
+  group.add(mainRoof, skylight);
+  if (haloTexture) {
+    const fGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe4a8, transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    fGlow.scale.set(9.5, 5.5, 1);
+    fGlow.position.set(0, baseY + 2.4, 1.2);
+    group.add(fGlow);
+  }
+  group.position.set(-24.5, 2.55, -31.5);
+  group.rotation.y = 0.22;
+  tagEditable(group, '🏰 巴洛克皇家喷泉庄园');
+  tagInteractive(group, {
+    type: 'decorToast',
+    message: '🏰 巴洛克皇家喷泉庄园：洁白大理石立面与镀金雕花阳台、蓝灰法式坡顶采光天窗，前庭环绕圆形喷泉与对称绿篱花园！'
+  });
+  function update(dt, elapsed) {
+    const t = elapsed || 0;
+    for (const j of fountainJets) {
+      const s = 0.88 + Math.sin(t * 5.2 + j.phase) * 0.16;
+      j.mesh.scale.set(1, s, 1);
+    }
+    mainSpout.scale.y = 0.92 + Math.sin(t * 4.4) * 0.12;
+  }
+  return { group, update };
+}
+  return { createBaroqueManor };
 })();
 const __mod_2 = (() => {
 const {
@@ -6531,6 +6842,7 @@ const { createAlpineWorldBackdrop } = __mod_7;
 const { createSeasideWorld } = __mod_8;
 const { createTownAirship } = __mod_9;
 const { createGothicInfinityCathedral } = __mod_10;
+const { createBaroqueManor } = __mod_11;
 function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
   const skyTex = createStarrySkyTexture();
@@ -6585,6 +6897,8 @@ function createTownDecor(haloTexture, snowTexture) {
   group.add(seasideWorld.group);
   const gothicCathedral = createGothicInfinityCathedral(haloTexture);
   group.add(gothicCathedral);
+  const baroqueManor = createBaroqueManor(haloTexture);
+  group.add(baroqueManor.group);
   const townAirship = createTownAirship(haloTexture);
   group.add(townAirship.group);
   const skyMoodTexCache = {};
@@ -6946,7 +7260,7 @@ function createTownDecor(haloTexture, snowTexture) {
     roughness: 0.46,
     metalness: 0.08
   });
-  const terrainGeo = new THREE.PlaneGeometry(156, 146, 120, 112);
+  const terrainGeo = new THREE.PlaneGeometry(236, 196, 136, 120);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
   const tColors = new Float32Array(tPos.count * 3);
@@ -6958,7 +7272,7 @@ function createTownDecor(haloTexture, snowTexture) {
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
-    const z = tPos.getZ(i) - 16.0;
+    const z = tPos.getZ(i) - 18.0;
     tPos.setZ(i, z);
     const plazaDist = Math.hypot(x / 14.8, (z + 1.5) / 12.6);
     let y = 0;
@@ -6966,9 +7280,13 @@ function createTownDecor(haloTexture, snowTexture) {
       const slopeT = Math.min(1, (-13.5 - z) / 4.8);
       const smoothSlope = slopeT * slopeT * (3 - 2 * slopeT);
       y = smoothSlope * 2.55;
+      const inGrandTerraceX = Math.max(0, 1 - Math.max(0, Math.abs(x + 12) - 24) / 10);
+      const inGrandTerraceZ = Math.max(0, 1 - Math.max(0, Math.abs(z + 32) - 12) / 8);
+      const flatFactor = inGrandTerraceX * inGrandTerraceZ;
       if (z < -20.5) {
         const backT = Math.min(1, (-20.5 - z) / 28.0);
-        y += backT * 4.4 + Math.sin(x * 0.14) * 0.85 * backT + Math.cos(x * 0.08 + z * 0.09) * 0.65 * backT;
+        const hillAdd = backT * 4.4 + Math.sin(x * 0.14) * 0.85 * backT + Math.cos(x * 0.08 + z * 0.09) * 0.65 * backT;
+        y += hillAdd * (1 - flatFactor);
       }
     } else if (plazaDist > 0.92) {
       const edgeT = Math.min(1, (plazaDist - 0.92) / 0.85);
@@ -7813,6 +8131,7 @@ function createTownDecor(haloTexture, snowTexture) {
     alpineBackdrop.group,
     seasideWorld.group,
     gothicCathedral,
+    baroqueManor.group,
     townAirship.group,
     ...musicians.map((m) => m.mesh)
   ]);
@@ -7885,6 +8204,7 @@ function createTownDecor(haloTexture, snowTexture) {
     townCarousel.update(dt, elapsed);
     alpineBackdrop.update(dt, elapsed);
     seasideWorld.update(dt, elapsed);
+    baroqueManor.update(dt, elapsed);
     townAirship.update(dt, elapsed);
     if (paradeState.active) {
       paradeState.elapsed += dt;
@@ -8091,13 +8411,14 @@ function createTownDecor(haloTexture, snowTexture) {
     alpineBackdrop,
     seasideWorld,
     gothicCathedral,
+    baroqueManor,
     townAirship,
     update
   };
 }
   return { createTownDecor };
 })();
-const __mod_11 = (() => {
+const __mod_12 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -8765,7 +9086,7 @@ function createGingerbreadHouse(haloTexture) {
 }
   return { createGingerbreadHouse };
 })();
-const __mod_13 = (() => {
+const __mod_14 = (() => {
 const { createFairyPineTree, tagInteractive } = __mod_3;
 const { createTweedFabricTexture } = __mod_1;
 const CAROL_CHARACTER_PROFILES = {
@@ -9673,7 +9994,7 @@ function createCarolCastAndPlay({
 }
   return { createCarolCastAndPlay, CAROL_CHARACTER_PROFILES, CAROL_ACT_NARRATIONS };
 })();
-const __mod_14 = (() => {
+const __mod_15 = (() => {
 const { createCandyStripeTexture } = __mod_1;
 const { createFairyPineTree } = __mod_3;
 /**
@@ -9970,7 +10291,7 @@ function createChristmasExpressTrain(scale = 0.56) {
 }
   return { createChristmasExpressTrain };
 })();
-const __mod_12 = (() => {
+const __mod_13 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -9985,8 +10306,8 @@ const {
   tagEditable,
   tagInteractive
 } = __mod_3;
-const { createCarolCastAndPlay } = __mod_13;
-const { createChristmasExpressTrain } = __mod_14;
+const { createCarolCastAndPlay } = __mod_14;
+const { createChristmasExpressTrain } = __mod_15;
 function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
   const { onWindBellChime = null } = opts;
   const group = new THREE.Group();
@@ -10030,9 +10351,11 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
     });
   }
   group.add(tree);
-  const treeLight = new THREE.PointLight(0xffcf6e, 3.8, 13, 1.5);
+  const treeLight = new THREE.PointLight(0xffd478, 7.2, 20, 1.35);
   treeLight.position.set(treePos.x, 3.8, treePos.z + 0.6);
-  group.add(treeLight);
+  const crownLight = new THREE.PointLight(0xffe096, 4.2, 14, 1.4);
+  crownLight.position.set(treePos.x, 5.8, treePos.z + 0.5);
+  group.add(treeLight, crownLight);
   function createGiftWrapTexture(bgHex, accentHex, variant = 0) {
     const c = document.createElement('canvas');
     c.width = 256;
@@ -10884,14 +11207,14 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
     if (group.visible) {
       for (const l of twinklingLights) {
         const wave = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.18 - l.phase), 2.5);
-        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.14 + wave * 0.62 : 0.36 + wave * 0.88;
+        l.mat.emissiveIntensity = l.kind === 'ornament' ? 0.55 + wave * 1.15 : 1.1 + wave * 1.75;
       }
       const starObj = tree.userData.star;
       if (starObj && starObj.userData.starMat) {
         const sb = 0.5 + 0.5 * Math.sin(elapsed * 1.35);
-        starObj.userData.starMat.emissiveIntensity = 0.58 + sb * 0.38;
+        starObj.userData.starMat.emissiveIntensity = 1.25 + sb * 0.65;
         if (starObj.userData.halo) {
-          starObj.userData.halo.material.opacity = 0.42 + sb * 0.24;
+          starObj.userData.halo.material.opacity = 0.72 + sb * 0.26;
         }
       }
       for (const b of townBells) {
@@ -11153,9 +11476,9 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
 }
   return { createChristmasTreeAndGifts };
 })();
-const __mod_15 = (() => {
+const __mod_16 = (() => {
 const { tagEditable, tagInteractive } = __mod_3;
-const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_13;
+const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_14;
 function createChristmasCarolCorner(haloTexture) {
   const group = new THREE.Group();
   tagEditable(group, '📖 圣诞颂歌舞台');
@@ -11235,7 +11558,7 @@ function createChristmasCarolCorner(haloTexture) {
 }
   return { createChristmasCarolCorner };
 })();
-const __mod_17 = (() => {
+const __mod_18 = (() => {
 const { createLuxuryChristmasStar, tagInteractive } = __mod_3;
 const PHOTO_FRAME_SHAPES = [
   { id: 'polaroid', label: '📷 拍立得相框' },
@@ -12514,7 +12837,7 @@ function createParticlePhotoTreeWorld(snowTexture) {
 }
   return { createParticlePhotoTreeWorld, PHOTO_FRAME_SHAPES };
 })();
-const __mod_18 = (() => {
+const __mod_19 = (() => {
 const { tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -13965,7 +14288,7 @@ function createPlushChristmasRug(radius = 1.04) {
 }
   return { createStripedValanceWall, createCarvedMandalaSideTable, createVintageStripedDomeLamp, createFrenchWhiteFireplace, createFrenchOrnateCeiling, createWChevronWoodMaterial, createPlushChristmasRug };
 })();
-const __mod_16 = (() => {
+const __mod_17 = (() => {
 const {
   createDefaultStoryPhotos,
   createGingerbreadTexture,
@@ -13975,7 +14298,7 @@ const {
   createWoodLogTexture
 } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
-const { createParticlePhotoTreeWorld } = __mod_17;
+const { createParticlePhotoTreeWorld } = __mod_18;
 const { createVintageCarousel } = __mod_6;
 const {
   createCarvedMandalaSideTable,
@@ -13985,7 +14308,7 @@ const {
   createStripedValanceWall,
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
-} = __mod_18;
+} = __mod_19;
 function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
   cabinGroup.position.set(-6.8, 0, -2.0);
@@ -14723,7 +15046,7 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 }
   return { createCozyCabinAndPhotoWorld };
 })();
-const __mod_20 = (() => {
+const __mod_21 = (() => {
 const { createGingerbreadPerson, tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -15323,9 +15646,9 @@ function createGabriadzeClockTower(haloTexture) {
 }
   return { createBoyPuppet, createGirlPuppet, createGabriadzeClockTower };
 })();
-const __mod_21 = (() => {
+const __mod_22 = (() => {
 const { mergeStaticMeshes, tagInteractive } = __mod_3;
-const { createBoyPuppet, createGirlPuppet } = __mod_20;
+const { createBoyPuppet, createGirlPuppet } = __mod_21;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -15974,7 +16297,7 @@ function createGothicChurchTower(haloTexture) {
 }
   return { createGothicChurchTower };
 })();
-const __mod_22 = (() => {
+const __mod_23 = (() => {
 const { tagInteractive } = __mod_3;
 const {
   addFoundationPlinth,
@@ -17420,11 +17743,11 @@ function createAFrameGlassChalet(haloTexture) {
 }
   return { createSemperoperDresden, createGrandBudapestHotel, createParisianBoulangerie, createChristmasCinema, createFlowerTruckCafe, createLibrairieDesReves, createMadamMalkins, createEeylopsOwlEmporium, createMagicalMenagerie, createGlassDomeGardenPavilion, createFrenchPergolaTerrace, createMinModGlasshouseCafe, createSnowdropGothicCottage, createMagicCoffeeShop, createAutumnPorchHouse, createBlueRoofFrenchChateau, createAFrameGlassChalet };
 })();
-const __mod_19 = (() => {
+const __mod_20 = (() => {
 const { createCandyStripeTexture, createSparklingSnowTexture } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
-const { createGabriadzeClockTower } = __mod_20;
-const { createGothicChurchTower } = __mod_21;
+const { createGabriadzeClockTower } = __mod_21;
+const { createGothicChurchTower } = __mod_22;
 const {
   createAFrameGlassChalet,
   createAutumnPorchHouse,
@@ -17442,7 +17765,7 @@ const {
   createMinModGlasshouseCafe,
   createParisianBoulangerie,
   createSnowdropGothicCottage
-} = __mod_22;
+} = __mod_23;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -18005,7 +18328,7 @@ function createEuropeanStreetArc(haloTexture) {
 }
   return { createEuropeanStreetArc };
 })();
-const __mod_23 = (() => {
+const __mod_24 = (() => {
 /**
  * Interactive 3D Free Builder / Decoration Mode Controller:
  *  - Select any tagged `userData.editable` building, tree, plant, lamp, or indoor furniture
@@ -19035,7 +19358,7 @@ function createSceneBuilder({
 }
   return { createSceneBuilder };
 })();
-const __mod_24 = (() => {
+const __mod_25 = (() => {
 /**
  * High-Performance Interactive 3D Snow Mountain & Terrain Sculpting + Digging/Tunneling Engine:
  *  - Independent tool toggles: click any active tool (增高 / 凹陷 / 挖洞) again to pause sculpting
@@ -19680,7 +20003,7 @@ function createTerrainSculptor({
 }
   return { createTerrainSculptor };
 })();
-const __mod_26 = (() => {
+const __mod_27 = (() => {
 const {
   createOrganicLatheBody,
   createPlushFurMaterial,
@@ -21605,14 +21928,14 @@ function animateAvatarPose(avatar, state, dt, elapsed) {
 }
   return { buildFlightPropMesh, createPlayableAvatar, animateAvatarPose, AVATAR_CATALOG, FLIGHT_PROPS };
 })();
-const __mod_25 = (() => {
+const __mod_26 = (() => {
 const {
   AVATAR_CATALOG,
   FLIGHT_PROPS,
   animateAvatarPose,
   buildFlightPropMesh,
   createPlayableAvatar
-} = __mod_26;
+} = __mod_27;
 const TP_SETTINGS_KEY = 'fairy_christmas_town_tp_ui_v2';
 const TP_AVATAR_KEY = 'fairy_christmas_town_tp_avatar_v2';
 const DEFAULT_UI_CONFIG = {
@@ -22526,7 +22849,7 @@ function createThirdPersonController({
 }
   return { createThirdPersonController };
 })();
-const __mod_27 = (() => {
+const __mod_28 = (() => {
 /**
  * Interactive "Christmas Town Silhouette Umbrella" Art Overlay
  * - Triggered by double-clicking the Giant Central Christmas Tree in the Town.
@@ -23476,7 +23799,7 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
 }
   return { createUmbrellaSnowOverlay };
 })();
-const __mod_28 = (() => {
+const __mod_29 = (() => {
 const { createFairyPineTree } = __mod_3;
 const { createRoundedBoxGeo } = __mod_5;
 /**
@@ -24212,7 +24535,7 @@ function createSkiJumpGame({ haloTexture, snowflakeTexture, getPlayerName, onPla
 }
   return { createSkiJumpGame };
 })();
-const __mod_29 = (() => {
+const __mod_30 = (() => {
 const { createRoundedBoxGeo, createTaperedCurveGeo } = __mod_5;
 /**
  * Redesigned 3D Fantasy Abyssal Underwater Sanctuary (`奇幻深海世界 · Abyssal Sanctuary`)
@@ -25101,7 +25424,7 @@ function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
 }
   return { createUnderwaterWorld };
 })();
-const __mod_30 = (() => {
+const __mod_31 = (() => {
 /**
  * Typewriter Night-Town Overlay (`打字机敲出圣诞夜城`)
  * Triggered by long-pressing the Giant Christmas Tree Top Star in the Town Plaza.
@@ -25414,7 +25737,7 @@ function createTypewriterTownOverlay({ onPlayKeyClick, onPlayChime, onShowToast 
 }
   return { createTypewriterTownOverlay };
 })();
-const __mod_31 = (() => {
+const __mod_32 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 /**
  * 3D "NICE CREAM" Blue-Christmas Gelato Café + Papa's Freezeria Mini-Game
@@ -26168,7 +26491,7 @@ function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = {}) {
 }
   return { createNiceCreamShop };
 })();
-const __mod_32 = (() => {
+const __mod_33 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -27051,7 +27374,7 @@ function playTypewriterKeyClick() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_33 = (() => {
+const __mod_34 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -27295,21 +27618,21 @@ const {
   createSnowflakeTexture
 } = __mod_1;
 const { createTownDecor } = __mod_2;
-const { createGingerbreadHouse } = __mod_11;
-const { createChristmasTreeAndGifts } = __mod_12;
-const { createChristmasCarolCorner } = __mod_15;
-const { CAROL_CHARACTER_PROFILES } = __mod_13;
-const { createCozyCabinAndPhotoWorld } = __mod_16;
-const { createEuropeanStreetArc } = __mod_19;
-const { createSceneBuilder } = __mod_23;
-const { createTerrainSculptor } = __mod_24;
-const { createThirdPersonController } = __mod_25;
-const { createUmbrellaSnowOverlay } = __mod_27;
-const { createSkiJumpGame } = __mod_28;
-const { createUnderwaterWorld } = __mod_29;
-const { createTypewriterTownOverlay } = __mod_30;
-const { createNiceCreamShop } = __mod_31;
-const { PHOTO_FRAME_SHAPES } = __mod_17;
+const { createGingerbreadHouse } = __mod_12;
+const { createChristmasTreeAndGifts } = __mod_13;
+const { createChristmasCarolCorner } = __mod_16;
+const { CAROL_CHARACTER_PROFILES } = __mod_14;
+const { createCozyCabinAndPhotoWorld } = __mod_17;
+const { createEuropeanStreetArc } = __mod_20;
+const { createSceneBuilder } = __mod_24;
+const { createTerrainSculptor } = __mod_25;
+const { createThirdPersonController } = __mod_26;
+const { createUmbrellaSnowOverlay } = __mod_28;
+const { createSkiJumpGame } = __mod_29;
+const { createUnderwaterWorld } = __mod_30;
+const { createTypewriterTownOverlay } = __mod_31;
+const { createNiceCreamShop } = __mod_32;
+const { PHOTO_FRAME_SHAPES } = __mod_18;
 const {
   carolStoryAudio,
   marchingBandAudio,
@@ -27328,8 +27651,8 @@ const {
   playSoftWindBellChime,
   playTypewriterKeyClick,
   townAmbienceAudio
-} = __mod_32;
-const { createHandGestureController } = __mod_33;
+} = __mod_33;
+const { createHandGestureController } = __mod_34;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';

@@ -379,19 +379,64 @@ export function createGothicInfinityCathedral(haloTexture) {
     group.add(spire);
   });
 
-  // 4. Radiant Pure-White Neon Infinity Loop (`∞`) + Soft Halo Sheath Wrapping BOTH Spires!
+  // 4. Strictly Symmetrical Glowing White Möbius Infinity Ribbon (`对称莫比乌斯环`) Wrapping BOTH Spires!
+  const N = 160;
   const infPoints = [];
-  const N = 128;
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2;
-    const ix = 5.1 * Math.cos(t);
-    const iz = 3.05 + 1.85 * Math.sin(2 * t);
-    const iy = 19.25 + 0.35 * Math.sin(t);
+    const ix = 5.15 * Math.cos(t);
+    const iz = 3.05 + 1.95 * Math.sin(2 * t);
+    const iy = 19.25; // strictly level so left & right loops are 100% symmetrical!
     infPoints.push(new THREE.Vector3(ix, iy, iz));
   }
   const infCurve = new THREE.CatmullRomCurve3(infPoints, true);
+
+  // True twisted Möbius ribbon strip along the symmetric figure-8 path
+  const mobVerts = [];
+  const mobIndices = [];
+  const halfW = 0.24;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const t = u * Math.PI * 2;
+    const p = infCurve.getPointAt(u % 1);
+    const tan = infCurve.getTangentAt(u % 1).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize();
+    const twist = t; // 360° smooth symmetric twist around closed loop
+    const binorm = side.clone().multiplyScalar(Math.cos(twist)).addScaledVector(up, Math.sin(twist));
+    mobVerts.push(
+      p.x - binorm.x * halfW,
+      p.y - binorm.y * halfW,
+      p.z - binorm.z * halfW,
+      p.x + binorm.x * halfW,
+      p.y + binorm.y * halfW,
+      p.z + binorm.z * halfW
+    );
+    if (i < N) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      mobIndices.push(a, b, c, b, d, c);
+    }
+  }
+  const mobGeo = new THREE.BufferGeometry();
+  mobGeo.setAttribute('position', new THREE.Float32BufferAttribute(mobVerts, 3));
+  mobGeo.setIndex(mobIndices);
+  mobGeo.computeVertexNormals();
+  const mobRibbon = new THREE.Mesh(
+    mobGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xffffff,
+      emissiveIntensity: 3.1,
+      roughness: 0.1,
+      side: THREE.DoubleSide
+    })
+  );
+
   const infCore = new THREE.Mesh(
-    new THREE.TubeGeometry(infCurve, 144, 0.13, 10, true),
+    new THREE.TubeGeometry(infCurve, 160, 0.11, 10, true),
     new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0xffffff,
@@ -400,19 +445,19 @@ export function createGothicInfinityCathedral(haloTexture) {
     })
   );
   const infGlowSheath = new THREE.Mesh(
-    new THREE.TubeGeometry(infCurve, 144, 0.28, 10, true),
+    new THREE.TubeGeometry(infCurve, 160, 0.25, 10, true),
     new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.34,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     })
   );
-  group.add(infCore, infGlowSheath);
+  group.add(mobRibbon, infCore, infGlowSheath);
 
-  // Positioned majestically behind the central town plaza (`z = -33.5`)
-  group.position.set(0, 0.1, -33.5);
+  // Positioned majestically on the leveled Grand Terrace (`y = 2.55, z = -33.5`)
+  group.position.set(0, 2.55, -33.5);
 
   tagEditable(group, '⛪ 哥特双塔光环大教堂');
   tagInteractive(group, {
