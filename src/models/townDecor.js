@@ -21,7 +21,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   const skyTex = createStarrySkyTexture();
   const skyDomeMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide });
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(340, 36, 24),
+    new THREE.SphereGeometry(680, 36, 24),
     skyDomeMat
   );
   group.add(skyDome);

@@ -52,13 +52,13 @@ const DEFAULT_LOCK_NAME = '圣诞星';
 // =========================================================================
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0b1a44, 0.0036);
+scene.fog = new THREE.FogExp2(0x0b1a44, 0.0014);
 
 const camera = new THREE.PerspectiveCamera(
   48,
   window.innerWidth / window.innerHeight,
   0.1,
-  560
+  1200
 );
 camera.position.set(0.4, 13.4, 26.8);
 
@@ -120,9 +120,10 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = true;
+controls.zoomSpeed = 1.45;
 controls.maxPolarAngle = Math.PI * 0.485;
 controls.minDistance = 2.5;
-controls.maxDistance = 175;
+controls.maxDistance = 380;
 controls.target.set(0, 2.1, -2.5);
 
 // =========================================================================
@@ -368,15 +369,15 @@ const WORLD_PRESETS = {
   town: {
     pos: new THREE.Vector3(0.4, 13.4, 26.8),
     target: new THREE.Vector3(0, 2.3, -3.5),
-    subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 滚轮缩小可自由转去山后海景与跳台滑雪场 · 点击/双击互动',
-    maxDist: 175,
+    subtitle: '蓝调雪山童话圣诞小镇 · 中心圣诞树 · 滚轮大幅缩远可览全镇教堂与山海全景 · 点击/双击互动',
+    maxDist: 380,
     minDist: 3.0
   },
   seaside: {
     pos: new THREE.Vector3(-10, 10.5, -81.5),
     target: new THREE.Vector3(6, 2.4, -126),
     subtitle: '🌊 山后北国海景与滑雪场 · 鲸鱼海豚跃海 · 滚轮缩小旋转可无缝穿梭回圣诞小镇 · 双击雪山进跳台滑雪',
-    maxDist: 175,
+    maxDist: 380,
     minDist: 4.0
   },
   gingerbread: {
@@ -2576,7 +2577,7 @@ renderer.domElement.addEventListener('click', (e) => {
       showToast('🐠 【双击】这片大海（或点击顶部「🐠 海底小世界」），潜入海底穿过珊瑚拱门！', 4800);
       break;
     case 'niceCreamShop':
-      showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店制作蓝调圣诞冰淇淋（漂亮小姐姐在等你哦）！', 4800);
+      showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店体验老爹冰淇淋店制作玩法！', 4800);
       break;
     case 'townAirship':
       showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);

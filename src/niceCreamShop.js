@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
 
 /**
- * 3D "NICE CREAM" Blue-Christmas Gelato Café + Sculpted Owner Girl Avatar + Papa's Freezeria Mini-Game
+ * 3D "NICE CREAM" Blue-Christmas Gelato Café + Papa's Freezeria Mini-Game
  * Triggered by double-clicking the Baby-Blue Ice Cream / Flower Truck behind the Warm Cabin
  * or clicking `🍦 冰淇淋店` in the top navigation bar.
  * Features:
  *  - Cozy baby-blue (#9cc9e2) & cream concrete interior with "NICE CREAM • happy holidays •" chalk doodles
- *  - Giant plush Gingerbread Man + Sculpted 3D Cute Owner Girl ("漂亮小姐姐 / 也就是我") in camel coat & turtleneck
+ *  - Giant plush Gingerbread Man & pastel cushion pillows on the baby-blue banquette bench
  *  - Brushed steel café counter & signature mint-choc gelato + red cocoa mug table display
  *  - Interactive 4-step Papa's Freezeria gelato & holiday cocoa assembly with real-time 3D counter preview!
  */
@@ -44,7 +44,7 @@ const TOPPINGS = [
   { id: 'spoons', label: '🥄 粉黄小勺' }
 ];
 
-const CUSTOMERS = ['店主小姐姐', '姜饼小人', '圣诞老人', '雪山小狐狸', '北极小熊'];
+const CUSTOMERS = ['姜饼小人', '圣诞老人', '雪山小狐狸', '北极小熊', '小企鹅'];
 
 function loadCoins() {
   try {
@@ -283,360 +283,6 @@ function createGiantPlushGingerbread() {
   return g;
 }
 
-function createAnimeDollFaceTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext('2d');
-
-  // Porcelain fair ivory skin
-  ctx.fillStyle = '#fff3f0';
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Soft forehead & cheek warmth gradient
-  const cheekGlow = ctx.createRadialGradient(256, 290, 20, 256, 290, 145);
-  cheekGlow.addColorStop(0, 'rgba(255, 224, 224, 0.42)');
-  cheekGlow.addColorStop(1, 'rgba(255, 243, 240, 0)');
-  ctx.fillStyle = cheekGlow;
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Rosy under-eye / cheek blush
-  [-48, 48].forEach((dx) => {
-    const bg = ctx.createRadialGradient(256 + dx, 298, 2, 256 + dx, 298, 28);
-    bg.addColorStop(0, 'rgba(244, 138, 158, 0.56)');
-    bg.addColorStop(1, 'rgba(244, 138, 158, 0)');
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.ellipse(256 + dx, 298, 28, 17, 0, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Large Dreamy Icy Lavender-Blue Anime Eyes (left & right of center u=0.5 -> x=256)
-  [-32, 32].forEach((dx, idx) => {
-    const ex = 256 + dx;
-    const ey = 266;
-    const dir = idx === 0 ? -1 : 1;
-
-    // Delicate pale-blonde brow
-    ctx.strokeStyle = 'rgba(184, 162, 130, 0.85)';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(ex - 16, ey - 32);
-    ctx.quadraticCurveTo(ex, ey - 36, ex + 16, ey - 32);
-    ctx.stroke();
-
-    // Soft rose aegyo-sal (`卧蚕`) lower lid line
-    ctx.strokeStyle = 'rgba(222, 132, 146, 0.65)';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(ex - 16, ey + 18);
-    ctx.quadraticCurveTo(ex, ey + 24, ex + 16, ey + 17);
-    ctx.stroke();
-
-    // Sclera
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.ellipse(ex, ey, 18, 13.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Lavender-blue iris
-    const irisGrad = ctx.createLinearGradient(ex, ey - 13, ex, ey + 13);
-    irisGrad.addColorStop(0.0, '#6a7ec4');
-    irisGrad.addColorStop(0.5, '#9ab5f2');
-    irisGrad.addColorStop(1.0, '#cfc2fa');
-    ctx.fillStyle = irisGrad;
-    ctx.beginPath();
-    ctx.ellipse(ex, ey + 1, 12.2, 12.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pupil
-    ctx.fillStyle = '#31395c';
-    ctx.beginPath();
-    ctx.arc(ex, ey + 1.5, 5.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Crisp curved dark upper lashline & subtle outer lash wing
-    ctx.strokeStyle = '#241b1e';
-    ctx.lineWidth = 4.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ex - 19, ey + 1);
-    ctx.quadraticCurveTo(ex, ey - 17, ex + 19, ey + 1);
-    ctx.stroke();
-
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(ex + dir * 16, ey - 2);
-    ctx.lineTo(ex + dir * 23, ey - 6);
-    ctx.stroke();
-
-    // Double glossy white starlight catchlights
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(ex - 4.5, ey - 4.2, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(ex + 5.2, ey + 4.8, 1.9, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Delicate tiny nose shading
-  ctx.fillStyle = 'rgba(218, 152, 146, 0.55)';
-  ctx.beginPath();
-  ctx.ellipse(256, 297, 3.5, 2.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Glossy rose-pink Cupid's bow lips
-  ctx.fillStyle = '#d46a82';
-  ctx.beginPath();
-  ctx.moveTo(238, 326);
-  ctx.quadraticCurveTo(247, 320, 256, 324);
-  ctx.quadraticCurveTo(265, 320, 274, 326);
-  ctx.quadraticCurveTo(256, 338, 238, 326);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(255, 230, 238, 0.72)';
-  ctx.beginPath();
-  ctx.ellipse(256, 329, 6, 2, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createSilkyHairTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#faf5dc';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let x = 0; x < 256; x += 4) {
-    ctx.fillStyle = x % 8 === 0 ? 'rgba(255, 255, 250, 0.55)' : 'rgba(224, 206, 158, 0.32)';
-    ctx.fillRect(x, 0, 2, 256);
-  }
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.25, 'rgba(255,255,255,0)');
-  grad.addColorStop(0.45, 'rgba(255,255,255,0.38)');
-  grad.addColorStop(0.65, 'rgba(255,255,255,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
- * High-Detail Platinum-Blonde Gothic-Lolita ZEPETO/Anime Doll ("漂亮小姐姐 / 也就是我")
- * Faithful to User Reference Photos 1-3:
- *  - UV-painted dreamy lavender-blue eyes, aegyo-sal blush, porcelain V-line face, rosy cheeks & glossy lips
- *  - Long silky platinum-blonde hair with straight wispy bangs & cascading shoulder locks
- *  - Off-shoulder black velvet puff-sleeve dress with white lace ruffles, pleated lace-hem skirt,
- *    gold necklace pendant, porcelain legs, white socks & chunky black Mary-Jane platform boots!
- */
-function createCuteOwnerGirl() {
-  const g = new THREE.Group();
-
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfff3f0, roughness: 0.42 });
-  const faceMat = new THREE.MeshStandardMaterial({
-    map: createAnimeDollFaceTexture(),
-    roughness: 0.44,
-    metalness: 0.02
-  });
-  const hairMat = new THREE.MeshStandardMaterial({
-    map: createSilkyHairTexture(),
-    color: 0xfdfae6,
-    roughness: 0.36,
-    metalness: 0.08
-  });
-  const blackVelvetMat = new THREE.MeshStandardMaterial({ color: 0x17171d, roughness: 0.68 });
-  const whiteLaceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c968, roughness: 0.24, metalness: 0.85 });
-  const eyeBlinkMat = new THREE.MeshStandardMaterial({ color: 0x1c1518, roughness: 0.2 });
-
-  // Torso Pivot (graceful hourglass proportions!)
-  const torsoPivot = new THREE.Group();
-  torsoPivot.position.set(0, 0.48, 0);
-
-  // Porcelain upper chest & slender neck + delicate gold necklace & pendant
-  const upperChest = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.145, 0.16, 16), skinMat);
-  upperChest.scale.set(1.25, 1, 0.78);
-  upperChest.position.y = 0.47;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.14, 14), skinMat);
-  neck.position.y = 0.58;
-  const necklace = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.006, 6, 18), goldMat);
-  necklace.rotation.x = Math.PI / 2 + 0.28;
-  necklace.position.set(0, 0.51, 0.025);
-  const pendant = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.032, 0.012), goldMat);
-  pendant.position.set(0, 0.47, 0.1);
-
-  // Fitted black velvet bodice + crisp vertical buttons + off-shoulder white lace ruffle collar
-  const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.105, 0.32, 18), blackVelvetMat);
-  bodice.scale.set(1.16, 1, 0.78);
-  bodice.position.y = 0.28;
-  [0.37, 0.3, 0.23, 0.16].forEach((by) => {
-    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), blackVelvetMat);
-    btn.position.set(0, by, 0.118);
-    torsoPivot.add(btn);
-  });
-
-  const offShoulderCollar = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 8, 24), whiteLaceMat);
-  offShoulderCollar.rotation.x = Math.PI / 2;
-  offShoulderCollar.scale.set(1.25, 0.76, 1.15);
-  offShoulderCollar.position.set(0, 0.42, 0.01);
-
-  // Pleated A-Line Black Mini Skirt (`LatheGeometry`) with crisp White Scalloped Lace Hem!
-  const skirtProfile = [
-    new THREE.Vector2(0.105, 0.14),
-    new THREE.Vector2(0.16, 0.04),
-    new THREE.Vector2(0.28, -0.10),
-    new THREE.Vector2(0.36, -0.22)
-  ];
-  const skirt = new THREE.Mesh(new THREE.LatheGeometry(skirtProfile, 26), blackVelvetMat);
-  const skirtLace = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.024, 8, 28), whiteLaceMat);
-  skirtLace.rotation.x = Math.PI / 2;
-  skirtLace.position.y = -0.22;
-
-  // Porcelain seated legs + white ankle socks + chunky black Mary-Jane platform boots
-  [-1, 1].forEach((side) => {
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.26, 8, 12), skinMat);
-    thigh.rotation.x = Math.PI / 2 - 0.14;
-    thigh.position.set(side * 0.11, -0.16, 0.2);
-    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.28, 8, 12), skinMat);
-    calf.position.set(side * 0.11, -0.34, 0.33);
-    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.045, 0.11, 12), whiteLaceMat);
-    sock.position.set(side * 0.11, -0.44, 0.33);
-    const shoeSole = new THREE.Mesh(createRoundedBoxGeo(0.095, 0.065, 0.16, 0.02, 1), blackVelvetMat);
-    shoeSole.position.set(side * 0.11, -0.52, 0.36);
-    const shoeUpper = new THREE.Mesh(createRoundedBoxGeo(0.088, 0.09, 0.14, 0.025, 1), blackVelvetMat);
-    shoeUpper.position.set(side * 0.11, -0.47, 0.35);
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.018, 0.03), whiteLaceMat);
-    strap.position.set(side * 0.11, -0.45, 0.37);
-    torsoPivot.add(thigh, calf, sock, shoeSole, shoeUpper, strap);
-  });
-
-  // Left & Right Black Puff Sleeves + White Lace Cuffs + Porcelain Arms
-  const leftPuff = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), blackVelvetMat);
-  leftPuff.position.set(-0.22, 0.39, 0.02);
-  const leftCuff = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 16), whiteLaceMat);
-  leftCuff.rotation.x = Math.PI / 2;
-  leftCuff.position.set(-0.23, 0.31, 0.03);
-  const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.28, 8, 10), skinMat);
-  leftArm.position.set(-0.23, 0.2, 0.11);
-  leftArm.rotation.set(-0.55, 0, 0.18);
-  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), skinMat);
-  leftHand.position.set(-0.2, 0.12, 0.23);
-
-  const rightArmPivot = new THREE.Group();
-  rightArmPivot.position.set(0.22, 0.4, 0.02);
-  const rightPuff = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), blackVelvetMat);
-  const rightCuff = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 16), whiteLaceMat);
-  rightCuff.rotation.x = Math.PI / 2;
-  rightCuff.position.set(0.01, -0.08, 0.01);
-  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.28, 8, 10), skinMat);
-  rightArm.position.set(0.03, -0.2, 0.09);
-  rightArm.rotation.set(-0.62, 0, -0.16);
-  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), skinMat);
-  rightHand.position.set(0.06, -0.29, 0.2);
-  rightArmPivot.add(rightPuff, rightCuff, rightArm, rightHand);
-
-  torsoPivot.add(
-    upperChest,
-    neck,
-    necklace,
-    pendant,
-    bodice,
-    offShoulderCollar,
-    skirt,
-    skirtLace,
-    leftPuff,
-    leftCuff,
-    leftArm,
-    leftHand,
-    rightArmPivot
-  );
-
-  // Sculpted Oval-Heart Head with UV-Painted Anime Face + Silky Platinum-Blonde Hair
-  const headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.76, 0.04);
-
-  const faceGeo = new THREE.SphereGeometry(0.185, 32, 24);
-  const fPos = faceGeo.attributes.position;
-  for (let i = 0; i < fPos.count; i++) {
-    const vx = fPos.getX(i);
-    const vy = fPos.getY(i);
-    const vz = fPos.getZ(i);
-    // Gentle V-line chin taper below equator
-    const jawScale = vy < 0 ? 1 + vy * 1.45 : 1.0;
-    fPos.setXYZ(i, vx * Math.max(0.62, jawScale), vy * 1.06, vz * Math.max(0.68, jawScale) * 0.94);
-  }
-  faceGeo.computeVertexNormals();
-  const face = new THREE.Mesh(faceGeo, faceMat);
-  face.rotation.y = -Math.PI / 2; // Maps U = 0.5 center face directly onto +Z!
-
-  // Top Hair Cap + Full Silky Back Hair Curtain extending smoothly past waist!
-  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.198, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
-  hairCap.position.set(0, 0.036, -0.025);
-  hairCap.rotation.x = -0.32;
-
-  const backHairProfile = [
-    new THREE.Vector2(0.16, 0.12),
-    new THREE.Vector2(0.21, -0.06),
-    new THREE.Vector2(0.25, -0.34),
-    new THREE.Vector2(0.28, -0.66)
-  ];
-  const backHair = new THREE.Mesh(
-    new THREE.LatheGeometry(backHairProfile, 22, Math.PI * 0.15, Math.PI * 1.7),
-    hairMat
-  );
-  backHair.rotation.y = Math.PI;
-  backHair.position.set(0, 0.0, -0.045);
-
-  // Full Straight Platinum-Blonde Bangs (`齐刘海`) above eyes + Long Silky Face-Framing Locks
-  for (let b = -4; b <= 4; b++) {
-    const bx = b * 0.032;
-    const bz = 0.155 - Math.abs(b) * 0.008;
-    const strand = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.13, 8), hairMat);
-    strand.rotation.z = Math.PI - b * 0.03;
-    strand.rotation.x = -0.14;
-    strand.position.set(bx, 0.095, bz);
-    headPivot.add(strand);
-  }
-
-  // Twin Long Platinum-Blonde Front Locks cascading over shoulders & chest!
-  [-1, 1].forEach((side) => {
-    const frontLock = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.54, 10), hairMat);
-    frontLock.rotation.z = Math.PI + side * 0.08;
-    frontLock.rotation.x = 0.08;
-    frontLock.position.set(side * 0.155, -0.12, 0.08);
-    const outerLock = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.68, 10), hairMat);
-    outerLock.rotation.z = Math.PI + side * 0.12;
-    outerLock.position.set(side * 0.195, -0.16, 0.0);
-    headPivot.add(frontLock, outerLock);
-  });
-
-  // Subtle blink eyelids (invisible except during brief natural blink)
-  const eyeMeshes = [];
-  [-1, 1].forEach((side) => {
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.01), eyeBlinkMat);
-    lid.position.set(side * 0.055, 0.015, 0.172);
-    lid.visible = false;
-    headPivot.add(lid);
-    eyeMeshes.push(lid);
-  });
-
-  headPivot.add(face, hairCap, backHair);
-  torsoPivot.add(headPivot);
-  g.add(torsoPivot);
-
-  g.userData.headPivot = headPivot;
-  g.userData.rightArmPivot = rightArmPivot;
-  g.userData.eyeMeshes = eyeMeshes;
-  return g;
-}
-
 function buildDessertMesh(spec) {
   const root = new THREE.Group();
   const blueTex = createCupLabelTexture('#96c6e1', '#182436');
@@ -848,7 +494,7 @@ export function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = 
   poster.position.set(-2.9, 2.15, -3.12);
   shopScene.add(fascia, windowDoodle, poster);
 
-  // 2. Blue Banquette Bench + Giant Plush Gingerbread Man + Sculpted Owner Girl ("漂亮小姐姐 / 也就是我")
+  // 2. Blue Banquette Bench + Centered Giant Plush Gingerbread Man & Mini Gingerbread Cushions
   const benchSeat = new THREE.Mesh(createRoundedBoxGeo(3.6, 0.45, 1.15, 0.08, 2), babyBlueMat);
   benchSeat.position.set(-1.5, 0.25, -2.35);
   const benchBack = new THREE.Mesh(createRoundedBoxGeo(3.6, 1.1, 0.22, 0.06, 2), babyBlueMat);
@@ -856,15 +502,21 @@ export function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = 
   shopScene.add(benchSeat, benchBack);
 
   const giantGinger = createGiantPlushGingerbread();
-  giantGinger.position.set(-2.35, 0.45, -2.25);
-  giantGinger.rotation.y = 0.28;
+  giantGinger.position.set(-1.45, 0.45, -2.22);
+  giantGinger.rotation.y = 0.22;
   shopScene.add(giantGinger);
 
-  const ownerGirl = createCuteOwnerGirl();
-  ownerGirl.scale.setScalar(1.38);
-  ownerGirl.position.set(-1.12, 0.62, -2.02);
-  ownerGirl.rotation.y = 0.14;
-  shopScene.add(ownerGirl);
+  // Cozy pastel knit cushion + mini sitting gingerbread plush beside the Giant Gingerbread Man
+  const cushion = new THREE.Mesh(
+    createRoundedBoxGeo(0.56, 0.44, 0.22, 0.09, 2),
+    new THREE.MeshStandardMaterial({ color: 0xf7efe6, roughness: 0.85 })
+  );
+  cushion.position.set(-2.48, 0.68, -2.42);
+  cushion.rotation.set(-0.2, 0.28, 0.12);
+  const miniPlush = createGingerbreadCookieMesh(1.35);
+  miniPlush.position.set(-0.62, 0.72, -2.28);
+  miniPlush.rotation.y = -0.18;
+  shopScene.add(cushion, miniPlush);
 
   // 3. Silver Round Café Table in front of Girl & Gingerbread Man displaying signature Nice Cream treats!
   const cafeTablePed = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steelMat);
@@ -943,7 +595,7 @@ export function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = 
   let dragging = false;
   let lastPtr = { x: 0, y: 0 };
   let activeStep = 'container';
-  let girlCelebrateAge = 0;
+  let gingerCelebrateAge = 0;
 
   let currentOrder = null;
   let builtSpec = {
@@ -1039,7 +691,7 @@ export function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = 
     saveCoins(coins);
     if (coinsEl) coinsEl.textContent = `💰 ${coins}`;
 
-    girlCelebrateAge = 2.6;
+    gingerCelebrateAge = 2.6;
     if (onPlayChime) onPlayChime(pct >= 85 ? 'sparkle' : 'bell');
     const grade = pct >= 90 ? '🌟 完美甜点大师！' : pct >= 70 ? '💛 美味认证！' : '🍬 甜趣鼓励奖！';
     if (resultBanner) {
@@ -1047,7 +699,7 @@ export function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = 
       resultBanner.innerHTML = `
         <div class="nc-res-grade">${grade}</div>
         <div class="nc-res-score">还原度 ${pct}% · +${earned} 金币</div>
-        <div class="nc-res-sub">漂亮小姐姐正在为你欢呼鼓掌！即将自动接取下一单～</div>
+        <div class="nc-res-sub">巨型姜饼人正在为你开心点赞！即将自动接取下一单～</div>
       `;
     }
     if (onShowToast) onShowToast(`🍦 出品成功！还原度 ${pct}%，获得 ${earned} 甜趣金币！`, 3400);
@@ -1072,25 +724,14 @@ export function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = 
     // Spin counter dessert pedestal gently so player sees all angles of their creation
     pedestal.rotation.y += stepDt * 0.65;
 
-    // Animate cute owner girl breathing, blinking, gentle head tilt & joyful celebration wave!
-    if (ownerGirl.userData.headPivot) {
-      ownerGirl.userData.headPivot.rotation.z = Math.sin(t * 1.1) * 0.05;
-      ownerGirl.userData.headPivot.rotation.y = Math.sin(t * 0.7) * 0.08;
-    }
-    if (ownerGirl.userData.eyeMeshes) {
-      const blinkCycle = t % 4.2;
-      const blinking = blinkCycle > 4.04;
-      ownerGirl.userData.eyeMeshes.forEach((em) => {
-        em.visible = blinking;
-      });
-    }
-    if (ownerGirl.userData.rightArmPivot) {
-      if (girlCelebrateAge > 0) {
-        girlCelebrateAge = Math.max(0, girlCelebrateAge - stepDt);
-        ownerGirl.userData.rightArmPivot.rotation.z = 1.65 + Math.sin(t * 10) * 0.35;
-      } else {
-        ownerGirl.userData.rightArmPivot.rotation.z = Math.sin(t * 1.6) * 0.06;
-      }
+    // Gentle celebratory bounce on giant plush gingerbread man when order is served!
+    if (gingerCelebrateAge > 0) {
+      gingerCelebrateAge = Math.max(0, gingerCelebrateAge - stepDt);
+      giantGinger.position.y = 0.45 + Math.abs(Math.sin(t * 7)) * 0.08;
+      giantGinger.rotation.z = Math.sin(t * 9) * 0.06;
+    } else {
+      giantGinger.position.y = 0.45;
+      giantGinger.rotation.z = Math.sin(t * 1.4) * 0.025;
     }
 
     // Camera framing: either Maker View (foreground counter pedestal + girl behind) or Shop Orbit View
@@ -1119,7 +760,7 @@ export function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = 
     resetMaker();
     if (onPlayChime) onPlayChime('bell');
     if (onShowToast) {
-      onShowToast('🍦 欢迎光临 NICE CREAM！按左侧点单做出蓝调圣诞冰淇淋或热可可吧，漂亮小姐姐在店里陪你哦～', 4800);
+      onShowToast('🍦 欢迎光临 NICE CREAM 蓝调圣诞冰淇淋店！按左侧点单做出美味冰淇淋或热可可吧～', 4800);
     }
   }
 

@@ -640,7 +640,7 @@ export function createFlowerTruckCafe(haloTexture) {
 
   tagInteractive(m, {
     type: 'niceCreamShop',
-    label: '🍦 NICE CREAM 蓝调圣诞冰淇淋车（双击进店做冰淇淋，漂亮小姐姐在店里等你哦！）'
+    label: '🍦 NICE CREAM 蓝调圣诞冰淇淋车（双击进店体验老爹冰淇淋店制作玩法！）'
   });
 
   return { w, mesh: m };
