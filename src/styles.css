@@ -2503,11 +2503,18 @@ canvas {
   cursor: pointer;
 }
 
-.umbrella-close-btn {
+.umbrella-top-actions {
   position: fixed;
   top: 20px;
   right: 22px;
   z-index: 67;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.umbrella-sky-btn,
+.umbrella-close-btn {
   padding: 9px 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 240, 200, 0.28);
@@ -2520,6 +2527,7 @@ canvas {
   transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
 }
 
+.umbrella-sky-btn:hover,
 .umbrella-close-btn:hover {
   transform: translateY(-1px);
   background: rgba(31, 84, 219, 0.45);

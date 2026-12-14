@@ -386,10 +386,10 @@ export function createFairyLampVillage(haloTexture) {
   const candyMat = new THREE.MeshStandardMaterial({ map: candyTex, roughness: 0.28 });
 
   const lampSpecs = [
-    { pos: [-2.5, 4.2], species: 'squirrel', name: '🐿️ 小松鼠树屋路灯', role: 'wreath' },
+    { pos: [-2.5, 4.4], species: 'squirrel', name: '🐿️ 小松鼠树屋路灯', role: 'wreath' },
     { pos: [3.1, 4.6], species: 'bear', name: '🐻 小熊树屋路灯', role: 'tightrope' },
-    { pos: [-8.2, 2.6], species: 'rabbit', name: '🐰 小兔子树屋路灯（70号缆车站）', role: 'chairlift' },
-    { pos: [9.4, -1.2], species: 'gingerbread', name: '🍪 姜饼人树屋路灯', role: 'zipline' },
+    { pos: [-8.4, 4.4], species: 'rabbit', name: '🐰 小兔子树屋路灯（70号缆车站）', role: 'chairlift' },
+    { pos: [8.5, 5.1], species: 'gingerbread', name: '🍪 姜饼人树屋路灯', role: 'zipline' },
     { pos: [1.6, 9.2], species: 'rabbit', name: '🐰 糯米兔树屋路灯（71号前广场缆车站）', role: 'chairlift2' }
   ];
 
@@ -539,18 +539,20 @@ export function createFairyLampVillage(haloTexture) {
     const homeWorldPos = new THREE.Vector3(lx, chamberY + 0.09, lz + 0.10);
     resident.position.copy(homeWorldPos);
 
-    // Floating golden greeting sparkles shown when jumping on wreath / visiting!
-    const greetSparkles = new THREE.Group();
-    greetSparkles.position.set(0, 0.62, 0);
-    greetSparkles.visible = false;
-    for (let s = 0; s < 3; s++) {
-      const a = (s / 3) * Math.PI * 2;
-      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), warmCandleMat);
-      st.position.set(Math.cos(a) * 0.16, (s % 2) * 0.04, Math.sin(a) * 0.16);
-      greetSparkles.add(st);
+    // Floating golden greeting sparkles shown when jumping on wreath / visiting (NOT on chairlift animals!)
+    if (spec.role !== 'chairlift' && spec.role !== 'chairlift2') {
+      const greetSparkles = new THREE.Group();
+      greetSparkles.position.set(0, 0.62, 0);
+      greetSparkles.visible = false;
+      for (let s = 0; s < 3; s++) {
+        const a = (s / 3) * Math.PI * 2;
+        const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), warmCandleMat);
+        st.position.set(Math.cos(a) * 0.16, (s % 2) * 0.04, Math.sin(a) * 0.16);
+        greetSparkles.add(st);
+      }
+      resident.add(greetSparkles);
+      resident.userData.greetSparkles = greetSparkles;
     }
-    resident.add(greetSparkles);
-    resident.userData.greetSparkles = greetSparkles;
 
     tagInteractive(resident, {
       type: 'fairyLamp',
@@ -967,8 +969,9 @@ export function createFairyLampVillage(haloTexture) {
       const p = Math.min(1, item.anim.elapsed / item.anim.duration);
       r.scale.setScalar(1.52);
       if (r.userData.greetSparkles) {
-        r.userData.greetSparkles.visible = true;
-        r.userData.greetSparkles.rotation.y = elapsed * 4.2;
+        const isLiftRole = role === 'chairlift' || role === 'chairlift2';
+        r.userData.greetSparkles.visible = !isLiftRole;
+        if (!isLiftRole) r.userData.greetSparkles.rotation.y = elapsed * 4.2;
       }
 
       if (role === 'wreath' || role === 'wreath2') {

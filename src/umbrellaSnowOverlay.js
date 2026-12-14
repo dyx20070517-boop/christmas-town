@@ -6,10 +6,11 @@
  * - Double-clicking the umbrella transforms the Christmas Town's glowing window & tree lights
  *   into cascading luminous falling snow with silky vertical light trails!
  */
-export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
+export function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast } = {}) {
   const overlay = document.getElementById('umbrella-snow-overlay');
   const canvas = document.getElementById('umbrella-snow-canvas');
   const statusEl = document.getElementById('umbrella-snow-status');
+  const skyBtn = document.getElementById('btn-umbrella-sky');
   const closeBtn = document.getElementById('btn-umbrella-close');
 
   if (!overlay || !canvas) {
@@ -23,6 +24,121 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
   const ctx = canvas.getContext('2d');
   let openFlag = false;
   let snowMode = false;
+  let skyThemeIdx = 0;
+  let moonPhaseIdx = 0;
+  const santaSleighAnim = { active: false, progress: 0, duration: 5.4 };
+  const sleighTrail = [];
+
+  // 7 Switchable Umbrella Sky Themes (matching the town's atmospheric moods + classic cobalt night)
+  const UMBRELLA_SKY_THEMES = [
+    {
+      key: 'cobaltNight',
+      label: '☂️ 经典钴蓝夜',
+      stops: [
+        [0, '#2764f0'],
+        [0.65, '#1d52d4'],
+        [1, '#143eb0']
+      ],
+      handleColor: '#1f54db',
+      clouds: null,
+      stars: false
+    },
+    {
+      key: 'cologneDusk',
+      label: '🌇 蓝粉暮霞',
+      stops: [
+        [0, '#213f82'],
+        [0.42, '#5578b8'],
+        [0.78, '#f094a8'],
+        [1, '#f7b7a3']
+      ],
+      handleColor: '#4c74c9',
+      clouds: ['rgba(255, 206, 214, 0.36)', 'rgba(255, 174, 152, 0.28)'],
+      stars: true
+    },
+    {
+      key: 'violetDawn',
+      label: '☁️ 紫霞云海',
+      stops: [
+        [0, '#331c66'],
+        [0.45, '#8d58b8'],
+        [0.80, '#f29db2'],
+        [1, '#ffbe98']
+      ],
+      handleColor: '#7a5cd6',
+      clouds: ['rgba(248, 198, 232, 0.42)', 'rgba(255, 210, 178, 0.34)'],
+      stars: true
+    },
+    {
+      key: 'auroraSnow',
+      label: '🌌 极光粉雪',
+      stops: [
+        [0, '#161c46'],
+        [0.55, '#27265c'],
+        [1, '#372c64']
+      ],
+      handleColor: '#4c78db',
+      aurora: true,
+      clouds: null,
+      stars: true
+    },
+    {
+      key: 'purpleGalaxy',
+      label: '🌠 紫韵星河',
+      stops: [
+        [0, '#1b0a36'],
+        [0.52, '#4a1c6e'],
+        [1, '#7a3380']
+      ],
+      handleColor: '#7852d8',
+      milkyWay: 'rgba(232, 185, 255, 0.24)',
+      clouds: null,
+      stars: true
+    },
+    {
+      key: 'fierySunset',
+      label: '🔥 火烧晚霞',
+      stops: [
+        [0, '#1d3978'],
+        [0.38, '#7a325c'],
+        [0.72, '#e8642c'],
+        [1, '#ffaa3b']
+      ],
+      handleColor: '#3564c9',
+      clouds: ['rgba(255, 165, 96, 0.38)', 'rgba(255, 212, 128, 0.30)'],
+      stars: false
+    },
+    {
+      key: 'blueMilkyWay',
+      label: '✨ 蓝紫银河',
+      stops: [
+        [0, '#0a1a4a'],
+        [0.54, '#1b3882'],
+        [1, '#2d4ca0']
+      ],
+      handleColor: '#2b60e0',
+      milkyWay: 'rgba(176, 214, 255, 0.26)',
+      clouds: null,
+      stars: true
+    }
+  ];
+
+  const MOON_PHASES = [
+    { key: 'crescent', label: '🌒 弯弯新月' },
+    { key: 'firstQuarter', label: '🌓 上弦半月' },
+    { key: 'gibbous', label: '🌔 盈凸明月' },
+    { key: 'full', label: '🌕 皎洁满月' },
+    { key: 'waning', label: '🌘 纤巧残月' }
+  ];
+
+  // Offscreen scratch canvas for razor-sharp transparent moon phase carving
+  const moonScratch = document.createElement('canvas');
+  moonScratch.width = 128;
+  moonScratch.height = 128;
+  const moonCtx = moonScratch.getContext('2d');
+
+  // Precomputed dome sky stars for galaxy/aurora/twilight moods
+  const domeStars = [];
   let rafId = 0;
   let lastTs = 0;
   let elapsed = 0;
@@ -179,6 +295,16 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
       phase: prng() * Math.PI * 2,
       size: 1.0 + prng() * 1.1,
       color: src.color
+    });
+  }
+
+  for (let i = 0; i < 48; i++) {
+    domeStars.push({
+      nx: (prng() - 0.5) * 1.75,
+      ny: -0.92 + prng() * 0.72,
+      r: 0.75 + prng() * 1.45,
+      phase: prng() * Math.PI * 2,
+      speed: 1.8 + prng() * 2.5
     });
   }
 
@@ -356,6 +482,161 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     ctx.fill();
   }
 
+  function renderMoonPhaseSprite(phaseKey) {
+    const S = 128;
+    const mc = S * 0.5;
+    const mr = 46;
+    moonCtx.clearRect(0, 0, S, S);
+    moonCtx.save();
+    moonCtx.globalCompositeOperation = 'source-over';
+    moonCtx.fillStyle = '#f8fbff';
+    moonCtx.beginPath();
+    moonCtx.arc(mc, mc, mr, 0, Math.PI * 2);
+    moonCtx.fill();
+
+    // Subtle soft crater shading on full/gibbous moons
+    if (phaseKey === 'full' || phaseKey === 'gibbous' || phaseKey === 'firstQuarter') {
+      moonCtx.fillStyle = 'rgba(205, 218, 240, 0.35)';
+      [
+        [-14, -10, 9],
+        [12, 16, 11],
+        [-6, 20, 6],
+        [16, -15, 7]
+      ].forEach(([cxOff, cyOff, cr]) => {
+        moonCtx.beginPath();
+        moonCtx.arc(mc + cxOff, mc + cyOff, cr, 0, Math.PI * 2);
+        moonCtx.fill();
+      });
+    }
+
+    moonCtx.globalCompositeOperation = 'destination-out';
+    moonCtx.fillStyle = '#000';
+    if (phaseKey === 'crescent') {
+      moonCtx.beginPath();
+      moonCtx.arc(mc + mr * 0.38, mc - mr * 0.24, mr * 0.88, 0, Math.PI * 2);
+      moonCtx.fill();
+    } else if (phaseKey === 'firstQuarter') {
+      moonCtx.fillRect(0, 0, mc, S);
+    } else if (phaseKey === 'gibbous') {
+      moonCtx.beginPath();
+      moonCtx.arc(mc - mr * 0.72, mc - mr * 0.08, mr * 0.92, 0, Math.PI * 2);
+      moonCtx.fill();
+    } else if (phaseKey === 'waning') {
+      moonCtx.beginPath();
+      moonCtx.arc(mc - mr * 0.28, mc - mr * 0.14, mr * 0.92, 0, Math.PI * 2);
+      moonCtx.fill();
+    }
+    moonCtx.restore();
+  }
+
+  function drawSantaSleighSilhouette(x, y, s, angleRad) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angleRad);
+    ctx.scale(s, s);
+    ctx.fillStyle = '#090d1a';
+    ctx.strokeStyle = '#090d1a';
+
+    // 1. Curved sleigh runners + body + gift sack + Santa waving (centered at x = -28..0)
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-42, 11);
+    ctx.quadraticCurveTo(-24, 12, -10, 9);
+    ctx.quadraticCurveTo(-3, 7, -4, 1);
+    ctx.stroke();
+
+    // Sleigh carriage body
+    ctx.beginPath();
+    ctx.moveTo(-40, 8);
+    ctx.lineTo(-42, -5);
+    ctx.quadraticCurveTo(-32, -3, -24, 0);
+    ctx.lineTo(-14, -4);
+    ctx.quadraticCurveTo(-10, -2, -11, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Plump gift sack behind Santa
+    ctx.beginPath();
+    ctx.ellipse(-33, -7, 6.5, 5.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Santa torso, pom-pom hat & cheerful raised waving arm
+    ctx.beginPath();
+    ctx.arc(-22, -5, 5.2, 0, Math.PI * 2);
+    ctx.arc(-21, -13, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-24.5, -14);
+    ctx.lineTo(-27.5, -20.5);
+    ctx.lineTo(-18.5, -16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-28.5, -20.5, 1.8, 0, Math.PI * 2); // Pom-pom
+    ctx.fill();
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-20, -8);
+    ctx.lineTo(-14, -15);
+    ctx.stroke();
+
+    // Reins connecting Santa to the 4 galloping reindeer
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(20, 26, 48, 0.82)';
+    ctx.beginPath();
+    ctx.moveTo(-17, -6);
+    ctx.lineTo(54, -4);
+    ctx.stroke();
+
+    // 4 Galloping Reindeer with Antlers (+ Rudolph glowing nose on lead reindeer!)
+    [10, 24, 38, 52].forEach((rx, rIdx) => {
+      const stride = Math.sin(elapsed * 14 + rIdx * 1.1) * 3.2;
+      const bounce = Math.sin(elapsed * 14 + rIdx * 1.1) * 1.4;
+      ctx.save();
+      ctx.translate(rx, 1 + bounce);
+      ctx.fillStyle = '#090d1a';
+      ctx.strokeStyle = '#090d1a';
+      // Body & neck/head
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.4, 2.8, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(3, -1);
+      ctx.lineTo(6.5, -6.5);
+      ctx.lineTo(9.2, -5.8);
+      ctx.lineTo(5.8, 1);
+      ctx.closePath();
+      ctx.fill();
+      // Galloping legs
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 2);
+      ctx.lineTo(-6.5 - stride * 0.5, 7.5);
+      ctx.moveTo(3.5, 1.5);
+      ctx.lineTo(7.5 + stride * 0.5, 6.2);
+      ctx.stroke();
+      // Branching antlers
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(5.8, -6.8);
+      ctx.lineTo(4.0, -11.5);
+      ctx.moveTo(4.9, -9.2);
+      ctx.lineTo(7.4, -10.4);
+      ctx.stroke();
+      // Lead reindeer Rudolph warm red-gold beacon nose!
+      if (rIdx === 3) {
+        ctx.fillStyle = '#ff6b52';
+        ctx.beginPath();
+        ctx.arc(9.6, -5.6, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
   function renderFrame(ts) {
     if (!openFlag) return;
     rafId = requestAnimationFrame(renderFrame);
@@ -371,8 +652,9 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     const { cx, cy, R } = getMetrics();
     const px = (nx) => cx + nx * R;
     const py = (ny) => cy + ny * R;
+    const theme = UMBRELLA_SKY_THEMES[skyThemeIdx] || UMBRELLA_SKY_THEMES[0];
 
-    // 2. Cobalt-blue semicircular umbrella dome (clipped cleanly to dome boundary)
+    // 2. Switchable-Sky Semicircular Umbrella Dome (clipped cleanly to dome boundary)
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, R, Math.PI, 0, false);
@@ -382,36 +664,127 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     ctx.clip();
 
     const domeGrad = ctx.createLinearGradient(0, cy - R, 0, cy + R * 0.16);
-    domeGrad.addColorStop(0, '#2764f0');
-    domeGrad.addColorStop(0.65, '#1d52d4');
-    domeGrad.addColorStop(1, '#143eb0');
+    for (const [stop, col] of theme.stops) {
+      domeGrad.addColorStop(stop, col);
+    }
     ctx.fillStyle = domeGrad;
     ctx.fillRect(cx - R - 2, cy - R - 2, R * 2 + 4, R * 1.2 + 4);
 
-    // Crisp White Crescent Moon in upper-left sky (signature of reference image)
+    // Optional twinkling dome stars & Milky Way stardust band
+    if (theme.stars) {
+      for (const st of domeStars) {
+        const sx = px(st.nx);
+        const sy = py(st.ny);
+        const tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * st.speed + st.phase), 2);
+        ctx.fillStyle = `rgba(255, 250, 232, ${(tw * 0.85).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (theme.milkyWay) {
+      ctx.save();
+      ctx.translate(cx, cy - R * 0.48);
+      ctx.rotate(-0.34);
+      const mw = ctx.createLinearGradient(-R, -R * 0.22, R, R * 0.22);
+      mw.addColorStop(0, 'rgba(255,255,255,0)');
+      mw.addColorStop(0.5, theme.milkyWay);
+      mw.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = mw;
+      ctx.fillRect(-R * 1.2, -R * 0.24, R * 2.4, R * 0.48);
+      ctx.restore();
+    }
+    if (theme.aurora) {
+      for (let band = 0; band < 2; band++) {
+        ctx.beginPath();
+        const baseAy = cy - R * (0.58 - band * 0.14);
+        ctx.moveTo(cx - R, baseAy);
+        for (let k = -10; k <= 10; k++) {
+          const ax = cx + (k / 10) * R;
+          const ay = baseAy + Math.sin(elapsed * 0.9 + k * 0.45 + band) * R * 0.08;
+          ctx.lineTo(ax, ay);
+        }
+        ctx.lineTo(cx + R, cy + R * 0.1);
+        ctx.lineTo(cx - R, cy + R * 0.1);
+        ctx.closePath();
+        const ag = ctx.createLinearGradient(0, baseAy - R * 0.1, 0, baseAy + R * 0.32);
+        ag.addColorStop(0, band === 0 ? 'rgba(110, 255, 212, 0.36)' : 'rgba(255, 148, 200, 0.32)');
+        ag.addColorStop(1, 'rgba(110, 255, 212, 0)');
+        ctx.fillStyle = ag;
+        ctx.fill();
+      }
+    }
+    if (theme.clouds) {
+      const drift = Math.sin(elapsed * 0.22) * R * 0.05;
+      [
+        [-0.45, -0.30, 0.32, 0.12, theme.clouds[0]],
+        [0.12, -0.44, 0.38, 0.13, theme.clouds[1]],
+        [0.52, -0.28, 0.28, 0.11, theme.clouds[0]],
+        [-0.12, -0.22, 0.44, 0.14, theme.clouds[1]]
+      ].forEach(([cnx, cny, rx, ry, col], cIdx) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(px(cnx) + drift * (cIdx % 2 === 0 ? 1 : -1), py(cny), rx * R, ry * R, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Switchable Moon Phase in upper-left sky (double-click Moon to cycle phases & launch Santa sleigh!)
     const moonX = cx - R * 0.36;
     const moonY = cy - R * 0.58;
-    const moonR = Math.max(8, R * 0.072);
-    const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 3.0);
-    moonGlow.addColorStop(0, 'rgba(235, 245, 255, 0.35)');
-    moonGlow.addColorStop(1, 'rgba(39, 100, 240, 0)');
+    const moonR = Math.max(10, R * 0.084);
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 3.1);
+    moonGlow.addColorStop(0, 'rgba(240, 248, 255, 0.42)');
+    moonGlow.addColorStop(1, 'rgba(240, 248, 255, 0)');
     ctx.fillStyle = moonGlow;
     ctx.beginPath();
-    ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
+    ctx.arc(moonX, moonY, moonR * 3.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // Draw crisp crescent by carving into an offscreen scratch or even-odd composite?
-    // Even simpler & crisp on cobalt sky: use shadow cutout circle matching local sky gradient!
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
-    ctx.fillStyle = '#f8faff';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(moonX + moonR * 0.38, moonY - moonR * 0.24, moonR * 0.88, 0, Math.PI * 2);
-    ctx.fillStyle = domeGrad;
-    ctx.fill();
-    ctx.restore();
+    renderMoonPhaseSprite((MOON_PHASES[moonPhaseIdx] || MOON_PHASES[0]).key);
+    ctx.drawImage(moonScratch, moonX - moonR * 1.38, moonY - moonR * 1.38, moonR * 2.76, moonR * 2.76);
+
+    // Santa & 4-Reindeer Sleigh Silhouette flying gracefully across the Moon!
+    if (santaSleighAnim.active) {
+      santaSleighAnim.progress += dt / santaSleighAnim.duration;
+      const sp = santaSleighAnim.progress;
+      if (sp >= 1) {
+        santaSleighAnim.active = false;
+        sleighTrail.length = 0;
+      } else {
+        const flyX = THREE_LERP(moonX + R * 0.92, moonX - R * 0.95, sp);
+        const flyY = moonY + Math.sin(sp * Math.PI) * -R * 0.06 + (0.5 - sp) * R * 0.16;
+        const flyScale = Math.max(0.55, R / 230);
+        // Spawn shimmering golden sleigh dust
+        if (Math.random() < 0.72) {
+          sleighTrail.push({
+            x: flyX - 18 * flyScale,
+            y: flyY + (Math.random() - 0.5) * 6,
+            alpha: 0.95,
+            r: 1.1 + Math.random() * 1.5
+          });
+        }
+        for (let i = sleighTrail.length - 1; i >= 0; i--) {
+          const st = sleighTrail[i];
+          st.alpha -= dt * 0.95;
+          st.y += dt * 8;
+          if (st.alpha <= 0) {
+            sleighTrail.splice(i, 1);
+          } else {
+            ctx.fillStyle = `rgba(255, 232, 150, ${st.alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Mirror horizontally so sleigh flies gracefully right-to-left across the moon!
+        ctx.save();
+        ctx.translate(flyX, flyY);
+        ctx.scale(-1, 1);
+        drawSantaSleighSilhouette(0, 0, flyScale, -0.09);
+        ctx.restore();
+      }
+    }
 
     // Pitch-black Christmas Town Skyline Silhouette inside the dome clip
     drawSkylineSilhouette(cx, cy, R);
@@ -511,15 +884,15 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
       }
     }
 
-    // 5. Cobalt-blue Umbrella Top Finial, Center Vertical Shaft, & Curved J-Hook Handle (drawn crisp over skyline!)
+    // 5. Switchable-Color Umbrella Top Finial, Center Vertical Shaft, & Curved J-Hook Handle (drawn crisp over skyline!)
     const topPinY = cy - R - R * 0.082;
     const shaftBottomY = cy + R * 0.74;
     const hookR = R * 0.185;
     const lineW = Math.max(3.0, R * 0.025);
 
     ctx.save();
-    ctx.strokeStyle = '#1f54db';
-    ctx.fillStyle = '#1f54db';
+    ctx.strokeStyle = theme.handleColor;
+    ctx.fillStyle = theme.handleColor;
     ctx.lineWidth = lineW;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -656,11 +1029,33 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     }
   }
 
+  function THREE_LERP(a, b, t) {
+    return a + (b - a) * t;
+  }
+
   function updateStatusText() {
     if (!statusEl) return;
+    const phaseLabel = (MOON_PHASES[moonPhaseIdx] || MOON_PHASES[0]).label;
     statusEl.textContent = snowMode
-      ? '❄️ 灯光已化作漫天雪丝飘落 · 再次双击伞面可收拢灯火'
-      : '✨ 双击伞面 · 让圣诞小镇的灯光化作落雪';
+      ? `❄️ 灯光已化作漫天雪丝飘落 · ${phaseLabel}（双击月亮切月相与圣诞老人）`
+      : `✨ 双击伞面灯光化雪 · 双击月亮切换 ${phaseLabel} 与圣诞老人驯鹿剪影`;
+  }
+
+  function updateSkyButtonText() {
+    if (!skyBtn) return;
+    const t = UMBRELLA_SKY_THEMES[skyThemeIdx] || UMBRELLA_SKY_THEMES[0];
+    skyBtn.textContent = `🌈 景色：${t.label.replace(/^[^\s]+\s*/, '')}`;
+  }
+
+  function isInsideMoon(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const { cx, cy, R } = getMetrics();
+    const moonX = cx - R * 0.36;
+    const moonY = cy - R * 0.58;
+    const moonR = Math.max(10, R * 0.084);
+    return Math.hypot(x - moonX, y - moonY) <= Math.max(moonR * 2.5, 34);
   }
 
   function isInsideUmbrella(clientX, clientY) {
@@ -676,11 +1071,29 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
   }
 
   let lastToggleTs = 0;
-  function toggleSnowMode(clientX, clientY) {
+  function handleCanvasDoubleAction(clientX, clientY) {
     if (!openFlag) return;
-    if (!isInsideUmbrella(clientX, clientY)) return;
     const now = Date.now();
     if (now - lastToggleTs < 300) return;
+
+    // 1. Priority: Double-clicking the Moon switches Moon Phase + launches Santa & Reindeer Sleigh across Moon!
+    if (isInsideMoon(clientX, clientY)) {
+      lastToggleTs = now;
+      moonPhaseIdx = (moonPhaseIdx + 1) % MOON_PHASES.length;
+      santaSleighAnim.active = true;
+      santaSleighAnim.progress = 0;
+      sleighTrail.length = 0;
+      const phase = MOON_PHASES[moonPhaseIdx];
+      updateStatusText();
+      onPlaySantaSleigh?.();
+      if (onShowToast) {
+        onShowToast(`🦌🎅 月相已切换为【${phase.label}】！圣诞老人乘驯鹿雪橇划过夜空啦～`, 4200);
+      }
+      return;
+    }
+
+    // 2. Otherwise double-clicking anywhere on the Umbrella transforms town lights into falling snow!
+    if (!isInsideUmbrella(clientX, clientY)) return;
     lastToggleTs = now;
 
     snowMode = !snowMode;
@@ -704,7 +1117,7 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
 
   // Support both native dblclick AND mobile/touch fast double-tap
   canvas.addEventListener('dblclick', (e) => {
-    toggleSnowMode(e.clientX, e.clientY);
+    handleCanvasDoubleAction(e.clientX, e.clientY);
   });
 
   let lastTapTime = 0;
@@ -714,10 +1127,19 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     const dist = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
     if (now - lastTapTime < 460 && dist < 38) {
       lastTapTime = 0;
-      toggleSnowMode(e.clientX, e.clientY);
+      handleCanvasDoubleAction(e.clientX, e.clientY);
     } else {
       lastTapTime = now;
       lastTapPos = { x: e.clientX, y: e.clientY };
+    }
+  });
+
+  skyBtn?.addEventListener('click', () => {
+    skyThemeIdx = (skyThemeIdx + 1) % UMBRELLA_SKY_THEMES.length;
+    updateSkyButtonText();
+    onPlayChime?.();
+    if (onShowToast) {
+      onShowToast(`🌈 伞面景色已切换为「${UMBRELLA_SKY_THEMES[skyThemeIdx].label}」`, 2600);
     }
   });
 
@@ -725,8 +1147,11 @@ export function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     if (openFlag) return;
     openFlag = true;
     snowMode = false;
+    santaSleighAnim.active = false;
+    sleighTrail.length = 0;
     elapsed = 0;
     lastTs = 0;
+    updateSkyButtonText();
     updateStatusText();
     resize();
     overlay.classList.remove('hidden');

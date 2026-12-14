@@ -427,6 +427,10 @@ export function createAlpineWorldBackdrop(haloTexture) {
     c.rotation.y = rotY;
     const styleName = style === 'red' ? '北欧红木雪屋' : style === 'cream' ? '北欧奶油雪屋' : '北欧原木雪屋';
     tagEditable(c, `🏔️ ${styleName} #${idx + 1}`);
+    tagInteractive(c, {
+      type: 'buildingLight',
+      label: `🏔️ ${styleName} #${idx + 1}（点击开灯/关灯）`
+    });
     cottageGroup.add(c);
     cottageList.push(c);
 

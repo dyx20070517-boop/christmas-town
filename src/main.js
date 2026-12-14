@@ -713,7 +713,135 @@ if (btnTownAmbience) {
   btnTownAmbience.addEventListener('click', () => {
     const on = townAmbienceAudio.toggle();
     btnTownAmbience.textContent = on ? '🎵 音乐风雪：开' : '🎵 音乐风雪：关';
-    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微冬风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
+    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微风风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
+  });
+}
+
+// =========================================================================
+// TOWN-WIDE & PER-BUILDING LIGHT SWITCH CONTROLLER (全镇建筑灯光一键/单栋开关)
+// =========================================================================
+const buildingLightCache = new WeakMap();
+const buildingLightState = new WeakMap();
+let allTownBuildingsLit = true;
+
+function getBuildingLightParts(rootObj) {
+  if (!rootObj) return null;
+  let parts = buildingLightCache.get(rootObj);
+  if (parts) return parts;
+
+  const emissiveMeshes = [];
+  const pointLights = [];
+  const haloSprites = [];
+
+  rootObj.traverse((obj) => {
+    if (obj.isPointLight || obj.isSpotLight) {
+      pointLights.push({ light: obj, origIntensity: obj.intensity });
+    } else if (obj.isSprite) {
+      haloSprites.push({ sprite: obj, origVisible: obj.visible });
+    } else if (obj.isMesh && obj.material && !obj.userData?.isOutline) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const nextMats = mats.map((m) => {
+        if (!m || !m.emissive || typeof m.emissiveIntensity !== 'number') return m;
+        // Clone once so per-building clicks never toggle neighboring houses!
+        const cloned = m.__clonedForBuildingLight ? m : m.clone();
+        cloned.__clonedForBuildingLight = true;
+        if (cloned.emissiveIntensity > 0 || cloned.color?.getHex?.() === 0xffe4a0) {
+          emissiveMeshes.push({
+            mat: cloned,
+            origEmissiveHex: cloned.emissive.getHex(),
+            origEmissiveIntensity: cloned.emissiveIntensity > 0 ? cloned.emissiveIntensity : 0.9,
+            origColorHex: cloned.color ? cloned.color.getHex() : 0xffffff
+          });
+        }
+        return cloned;
+      });
+      obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
+    }
+  });
+
+  parts = { emissiveMeshes, pointLights, haloSprites };
+  buildingLightCache.set(rootObj, parts);
+  if (!buildingLightState.has(rootObj)) buildingLightState.set(rootObj, true);
+  return parts;
+}
+
+function setBuildingLightsState(rootObj, isOn) {
+  const parts = getBuildingLightParts(rootObj);
+  if (!parts) return;
+  buildingLightState.set(rootObj, isOn);
+
+  for (const e of parts.emissiveMeshes) {
+    if (isOn) {
+      e.mat.emissive.setHex(e.origEmissiveHex || 0xffcc6e);
+      e.mat.emissiveIntensity = Math.max(0.95, e.origEmissiveIntensity);
+      if (e.mat.color) e.mat.color.setHex(e.origColorHex);
+    } else {
+      e.mat.emissiveIntensity = 0;
+      if (e.mat.color) e.mat.color.setHex(0x162238);
+    }
+  }
+  for (const p of parts.pointLights) {
+    p.light.intensity = isOn ? p.origIntensity : 0;
+  }
+  for (const h of parts.haloSprites) {
+    h.sprite.visible = isOn ? h.origVisible : false;
+  }
+}
+
+function toggleSingleBuildingLights(rootObj) {
+  if (!rootObj) return true;
+  const cur = buildingLightState.has(rootObj) ? buildingLightState.get(rootObj) : true;
+  const next = !cur;
+  setBuildingLightsState(rootObj, next);
+  return next;
+}
+
+function findEditableAncestor(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.userData && cur.userData.editable) return cur;
+    cur = cur.parent;
+  }
+  return null;
+}
+
+function collectAllTownBuildingRoots() {
+  const roots = [];
+  const skipPrefixes = ['🌲', '❄️', '🏮', '🎠', '🏔️', '🎄', '💂', '📖'];
+  europeanStreet.group.traverse((obj) => {
+    if (obj.userData?.editable) {
+      const n = String(obj.userData.editableName || '');
+      if (!skipPrefixes.some((p) => n.startsWith(p))) roots.push(obj);
+    }
+  });
+  townDecor.alpineBackdrop.group.traverse((obj) => {
+    if (obj.userData?.interact?.type === 'buildingLight') roots.push(obj);
+  });
+  if (cabinAndPhotos.cabinGroup) roots.push(cabinAndPhotos.cabinGroup);
+  if (gingerbreadHouse.group) roots.push(gingerbreadHouse.group);
+  return Array.from(new Set(roots));
+}
+
+function setAllTownBuildingsLights(isOn) {
+  allTownBuildingsLit = isOn;
+  for (const r of collectAllTownBuildingRoots()) {
+    setBuildingLightsState(r, isOn);
+  }
+  const btn = document.getElementById('btn-town-lights');
+  if (btn) btn.textContent = isOn ? '💡 建筑灯光：开' : '🌙 建筑灯光：关';
+}
+
+const btnTownLights = document.getElementById('btn-town-lights');
+if (btnTownLights) {
+  btnTownLights.addEventListener('click', () => {
+    setAllTownBuildingsLights(!allTownBuildingsLit);
+    playMagicChime();
+    showToast(
+      allTownBuildingsLit
+        ? '💡 已点亮全镇所有建筑与雪屋的温暖灯光！（也可点击单栋建筑单独开关哦～）'
+        : '🌙 已关闭全镇所有建筑的灯光（可再次点击按钮或点击任意单栋建筑重新亮灯～）',
+      3200
+    );
   });
 }
 
@@ -1727,11 +1855,12 @@ function getThirdPersonInteractionZones(worldKey) {
     { id: 'nutcracker', x: 0.2, z: 5.8, radius: 2.8, shortName: '胡桃夹子乐队', label: '🎺 邀请胡桃夹子乐队绕镇游行演奏' },
     { id: 'centerClock', x: 0.2, z: -11.2, radius: 3.8, shortName: '中央斜钟楼', label: '🕰️ 拉响中央斜钟楼报点演出' },
     { id: 'gothicClock', x: 12.2, z: -7.8, radius: 4.2, shortName: '哥特钟楼教堂', label: '⛪ 触发哥特教堂姜饼屋报点' },
-    { id: 'fairyLampShow', x: -2.5, z: 4.2, radius: 2.8, shortName: '精灵树屋路灯与缆车站', label: '🚡 唤醒路灯小动物跳花环·走钢丝·坐缆车到小镇玩·拐杖糖滑轨！' },
+    { id: 'fairyLampShow', x: -2.5, z: 4.4, radius: 2.8, shortName: '精灵树屋路灯与缆车站', label: '🚡 唤醒路灯小动物跳花环·走钢丝·坐缆车到小镇玩·拐杖糖滑轨！' },
     { id: 'fairyLampShow', x: 3.1, z: 4.6, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' },
-    { id: 'fairyLampShow', x: -8.2, z: 2.6, radius: 2.8, shortName: '70号动物缆车始发站', label: '🚡 呼唤小兔子坐上70号吊椅缆车到小镇雪地玩耍！' },
-    { id: 'fairyLampShow', x: -5.8, z: 3.2, radius: 2.8, shortName: '小动物高空缆车', label: '🚡 呼唤小动物乘坐70/71号吊椅缆车到小镇广场玩耍！' },
-    { id: 'fairyLampShow', x: 1.6, z: 9.2, radius: 2.8, shortName: '71号前广场动物缆车站', label: '🚡 呼唤小动物坐上71号吊椅缆车到小镇雪地玩耍！' }
+    { id: 'fairyLampShow', x: -8.4, z: 4.4, radius: 2.8, shortName: '70号动物缆车始发站', label: '🚡 呼唤小兔子坐上70号吊椅缆车到小镇雪地玩耍！' },
+    { id: 'fairyLampShow', x: -5.5, z: 4.4, radius: 2.8, shortName: '70号小动物高空缆车', label: '🚡 呼唤小兔子乘坐70号吊椅缆车到小镇广场玩耍！' },
+    { id: 'fairyLampShow', x: 8.5, z: 5.1, radius: 2.6, shortName: '姜饼人滑轨路灯', label: '🍪 看姜饼人挂拐杖糖滑轨去邻居家串门！' },
+    { id: 'fairyLampShow', x: 1.6, z: 9.2, radius: 2.8, shortName: '71号前广场动物缆车站', label: '🚡 呼唤糯米兔坐上71号吊椅缆车到小镇雪地玩耍！' }
   ];
 }
 
@@ -1814,6 +1943,7 @@ const thirdPerson = createThirdPersonController({
 
 const umbrellaSnow = createUmbrellaSnowOverlay({
   onPlayChime: playMagicChime,
+  onPlaySantaSleigh: playSantaReindeerHoHoHo,
   onShowToast: showToast
 });
 
@@ -1834,7 +1964,7 @@ function getInteractiveRaycastMeshes(worldKey) {
   return list;
 }
 
-function getHitMeta(clientX, clientY, hoverOnly = false) {
+function getHitResult(clientX, clientY, hoverOnly = false) {
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -1844,10 +1974,14 @@ function getHitMeta(clientX, clientY, hoverOnly = false) {
   const hits = raycaster.intersectObjects(targets, !hoverOnly || currentWorld === 'photoWorld');
   for (const hit of hits) {
     if (hit.object.userData?.interact) {
-      return hit.object.userData.interact;
+      return { interact: hit.object.userData.interact, object: hit.object };
     }
   }
   return null;
+}
+
+function getHitMeta(clientX, clientY, hoverOnly = false) {
+  return getHitResult(clientX, clientY, hoverOnly)?.interact || null;
 }
 
 // =========================================================================
@@ -2089,7 +2223,8 @@ renderer.domElement.addEventListener('click', (e) => {
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (dist > 6) return;
 
-  const meta = getHitMeta(e.clientX, e.clientY);
+  const hitRes = getHitResult(e.clientX, e.clientY);
+  const meta = hitRes?.interact || null;
   if (!meta) {
     // Clicking empty background space in Photo World returns the inspected photo back to the Christmas Tree!
     if (currentWorld === 'photoWorld') {
@@ -2150,9 +2285,17 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'carolCharacter':
       openCarolBioModal(meta.characterId);
       break;
-    case 'cozyCabin':
-      showToast('🏡 两种进入方式：【双击大门】直接推门进屋，或【双击屋顶大烟囱】跟随圣诞老人一起钻进大空间！', 4800);
+    case 'cozyCabin': {
+      const lit = toggleSingleBuildingLights(cabinAndPhotos.cabinGroup);
+      playMagicChime();
+      showToast(
+        lit
+          ? '💡 已打开「温暖小屋」的灯光！（双击大门或大烟囱仍可进屋大空间哦～）'
+          : '🌙 已关闭「温暖小屋」外墙灯光（双击大门/烟囱照样可进屋～）',
+        4600
+      );
       break;
+    }
     case 'cozyCabinDoor':
       showToast('🚪 提示：【双击两下】温暖小屋大门，直接推门进入宽敞的大空间客厅！', 4200);
       break;
@@ -2224,9 +2367,28 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'townChristmasTree':
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
-    case 'decorToast':
-      showToast(meta.message);
+    case 'buildingLight': {
+      const buildingRoot = findEditableAncestor(hitRes.object);
+      if (buildingRoot) {
+        const lit = toggleSingleBuildingLights(buildingRoot);
+        const name = buildingRoot.userData.editableName || '山坡雪屋';
+        playMagicChime();
+        showToast(lit ? `💡 已点亮「${name}」的温暖灯光！` : `🌙 已关闭「${name}」的灯光`, 2800);
+      }
       break;
+    }
+    case 'decorToast': {
+      const buildingRoot = findEditableAncestor(hitRes.object);
+      if (buildingRoot) {
+        const lit = toggleSingleBuildingLights(buildingRoot);
+        const bName = buildingRoot.userData.editableName || '建筑';
+        playMagicChime();
+        showToast(`${lit ? '💡 已开灯' : '🌙 已关灯'}「${bName}」 · ${meta.message}`, 4200);
+      } else {
+        showToast(meta.message);
+      }
+      break;
+    }
     default:
       break;
   }

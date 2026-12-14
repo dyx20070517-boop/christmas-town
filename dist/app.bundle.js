@@ -3328,10 +3328,10 @@ function createFairyLampVillage(haloTexture) {
   const candyTex = createCandyStripeTexture('#d92c38', '#fffaf2');
   const candyMat = new THREE.MeshStandardMaterial({ map: candyTex, roughness: 0.28 });
   const lampSpecs = [
-    { pos: [-2.5, 4.2], species: 'squirrel', name: '🐿️ 小松鼠树屋路灯', role: 'wreath' },
+    { pos: [-2.5, 4.4], species: 'squirrel', name: '🐿️ 小松鼠树屋路灯', role: 'wreath' },
     { pos: [3.1, 4.6], species: 'bear', name: '🐻 小熊树屋路灯', role: 'tightrope' },
-    { pos: [-8.2, 2.6], species: 'rabbit', name: '🐰 小兔子树屋路灯（70号缆车站）', role: 'chairlift' },
-    { pos: [9.4, -1.2], species: 'gingerbread', name: '🍪 姜饼人树屋路灯', role: 'zipline' },
+    { pos: [-8.4, 4.4], species: 'rabbit', name: '🐰 小兔子树屋路灯（70号缆车站）', role: 'chairlift' },
+    { pos: [8.5, 5.1], species: 'gingerbread', name: '🍪 姜饼人树屋路灯', role: 'zipline' },
     { pos: [1.6, 9.2], species: 'rabbit', name: '🐰 糯米兔树屋路灯（71号前广场缆车站）', role: 'chairlift2' }
   ];
   const lamps = [];
@@ -3447,17 +3447,19 @@ function createFairyLampVillage(haloTexture) {
     resident.scale.setScalar(1.12);
     const homeWorldPos = new THREE.Vector3(lx, chamberY + 0.09, lz + 0.10);
     resident.position.copy(homeWorldPos);
-    const greetSparkles = new THREE.Group();
-    greetSparkles.position.set(0, 0.62, 0);
-    greetSparkles.visible = false;
-    for (let s = 0; s < 3; s++) {
-      const a = (s / 3) * Math.PI * 2;
-      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), warmCandleMat);
-      st.position.set(Math.cos(a) * 0.16, (s % 2) * 0.04, Math.sin(a) * 0.16);
-      greetSparkles.add(st);
+    if (spec.role !== 'chairlift' && spec.role !== 'chairlift2') {
+      const greetSparkles = new THREE.Group();
+      greetSparkles.position.set(0, 0.62, 0);
+      greetSparkles.visible = false;
+      for (let s = 0; s < 3; s++) {
+        const a = (s / 3) * Math.PI * 2;
+        const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), warmCandleMat);
+        st.position.set(Math.cos(a) * 0.16, (s % 2) * 0.04, Math.sin(a) * 0.16);
+        greetSparkles.add(st);
+      }
+      resident.add(greetSparkles);
+      resident.userData.greetSparkles = greetSparkles;
     }
-    resident.add(greetSparkles);
-    resident.userData.greetSparkles = greetSparkles;
     tagInteractive(resident, {
       type: 'fairyLamp',
       lampIndex: idx,
@@ -3820,8 +3822,9 @@ function createFairyLampVillage(haloTexture) {
       const p = Math.min(1, item.anim.elapsed / item.anim.duration);
       r.scale.setScalar(1.52);
       if (r.userData.greetSparkles) {
-        r.userData.greetSparkles.visible = true;
-        r.userData.greetSparkles.rotation.y = elapsed * 4.2;
+        const isLiftRole = role === 'chairlift' || role === 'chairlift2';
+        r.userData.greetSparkles.visible = !isLiftRole;
+        if (!isLiftRole) r.userData.greetSparkles.rotation.y = elapsed * 4.2;
       }
       if (role === 'wreath' || role === 'wreath2') {
         const hopIn = THREE.MathUtils.clamp(p / 0.12, 0, 1);
@@ -4659,6 +4662,10 @@ function createAlpineWorldBackdrop(haloTexture) {
     c.rotation.y = rotY;
     const styleName = style === 'red' ? '北欧红木雪屋' : style === 'cream' ? '北欧奶油雪屋' : '北欧原木雪屋';
     tagEditable(c, `🏔️ ${styleName} #${idx + 1}`);
+    tagInteractive(c, {
+      type: 'buildingLight',
+      label: `🏔️ ${styleName} #${idx + 1}（点击开灯/关灯）`
+    });
     cottageGroup.add(c);
     cottageList.push(c);
     const pine = createFairyPineTree({
@@ -20539,10 +20546,11 @@ const __mod_24 = (() => {
  * - Double-clicking the umbrella transforms the Christmas Town's glowing window & tree lights
  *   into cascading luminous falling snow with silky vertical light trails!
  */
-function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
+function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast } = {}) {
   const overlay = document.getElementById('umbrella-snow-overlay');
   const canvas = document.getElementById('umbrella-snow-canvas');
   const statusEl = document.getElementById('umbrella-snow-status');
+  const skyBtn = document.getElementById('btn-umbrella-sky');
   const closeBtn = document.getElementById('btn-umbrella-close');
   if (!overlay || !canvas) {
     return {
@@ -20554,6 +20562,114 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
   const ctx = canvas.getContext('2d');
   let openFlag = false;
   let snowMode = false;
+  let skyThemeIdx = 0;
+  let moonPhaseIdx = 0;
+  const santaSleighAnim = { active: false, progress: 0, duration: 5.4 };
+  const sleighTrail = [];
+  const UMBRELLA_SKY_THEMES = [
+    {
+      key: 'cobaltNight',
+      label: '☂️ 经典钴蓝夜',
+      stops: [
+        [0, '#2764f0'],
+        [0.65, '#1d52d4'],
+        [1, '#143eb0']
+      ],
+      handleColor: '#1f54db',
+      clouds: null,
+      stars: false
+    },
+    {
+      key: 'cologneDusk',
+      label: '🌇 蓝粉暮霞',
+      stops: [
+        [0, '#213f82'],
+        [0.42, '#5578b8'],
+        [0.78, '#f094a8'],
+        [1, '#f7b7a3']
+      ],
+      handleColor: '#4c74c9',
+      clouds: ['rgba(255, 206, 214, 0.36)', 'rgba(255, 174, 152, 0.28)'],
+      stars: true
+    },
+    {
+      key: 'violetDawn',
+      label: '☁️ 紫霞云海',
+      stops: [
+        [0, '#331c66'],
+        [0.45, '#8d58b8'],
+        [0.80, '#f29db2'],
+        [1, '#ffbe98']
+      ],
+      handleColor: '#7a5cd6',
+      clouds: ['rgba(248, 198, 232, 0.42)', 'rgba(255, 210, 178, 0.34)'],
+      stars: true
+    },
+    {
+      key: 'auroraSnow',
+      label: '🌌 极光粉雪',
+      stops: [
+        [0, '#161c46'],
+        [0.55, '#27265c'],
+        [1, '#372c64']
+      ],
+      handleColor: '#4c78db',
+      aurora: true,
+      clouds: null,
+      stars: true
+    },
+    {
+      key: 'purpleGalaxy',
+      label: '🌠 紫韵星河',
+      stops: [
+        [0, '#1b0a36'],
+        [0.52, '#4a1c6e'],
+        [1, '#7a3380']
+      ],
+      handleColor: '#7852d8',
+      milkyWay: 'rgba(232, 185, 255, 0.24)',
+      clouds: null,
+      stars: true
+    },
+    {
+      key: 'fierySunset',
+      label: '🔥 火烧晚霞',
+      stops: [
+        [0, '#1d3978'],
+        [0.38, '#7a325c'],
+        [0.72, '#e8642c'],
+        [1, '#ffaa3b']
+      ],
+      handleColor: '#3564c9',
+      clouds: ['rgba(255, 165, 96, 0.38)', 'rgba(255, 212, 128, 0.30)'],
+      stars: false
+    },
+    {
+      key: 'blueMilkyWay',
+      label: '✨ 蓝紫银河',
+      stops: [
+        [0, '#0a1a4a'],
+        [0.54, '#1b3882'],
+        [1, '#2d4ca0']
+      ],
+      handleColor: '#2b60e0',
+      milkyWay: 'rgba(176, 214, 255, 0.26)',
+      clouds: null,
+      stars: true
+    }
+  ];
+  const MOON_PHASES = [
+    { key: 'crescent', label: '🌒 弯弯新月' },
+    { key: 'firstQuarter', label: '🌓 上弦半月' },
+    { key: 'gibbous', label: '🌔 盈凸明月' },
+    { key: 'full', label: '🌕 皎洁满月' },
+    { key: 'waning', label: '🌘 纤巧残月' }
+  ];
+  const moonScratch = document.createElement('canvas');
+  moonScratch.width = 128;
+  moonScratch.height = 128;
+  const moonCtx = moonScratch.getContext('2d');
+  const domeStars = [];
   let rafId = 0;
   let lastTs = 0;
   let elapsed = 0;
@@ -20674,6 +20790,15 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
       phase: prng() * Math.PI * 2,
       size: 1.0 + prng() * 1.1,
       color: src.color
+    });
+  }
+  for (let i = 0; i < 48; i++) {
+    domeStars.push({
+      nx: (prng() - 0.5) * 1.75,
+      ny: -0.92 + prng() * 0.72,
+      r: 0.75 + prng() * 1.45,
+      phase: prng() * Math.PI * 2,
+      speed: 1.8 + prng() * 2.5
     });
   }
   const goldPalette = ['#fff7cc', '#ffe57f', '#ffd046', '#ffbd2e'];
@@ -20823,6 +20948,139 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     ctx.closePath();
     ctx.fill();
   }
+  function renderMoonPhaseSprite(phaseKey) {
+    const S = 128;
+    const mc = S * 0.5;
+    const mr = 46;
+    moonCtx.clearRect(0, 0, S, S);
+    moonCtx.save();
+    moonCtx.globalCompositeOperation = 'source-over';
+    moonCtx.fillStyle = '#f8fbff';
+    moonCtx.beginPath();
+    moonCtx.arc(mc, mc, mr, 0, Math.PI * 2);
+    moonCtx.fill();
+    if (phaseKey === 'full' || phaseKey === 'gibbous' || phaseKey === 'firstQuarter') {
+      moonCtx.fillStyle = 'rgba(205, 218, 240, 0.35)';
+      [
+        [-14, -10, 9],
+        [12, 16, 11],
+        [-6, 20, 6],
+        [16, -15, 7]
+      ].forEach(([cxOff, cyOff, cr]) => {
+        moonCtx.beginPath();
+        moonCtx.arc(mc + cxOff, mc + cyOff, cr, 0, Math.PI * 2);
+        moonCtx.fill();
+      });
+    }
+    moonCtx.globalCompositeOperation = 'destination-out';
+    moonCtx.fillStyle = '#000';
+    if (phaseKey === 'crescent') {
+      moonCtx.beginPath();
+      moonCtx.arc(mc + mr * 0.38, mc - mr * 0.24, mr * 0.88, 0, Math.PI * 2);
+      moonCtx.fill();
+    } else if (phaseKey === 'firstQuarter') {
+      moonCtx.fillRect(0, 0, mc, S);
+    } else if (phaseKey === 'gibbous') {
+      moonCtx.beginPath();
+      moonCtx.arc(mc - mr * 0.72, mc - mr * 0.08, mr * 0.92, 0, Math.PI * 2);
+      moonCtx.fill();
+    } else if (phaseKey === 'waning') {
+      moonCtx.beginPath();
+      moonCtx.arc(mc - mr * 0.28, mc - mr * 0.14, mr * 0.92, 0, Math.PI * 2);
+      moonCtx.fill();
+    }
+    moonCtx.restore();
+  }
+  function drawSantaSleighSilhouette(x, y, s, angleRad) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angleRad);
+    ctx.scale(s, s);
+    ctx.fillStyle = '#090d1a';
+    ctx.strokeStyle = '#090d1a';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-42, 11);
+    ctx.quadraticCurveTo(-24, 12, -10, 9);
+    ctx.quadraticCurveTo(-3, 7, -4, 1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-40, 8);
+    ctx.lineTo(-42, -5);
+    ctx.quadraticCurveTo(-32, -3, -24, 0);
+    ctx.lineTo(-14, -4);
+    ctx.quadraticCurveTo(-10, -2, -11, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-33, -7, 6.5, 5.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-22, -5, 5.2, 0, Math.PI * 2);
+    ctx.arc(-21, -13, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-24.5, -14);
+    ctx.lineTo(-27.5, -20.5);
+    ctx.lineTo(-18.5, -16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-28.5, -20.5, 1.8, 0, Math.PI * 2); // Pom-pom
+    ctx.fill();
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-20, -8);
+    ctx.lineTo(-14, -15);
+    ctx.stroke();
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(20, 26, 48, 0.82)';
+    ctx.beginPath();
+    ctx.moveTo(-17, -6);
+    ctx.lineTo(54, -4);
+    ctx.stroke();
+    [10, 24, 38, 52].forEach((rx, rIdx) => {
+      const stride = Math.sin(elapsed * 14 + rIdx * 1.1) * 3.2;
+      const bounce = Math.sin(elapsed * 14 + rIdx * 1.1) * 1.4;
+      ctx.save();
+      ctx.translate(rx, 1 + bounce);
+      ctx.fillStyle = '#090d1a';
+      ctx.strokeStyle = '#090d1a';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.4, 2.8, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(3, -1);
+      ctx.lineTo(6.5, -6.5);
+      ctx.lineTo(9.2, -5.8);
+      ctx.lineTo(5.8, 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 2);
+      ctx.lineTo(-6.5 - stride * 0.5, 7.5);
+      ctx.moveTo(3.5, 1.5);
+      ctx.lineTo(7.5 + stride * 0.5, 6.2);
+      ctx.stroke();
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(5.8, -6.8);
+      ctx.lineTo(4.0, -11.5);
+      ctx.moveTo(4.9, -9.2);
+      ctx.lineTo(7.4, -10.4);
+      ctx.stroke();
+      if (rIdx === 3) {
+        ctx.fillStyle = '#ff6b52';
+        ctx.beginPath();
+        ctx.arc(9.6, -5.6, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
   function renderFrame(ts) {
     if (!openFlag) return;
     rafId = requestAnimationFrame(renderFrame);
@@ -20834,6 +21092,7 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     const { cx, cy, R } = getMetrics();
     const px = (nx) => cx + nx * R;
     const py = (ny) => cy + ny * R;
+    const theme = UMBRELLA_SKY_THEMES[skyThemeIdx] || UMBRELLA_SKY_THEMES[0];
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, R, Math.PI, 0, false);
@@ -20842,31 +21101,118 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     ctx.closePath();
     ctx.clip();
     const domeGrad = ctx.createLinearGradient(0, cy - R, 0, cy + R * 0.16);
-    domeGrad.addColorStop(0, '#2764f0');
-    domeGrad.addColorStop(0.65, '#1d52d4');
-    domeGrad.addColorStop(1, '#143eb0');
+    for (const [stop, col] of theme.stops) {
+      domeGrad.addColorStop(stop, col);
+    }
     ctx.fillStyle = domeGrad;
     ctx.fillRect(cx - R - 2, cy - R - 2, R * 2 + 4, R * 1.2 + 4);
+    if (theme.stars) {
+      for (const st of domeStars) {
+        const sx = px(st.nx);
+        const sy = py(st.ny);
+        const tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * st.speed + st.phase), 2);
+        ctx.fillStyle = `rgba(255, 250, 232, ${(tw * 0.85).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (theme.milkyWay) {
+      ctx.save();
+      ctx.translate(cx, cy - R * 0.48);
+      ctx.rotate(-0.34);
+      const mw = ctx.createLinearGradient(-R, -R * 0.22, R, R * 0.22);
+      mw.addColorStop(0, 'rgba(255,255,255,0)');
+      mw.addColorStop(0.5, theme.milkyWay);
+      mw.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = mw;
+      ctx.fillRect(-R * 1.2, -R * 0.24, R * 2.4, R * 0.48);
+      ctx.restore();
+    }
+    if (theme.aurora) {
+      for (let band = 0; band < 2; band++) {
+        ctx.beginPath();
+        const baseAy = cy - R * (0.58 - band * 0.14);
+        ctx.moveTo(cx - R, baseAy);
+        for (let k = -10; k <= 10; k++) {
+          const ax = cx + (k / 10) * R;
+          const ay = baseAy + Math.sin(elapsed * 0.9 + k * 0.45 + band) * R * 0.08;
+          ctx.lineTo(ax, ay);
+        }
+        ctx.lineTo(cx + R, cy + R * 0.1);
+        ctx.lineTo(cx - R, cy + R * 0.1);
+        ctx.closePath();
+        const ag = ctx.createLinearGradient(0, baseAy - R * 0.1, 0, baseAy + R * 0.32);
+        ag.addColorStop(0, band === 0 ? 'rgba(110, 255, 212, 0.36)' : 'rgba(255, 148, 200, 0.32)');
+        ag.addColorStop(1, 'rgba(110, 255, 212, 0)');
+        ctx.fillStyle = ag;
+        ctx.fill();
+      }
+    }
+    if (theme.clouds) {
+      const drift = Math.sin(elapsed * 0.22) * R * 0.05;
+      [
+        [-0.45, -0.30, 0.32, 0.12, theme.clouds[0]],
+        [0.12, -0.44, 0.38, 0.13, theme.clouds[1]],
+        [0.52, -0.28, 0.28, 0.11, theme.clouds[0]],
+        [-0.12, -0.22, 0.44, 0.14, theme.clouds[1]]
+      ].forEach(([cnx, cny, rx, ry, col], cIdx) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(px(cnx) + drift * (cIdx % 2 === 0 ? 1 : -1), py(cny), rx * R, ry * R, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
     const moonX = cx - R * 0.36;
     const moonY = cy - R * 0.58;
-    const moonR = Math.max(8, R * 0.072);
-    const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 3.0);
-    moonGlow.addColorStop(0, 'rgba(235, 245, 255, 0.35)');
-    moonGlow.addColorStop(1, 'rgba(39, 100, 240, 0)');
+    const moonR = Math.max(10, R * 0.084);
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 3.1);
+    moonGlow.addColorStop(0, 'rgba(240, 248, 255, 0.42)');
+    moonGlow.addColorStop(1, 'rgba(240, 248, 255, 0)');
     ctx.fillStyle = moonGlow;
     ctx.beginPath();
-    ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
+    ctx.arc(moonX, moonY, moonR * 3.1, 0, Math.PI * 2);
     ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
-    ctx.fillStyle = '#f8faff';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(moonX + moonR * 0.38, moonY - moonR * 0.24, moonR * 0.88, 0, Math.PI * 2);
-    ctx.fillStyle = domeGrad;
-    ctx.fill();
-    ctx.restore();
+    renderMoonPhaseSprite((MOON_PHASES[moonPhaseIdx] || MOON_PHASES[0]).key);
+    ctx.drawImage(moonScratch, moonX - moonR * 1.38, moonY - moonR * 1.38, moonR * 2.76, moonR * 2.76);
+    if (santaSleighAnim.active) {
+      santaSleighAnim.progress += dt / santaSleighAnim.duration;
+      const sp = santaSleighAnim.progress;
+      if (sp >= 1) {
+        santaSleighAnim.active = false;
+        sleighTrail.length = 0;
+      } else {
+        const flyX = THREE_LERP(moonX + R * 0.92, moonX - R * 0.95, sp);
+        const flyY = moonY + Math.sin(sp * Math.PI) * -R * 0.06 + (0.5 - sp) * R * 0.16;
+        const flyScale = Math.max(0.55, R / 230);
+        if (Math.random() < 0.72) {
+          sleighTrail.push({
+            x: flyX - 18 * flyScale,
+            y: flyY + (Math.random() - 0.5) * 6,
+            alpha: 0.95,
+            r: 1.1 + Math.random() * 1.5
+          });
+        }
+        for (let i = sleighTrail.length - 1; i >= 0; i--) {
+          const st = sleighTrail[i];
+          st.alpha -= dt * 0.95;
+          st.y += dt * 8;
+          if (st.alpha <= 0) {
+            sleighTrail.splice(i, 1);
+          } else {
+            ctx.fillStyle = `rgba(255, 232, 150, ${st.alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.save();
+        ctx.translate(flyX, flyY);
+        ctx.scale(-1, 1);
+        drawSantaSleighSilhouette(0, 0, flyScale, -0.09);
+        ctx.restore();
+      }
+    }
     drawSkylineSilhouette(cx, cy, R);
     const clockX = px(0.64);
     const clockY = py(-0.34);
@@ -20954,8 +21300,8 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     const hookR = R * 0.185;
     const lineW = Math.max(3.0, R * 0.025);
     ctx.save();
-    ctx.strokeStyle = '#1f54db';
-    ctx.fillStyle = '#1f54db';
+    ctx.strokeStyle = theme.handleColor;
+    ctx.fillStyle = theme.handleColor;
     ctx.lineWidth = lineW;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -21068,11 +21414,30 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
       ctx.restore();
     }
   }
+  function THREE_LERP(a, b, t) {
+    return a + (b - a) * t;
+  }
   function updateStatusText() {
     if (!statusEl) return;
+    const phaseLabel = (MOON_PHASES[moonPhaseIdx] || MOON_PHASES[0]).label;
     statusEl.textContent = snowMode
-      ? '❄️ 灯光已化作漫天雪丝飘落 · 再次双击伞面可收拢灯火'
-      : '✨ 双击伞面 · 让圣诞小镇的灯光化作落雪';
+      ? `❄️ 灯光已化作漫天雪丝飘落 · ${phaseLabel}（双击月亮切月相与圣诞老人）`
+      : `✨ 双击伞面灯光化雪 · 双击月亮切换 ${phaseLabel} 与圣诞老人驯鹿剪影`;
+  }
+  function updateSkyButtonText() {
+    if (!skyBtn) return;
+    const t = UMBRELLA_SKY_THEMES[skyThemeIdx] || UMBRELLA_SKY_THEMES[0];
+    skyBtn.textContent = `🌈 景色：${t.label.replace(/^[^\s]+\s*/, '')}`;
+  }
+  function isInsideMoon(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const { cx, cy, R } = getMetrics();
+    const moonX = cx - R * 0.36;
+    const moonY = cy - R * 0.58;
+    const moonR = Math.max(10, R * 0.084);
+    return Math.hypot(x - moonX, y - moonY) <= Math.max(moonR * 2.5, 34);
   }
   function isInsideUmbrella(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
@@ -21085,11 +21450,25 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     return dx <= R * 1.08 && y >= topBound && y <= botBound;
   }
   let lastToggleTs = 0;
-  function toggleSnowMode(clientX, clientY) {
+  function handleCanvasDoubleAction(clientX, clientY) {
     if (!openFlag) return;
-    if (!isInsideUmbrella(clientX, clientY)) return;
     const now = Date.now();
     if (now - lastToggleTs < 300) return;
+    if (isInsideMoon(clientX, clientY)) {
+      lastToggleTs = now;
+      moonPhaseIdx = (moonPhaseIdx + 1) % MOON_PHASES.length;
+      santaSleighAnim.active = true;
+      santaSleighAnim.progress = 0;
+      sleighTrail.length = 0;
+      const phase = MOON_PHASES[moonPhaseIdx];
+      updateStatusText();
+      onPlaySantaSleigh?.();
+      if (onShowToast) {
+        onShowToast(`🦌🎅 月相已切换为【${phase.label}】！圣诞老人乘驯鹿雪橇划过夜空啦～`, 4200);
+      }
+      return;
+    }
+    if (!isInsideUmbrella(clientX, clientY)) return;
     lastToggleTs = now;
     snowMode = !snowMode;
     if (snowMode) {
@@ -21110,7 +21489,7 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     }
   }
   canvas.addEventListener('dblclick', (e) => {
-    toggleSnowMode(e.clientX, e.clientY);
+    handleCanvasDoubleAction(e.clientX, e.clientY);
   });
   let lastTapTime = 0;
   let lastTapPos = { x: 0, y: 0 };
@@ -21119,18 +21498,29 @@ function createUmbrellaSnowOverlay({ onPlayChime, onShowToast } = {}) {
     const dist = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
     if (now - lastTapTime < 460 && dist < 38) {
       lastTapTime = 0;
-      toggleSnowMode(e.clientX, e.clientY);
+      handleCanvasDoubleAction(e.clientX, e.clientY);
     } else {
       lastTapTime = now;
       lastTapPos = { x: e.clientX, y: e.clientY };
+    }
+  });
+  skyBtn?.addEventListener('click', () => {
+    skyThemeIdx = (skyThemeIdx + 1) % UMBRELLA_SKY_THEMES.length;
+    updateSkyButtonText();
+    onPlayChime?.();
+    if (onShowToast) {
+      onShowToast(`🌈 伞面景色已切换为「${UMBRELLA_SKY_THEMES[skyThemeIdx].label}」`, 2600);
     }
   });
   function open() {
     if (openFlag) return;
     openFlag = true;
     snowMode = false;
+    santaSleighAnim.active = false;
+    sleighTrail.length = 0;
     elapsed = 0;
     lastTs = 0;
+    updateSkyButtonText();
     updateStatusText();
     resize();
     overlay.classList.remove('hidden');
@@ -22852,7 +23242,119 @@ if (btnTownAmbience) {
   btnTownAmbience.addEventListener('click', () => {
     const on = townAmbienceAudio.toggle();
     btnTownAmbience.textContent = on ? '🎵 音乐风雪：开' : '🎵 音乐风雪：关';
-    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微冬风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
+    showToast(on ? '🎵 已开启小镇八音盒音乐、落雪声与微微风风～' : '🔇 已关闭小镇背景音乐与风雪声', 2400);
+  });
+}
+const buildingLightCache = new WeakMap();
+const buildingLightState = new WeakMap();
+let allTownBuildingsLit = true;
+function getBuildingLightParts(rootObj) {
+  if (!rootObj) return null;
+  let parts = buildingLightCache.get(rootObj);
+  if (parts) return parts;
+  const emissiveMeshes = [];
+  const pointLights = [];
+  const haloSprites = [];
+  rootObj.traverse((obj) => {
+    if (obj.isPointLight || obj.isSpotLight) {
+      pointLights.push({ light: obj, origIntensity: obj.intensity });
+    } else if (obj.isSprite) {
+      haloSprites.push({ sprite: obj, origVisible: obj.visible });
+    } else if (obj.isMesh && obj.material && !obj.userData?.isOutline) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const nextMats = mats.map((m) => {
+        if (!m || !m.emissive || typeof m.emissiveIntensity !== 'number') return m;
+        const cloned = m.__clonedForBuildingLight ? m : m.clone();
+        cloned.__clonedForBuildingLight = true;
+        if (cloned.emissiveIntensity > 0 || cloned.color?.getHex?.() === 0xffe4a0) {
+          emissiveMeshes.push({
+            mat: cloned,
+            origEmissiveHex: cloned.emissive.getHex(),
+            origEmissiveIntensity: cloned.emissiveIntensity > 0 ? cloned.emissiveIntensity : 0.9,
+            origColorHex: cloned.color ? cloned.color.getHex() : 0xffffff
+          });
+        }
+        return cloned;
+      });
+      obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
+    }
+  });
+  parts = { emissiveMeshes, pointLights, haloSprites };
+  buildingLightCache.set(rootObj, parts);
+  if (!buildingLightState.has(rootObj)) buildingLightState.set(rootObj, true);
+  return parts;
+}
+function setBuildingLightsState(rootObj, isOn) {
+  const parts = getBuildingLightParts(rootObj);
+  if (!parts) return;
+  buildingLightState.set(rootObj, isOn);
+  for (const e of parts.emissiveMeshes) {
+    if (isOn) {
+      e.mat.emissive.setHex(e.origEmissiveHex || 0xffcc6e);
+      e.mat.emissiveIntensity = Math.max(0.95, e.origEmissiveIntensity);
+      if (e.mat.color) e.mat.color.setHex(e.origColorHex);
+    } else {
+      e.mat.emissiveIntensity = 0;
+      if (e.mat.color) e.mat.color.setHex(0x162238);
+    }
+  }
+  for (const p of parts.pointLights) {
+    p.light.intensity = isOn ? p.origIntensity : 0;
+  }
+  for (const h of parts.haloSprites) {
+    h.sprite.visible = isOn ? h.origVisible : false;
+  }
+}
+function toggleSingleBuildingLights(rootObj) {
+  if (!rootObj) return true;
+  const cur = buildingLightState.has(rootObj) ? buildingLightState.get(rootObj) : true;
+  const next = !cur;
+  setBuildingLightsState(rootObj, next);
+  return next;
+}
+function findEditableAncestor(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.userData && cur.userData.editable) return cur;
+    cur = cur.parent;
+  }
+  return null;
+}
+function collectAllTownBuildingRoots() {
+  const roots = [];
+  const skipPrefixes = ['🌲', '❄️', '🏮', '🎠', '🏔️', '🎄', '💂', '📖'];
+  europeanStreet.group.traverse((obj) => {
+    if (obj.userData?.editable) {
+      const n = String(obj.userData.editableName || '');
+      if (!skipPrefixes.some((p) => n.startsWith(p))) roots.push(obj);
+    }
+  });
+  townDecor.alpineBackdrop.group.traverse((obj) => {
+    if (obj.userData?.interact?.type === 'buildingLight') roots.push(obj);
+  });
+  if (cabinAndPhotos.cabinGroup) roots.push(cabinAndPhotos.cabinGroup);
+  if (gingerbreadHouse.group) roots.push(gingerbreadHouse.group);
+  return Array.from(new Set(roots));
+}
+function setAllTownBuildingsLights(isOn) {
+  allTownBuildingsLit = isOn;
+  for (const r of collectAllTownBuildingRoots()) {
+    setBuildingLightsState(r, isOn);
+  }
+  const btn = document.getElementById('btn-town-lights');
+  if (btn) btn.textContent = isOn ? '💡 建筑灯光：开' : '🌙 建筑灯光：关';
+}
+const btnTownLights = document.getElementById('btn-town-lights');
+if (btnTownLights) {
+  btnTownLights.addEventListener('click', () => {
+    setAllTownBuildingsLights(!allTownBuildingsLit);
+    playMagicChime();
+    showToast(
+      allTownBuildingsLit
+        ? '💡 已点亮全镇所有建筑与雪屋的温暖灯光！（也可点击单栋建筑单独开关哦～）'
+        : '🌙 已关闭全镇所有建筑的灯光（可再次点击按钮或点击任意单栋建筑重新亮灯～）',
+      3200
+    );
   });
 }
 const stageBanner = document.getElementById('stage-banner');
@@ -23755,11 +24257,12 @@ function getThirdPersonInteractionZones(worldKey) {
     { id: 'nutcracker', x: 0.2, z: 5.8, radius: 2.8, shortName: '胡桃夹子乐队', label: '🎺 邀请胡桃夹子乐队绕镇游行演奏' },
     { id: 'centerClock', x: 0.2, z: -11.2, radius: 3.8, shortName: '中央斜钟楼', label: '🕰️ 拉响中央斜钟楼报点演出' },
     { id: 'gothicClock', x: 12.2, z: -7.8, radius: 4.2, shortName: '哥特钟楼教堂', label: '⛪ 触发哥特教堂姜饼屋报点' },
-    { id: 'fairyLampShow', x: -2.5, z: 4.2, radius: 2.8, shortName: '精灵树屋路灯与缆车站', label: '🚡 唤醒路灯小动物跳花环·走钢丝·坐缆车到小镇玩·拐杖糖滑轨！' },
+    { id: 'fairyLampShow', x: -2.5, z: 4.4, radius: 2.8, shortName: '精灵树屋路灯与缆车站', label: '🚡 唤醒路灯小动物跳花环·走钢丝·坐缆车到小镇玩·拐杖糖滑轨！' },
     { id: 'fairyLampShow', x: 3.1, z: 4.6, radius: 2.6, shortName: '精灵树屋路灯', label: '🏮 唤醒路灯小动物跳花环·走钢丝·坐缆车·拐杖糖滑轨！' },
-    { id: 'fairyLampShow', x: -8.2, z: 2.6, radius: 2.8, shortName: '70号动物缆车始发站', label: '🚡 呼唤小兔子坐上70号吊椅缆车到小镇雪地玩耍！' },
-    { id: 'fairyLampShow', x: -5.8, z: 3.2, radius: 2.8, shortName: '小动物高空缆车', label: '🚡 呼唤小动物乘坐70/71号吊椅缆车到小镇广场玩耍！' },
-    { id: 'fairyLampShow', x: 1.6, z: 9.2, radius: 2.8, shortName: '71号前广场动物缆车站', label: '🚡 呼唤小动物坐上71号吊椅缆车到小镇雪地玩耍！' }
+    { id: 'fairyLampShow', x: -8.4, z: 4.4, radius: 2.8, shortName: '70号动物缆车始发站', label: '🚡 呼唤小兔子坐上70号吊椅缆车到小镇雪地玩耍！' },
+    { id: 'fairyLampShow', x: -5.5, z: 4.4, radius: 2.8, shortName: '70号小动物高空缆车', label: '🚡 呼唤小兔子乘坐70号吊椅缆车到小镇广场玩耍！' },
+    { id: 'fairyLampShow', x: 8.5, z: 5.1, radius: 2.6, shortName: '姜饼人滑轨路灯', label: '🍪 看姜饼人挂拐杖糖滑轨去邻居家串门！' },
+    { id: 'fairyLampShow', x: 1.6, z: 9.2, radius: 2.8, shortName: '71号前广场动物缆车站', label: '🚡 呼唤糯米兔坐上71号吊椅缆车到小镇雪地玩耍！' }
   ];
 }
 function executeThirdPersonInteraction(zone, phase) {
@@ -23838,6 +24341,7 @@ const thirdPerson = createThirdPersonController({
 });
 const umbrellaSnow = createUmbrellaSnowOverlay({
   onPlayChime: playMagicChime,
+  onPlaySantaSleigh: playSantaReindeerHoHoHo,
   onShowToast: showToast
 });
 const hoverCache = new Map();
@@ -23856,7 +24360,7 @@ function getInteractiveRaycastMeshes(worldKey) {
   }
   return list;
 }
-function getHitMeta(clientX, clientY, hoverOnly = false) {
+function getHitResult(clientX, clientY, hoverOnly = false) {
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -23865,10 +24369,13 @@ function getHitMeta(clientX, clientY, hoverOnly = false) {
   const hits = raycaster.intersectObjects(targets, !hoverOnly || currentWorld === 'photoWorld');
   for (const hit of hits) {
     if (hit.object.userData?.interact) {
-      return hit.object.userData.interact;
+      return { interact: hit.object.userData.interact, object: hit.object };
     }
   }
   return null;
+}
+function getHitMeta(clientX, clientY, hoverOnly = false) {
+  return getHitResult(clientX, clientY, hoverOnly)?.interact || null;
 }
 const scrollOverlay = document.getElementById('photo-scroll-overlay');
 const scrollLetterInput = document.getElementById('scroll-letter-input');
@@ -24084,7 +24591,8 @@ renderer.domElement.addEventListener('click', (e) => {
   }
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
   if (dist > 6) return;
-  const meta = getHitMeta(e.clientX, e.clientY);
+  const hitRes = getHitResult(e.clientX, e.clientY);
+  const meta = hitRes?.interact || null;
   if (!meta) {
     if (currentWorld === 'photoWorld') {
       const st = pwWorld.getInspectState();
@@ -24143,9 +24651,17 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'carolCharacter':
       openCarolBioModal(meta.characterId);
       break;
-    case 'cozyCabin':
-      showToast('🏡 两种进入方式：【双击大门】直接推门进屋，或【双击屋顶大烟囱】跟随圣诞老人一起钻进大空间！', 4800);
+    case 'cozyCabin': {
+      const lit = toggleSingleBuildingLights(cabinAndPhotos.cabinGroup);
+      playMagicChime();
+      showToast(
+        lit
+          ? '💡 已打开「温暖小屋」的灯光！（双击大门或大烟囱仍可进屋大空间哦～）'
+          : '🌙 已关闭「温暖小屋」外墙灯光（双击大门/烟囱照样可进屋～）',
+        4600
+      );
       break;
+    }
     case 'cozyCabinDoor':
       showToast('🚪 提示：【双击两下】温暖小屋大门，直接推门进入宽敞的大空间客厅！', 4200);
       break;
@@ -24215,9 +24731,28 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'townChristmasTree':
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
-    case 'decorToast':
-      showToast(meta.message);
+    case 'buildingLight': {
+      const buildingRoot = findEditableAncestor(hitRes.object);
+      if (buildingRoot) {
+        const lit = toggleSingleBuildingLights(buildingRoot);
+        const name = buildingRoot.userData.editableName || '山坡雪屋';
+        playMagicChime();
+        showToast(lit ? `💡 已点亮「${name}」的温暖灯光！` : `🌙 已关闭「${name}」的灯光`, 2800);
+      }
       break;
+    }
+    case 'decorToast': {
+      const buildingRoot = findEditableAncestor(hitRes.object);
+      if (buildingRoot) {
+        const lit = toggleSingleBuildingLights(buildingRoot);
+        const bName = buildingRoot.userData.editableName || '建筑';
+        playMagicChime();
+        showToast(`${lit ? '💡 已开灯' : '🌙 已关灯'}「${bName}」 · ${meta.message}`, 4200);
+      } else {
+        showToast(meta.message);
+      }
+      break;
+    }
     default:
       break;
   }
