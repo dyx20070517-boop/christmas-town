@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612150020" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612150035" />
   <script type="importmap">
     {
       "imports": {
@@ -105,6 +105,7 @@
     <nav class="world-nav" aria-label="场景视角">
       <button class="nav-pill active" data-world="town">❄️ 小镇全景</button>
       <button class="nav-pill" data-world="seaside">🌊 山后海景</button>
+      <button id="btn-enter-underwater" class="nav-pill" type="button" title="潜入海面之下，穿过珊瑚拱门聆听金色铃铛">🐠 海底小世界</button>
       <button class="nav-pill" data-world="gingerbread">🍪 姜饼屋</button>
       <button class="nav-pill" data-world="cabin">🔥 温暖小屋</button>
       <button class="nav-pill" data-world="carolStage">📖 故事舞台</button>
@@ -735,10 +736,8 @@
     </div>
   </section>
 
-  <!-- Twilight Aurora Ski Jump Mini-Game Overlay (Double-Click Snow Mountain or 3D Ski Jump!) -->
-  <section id="ski-jump-overlay" class="ski-jump-overlay" hidden aria-label="跳台滑雪小游戏">
-    <canvas id="ski-jump-canvas"></canvas>
-
+  <!-- Twilight Aurora 3D First-Person Ski Jump Mini-Game Overlay (Double-Click Snow Mountain or 3D Ski Jump!) -->
+  <section id="ski-jump-overlay" class="ski-jump-overlay" hidden aria-label="第一人称跳台滑雪小游戏">
     <div class="ski-jump-top">
       <div class="ski-jump-title">
         <span>⛷️ 跳台滑雪 · AURORA SKI JUMP</span>
@@ -775,6 +774,21 @@
     </div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612150020"></script>
+  <!-- 3D Underwater Reef World Overlay (`海底小世界 · Ring the Reef`) -->
+  <section id="underwater-overlay" class="underwater-overlay" hidden aria-label="海底小世界">
+    <div class="uw-top">
+      <div class="uw-badge">
+        <span>🐠 海底小世界 · Ring the Reef</span>
+      </div>
+      <div class="uw-actions">
+        <button id="btn-uw-ring-bell" type="button" class="uw-btn primary">🔔 敲响珊瑚铃</button>
+        <button id="btn-uw-cam-mode" type="button" class="uw-btn">🎥 视角：跟随漫游</button>
+        <button id="btn-uw-close" type="button" class="uw-btn">✕ 浮出海面</button>
+      </div>
+    </div>
+    <p id="uw-subtitle" class="uw-subtitle">Down in the arcade where the oysters trade · 穿过珊瑚集市与珍珠贝壳</p>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612150035"></script>
 </body>
 </html>

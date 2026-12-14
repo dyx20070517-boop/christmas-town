@@ -637,6 +637,10 @@ export function createSeasideWorld(haloTexture) {
   oceanMesh.rotation.x = -Math.PI / 2;
   oceanMesh.position.set(0, -0.35, -200);
   oceanMesh.receiveShadow = true;
+  tagInteractive(oceanMesh, {
+    type: 'underwaterSea',
+    label: '🐠 双击这片北国大海，潜入「海底小世界 · Ring the Reef」探索珊瑚拱门与金色铃铛！'
+  });
   group.add(oceanMesh);
 
   // Undulating Natural Snowy Coastal Peninsula & Soft Shoreline Coves (zero sharp straight edges!)

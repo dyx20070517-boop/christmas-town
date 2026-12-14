@@ -17,7 +17,8 @@ import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612140110';
 import { createUmbrellaSnowOverlay } from './umbrellaSnowOverlay.js?v=202612142250';
-import { createSkiJumpGame } from './skiJumpGame.js?v=202612150015';
+import { createSkiJumpGame } from './skiJumpGame.js?v=202612150035';
+import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150035';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -1884,10 +1885,26 @@ const umbrellaSnow = createUmbrellaSnowOverlay({
 });
 
 const skiJumpGame = createSkiJumpGame({
+  haloTexture: haloTex,
+  snowflakeTexture: snowTex,
   getPlayerName: () => lockName,
   onPlayChime: (kind) => (kind === 'sparkle' ? playGoldenBurstSound() : playMagicChime()),
   onShowToast: showToast
 });
+
+const underwaterWorld = createUnderwaterWorld({
+  haloTexture: haloTex,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
+const uwEntryBtn = document.getElementById('btn-enter-underwater');
+if (uwEntryBtn) {
+  uwEntryBtn.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    underwaterWorld.open();
+  });
+}
 
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
@@ -2091,7 +2108,8 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !sceneBuilder.isEnabled() &&
     !terrainSculptor.isEnabled() &&
     !umbrellaSnow.isOpen() &&
-    !skiJumpGame.isOpen()
+    !skiJumpGame.isOpen() &&
+    !underwaterWorld.isOpen()
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
@@ -2158,7 +2176,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 
 renderer.domElement.addEventListener('click', (e) => {
-  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
+  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
   if (suppressNextClick) {
     suppressNextClick = false;
     return;
@@ -2302,7 +2320,10 @@ renderer.domElement.addEventListener('click', (e) => {
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
     case 'skiMountain':
-      showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入「跳台滑雪」小游戏挑战房间排名！', 4800);
+      showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入第一人称 3D「跳台滑雪」挑战房间排名！', 4800);
+      break;
+    case 'underwaterSea':
+      showToast('🐠 【双击】这片大海（或点击顶部「🐠 海底小世界」），潜入海底穿过珊瑚拱门！', 4800);
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -2316,7 +2337,7 @@ let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
 
   if (currentWorld === 'snowGlobe') {
@@ -2365,6 +2386,12 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'skiMountain') {
     playMagicChime();
     skiJumpGame.open();
+    return;
+  }
+
+  if (meta.type === 'underwaterSea') {
+    playMagicChime();
+    underwaterWorld.open();
     return;
   }
 
@@ -2482,6 +2509,8 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(getOptimalPixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
+  skiJumpGame.resize();
+  underwaterWorld.resize();
   if (composer) {
     composer.setSize(window.innerWidth, window.innerHeight);
     if (bloomPass) {
@@ -2547,6 +2576,16 @@ function animate(nowTs) {
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
 
+  // Render dedicated 3D subworlds cleanly using the shared WebGLRenderer when open!
+  if (skiJumpGame.isOpen()) {
+    skiJumpGame.render(renderer, dt, elapsed);
+    return;
+  }
+  if (underwaterWorld.isOpen()) {
+    underwaterWorld.render(renderer, dt, elapsed);
+    return;
+  }
+
   // Track whether camera is currently orbiting/damping so hover raycasting stays 0ms during motion
   cameraIsMoving = camera.position.distanceToSquared(lastCamPosForHover) > 1e-6;
   lastCamPosForHover.copy(camera.position);
@@ -2592,6 +2631,7 @@ function animate(nowTs) {
     !magicActive &&
     !umbrellaSnow.isOpen() &&
     !skiJumpGame.isOpen() &&
+    !underwaterWorld.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !tpActive &&

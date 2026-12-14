@@ -5591,6 +5591,10 @@ function createSeasideWorld(haloTexture) {
   oceanMesh.rotation.x = -Math.PI / 2;
   oceanMesh.position.set(0, -0.35, -200);
   oceanMesh.receiveShadow = true;
+  tagInteractive(oceanMesh, {
+    type: 'underwaterSea',
+    label: '🐠 双击这片北国大海，潜入「海底小世界 · Ring the Reef」探索珊瑚拱门与金色铃铛！'
+  });
   group.add(oceanMesh);
   const coastSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef5ff, roughness: 0.88 });
   const shoreGeo = new THREE.PlaneGeometry(240, 34, 72, 14);
@@ -22649,15 +22653,18 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
   return { createUmbrellaSnowOverlay };
 })();
 const __mod_26 = (() => {
+const { createFairyPineTree } = __mod_3;
+const { createRoundedBoxGeo } = __mod_5;
 /**
- * Interactive Twilight Aurora Ski Jump Mini-Game (`跳台滑雪`)
- * Modeled after the user's ZEPETO / Xiaohongshu Ski Jump reference:
- *  - Orange-pink twilight horizon fading into starry night blue & green-violet aurora borealis
- *  - Illuminated ski jump ramp with red-white striped guardrails, glowing blue/red gate poles,
- *    summit >> speed chevrons, glowing cyan Launch Gate (`起跳门`), & stadium floodlights
- *  - Tap / Space to accelerate downhill (`出发后加速点屏幕`), jump at the cyan Launch Gate
- *    (`快到终点及时点起跳`), soar through aurora mist, land on multi-colored distance stripes,
- *    and compete on the persistent `房间排名` leaderboard!
+ * 3D First-Person Twilight Aurora Ski Jump Mini-Game (`第一人称 3D 跳台滑雪`)
+ * Modeled with the same sculpted 3D fairy-tale richness as the Christmas Town:
+ *  - Dedicated Three.js Scene + First-Person PerspectiveCamera rendered via shared WebGLRenderer
+ *  - Twilight pink-orange sunset into starry midnight zenith + green/purple Aurora Borealis sky dome
+ *  - Steep 3D Snow In-Run Ramp (z = 0 -> -108) with red-white padded guardrails, blue/red gate poles,
+ *    summit wooden start chalet, yellow start bar, glowing red >> speed strips & cyan Launch Gate
+ *  - Visible 3D First-Person Snowboard Nose + Gloved Hands attached to fpCamera (updates dynamically per board!)
+ *  - 3D Multi-Colored Striped Landing Slope (`黄/橙/红/绿/蓝` bands + distance markers + checkered finish arch)
+ *  - Twin Floodlight Towers, flanking snow peaks, ~28 fairy pines, rushing snow particles & persistent `房间排名`!
  */
 const STORAGE_KEY = 'christmas-town-ski-leaderboard-v1';
 const DEFAULT_BOARD = [
@@ -22667,10 +22674,10 @@ const DEFAULT_BOARD = [
   { name: '极光旅人', score: 1640, meters: 63.4, board: '星云紫' }
 ];
 const BOARDS = [
-  { id: 'aurora', name: '极光蓝', color: '#38e8ff', accent: '#1282ff', boost: 1.04, lift: 1.05 },
-  { id: 'flame', name: '烈焰红', color: '#ff4d6d', accent: '#ff9f1c', boost: 1.08, lift: 0.98 },
-  { id: 'gold', name: '流金星', color: '#ffd166', accent: '#f77f00', boost: 1.03, lift: 1.06 },
-  { id: 'nebula', name: '星云紫', color: '#b565ff', accent: '#5e60ce', boost: 1.01, lift: 1.09 }
+  { id: 'aurora', name: '极光蓝', color: '#38e8ff', hex: 0x38e8ff, accentHex: 0x1278ff, boost: 1.04, lift: 1.05 },
+  { id: 'flame', name: '烈焰红', color: '#ff4d6d', hex: 0xff4d6d, accentHex: 0xff9f1c, boost: 1.08, lift: 0.99 },
+  { id: 'gold', name: '流金星', color: '#ffd166', hex: 0xffd166, accentHex: 0xf77f00, boost: 1.03, lift: 1.06 },
+  { id: 'nebula', name: '星云紫', color: '#b565ff', hex: 0xb565ff, accentHex: 0x5e60ce, boost: 1.01, lift: 1.09 }
 ];
 function loadLeaderboard() {
   try {
@@ -22699,9 +22706,72 @@ function saveLeaderboard(rows) {
   } catch {
   }
 }
-function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
+function createAuroraTwilightDomeTex() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0.0, '#070f26');
+  sky.addColorStop(0.28, '#171f4a');
+  sky.addColorStop(0.46, '#48386d');
+  sky.addColorStop(0.56, '#c56e78');
+  sky.addColorStop(0.64, '#f5a976');
+  sky.addColorStop(0.75, '#465884');
+  sky.addColorStop(1.0, '#131d36');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1024, 512);
+  for (let band = 0; band < 3; band++) {
+    const g = ctx.createLinearGradient(0, 75 + band * 25, 0, 225 + band * 20);
+    g.addColorStop(0, 'rgba(84, 255, 198, 0)');
+    g.addColorStop(0.5, band % 2 === 0 ? 'rgba(72, 248, 196, 0.34)' : 'rgba(182, 118, 255, 0.28)');
+    g.addColorStop(1, 'rgba(84, 255, 198, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, 220);
+    for (let x = 0; x <= 1024; x += 32) {
+      const y = 115 + band * 28 + Math.sin(x * 0.012 + band * 1.9) * 28;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(1024, 250);
+    ctx.lineTo(0, 250);
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (let i = 0; i < 240; i++) {
+    const x = (i * 193.7) % 1024;
+    const y = (i * 73.1) % 245;
+    const r = 0.7 + (i % 3) * 0.65;
+    ctx.fillStyle = `rgba(242, 248, 255, ${0.45 + (i % 5) * 0.11})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function makeTextBannerTexture(text, bg = '#15223d', fg = '#ffe89c') {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = '#4ef6ff';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 248, 88);
+  ctx.fillStyle = fg;
+  ctx.font = 'bold 42px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 48);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function createSkiJumpGame({ haloTexture, snowflakeTexture, getPlayerName, onPlayChime, onShowToast } = {}) {
   const overlay = document.getElementById('ski-jump-overlay');
-  const canvas = document.getElementById('ski-jump-canvas');
   const closeBtn = document.getElementById('ski-jump-close-btn');
   const startBtn = document.getElementById('ski-jump-start-btn');
   const actionBtn = document.getElementById('ski-jump-action-btn');
@@ -22713,39 +22783,306 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
   const resultBanner = document.getElementById('ski-jump-result');
   const leaderboardBody = document.getElementById('ski-leaderboard-rows');
   const boardButtons = Array.from(document.querySelectorAll('.ski-board-chip'));
-  if (!overlay || !canvas) {
-    return { open: () => {}, close: () => {}, isOpen: () => false, destroy: () => {} };
+  if (!overlay) {
+    return {
+      open: () => {},
+      close: () => {},
+      isOpen: () => false,
+      render: () => {},
+      resize: () => {},
+      destroy: () => {}
+    };
   }
-  const ctx = canvas.getContext('2d');
+  const skiScene = new THREE.Scene();
+  skiScene.fog = new THREE.FogExp2(0x1f2848, 0.0038);
+  const fpCamera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 560);
+  skiScene.add(fpCamera);
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(360, 28, 18),
+    new THREE.MeshBasicMaterial({ map: createAuroraTwilightDomeTex(), side: THREE.BackSide, fog: false })
+  );
+  skyDome.rotation.y = Math.PI * 0.5;
+  skiScene.add(skyDome);
+  const hemi = new THREE.HemisphereLight(0x88b4ff, 0x2c3c68, 1.32);
+  const sunsetDir = new THREE.DirectionalLight(0xffb584, 1.42);
+  sunsetDir.position.set(45, 75, -180);
+  const coolRim = new THREE.DirectionalLight(0x66c8ff, 0.65);
+  coolRim.position.set(-40, 50, 30);
+  skiScene.add(hemi, sunsetDir, coolRim);
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.72 });
+  const valleySnowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, flatShading: true });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6f4b2f, roughness: 0.78 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x3b485a, roughness: 0.42, metalness: 0.68 });
+  const railRedMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.52 });
+  const railWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.52 });
+  const cyanNeonMat = new THREE.MeshStandardMaterial({
+    color: 0x4ef6ff,
+    emissive: 0x2de8ff,
+    emissiveIntensity: 2.2,
+    roughness: 0.18
+  });
+  const valleyGeo = new THREE.PlaneGeometry(340, 380, 64, 64);
+  valleyGeo.rotateX(-Math.PI / 2);
+  const vPos = valleyGeo.attributes.position;
+  const vCol = new Float32Array(vPos.count * 3);
+  const tmpCol = new THREE.Color();
+  const ridgeBlue = new THREE.Color(0x526b96);
+  const ridgeSnow = new THREE.Color(0xeaf3ff);
+  function rampYAt(z) {
+    if (z >= -108) {
+      const f = THREE.MathUtils.clamp(-z / 108, 0, 1);
+      return THREE.MathUtils.lerp(58, 18, f) + Math.pow(f, 8) * 1.4;
+    }
+    const lf = THREE.MathUtils.clamp((-z - 114) / 140, 0, 1);
+    return THREE.MathUtils.lerp(12.5, -27.5, lf);
+  }
+  for (let i = 0; i < vPos.count; i++) {
+    const x = vPos.getX(i);
+    const z = vPos.getZ(i) - 135; // covers z = +55 .. -325
+    vPos.setZ(i, z);
+    const centerSlopeY = rampYAt(z) - 2.6;
+    const edgeDist = Math.max(0, Math.abs(x) - 10);
+    const ridgeRise =
+      Math.pow(edgeDist * 0.085, 1.45) * 8.5 +
+      Math.abs(Math.sin(x * 0.09 + z * 0.05)) * Math.min(18, edgeDist * 0.35);
+    const y = centerSlopeY + ridgeRise;
+    vPos.setY(i, y);
+    const snowFactor = THREE.MathUtils.clamp(0.45 + Math.sin(x * 0.06 + z * 0.04) * 0.2 + (edgeDist < 22 ? 0.35 : 0), 0, 1);
+    tmpCol.copy(ridgeBlue).lerp(ridgeSnow, snowFactor);
+    vCol[i * 3] = tmpCol.r;
+    vCol[i * 3 + 1] = tmpCol.g;
+    vCol[i * 3 + 2] = tmpCol.b;
+  }
+  valleyGeo.setAttribute('color', new THREE.BufferAttribute(vCol, 3));
+  valleyGeo.computeVertexNormals();
+  const valleyMesh = new THREE.Mesh(valleyGeo, valleySnowMat);
+  skiScene.add(valleyMesh);
+  const inrunSegments = 22;
+  for (let i = 0; i < inrunSegments; i++) {
+    const z0 = 2 - (i / inrunSegments) * 110;
+    const z1 = 2 - ((i + 1) / inrunSegments) * 110;
+    const y0 = rampYAt(z0);
+    const y1 = rampYAt(z1);
+    const segLen = Math.hypot(z1 - z0, y1 - y0) + 0.35;
+    const pitch = Math.atan2(y0 - y1, z0 - z1);
+    const deck = new THREE.Mesh(createRoundedBoxGeo(9.4, 0.9, segLen, 0.14, 1), snowMat);
+    deck.position.set(0, (y0 + y1) * 0.5 - 0.45, (z0 + z1) * 0.5);
+    deck.rotation.x = -pitch;
+    skiScene.add(deck);
+    [-1, 1].forEach((side) => {
+      const rail = new THREE.Mesh(
+        createRoundedBoxGeo(0.42, 0.85, segLen * 0.92, 0.06, 1),
+        i % 2 === 0 ? railRedMat : railWhiteMat
+      );
+      rail.position.set(side * 4.75, (y0 + y1) * 0.5 + 0.4, (z0 + z1) * 0.5);
+      rail.rotation.x = -pitch;
+      skiScene.add(rail);
+      if (i % 3 === 1) {
+        const poleMat = new THREE.MeshStandardMaterial({
+          color: side < 0 ? 0x45b7ff : 0xff4d6d,
+          emissive: side < 0 ? 0x1d78ff : 0xe02840,
+          emissiveIntensity: 1.7,
+          roughness: 0.25
+        });
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.3, 8), poleMat);
+        pole.position.set(side * 5.05, (y0 + y1) * 0.5 + 1.15, (z0 + z1) * 0.5);
+        skiScene.add(pole);
+      }
+    });
+    if (i < 6) {
+      const chevMat = new THREE.MeshStandardMaterial({
+        color: 0xff4d6d,
+        emissive: 0xff3b5c,
+        emissiveIntensity: 1.5
+      });
+      [-1, 1].forEach((s) => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.35), chevMat);
+        bar.position.set(s * 0.68, (y0 + y1) * 0.5 + 0.04, (z0 + z1) * 0.5);
+        bar.rotation.y = s * -0.45;
+        bar.rotation.x = -pitch;
+        skiScene.add(bar);
+      });
+    }
+  }
+  const startDeck = new THREE.Mesh(createRoundedBoxGeo(12, 1.0, 8, 0.16, 1), woodMat);
+  startDeck.position.set(0, 57.6, 4.5);
+  skiScene.add(startDeck);
+  [-5.2, 5.2].forEach((sx) => {
+    const wall = new THREE.Mesh(createRoundedBoxGeo(1.1, 4.5, 6.5, 0.12, 1), woodMat);
+    wall.position.set(sx, 60.2, 4.0);
+    skiScene.add(wall);
+  });
+  const chaletRoof = new THREE.Mesh(createRoundedBoxGeo(13.2, 0.9, 7.6, 0.18, 1), snowMat);
+  chaletRoof.position.set(0, 62.9, 4.0);
+  skiScene.add(chaletRoof);
+  const startBar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.14, 8.8, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffaa00, emissiveIntensity: 1.3 })
+  );
+  startBar.rotation.z = Math.PI / 2;
+  startBar.position.set(0, 58.9, -0.5);
+  skiScene.add(startBar);
+  const lipY = rampYAt(-108);
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(0, lipY, -108);
+  [-5.0, 5.0].forEach((gx) => {
+    const post = new THREE.Mesh(createRoundedBoxGeo(0.55, 6.4, 0.55, 0.08, 1), cyanNeonMat);
+    post.position.set(gx, 3.2, 0);
+    gateGroup.add(post);
+  });
+  const archTop = new THREE.Mesh(createRoundedBoxGeo(10.8, 0.65, 0.65, 0.08, 1), cyanNeonMat);
+  archTop.position.set(0, 6.5, 0);
+  gateGroup.add(archTop);
+  skiScene.add(gateGroup);
+  [-10.5, 10.5].forEach((fx) => {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.52, 24, 8), steelMat);
+    tower.position.set(fx, lipY + 11.5, -108);
+    const bank = new THREE.Mesh(
+      createRoundedBoxGeo(4.2, 1.5, 0.7, 0.08, 1),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff5d8, emissiveIntensity: 2.3 })
+    );
+    bank.position.set(fx, lipY + 23.5, -107.4);
+    bank.rotation.x = 0.38;
+    skiScene.add(tower, bank);
+    if (haloTexture) {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: haloTexture,
+          color: 0xfff3d0,
+          transparent: true,
+          opacity: 0.78,
+          depthWrite: false
+        })
+      );
+      sprite.scale.set(16, 16, 1);
+      sprite.position.set(fx, lipY + 23.5, -106.8);
+      skiScene.add(sprite);
+    }
+  });
+  const bandColors = [0xffe066, 0xff9f43, 0xff5d6c, 0x38d399, 0x3fa9f5];
+  const landPitch = Math.atan2(12.5 - -27.5, 140);
+  bandColors.forEach((col, idx) => {
+    const f0 = idx / bandColors.length;
+    const f1 = (idx + 1) / bandColors.length;
+    const z0 = THREE.MathUtils.lerp(-114, -254, f0);
+    const z1 = THREE.MathUtils.lerp(-114, -254, f1);
+    const y0 = THREE.MathUtils.lerp(12.5, -27.5, f0);
+    const y1 = THREE.MathUtils.lerp(12.5, -27.5, f1);
+    const len = Math.hypot(z1 - z0, y1 - y0) + 0.4;
+    const band = new THREE.Mesh(
+      createRoundedBoxGeo(22, 0.9, len, 0.12, 1),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.32, roughness: 0.56 })
+    );
+    band.position.set(0, (y0 + y1) * 0.5 - 0.4, (z0 + z1) * 0.5);
+    band.rotation.x = -landPitch;
+    skiScene.add(band);
+    const metersLabel = `${60 + idx * 25}m`;
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 1.4, 0.3),
+      new THREE.MeshStandardMaterial({ map: makeTextBannerTexture(metersLabel), roughness: 0.4 })
+    );
+    sign.position.set(-12.8, y0 + 1.4, z0);
+    sign.rotation.y = 0.25;
+    skiScene.add(sign);
+  });
+  const finY = -27.0;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const fCtx = c.getContext('2d');
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 12; col++) {
+      fCtx.fillStyle = (r + col) % 2 === 0 ? '#ffffff' : '#1b2230';
+      fCtx.fillRect(col * 22, r * 32, 22, 32);
+    }
+  }
+  const checkerTex = new THREE.CanvasTexture(c);
+  checkerTex.colorSpace = THREE.SRGBColorSpace;
+  const finishBanner = new THREE.Mesh(
+    new THREE.BoxGeometry(22.6, 2.8, 0.5),
+    new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.4 })
+  );
+  finishBanner.position.set(0, finY + 6.4, -252);
+  [-11.2, 11.2].forEach((px) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 7.6, 10), steelMat);
+    p.position.set(px, finY + 3.8, -252);
+    skiScene.add(p);
+  });
+  skiScene.add(finishBanner);
+  for (let i = 0; i < 28; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = -8 - i * 8.6;
+    const x = side * (9.5 + ((i * 7.3) % 16));
+    const y = rampYAt(z) + Math.max(0, (Math.abs(x) - 10) * 0.42);
+    const tree = createFairyPineTree(haloTexture, 1.35 + (i % 3) * 0.28, i % 2 === 0 ? 'silver' : 'frost');
+    tree.position.set(x, y, z);
+    skiScene.add(tree);
+  }
+  const SNOW_COUNT = 650;
+  const snowPos = new Float32Array(SNOW_COUNT * 3);
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    snowPos[i * 3] = (Math.random() - 0.5) * 44;
+    snowPos[i * 3 + 1] = (Math.random() - 0.5) * 28;
+    snowPos[i * 3 + 2] = -Math.random() * 65;
+  }
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowPoints = new THREE.Points(
+    snowGeo,
+    new THREE.PointsMaterial({
+      color: 0xffffff,
+      map: snowflakeTexture || haloTexture || null,
+      size: 0.42,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false
+    })
+  );
+  fpCamera.add(snowPoints);
+  const fpRig = new THREE.Group();
+  const boardMat = new THREE.MeshStandardMaterial({
+    color: BOARDS[0].hex,
+    emissive: BOARDS[0].hex,
+    emissiveIntensity: 0.24,
+    roughness: 0.25,
+    metalness: 0.18
+  });
+  const boardStripeMat = new THREE.MeshStandardMaterial({
+    color: BOARDS[0].accentHex,
+    emissive: BOARDS[0].accentHex,
+    emissiveIntensity: 0.3,
+    roughness: 0.3
+  });
+  const fpBoard = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.04, 1.35, 0.018, 1), boardMat);
+  fpBoard.position.set(0, -0.78, -1.05);
+  fpBoard.rotation.x = 0.08;
+  const fpStripe = new THREE.Mesh(createRoundedBoxGeo(0.14, 0.045, 1.22, 0.01, 1), boardStripeMat);
+  fpStripe.position.set(0, -0.775, -1.04);
+  fpStripe.rotation.x = 0.08;
+  fpRig.add(fpBoard, fpStripe);
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.72 });
+  const gloveMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.58 });
+  [-1, 1].forEach((side) => {
+    const sleeve = new THREE.Mesh(createRoundedBoxGeo(0.14, 0.14, 0.38, 0.05, 1), sleeveMat);
+    sleeve.position.set(side * 0.46, -0.48, -0.58);
+    sleeve.rotation.set(-0.22, side * 0.28, 0);
+    const glove = new THREE.Mesh(createRoundedBoxGeo(0.12, 0.11, 0.16, 0.04, 1), gloveMat);
+    glove.position.set(side * 0.39, -0.42, -0.78);
+    fpRig.add(sleeve, glove);
+  });
+  fpCamera.add(fpRig);
   let leaderboard = loadLeaderboard();
   let selectedBoard = BOARDS[0];
   let openFlag = false;
-  let rafId = 0;
-  let lastTime = 0;
-  const stars = Array.from({ length: 78 }, (_, i) => ({
-    x: ((i * 193.7) % 100) / 100,
-    y: ((i * 73.1) % 52) / 100,
-    r: 0.9 + (i % 3) * 0.65,
-    tw: i * 0.8
-  }));
-  const snow = Array.from({ length: 72 }, (_, i) => ({
-    x: ((i * 137.5) % 100) / 100,
-    y: ((i * 89.3) % 100) / 100,
-    s: 0.7 + (i % 4) * 0.45,
-    sp: 0.08 + (i % 5) * 0.03
-  }));
-  const windStreaks = [];
   const state = {
     phase: 'ready', // 'ready' | 'inrun' | 'flight' | 'landed'
-    progress: 0, // 0 -> 1 along in-run ramp (gate center at 0.86)
-    speed: 0, // km/h (0..138)
-    tapBurst: 0,
+    progress: 0, // 0..1 along in-run ramp (gate center at 0.86)
+    speed: 0, // km/h (0..142)
     jumpRating: '',
     jumpMult: 1.0,
     flightT: 0,
     flightDur: 2.35,
-    flightX: 0,
-    flightY: 0,
+    targetMeters: 95,
     meters: 0,
     score: 0,
     elapsed: 0
@@ -22753,6 +23090,12 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
   function getSelfName() {
     const raw = typeof getPlayerName === 'function' ? getPlayerName() : '';
     return (raw && String(raw).trim()) || '我 (圣诞镇长)';
+  }
+  function applyBoardVisual() {
+    boardMat.color.setHex(selectedBoard.hex);
+    boardMat.emissive.setHex(selectedBoard.hex);
+    boardStripeMat.color.setHex(selectedBoard.accentHex);
+    boardStripeMat.emissive.setHex(selectedBoard.accentHex);
   }
   function renderLeaderboard() {
     if (!leaderboardBody) return;
@@ -22789,60 +23132,114 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
     if (speedEl) speedEl.textContent = `${Math.round(state.speed)} km/h`;
     if (distEl) distEl.textContent = `${state.meters.toFixed(1)} m`;
     if (state.phase === 'ready') {
-      if (phaseBadge) phaseBadge.textContent = '准备出发 · 选雪板';
-      if (hintEl) hintEl.textContent = '点击「出发滑雪」或在雪道按 空格 / 点击屏幕 疯狂加速！';
+      if (phaseBadge) phaseBadge.textContent = '第一人称 · 准备出发';
+      if (hintEl) hintEl.textContent = '点击「出发滑雪」或在雪道按 空格 / 点击屏幕 狂飙加速！';
       if (startBtn) startBtn.hidden = false;
       if (actionBtn) actionBtn.hidden = true;
       if (restartBtn) restartBtn.hidden = true;
     } else if (state.phase === 'inrun') {
       const inGate = state.progress >= 0.72 && state.progress <= 0.96;
-      if (phaseBadge) phaseBadge.textContent = inGate ? '⚡ 起跳门就在前方！' : '🔥 助滑加速中';
+      if (phaseBadge) phaseBadge.textContent = inGate ? '⚡ 青蓝起跳门就在眼前！' : '🔥 第一人称高速俯冲';
       if (hintEl) {
         hintEl.textContent = inGate
-          ? '快到发光起跳门啦！立刻点击起跳 / 按 Space 腾空飞跃！'
-          : '出发后疯狂点击屏幕或连按 Space 加速滑行！';
+          ? '快冲到青蓝起跳门了！立刻点击起跳 / 按 Space 腾空飞跃！'
+          : '点击屏幕或连按 Space 加速俯冲滑行！';
       }
       if (startBtn) startBtn.hidden = true;
       if (actionBtn) {
         actionBtn.hidden = false;
-        actionBtn.textContent = inGate ? '🦘 立即起跳！(Space)' : '🔥 加速滑行！(狂点/Space)';
+        actionBtn.textContent = inGate ? '🦘 立即起跳！(Space)' : '🔥 加速俯冲！(狂点/Space)';
         actionBtn.classList.toggle('is-jump-window', inGate);
       }
       if (restartBtn) restartBtn.hidden = true;
     } else if (state.phase === 'flight') {
       if (phaseBadge) phaseBadge.textContent = `✨ 极光腾空 (${state.jumpRating || 'GREAT'})`;
-      if (hintEl) hintEl.textContent = '迎着极光与璀璨霞光飞跃着陆区彩带！';
+      if (hintEl) hintEl.textContent = '第一人称高空滑翔！迎着极光飞跃彩色着陆区！';
       if (startBtn) startBtn.hidden = true;
       if (actionBtn) actionBtn.hidden = true;
       if (restartBtn) restartBtn.hidden = true;
     } else {
-      if (phaseBadge) phaseBadge.textContent = '🏁 完赛登榜';
+      if (phaseBadge) phaseBadge.textContent = '🏁 第一人称完赛登榜';
       if (hintEl) hintEl.textContent = '彩带着陆完成！查看右侧「房间排名」或再来一跳刷新纪录！';
       if (startBtn) startBtn.hidden = true;
       if (actionBtn) actionBtn.hidden = true;
       if (restartBtn) restartBtn.hidden = false;
     }
   }
+  function updateCameraPose(dt, elapsed) {
+    if (state.phase === 'ready') {
+      fpCamera.position.set(0, 60.2, 2.2);
+      fpCamera.lookAt(0, 34, -68);
+      fpCamera.fov = THREE.MathUtils.lerp(fpCamera.fov, 64, 0.12);
+      fpCamera.updateProjectionMatrix();
+      fpRig.rotation.set(0, 0, Math.sin(elapsed * 1.4) * 0.02);
+    } else if (state.phase === 'inrun') {
+      const f = THREE.MathUtils.clamp(state.progress / 0.88, 0, 1);
+      const z = THREE.MathUtils.lerp(0, -108, f);
+      const y = rampYAt(z) + 2.05;
+      const swayX = Math.sin(elapsed * 4.5) * 0.28;
+      fpCamera.position.set(swayX, y, z);
+      fpCamera.lookAt(swayX * 0.4, rampYAt(z - 22) + 1.5, z - 22);
+      const targetFov = 64 + (state.speed / 142) * 18;
+      fpCamera.fov = THREE.MathUtils.lerp(fpCamera.fov, targetFov, Math.min(1, dt * 8));
+      fpCamera.updateProjectionMatrix();
+      fpRig.rotation.set(-0.04, 0, Math.sin(elapsed * 8) * 0.05);
+    } else if (state.phase === 'flight') {
+      const p = Math.min(1, state.flightT / state.flightDur);
+      const landFrac = THREE.MathUtils.clamp((state.targetMeters - 38) / 132, 0.14, 0.94);
+      const endZ = THREE.MathUtils.lerp(-114, -250, landFrac);
+      const endY = THREE.MathUtils.lerp(12.5, -27.0, landFrac) + 2.1;
+      const z = THREE.MathUtils.lerp(-108, endZ, p);
+      const baseLineY = THREE.MathUtils.lerp(lipY + 2.1, endY, p);
+      const arcLift = Math.sin(p * Math.PI) * (24 * state.jumpMult);
+      const y = baseLineY + arcLift;
+      fpCamera.position.set(Math.sin(p * Math.PI) * 1.2, y, z);
+      fpCamera.lookAt(0, endY - 10 + (1 - p) * 12, endZ - 26);
+      fpCamera.fov = THREE.MathUtils.lerp(fpCamera.fov, 82, Math.min(1, dt * 5));
+      fpCamera.updateProjectionMatrix();
+      fpRig.rotation.set(0.24 * Math.sin(p * Math.PI), 0, Math.sin(p * Math.PI * 2) * 0.06);
+      state.meters = state.targetMeters * p;
+    } else {
+      const landFrac = THREE.MathUtils.clamp((state.targetMeters - 38) / 132, 0.14, 0.94);
+      const endZ = THREE.MathUtils.lerp(-114, -250, landFrac);
+      const endY = THREE.MathUtils.lerp(12.5, -27.0, landFrac) + 2.1;
+      fpCamera.position.set(0, endY, endZ);
+      fpCamera.lookAt(0, -25, -256);
+      fpCamera.fov = THREE.MathUtils.lerp(fpCamera.fov, 66, Math.min(1, dt * 6));
+      fpCamera.updateProjectionMatrix();
+      fpRig.rotation.set(0, 0, 0);
+      state.meters = state.targetMeters;
+    }
+    const pos = snowGeo.attributes.position;
+    const rush = state.phase === 'inrun' || state.phase === 'flight' ? Math.max(25, state.speed * 0.95) : 7;
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      let nz = pos.getZ(i) + dt * rush;
+      let ny = pos.getY(i) - dt * 2.2;
+      if (nz > 2) nz = -62 - Math.random() * 6;
+      if (ny < -14) ny = 14;
+      pos.setY(i, ny);
+      pos.setZ(i, nz);
+    }
+    pos.needsUpdate = true;
+  }
   function resetRun() {
     state.phase = 'ready';
     state.progress = 0;
     state.speed = 0;
-    state.tapBurst = 0;
     state.jumpRating = '';
     state.jumpMult = 1.0;
     state.flightT = 0;
-    state.flightX = 0;
-    state.flightY = 0;
     state.meters = 0;
     state.score = 0;
-    windStreaks.length = 0;
     if (resultBanner) resultBanner.hidden = true;
+    applyBoardVisual();
+    updateCameraPose(0.016, state.elapsed);
     syncHud();
   }
   function startRun() {
     resetRun();
     state.phase = 'inrun';
-    state.speed = 36 * selectedBoard.boost;
+    state.speed = 38 * selectedBoard.boost;
     if (onPlayChime) onPlayChime('bell');
     syncHud();
   }
@@ -22852,10 +23249,10 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
     if (autoLate) {
       state.jumpRating = 'LATE · 错过起跳';
       state.jumpMult = 0.72;
-    } else if (distFromGate <= 0.065) {
+    } else if (distFromGate <= 0.07) {
       state.jumpRating = 'PERFECT · 完美起跳！';
       state.jumpMult = 1.24;
-    } else if (distFromGate <= 0.14) {
+    } else if (distFromGate <= 0.145) {
       state.jumpRating = 'GREAT · 漂亮腾空！';
       state.jumpMult = 1.1;
     } else {
@@ -22866,7 +23263,7 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
     state.flightT = 0;
     const rawMeters = (state.speed * 0.86 + 22) * state.jumpMult * selectedBoard.lift;
     state.targetMeters = Math.max(42, Math.min(168, rawMeters));
-    state.flightDur = 1.85 + (state.targetMeters / 170) * 1.15;
+    state.flightDur = 1.9 + (state.targetMeters / 170) * 1.15;
     if (onPlayChime) onPlayChime(distFromGate <= 0.07 && !autoLate ? 'sparkle' : 'bell');
     syncHud();
   }
@@ -22880,10 +23277,6 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
         launchFlight(false);
       } else {
         state.speed = Math.min(142, state.speed + 9.5 * selectedBoard.boost);
-        state.tapBurst = 1.0;
-        for (let i = 0; i < 4; i++) {
-          windStreaks.push({ x: Math.random(), y: Math.random(), life: 1 });
-        }
       }
       return;
     }
@@ -22891,249 +23284,24 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
       startRun();
     }
   }
-  function resizeCanvas() {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(640, Math.round((rect.width || window.innerWidth) * dpr));
-    const h = Math.max(420, Math.round((rect.height || window.innerHeight) * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
+  function resize() {
+    fpCamera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    fpCamera.updateProjectionMatrix();
   }
-  function drawScene(w, h) {
-    const t = state.elapsed;
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0.0, '#09142c');
-    sky.addColorStop(0.32, '#1d2452');
-    sky.addColorStop(0.56, '#7a4576');
-    sky.addColorStop(0.72, '#e27b79');
-    sky.addColorStop(0.84, '#f8b17c');
-    sky.addColorStop(1.0, '#d8e6f6');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-    for (const s of stars) {
-      const a = 0.45 + 0.5 * Math.sin(t * 2.2 + s.tw);
-      ctx.fillStyle = `rgba(235, 246, 255, ${a.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.save();
-    for (let band = 0; band < 2; band++) {
-      const aurGrad = ctx.createLinearGradient(0, h * 0.08, 0, h * 0.38);
-      aurGrad.addColorStop(0, band === 0 ? 'rgba(84, 255, 198, 0)' : 'rgba(182, 118, 255, 0)');
-      aurGrad.addColorStop(0.5, band === 0 ? 'rgba(84, 255, 198, 0.28)' : 'rgba(182, 118, 255, 0.22)');
-      aurGrad.addColorStop(1, 'rgba(84, 255, 198, 0)');
-      ctx.fillStyle = aurGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, h * (0.28 + band * 0.05));
-      for (let x = 0; x <= w; x += w / 16) {
-        const wy = h * (0.2 + band * 0.06) + Math.sin(x * 0.004 + t * 0.7 + band * 1.4) * h * 0.045;
-        ctx.lineTo(x, wy);
-      }
-      ctx.lineTo(w, h * 0.44);
-      ctx.lineTo(0, h * 0.44);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-    ctx.fillStyle = '#36486e';
-    ctx.beginPath();
-    ctx.moveTo(0, h * 0.68);
-    ctx.lineTo(w * 0.14, h * 0.48);
-    ctx.lineTo(w * 0.28, h * 0.62);
-    ctx.lineTo(w * 0.46, h * 0.42);
-    ctx.lineTo(w * 0.66, h * 0.59);
-    ctx.lineTo(w * 0.85, h * 0.45);
-    ctx.lineTo(w, h * 0.6);
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(232, 242, 255, 0.78)';
-    ctx.beginPath();
-    ctx.moveTo(w * 0.46, h * 0.42);
-    ctx.lineTo(w * 0.53, h * 0.48);
-    ctx.lineTo(w * 0.42, h * 0.49);
-    ctx.closePath();
-    ctx.fill();
-    [w * 0.34, w * 0.72].forEach((fx) => {
-      ctx.strokeStyle = 'rgba(30, 42, 66, 0.85)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(fx, h * 0.56);
-      ctx.lineTo(fx, h * 0.3);
-      ctx.stroke();
-      const beam = ctx.createRadialGradient(fx, h * 0.3, 4, fx, h * 0.48, h * 0.32);
-      beam.addColorStop(0, 'rgba(255, 249, 224, 0.92)');
-      beam.addColorStop(0.25, 'rgba(216, 238, 255, 0.24)');
-      beam.addColorStop(1, 'rgba(216, 238, 255, 0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.arc(fx, h * 0.3, h * 0.32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff9e4';
-      ctx.fillRect(fx - 18, h * 0.285, 36, 11);
-    });
-    const startX = w * 0.14;
-    const startY = h * 0.31;
-    const lipX = w * 0.56;
-    const lipY = h * 0.64;
-    const landStartX = lipX + w * 0.03;
-    const landStartY = h * 0.71;
-    const finishX = w * 0.94;
-    const finishY = h * 0.92;
-    ctx.fillStyle = '#e7f1fc';
-    ctx.beginPath();
-    ctx.moveTo(startX - 28, startY);
-    ctx.lineTo(lipX + 12, lipY);
-    ctx.lineTo(lipX + 12, h);
-    ctx.lineTo(startX - 28, h);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#ff4b5c';
-    ctx.font = `bold ${Math.round(h * 0.032)}px sans-serif`;
-    ctx.fillText('>> 加速区 >>', startX - 18, startY - 16);
-    for (let i = 0; i < 9; i++) {
-      const f = i / 8;
-      const px = startX + (lipX - startX) * f;
-      const py = startY + (lipY - startY) * f;
-      ctx.fillStyle = i % 2 === 0 ? '#ef3e4a' : '#ffffff';
-      ctx.fillRect(px - 6, py - 18, 12, 18);
-      if (i % 2 === 1) {
-        ctx.fillStyle = i % 4 === 1 ? '#45b7ff' : '#ff4d6d';
-        ctx.fillRect(px - 2, py - 42, 4, 24);
-      }
-    }
-    ctx.save();
-    ctx.shadowColor = '#32f2ff';
-    ctx.shadowBlur = 22;
-    ctx.strokeStyle = '#4ef6ff';
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.moveTo(lipX - 8, lipY);
-    ctx.lineTo(lipX - 8, lipY - 82);
-    ctx.lineTo(lipX + 26, lipY - 94);
-    ctx.lineTo(lipX + 26, lipY - 10);
-    ctx.stroke();
-    ctx.restore();
-    const zoneColors = ['#ffe066', '#ff9f43', '#ff5d6c', '#38d399', '#3fa9f5'];
-    zoneColors.forEach((zCol, idx) => {
-      const f0 = idx / zoneColors.length;
-      const f1 = (idx + 1) / zoneColors.length;
-      const x0 = landStartX + (finishX - landStartX) * f0;
-      const y0 = landStartY + (finishY - landStartY) * f0;
-      const x1 = landStartX + (finishX - landStartX) * f1;
-      const y1 = landStartY + (finishY - landStartY) * f1;
-      ctx.fillStyle = zCol;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.lineTo(x1, h);
-      ctx.lineTo(x0, h);
-      ctx.closePath();
-      ctx.fill();
-    });
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(finishX - 24, finishY - 58, 28, 16);
-    ctx.fillStyle = '#1b2230';
-    for (let r = 0; r < 2; r++) {
-      for (let col = 0; col < 4; col++) {
-        if ((r + col) % 2 === 0) ctx.fillRect(finishX - 24 + col * 7, finishY - 58 + r * 8, 7, 8);
-      }
-    }
-    let sx = startX;
-    let sy = startY;
-    let angle = Math.atan2(lipY - startY, lipX - startX);
-    if (state.phase === 'inrun') {
-      const f = Math.min(1, state.progress / 0.88);
-      sx = startX + (lipX - startX) * f;
-      sy = startY + (lipY - startY) * f;
-    } else if (state.phase === 'flight') {
-      const p = Math.min(1, state.flightT / state.flightDur);
-      const landFrac = Math.min(0.95, Math.max(0.18, (state.targetMeters - 38) / 132));
-      const targetX = landStartX + (finishX - landStartX) * landFrac;
-      const targetY = landStartY + (finishY - landStartY) * landFrac;
-      sx = lipX + (targetX - lipX) * p;
-      const baseLineY = lipY + (targetY - lipY) * p;
-      const arcLift = Math.sin(p * Math.PI) * h * (0.24 * state.jumpMult);
-      sy = baseLineY - arcLift;
-      angle = -0.38 * (1 - p) + 0.34 * p;
-      state.meters = state.targetMeters * p;
-    } else if (state.phase === 'landed') {
-      const landFrac = Math.min(0.95, Math.max(0.18, (state.targetMeters - 38) / 132));
-      sx = landStartX + (finishX - landStartX) * landFrac;
-      sy = landStartY + (finishY - landStartY) * landFrac;
-      angle = 0.25;
-      state.meters = state.targetMeters;
-    }
-    for (let i = windStreaks.length - 1; i >= 0; i--) {
-      const ws = windStreaks[i];
-      ws.life -= 0.04;
-      if (ws.life <= 0) {
-        windStreaks.splice(i, 1);
-        continue;
-      }
-      ctx.strokeStyle = `rgba(140, 244, 255, ${ws.life * 0.65})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(sx - 18 - (1 - ws.life) * 55, sy - 16 + ws.y * 28);
-      ctx.lineTo(sx - 44 - (1 - ws.life) * 55, sy - 24 + ws.y * 28);
-      ctx.stroke();
-    }
-    ctx.save();
-    ctx.translate(sx, sy - 10);
-    ctx.rotate(angle);
-    ctx.fillStyle = selectedBoard.color;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(-24, 4, 48, 7, 3.5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f8f9fa';
-    ctx.beginPath();
-    ctx.roundRect(-9, -18, 18, 22, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#ff4d6d';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(-4, -14);
-    ctx.quadraticCurveTo(-18, -19 + Math.sin(t * 14) * 4, -29, -14 + Math.cos(t * 11) * 4);
-    ctx.stroke();
-    ctx.fillStyle = selectedBoard.accent;
-    ctx.beginPath();
-    ctx.arc(1, -24, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#4ef6ff';
-    ctx.fillRect(1, -27, 8, 5);
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    for (const fl of snow) {
-      fl.y = (fl.y + fl.sp * 0.016) % 1;
-      fl.x = (fl.x + Math.sin(t * 1.4 + fl.y * 6) * 0.0012 + 1) % 1;
-      ctx.beginPath();
-      ctx.arc(fl.x * w, fl.y * h, fl.s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  function step(now) {
+  function render(renderer, dt, elapsed) {
     if (!openFlag) return;
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
-    state.elapsed += dt;
+    const stepDt = Math.min(dt || 0.016, 0.05);
+    state.elapsed = elapsed || state.elapsed + stepDt;
     if (state.phase === 'inrun') {
-      state.speed = Math.min(138, state.speed + dt * 16 * selectedBoard.boost);
-      state.progress += dt * (0.14 + (state.speed / 140) * 0.26);
-      if (state.tapBurst > 0) state.tapBurst = Math.max(0, state.tapBurst - dt * 3);
+      state.speed = Math.min(140, state.speed + stepDt * 15 * selectedBoard.boost);
+      state.progress += stepDt * (0.14 + (state.speed / 140) * 0.25);
       if (state.progress >= 0.97) {
         launchFlight(true);
       } else {
         syncHud();
       }
     } else if (state.phase === 'flight') {
-      state.flightT += dt;
+      state.flightT += stepDt;
       if (state.flightT >= state.flightDur) {
         state.phase = 'landed';
         state.meters = state.targetMeters;
@@ -23148,31 +23316,29 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
           `;
         }
         if (onPlayChime) onPlayChime('sparkle');
-        if (onShowToast) onShowToast(`⛷️ 跳台滑雪完成！${state.meters.toFixed(1)} m · 获得 ${state.score} 分！`, 3400);
+        if (onShowToast) onShowToast(`⛷️ 第一人称跳台滑雪完成！${state.meters.toFixed(1)} m · 获得 ${state.score} 分！`, 3400);
       }
       syncHud();
     }
-    resizeCanvas();
-    drawScene(canvas.width, canvas.height);
-    rafId = requestAnimationFrame(step);
+    updateCameraPose(stepDt, state.elapsed);
+    renderer.render(skiScene, fpCamera);
   }
   function open() {
     if (openFlag) return;
     openFlag = true;
+    document.body.classList.add('subworld-active');
     overlay.hidden = false;
     overlay.classList.add('is-open');
+    resize();
     resetRun();
     renderLeaderboard();
-    lastTime = performance.now();
-    rafId = requestAnimationFrame(step);
   }
   function close() {
     if (!openFlag) return;
     openFlag = false;
     overlay.classList.remove('is-open');
     overlay.hidden = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = 0;
+    document.body.classList.remove('subworld-active');
   }
   function onKeyDown(e) {
     if (!openFlag) return;
@@ -23185,12 +23351,18 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
       close();
     }
   }
+  function onWindowPointerDown(e) {
+    if (!openFlag) return;
+    if (e.target && e.target.closest('button, aside')) return;
+    triggerAction();
+  }
   boardButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const b = BOARDS.find((x) => x.id === btn.dataset.board);
       if (!b) return;
       selectedBoard = b;
       boardButtons.forEach((el) => el.classList.toggle('is-active', el === btn));
+      applyBoardVisual();
       if (state.phase === 'ready') syncHud();
     });
   });
@@ -23198,25 +23370,566 @@ function createSkiJumpGame({ getPlayerName, onPlayChime, onShowToast } = {}) {
   if (startBtn) startBtn.addEventListener('click', startRun);
   if (actionBtn) actionBtn.addEventListener('click', triggerAction);
   if (restartBtn) restartBtn.addEventListener('click', startRun);
-  canvas.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    triggerAction();
-  });
   window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('pointerdown', onWindowPointerDown);
   function destroy() {
     close();
     window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('pointerdown', onWindowPointerDown);
   }
   return {
     open,
     close,
     isOpen: () => openFlag,
+    render,
+    resize,
     destroy
   };
 }
   return { createSkiJumpGame };
 })();
 const __mod_27 = (() => {
+const { createRoundedBoxGeo, createTaperedCurveGeo } = __mod_5;
+/**
+ * 3D Immersive Underwater Reef World (`海底小世界 · Ring the Reef`)
+ * Inspired by the Xiaohongshu Cyber Goat `Ring the Reef` visual showcase:
+ *  - Soft turquoise / blue-green misty water atmosphere (`#4c8990`, FogExp2)
+ *  - Sculpted bright orange & white striped Clownfish gliding forward through reef corridors
+ *  - Dark curved underwater archways (`拱门`) with rows of golden brass bells (`金黄色铃铛`)
+ *  - Dense pastel corals (peach branching corals, pink & lavender pleated fans, wireframe lattice domes)
+ *  - Giant scalloped pearl oysters (`珍珠贝壳`), horizontally ribbed conical reef towers & tufted sea-moss
+ *  - Drifting translucent jellyfish (`水母`), distant school of silvery fish, & floating plankton bubbles
+ */
+const LYRICS = [
+  'Down in the arcade where the oysters trade · 穿过珊瑚集市与珍珠贝壳',
+  'A little brass bell lost the tune it made · 金色小铜铃在水流中轻晃唤醒旋律',
+  'I took my shell through a ribbon of blue · 橙白小丑鱼掠过青绿海水丝带',
+  'The bells woke up from green to blue · 穿过重重深海拱门，听见金铃叮咚回响',
+  'Send that little hello to a friend · 把这份海底童话的问候带回雪山海岸'
+];
+function createWaterSkyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, '#72c8cf');
+  g.addColorStop(0.35, '#4f9aa0');
+  g.addColorStop(0.7, '#346f76');
+  g.addColorStop(1.0, '#1e4a52');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function createSeabedTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3c777c';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 420; i++) {
+    const x = (i * 137.5) % 512;
+    const y = (i * 223.1) % 512;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(130, 212, 206, 0.18)' : 'rgba(24, 62, 68, 0.25)';
+    ctx.beginPath();
+    ctx.arc(x, y, 2 + (i % 5), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 24);
+  return tex;
+}
+function createClownfish() {
+  const fish = new THREE.Group();
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff6f28, roughness: 0.34, metalness: 0.08 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfff9f4, roughness: 0.3 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.28 });
+  const bodyGeo = createTaperedCurveGeo(
+    [
+      new THREE.Vector3(0, 0, 0.92),
+      new THREE.Vector3(0, 0.04, 0.38),
+      new THREE.Vector3(0, 0.02, -0.25),
+      new THREE.Vector3(0, 0, -0.82)
+    ],
+    (t) => {
+      if (t < 0.28) return THREE.MathUtils.lerp(0.14, 0.42, t / 0.28);
+      if (t < 0.58) return THREE.MathUtils.lerp(0.42, 0.34, (t - 0.28) / 0.3);
+      return THREE.MathUtils.lerp(0.34, 0.1, (t - 0.58) / 0.42);
+    },
+    18,
+    12
+  );
+  const body = new THREE.Mesh(bodyGeo, orangeMat);
+  body.scale.set(0.76, 1.08, 1.0);
+  fish.add(body);
+  [
+    { z: 0.36, r: 0.41, sx: 0.78 },
+    { z: -0.18, r: 0.36, sx: 0.76 }
+  ].forEach((band) => {
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(band.r * 0.96, 0.058, 8, 20), darkMat);
+    trim.scale.set(band.sx, 1.06, 1.15);
+    trim.position.set(0, 0.02, band.z);
+    const whiteBand = new THREE.Mesh(new THREE.TorusGeometry(band.r * 0.97, 0.044, 8, 20), whiteMat);
+    whiteBand.scale.set(band.sx, 1.06, 0.92);
+    whiteBand.position.set(0, 0.02, band.z);
+    fish.add(trim, whiteBand);
+  });
+  const dorsal = new THREE.Mesh(createRoundedBoxGeo(0.06, 0.34, 0.62, 0.025, 1), orangeMat);
+  dorsal.position.set(0, 0.46, 0.04);
+  dorsal.rotation.x = -0.18;
+  fish.add(dorsal);
+  const pectFins = [];
+  [-1, 1].forEach((side) => {
+    const f = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.22, 0.06, 0.025, 1), orangeMat);
+    f.position.set(side * 0.38, -0.06, 0.22);
+    f.rotation.y = side * -0.48;
+    fish.add(f);
+    pectFins.push({ mesh: f, side });
+  });
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0, -0.82);
+  const tailFin = new THREE.Mesh(createRoundedBoxGeo(0.06, 0.56, 0.44, 0.025, 1), orangeMat);
+  tailFin.position.set(0, 0, -0.2);
+  const tailEdge = new THREE.Mesh(createRoundedBoxGeo(0.07, 0.52, 0.08, 0.02, 1), darkMat);
+  tailEdge.position.set(0, 0, -0.4);
+  tailPivot.add(tailFin, tailEdge);
+  fish.add(tailPivot);
+  [-1, 1].forEach((side) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), darkMat);
+    eye.position.set(side * 0.19, 0.1, 0.64);
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), whiteMat);
+    gl.position.set(side * 0.23, 0.13, 0.68);
+    fish.add(eye, gl);
+  });
+  return { fish, tailPivot, pectFins };
+}
+function createJellyfish(haloTexture) {
+  const jelly = new THREE.Group();
+  const bellMat = new THREE.MeshStandardMaterial({
+    color: 0xdff8ff,
+    emissive: 0x9deeff,
+    emissiveIntensity: 0.72,
+    transparent: true,
+    opacity: 0.56,
+    roughness: 0.15,
+    side: THREE.DoubleSide
+  });
+  const bell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.75, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    bellMat
+  );
+  bell.scale.y = 0.78;
+  jelly.add(bell);
+  const tentMat = new THREE.MeshBasicMaterial({
+    color: 0xcdf6ff,
+    transparent: true,
+    opacity: 0.48
+  });
+  const tentacles = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.01, 1.85, 6), tentMat);
+    t.position.set(Math.cos(a) * 0.34, -0.88, Math.sin(a) * 0.34);
+    jelly.add(t);
+    tentacles.push(t);
+  }
+  if (haloTexture) {
+    const glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xb6f2ff, transparent: true, opacity: 0.32, depthWrite: false })
+    );
+    glow.scale.set(2.4, 2.4, 1);
+    jelly.add(glow);
+  }
+  return { jelly, bell, tentacles };
+}
+function createWireframeCoralDome(radius, colHex) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: colHex,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.52
+  });
+  const geo = new THREE.IcosahedronGeometry(radius, 2);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.set(0.95, 1.35, 0.95);
+  return mesh;
+}
+function createBranchingCoral(colHex, scale = 1.0) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: colHex, roughness: 0.68 });
+  for (let b = 0; b < 5; b++) {
+    const ang = (b / 5) * Math.PI * 2 + 0.3;
+    const spread = (0.45 + (b % 2) * 0.3) * scale;
+    const h = (1.6 + (b % 3) * 0.55) * scale;
+    const branchGeo = createTaperedCurveGeo(
+      [
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(Math.cos(ang) * spread * 0.5, h * 0.52, Math.sin(ang) * spread * 0.5),
+        new THREE.Vector3(Math.cos(ang) * spread, h, Math.sin(ang) * spread)
+      ],
+      (t) => THREE.MathUtils.lerp(0.18 * scale, 0.06 * scale, t),
+      8,
+      7
+    );
+    g.add(new THREE.Mesh(branchGeo, mat));
+  }
+  return g;
+}
+function createGiantOyster() {
+  const g = new THREE.Group();
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0xd8c6be, roughness: 0.62 });
+  const pearlMat = new THREE.MeshStandardMaterial({
+    color: 0xfff8f0,
+    emissive: 0xffe0b8,
+    emissiveIntensity: 0.85,
+    roughness: 0.14
+  });
+  const baseShell = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.72, 0.34, 14), shellMat);
+  baseShell.scale.z = 0.82;
+  const topShell = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.72, 0.28, 14), shellMat);
+  topShell.scale.z = 0.82;
+  topShell.position.set(0, 0.62, -0.45);
+  topShell.rotation.x = -0.78;
+  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), pearlMat);
+  pearl.position.set(0, 0.34, 0.08);
+  g.add(baseShell, topShell, pearl);
+  return g;
+}
+function createArchSegment(idx, haloTexture) {
+  const seg = new THREE.Group();
+  const archMat = new THREE.MeshStandardMaterial({ color: 0x26484e, roughness: 0.72, metalness: 0.12 });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xffd257,
+    emissive: 0xe8a825,
+    emissiveIntensity: 0.65,
+    roughness: 0.24,
+    metalness: 0.72
+  });
+  const towerMat = new THREE.MeshStandardMaterial({ color: 0x2c5658, roughness: 0.76 });
+  const seaMossMat = new THREE.MeshStandardMaterial({ color: 0x458b7e, roughness: 0.82 });
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.42, 10, 28, Math.PI), archMat);
+  arch.position.set(0, 1.0, 0);
+  seg.add(arch);
+  [-6.8, 6.8].forEach((ax) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 2.2, 10), archMat);
+    col.position.set(ax, 0.1, 0);
+    seg.add(col);
+  });
+  const bells = [];
+  for (let b = -2; b <= 2; b++) {
+    const bx = b * 1.65;
+    const archY = Math.sqrt(Math.max(0, 6.8 * 6.8 - bx * bx)) + 1.0;
+    const hangLen = Math.max(0.55, archY - (4.9 + Math.abs(b) * 0.25));
+    const bellPivot = new THREE.Group();
+    bellPivot.position.set(bx, archY - 0.15, 0);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, hangLen, 6), brassMat);
+    cord.position.y = -hangLen * 0.5;
+    const bellDome = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.52, 12, 1, true), brassMat);
+    bellDome.position.y = -hangLen - 0.18;
+    const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), brassMat);
+    clapper.position.y = -hangLen - 0.42;
+    bellPivot.add(cord, bellDome, clapper);
+    if (haloTexture) {
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe27a, transparent: true, opacity: 0.42, depthWrite: false })
+      );
+      sp.scale.set(1.6, 1.6, 1);
+      sp.position.y = -hangLen - 0.2;
+      bellPivot.add(sp);
+    }
+    seg.add(bellPivot);
+    bells.push({ pivot: bellPivot, phase: b * 0.7 + idx, boost: 0 });
+  }
+  [-1, 1].forEach((side) => {
+    const spireX = side * (6.2 + (idx % 2) * 1.4);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15, 5.4, 12), towerMat);
+    spire.position.set(spireX, 1.8, -5.5);
+    seg.add(spire);
+    const wire = createWireframeCoralDome(1.25, side < 0 ? 0xe4f8ff : 0xf4dcff);
+    wire.position.set(side * 4.4, 0.15, -2.5);
+    seg.add(wire);
+    const coralColors = [0xffa987, 0xf3a6c8, 0xc3a8e8, 0xf7e199];
+    const branch = createBranchingCoral(coralColors[(idx + (side > 0 ? 1 : 0)) % coralColors.length], 0.95);
+    branch.position.set(side * 3.6, -0.8, 3.2);
+    seg.add(branch);
+    const moss = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), seaMossMat);
+    moss.scale.set(1.4, 0.65, 1.2);
+    moss.position.set(side * 4.8, -0.85, -8.5);
+    seg.add(moss);
+  });
+  if (idx % 2 === 0) {
+    const oyster = createGiantOyster();
+    oyster.position.set(idx % 4 === 0 ? -3.2 : 3.2, -0.55, -7.2);
+    oyster.rotation.y = idx % 4 === 0 ? 0.5 : -0.5;
+    seg.add(oyster);
+  }
+  return { seg, bells };
+}
+function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
+  const overlay = document.getElementById('underwater-overlay');
+  const closeBtn = document.getElementById('btn-uw-close');
+  const bellBtn = document.getElementById('btn-uw-ring-bell');
+  const camModeBtn = document.getElementById('btn-uw-cam-mode');
+  const subtitleEl = document.getElementById('uw-subtitle');
+  if (!overlay) {
+    return {
+      open: () => {},
+      close: () => {},
+      isOpen: () => false,
+      render: () => {},
+      resize: () => {},
+      destroy: () => {}
+    };
+  }
+  const uwScene = new THREE.Scene();
+  uwScene.background = new THREE.Color(0x4c8990);
+  uwScene.fog = new THREE.FogExp2(0x4c8990, 0.022);
+  const uwCamera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 180);
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(135, 22, 16),
+    new THREE.MeshBasicMaterial({ map: createWaterSkyTexture(), side: THREE.BackSide, fog: false })
+  );
+  uwScene.add(dome);
+  const hemi = new THREE.HemisphereLight(0xc2f6fa, 0x1c4a52, 1.4);
+  const topSun = new THREE.DirectionalLight(0xe4ffff, 1.15);
+  topSun.position.set(8, 36, 12);
+  uwScene.add(hemi, topSun);
+  const seabedTex = createSeabedTexture();
+  const seabed = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 260, 1, 1),
+    new THREE.MeshStandardMaterial({ map: seabedTex, roughness: 0.92 })
+  );
+  seabed.rotation.x = -Math.PI / 2;
+  seabed.position.y = -1.0;
+  uwScene.add(seabed);
+  const { fish: clownfish, tailPivot, pectFins } = createClownfish();
+  clownfish.rotation.y = Math.PI; // faces forward along -Z
+  clownfish.position.set(0, 1.4, 0);
+  uwScene.add(clownfish);
+  const SEG_LEN = 24;
+  const segments = [];
+  for (let i = 0; i < 6; i++) {
+    const item = createArchSegment(i, haloTexture);
+    item.seg.position.z = -14 - i * SEG_LEN;
+    uwScene.add(item.seg);
+    segments.push(item);
+  }
+  const jellies = [];
+  for (let i = 0; i < 7; i++) {
+    const j = createJellyfish(haloTexture);
+    const side = i % 2 === 0 ? -1 : 1;
+    j.jelly.position.set(side * (3.6 + (i % 3) * 2.5), 3.6 + (i % 3) * 1.4, -18 - i * 16);
+    j.jelly.scale.setScalar(0.72 + (i % 3) * 0.24);
+    uwScene.add(j.jelly);
+    jellies.push({ ...j, baseY: j.jelly.position.y, phase: i * 1.1 });
+  }
+  const schoolFish = [];
+  const smallFishGeo = new THREE.ConeGeometry(0.11, 0.42, 6);
+  smallFishGeo.rotateX(-Math.PI / 2);
+  const smallFishMat = new THREE.MeshStandardMaterial({ color: 0x39686d, metalness: 0.35, roughness: 0.3 });
+  for (let i = 0; i < 18; i++) {
+    const m = new THREE.Mesh(smallFishGeo, smallFishMat);
+    m.position.set(-10 + (i % 6) * 0.85, 3.8 + ((i * 0.37) % 1.8), -22 - (i % 4) * 5);
+    uwScene.add(m);
+    schoolFish.push({ mesh: m, offset: i * 0.4, baseY: m.position.y, speed: 3.4 + (i % 3) * 0.6 });
+  }
+  const BUBBLE_COUNT = 320;
+  const bubblePos = new Float32Array(BUBBLE_COUNT * 3);
+  for (let i = 0; i < BUBBLE_COUNT; i++) {
+    bubblePos[i * 3] = (Math.random() - 0.5) * 32;
+    bubblePos[i * 3 + 1] = Math.random() * 11;
+    bubblePos[i * 3 + 2] = -Math.random() * 110;
+  }
+  const bubbleGeo = new THREE.BufferGeometry();
+  bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bubblePos, 3));
+  const bubbles = new THREE.Points(
+    bubbleGeo,
+    new THREE.PointsMaterial({
+      color: 0xe6ffff,
+      map: haloTexture || null,
+      size: 0.24,
+      transparent: true,
+      opacity: 0.66,
+      depthWrite: false
+    })
+  );
+  uwScene.add(bubbles);
+  let openFlag = false;
+  let freeLook = false;
+  let lookYaw = 0;
+  let lookPitch = 0.08;
+  let dragging = false;
+  let lastPtr = { x: 0, y: 0 };
+  let travelZ = 0;
+  let lastLyricIdx = 0;
+  function ringNearestBells(silent = false) {
+    for (const s of segments) {
+      if (Math.abs(s.seg.position.z) < 28) {
+        for (const b of s.bells) {
+          b.boost = 1.0;
+        }
+      }
+    }
+    if (!silent && onPlayChime) onPlayChime();
+  }
+  function resize() {
+    uwCamera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    uwCamera.updateProjectionMatrix();
+  }
+  function render(renderer, dt, elapsed) {
+    if (!openFlag) return;
+    const stepDt = Math.min(dt || 0.016, 0.05);
+    const t = elapsed || 0;
+    const speed = 4.4;
+    travelZ += stepDt * speed;
+    seabedTex.offset.y = (travelZ / 260) * 24;
+    for (const item of segments) {
+      item.seg.position.z += stepDt * speed;
+      if (item.seg.position.z > 16) {
+        item.seg.position.z -= 6 * SEG_LEN;
+        ringNearestBells(true);
+        lastLyricIdx = (lastLyricIdx + 1) % LYRICS.length;
+        if (subtitleEl) subtitleEl.textContent = LYRICS[lastLyricIdx];
+      }
+      for (const b of item.bells) {
+        b.boost = Math.max(0, b.boost - stepDt * 0.45);
+        const amp = 0.14 + b.boost * 0.42;
+        b.pivot.rotation.z = Math.sin(t * (2.6 + b.boost * 4) + b.phase) * amp;
+      }
+    }
+    const fishX = Math.sin(t * 0.9) * 1.15;
+    const fishY = 1.55 + Math.sin(t * 1.45) * 0.32;
+    clownfish.position.set(fishX, fishY, 0);
+    clownfish.rotation.y = Math.PI + Math.cos(t * 0.9) * -0.14;
+    clownfish.rotation.z = Math.cos(t * 0.9) * 0.08;
+    tailPivot.rotation.y = Math.sin(t * 9.5) * 0.34;
+    for (const pf of pectFins) {
+      pf.mesh.rotation.y = pf.side * (-0.48 + Math.sin(t * 7.2) * 0.25);
+    }
+    for (const j of jellies) {
+      j.jelly.position.z += stepDt * (speed * 0.72);
+      if (j.jelly.position.z > 14) j.jelly.position.z -= 112;
+      j.jelly.position.y = j.baseY + Math.sin(t * 1.3 + j.phase) * 0.45;
+      const pulse = 1 + Math.sin(t * 2.8 + j.phase) * 0.12;
+      j.bell.scale.set(pulse, 0.78 / pulse, pulse);
+    }
+    for (const sf of schoolFish) {
+      sf.mesh.position.x += stepDt * sf.speed;
+      sf.mesh.position.y = sf.baseY + Math.sin(t * 2.2 + sf.offset) * 0.18;
+      if (sf.mesh.position.x > 16) sf.mesh.position.x = -16;
+    }
+    const bPos = bubbleGeo.attributes.position;
+    for (let i = 0; i < BUBBLE_COUNT; i++) {
+      let y = bPos.getY(i) + stepDt * 0.65;
+      let z = bPos.getZ(i) + stepDt * (speed * 0.9);
+      if (y > 11) y = 0.2;
+      if (z > 10) z = -100;
+      bPos.setY(i, y);
+      bPos.setZ(i, z);
+    }
+    bPos.needsUpdate = true;
+    const camDist = 5.4;
+    const yaw = freeLook ? lookYaw : Math.sin(t * 0.35) * 0.08;
+    const pitch = freeLook ? lookPitch : 0.14;
+    uwCamera.position.set(
+      fishX * 0.55 + Math.sin(yaw) * camDist,
+      fishY + 1.15 + Math.sin(pitch) * 2.4,
+      Math.cos(yaw) * camDist
+    );
+    uwCamera.lookAt(fishX * 0.65, fishY + 0.35, -9.5);
+    renderer.render(uwScene, uwCamera);
+  }
+  function open() {
+    if (openFlag) return;
+    openFlag = true;
+    document.body.classList.add('subworld-active');
+    overlay.hidden = false;
+    overlay.classList.add('is-open');
+    resize();
+    if (subtitleEl) subtitleEl.textContent = LYRICS[0];
+    if (onPlayChime) onPlayChime();
+    if (onShowToast) onShowToast('🐠 欢迎来到「海底小世界 · Ring the Reef」！穿过拱门聆听金色铃铛，拖拽可自由环顾海底～', 4200);
+  }
+  function close() {
+    if (!openFlag) return;
+    openFlag = false;
+    dragging = false;
+    overlay.classList.remove('is-open');
+    overlay.hidden = true;
+    document.body.classList.remove('subworld-active');
+  }
+  function onPtrDown(e) {
+    if (!openFlag) return;
+    if (e.target && e.target.closest('button')) return;
+    dragging = true;
+    lastPtr = { x: e.clientX, y: e.clientY };
+    ringNearestBells(false);
+  }
+  function onPtrMove(e) {
+    if (!openFlag || !dragging) return;
+    const dx = e.clientX - lastPtr.x;
+    const dy = e.clientY - lastPtr.y;
+    lastPtr = { x: e.clientX, y: e.clientY };
+    freeLook = true;
+    lookYaw = THREE.MathUtils.clamp(lookYaw - dx * 0.0045, -1.1, 1.1);
+    lookPitch = THREE.MathUtils.clamp(lookPitch + dy * 0.0035, -0.25, 0.72);
+    if (camModeBtn) camModeBtn.textContent = '🎥 视角：自由环顾';
+  }
+  function onPtrUp() {
+    dragging = false;
+  }
+  function onKeyDown(e) {
+    if (openFlag && e.code === 'Escape') {
+      e.preventDefault();
+      close();
+    }
+  }
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (bellBtn) {
+    bellBtn.addEventListener('click', () => {
+      ringNearestBells(false);
+      if (onShowToast) onShowToast('🔔 叮咚——海底拱门金色铜铃响起回声！', 2200);
+    });
+  }
+  if (camModeBtn) {
+    camModeBtn.addEventListener('click', () => {
+      freeLook = !freeLook;
+      if (!freeLook) {
+        lookYaw = 0;
+        lookPitch = 0.08;
+      }
+      camModeBtn.textContent = freeLook ? '🎥 视角：自由环顾' : '🎥 视角：跟随漫游';
+    });
+  }
+  window.addEventListener('pointerdown', onPtrDown);
+  window.addEventListener('pointermove', onPtrMove);
+  window.addEventListener('pointerup', onPtrUp);
+  window.addEventListener('keydown', onKeyDown);
+  function destroy() {
+    close();
+    window.removeEventListener('pointerdown', onPtrDown);
+    window.removeEventListener('pointermove', onPtrMove);
+    window.removeEventListener('pointerup', onPtrUp);
+    window.removeEventListener('keydown', onKeyDown);
+  }
+  return {
+    open,
+    close,
+    isOpen: () => openFlag,
+    render,
+    resize,
+    destroy
+  };
+}
+  return { createUnderwaterWorld };
+})();
+const __mod_28 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -24056,7 +24769,7 @@ function playSantaReindeerHoHoHo() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_28 = (() => {
+const __mod_29 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -24311,6 +25024,7 @@ const { createTerrainSculptor } = __mod_22;
 const { createThirdPersonController } = __mod_23;
 const { createUmbrellaSnowOverlay } = __mod_25;
 const { createSkiJumpGame } = __mod_26;
+const { createUnderwaterWorld } = __mod_27;
 const { PHOTO_FRAME_SHAPES } = __mod_15;
 const {
   carolStoryAudio,
@@ -24328,8 +25042,8 @@ const {
   playScrollCloseSound,
   playScrollUnfurlSound,
   townAmbienceAudio
-} = __mod_27;
-const { createHandGestureController } = __mod_28;
+} = __mod_28;
+const { createHandGestureController } = __mod_29;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -25955,10 +26669,24 @@ const umbrellaSnow = createUmbrellaSnowOverlay({
   onShowToast: showToast
 });
 const skiJumpGame = createSkiJumpGame({
+  haloTexture: haloTex,
+  snowflakeTexture: snowTex,
   getPlayerName: () => lockName,
   onPlayChime: (kind) => (kind === 'sparkle' ? playGoldenBurstSound() : playMagicChime()),
   onShowToast: showToast
 });
+const underwaterWorld = createUnderwaterWorld({
+  haloTexture: haloTex,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+const uwEntryBtn = document.getElementById('btn-enter-underwater');
+if (uwEntryBtn) {
+  uwEntryBtn.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    underwaterWorld.open();
+  });
+}
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
   if (worldKey === 'photoWorld') return [cabinAndPhotos.photoWorld];
@@ -26139,7 +26867,8 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !sceneBuilder.isEnabled() &&
     !terrainSculptor.isEnabled() &&
     !umbrellaSnow.isOpen() &&
-    !skiJumpGame.isOpen()
+    !skiJumpGame.isOpen() &&
+    !underwaterWorld.isOpen()
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
@@ -26200,7 +26929,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   }
 });
 renderer.domElement.addEventListener('click', (e) => {
-  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
+  if (!worldUnlocked || sceneBuilder.isEnabled() || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
   if (suppressNextClick) {
     suppressNextClick = false;
     return;
@@ -26339,7 +27068,10 @@ renderer.domElement.addEventListener('click', (e) => {
       showToast('🎄 提示：【双击】这颗大圣诞树，打开「圣诞小镇剪影伞」页面（再双击伞面，小镇灯光就会变成落雪哦！）', 4800);
       break;
     case 'skiMountain':
-      showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入「跳台滑雪」小游戏挑战房间排名！', 4800);
+      showToast('⛷️ 【双击】月亮前的雪山或山后滑雪跳台，立刻进入第一人称 3D「跳台滑雪」挑战房间排名！', 4800);
+      break;
+    case 'underwaterSea':
+      showToast('🐠 【双击】这片大海（或点击顶部「🐠 海底小世界」），潜入海底穿过珊瑚拱门！', 4800);
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -26351,7 +27083,7 @@ renderer.domElement.addEventListener('click', (e) => {
 let lastTapTime = 0;
 let lastTapPos = { x: 0, y: 0 };
 function handleDoubleAction(clientX, clientY) {
-  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen()) return;
+  if (!worldUnlocked || umbrellaSnow.isOpen() || skiJumpGame.isOpen() || underwaterWorld.isOpen()) return;
   const meta = getHitMeta(clientX, clientY);
   if (currentWorld === 'snowGlobe') {
     if (meta && meta.type === 'snowGlobeStar') {
@@ -26394,6 +27126,11 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'skiMountain') {
     playMagicChime();
     skiJumpGame.open();
+    return;
+  }
+  if (meta.type === 'underwaterSea') {
+    playMagicChime();
+    underwaterWorld.open();
     return;
   }
   if (meta.type === 'santaMoonSleigh') {
@@ -26497,6 +27234,8 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(getOptimalPixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
+  skiJumpGame.resize();
+  underwaterWorld.resize();
   if (composer) {
     composer.setSize(window.innerWidth, window.innerHeight);
     if (bloomPass) {
@@ -26548,6 +27287,14 @@ function animate(nowTs) {
   }
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
+  if (skiJumpGame.isOpen()) {
+    skiJumpGame.render(renderer, dt, elapsed);
+    return;
+  }
+  if (underwaterWorld.isOpen()) {
+    underwaterWorld.render(renderer, dt, elapsed);
+    return;
+  }
   cameraIsMoving = camera.position.distanceToSquared(lastCamPosForHover) > 1e-6;
   lastCamPosForHover.copy(camera.position);
   if (renderer.shadowMap.enabled && ts - lastShadowRefreshTs > 100) {
@@ -26587,6 +27334,7 @@ function animate(nowTs) {
     !magicActive &&
     !umbrellaSnow.isOpen() &&
     !skiJumpGame.isOpen() &&
+    !underwaterWorld.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !tpActive &&
