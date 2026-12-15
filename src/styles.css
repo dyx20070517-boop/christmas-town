@@ -4265,7 +4265,8 @@ body.forced-landscape-mode .cam-shutter-inner {
    PADDINGTON POP-UP BOOKSHOP OVERLAY + OUTER-RING COASTER RIDE HUD
    ========================================================================= */
 body.subworld-active .star-dock-btn,
-body.subworld-active .sky-studio-panel {
+body.subworld-active .sky-studio-panel,
+body.subworld-active .builder-fab {
   opacity: 0 !important;
   pointer-events: none !important;
 }

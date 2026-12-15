@@ -19,11 +19,11 @@ export function createChristmasRollerCoaster(haloTexture) {
     new THREE.Vector3(46, 14.5, -2),  // 1: Steep lift climb
     new THREE.Vector3(38, 22.5, -24), // 2: Summit crest behind Carousel
     new THREE.Vector3(16, 13.8, -44), // 3: Plunge behind Gothic Cathedral
-    new THREE.Vector3(-12, 17.8, -48),// 4: High ridge behind Manor & Cathedral
-    new THREE.Vector3(-38, 12.2, -43),// 5: NW turn behind Baroque Manor
-    new THREE.Vector3(-45, 7.6, -22), // 6: West Garland Arch Tunnel entry
-    new THREE.Vector3(-44, 6.2, 0),   // 7: West Garland Arch Tunnel middle
-    new THREE.Vector3(-36, 7.2, 19),  // 8: West Garland Arch Tunnel exit
+    new THREE.Vector3(-12, 18.5, -52),// 4: High ridge behind Manor & Cathedral
+    new THREE.Vector3(-44, 13.0, -47),// 5: NW turn comfortably outside Baroque Manor
+    new THREE.Vector3(-50, 7.8, -24), // 6: West Garland Arch Tunnel entry
+    new THREE.Vector3(-49, 6.2, 0),   // 7: West Garland Arch Tunnel middle
+    new THREE.Vector3(-39, 7.4, 21),  // 8: West Garland Arch Tunnel exit
     new THREE.Vector3(-16, 11.4, 28), // 9: SW camelback overlooking Tree Plaza
     new THREE.Vector3(8, 6.0, 29),    // 10: Front plaza low swoop
     new THREE.Vector3(28, 8.0, 25)    // 11: SE helix turn back to lift base
@@ -347,9 +347,9 @@ export function createChristmasRollerCoaster(haloTexture) {
   function getFirstPersonCameraPose(outPos, outLook) {
     sampleFrame(progressU, fpvPos, fpvTan, fpvRight, fpvUp);
     // Seated right behind the lead car hood so crimson cowl + 3D gold star frame bottom edge cleanly!
-    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.24).addScaledVector(fpvTan, -0.05);
-    sampleFrame(THREE.MathUtils.euclideanModulo(progressU + 0.028, 1), p, t, r, uVec);
-    outLook.copy(p).addScaledVector(uVec, 0.92);
+    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.06).addScaledVector(fpvTan, -0.32);
+    sampleFrame(THREE.MathUtils.euclideanModulo(progressU + 0.024, 1), p, t, r, uVec);
+    outLook.copy(p).addScaledVector(uVec, 0.72);
     return true;
   }
 

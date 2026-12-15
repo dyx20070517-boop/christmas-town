@@ -6845,11 +6845,11 @@ function createChristmasRollerCoaster(haloTexture) {
     new THREE.Vector3(46, 14.5, -2),  // 1: Steep lift climb
     new THREE.Vector3(38, 22.5, -24), // 2: Summit crest behind Carousel
     new THREE.Vector3(16, 13.8, -44), // 3: Plunge behind Gothic Cathedral
-    new THREE.Vector3(-12, 17.8, -48),// 4: High ridge behind Manor & Cathedral
-    new THREE.Vector3(-38, 12.2, -43),// 5: NW turn behind Baroque Manor
-    new THREE.Vector3(-45, 7.6, -22), // 6: West Garland Arch Tunnel entry
-    new THREE.Vector3(-44, 6.2, 0),   // 7: West Garland Arch Tunnel middle
-    new THREE.Vector3(-36, 7.2, 19),  // 8: West Garland Arch Tunnel exit
+    new THREE.Vector3(-12, 18.5, -52),// 4: High ridge behind Manor & Cathedral
+    new THREE.Vector3(-44, 13.0, -47),// 5: NW turn comfortably outside Baroque Manor
+    new THREE.Vector3(-50, 7.8, -24), // 6: West Garland Arch Tunnel entry
+    new THREE.Vector3(-49, 6.2, 0),   // 7: West Garland Arch Tunnel middle
+    new THREE.Vector3(-39, 7.4, 21),  // 8: West Garland Arch Tunnel exit
     new THREE.Vector3(-16, 11.4, 28), // 9: SW camelback overlooking Tree Plaza
     new THREE.Vector3(8, 6.0, 29),    // 10: Front plaza low swoop
     new THREE.Vector3(28, 8.0, 25)    // 11: SE helix turn back to lift base
@@ -7120,9 +7120,9 @@ function createChristmasRollerCoaster(haloTexture) {
   }
   function getFirstPersonCameraPose(outPos, outLook) {
     sampleFrame(progressU, fpvPos, fpvTan, fpvRight, fpvUp);
-    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.24).addScaledVector(fpvTan, -0.05);
-    sampleFrame(THREE.MathUtils.euclideanModulo(progressU + 0.028, 1), p, t, r, uVec);
-    outLook.copy(p).addScaledVector(uVec, 0.92);
+    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.06).addScaledVector(fpvTan, -0.32);
+    sampleFrame(THREE.MathUtils.euclideanModulo(progressU + 0.024, 1), p, t, r, uVec);
+    outLook.copy(p).addScaledVector(uVec, 0.72);
     return true;
   }
   return {
@@ -28957,6 +28957,59 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
   function makeCardboardMat(hex, roughness = 0.78) {
     return new THREE.MeshStandardMaterial({ color: hex, roughness, side: THREE.DoubleSide });
   }
+  function createPaperCutoutTex(drawFn, w = 512, h = 256) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    drawFn(ctx, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  function createScallopedSkyTex(isPeru = false) {
+    return createPaperCutoutTex((ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      if (isPeru) {
+        grad.addColorStop(0, '#5a9c78');
+        grad.addColorStop(1, '#cbe8c6');
+      } else {
+        grad.addColorStop(0, '#78a5d2');
+        grad.addColorStop(0.65, '#c6def2');
+        grad.addColorStop(1, '#f4ead7');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(255, 250, 242, 0.72)';
+      for (let i = 0; i < 6; i++) {
+        const cx = 48 + i * 86;
+        const cy = 54 + (i % 2) * 26;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+        ctx.arc(cx + 24, cy + 6, 22, 0, Math.PI * 2);
+        ctx.arc(cx - 24, cy + 8, 20, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }, 512, 256);
+  }
+  function buildPaperFoliageTree(x, z, petalColor = 0xf4a5be) {
+    const t = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.82, 0.05), makeCardboardMat(0x52311d));
+    trunk.position.y = 0.41;
+    t.add(trunk);
+    for (let f = 0; f < 3; f++) {
+      const fan = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38 - f * 0.07, 0.42 - f * 0.06, 0.04, 14),
+        makeCardboardMat(petalColor, 0.85)
+      );
+      fan.rotation.x = Math.PI / 2;
+      fan.rotation.y = (f - 1) * 0.28;
+      fan.position.set((f - 1) * 0.10, 0.88 + (f === 1 ? 0.14 : 0.02), (f - 1) * 0.04);
+      t.add(fan);
+    }
+    t.position.set(x, 0, z);
+    return t;
+  }
   function buildDioramaScene(bookId, spreadIdx) {
     const diorama = new THREE.Group();
     const creamStone = makeCardboardMat(0xe8dec6, 0.8);
@@ -28966,11 +29019,12 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
     const parkGreen = makeCardboardMat(0x4f7d49, 0.85);
     const goldMat = makeCardboardMat(0xe4b852, 0.35);
     const darkWood = makeCardboardMat(0x52311d, 0.8);
+    const skyTex = createScallopedSkyTex(bookId === 'book3');
     const skyBackdrop = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.5, 1.6),
-      new THREE.MeshStandardMaterial({ color: bookId === 'book3' ? 0x62a878 : 0x8db3d6, roughness: 0.9, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(4.48, 1.72),
+      new THREE.MeshStandardMaterial({ map: skyTex, roughness: 0.9, side: THREE.DoubleSide })
     );
-    skyBackdrop.position.set(0, 0.82, -1.32);
+    skyBackdrop.position.set(0, 0.88, -1.28);
     diorama.add(skyBackdrop);
     if (bookId === 'book1' && spreadIdx === 0) {
       const archMat = makeCardboardMat(0x2c4b4e, 0.6);
@@ -28994,52 +29048,105 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.25, 10), darkSlate);
       funnel.position.set(-0.08, 0.62, 0.15);
       diorama.add(boiler, cab, funnel);
-      const suit = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.3), darkWood);
-      suit.position.set(-1.15, 0.15, 0.42);
-      const bear = buildPaddingtonBearFigurine(0.55);
-      bear.position.set(-1.15, 0.30, 0.42);
-      bear.rotation.y = 0.4;
-      diorama.add(suit, bear);
+      const suit = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.32), darkWood);
+      suit.position.set(-1.12, 0.16, 0.42);
+      diorama.add(suit);
     } else if (bookId === 'book1' && spreadIdx === 1) {
-      const mint = makeCardboardMat(0x88bfb2, 0.78);
-      const house = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.75, 0.9), mint);
-      house.position.set(0.1, 0.88, -0.45);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.18, 1.0), darkSlate);
-      roof.position.set(0.1, 1.82, -0.45);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.88, 0.06), makeCardboardMat(0x1f4b44));
-      door.position.set(0.1, 0.44, 0.02);
-      diorama.add(house, roof, door);
-      for (let r = -6; r <= 6; r++) {
+      const houseTex = createPaperCutoutTex((ctx, w, h) => {
+        ctx.fillStyle = '#92c7b8';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#f6efe0';
+        ctx.fillRect(0, 0, w, 18);
+        ctx.fillRect(0, 128, w, 10);
+        [[64, 38], [216, 38], [368, 38], [64, 152], [368, 152]].forEach(([wx, wy]) => {
+          ctx.fillStyle = '#faf5ea';
+          ctx.fillRect(wx - 4, wy - 4, 84, 78);
+          ctx.fillStyle = '#334e63';
+          ctx.fillRect(wx, wy, 76, 70);
+          ctx.fillStyle = 'rgba(255, 224, 145, 0.45)';
+          ctx.fillRect(wx + 4, wy + 4, 68, 62);
+          ctx.fillStyle = '#faf5ea';
+          ctx.fillRect(wx + 36, wy, 4, 70);
+          ctx.fillRect(wx, wy + 33, 76, 4);
+        });
+        ctx.fillStyle = '#faf5ea';
+        ctx.fillRect(204, 142, 104, 114);
+        ctx.fillStyle = '#1f4f46';
+        ctx.fillRect(212, 168, 88, 88);
+        ctx.fillStyle = '#f7edd5';
+        ctx.font = 'bold 20px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('32', 256, 162);
+        [64, 368].forEach((fx) => {
+          ctx.fillStyle = '#8b2630';
+          ctx.fillRect(fx, 110, 76, 12);
+          ctx.fillStyle = '#e84a5f';
+          for (let k = 0; k < 5; k++) ctx.fillRect(fx + 6 + k * 14, 102, 8, 8);
+        });
+      }, 512, 256);
+      const house = new THREE.Mesh(
+        new THREE.BoxGeometry(2.35, 1.85, 0.85),
+        [makeCardboardMat(0x7eb4a5), makeCardboardMat(0x7eb4a5), darkSlate, darkSlate, new THREE.MeshStandardMaterial({ map: houseTex, roughness: 0.72 }), makeCardboardMat(0x7eb4a5)]
+      );
+      house.position.set(0, 0.925, -0.45);
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(2.50, 0.16, 0.98), darkSlate);
+      cornice.position.set(0, 1.90, -0.45);
+      diorama.add(house, cornice);
+      for (let r = -7; r <= 7; r++) {
         if (Math.abs(r) <= 1) continue;
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.42, 6), darkSlate);
-        post.position.set(0.1 + r * 0.15, 0.21, 0.46);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 6), darkSlate);
+        post.position.set(r * 0.15, 0.21, 0.44);
         diorama.add(post);
       }
-      [-1.35, 1.35].forEach((tx, idx) => {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.85, 8), darkWood);
-        trunk.position.set(tx, 0.42, idx === 0 ? 0.15 : -0.1);
-        const blossom = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 10), makeCardboardMat(idx === 0 ? 0xf5a9c0 : 0x62965c));
-        blossom.position.set(tx, 1.02, idx === 0 ? 0.15 : -0.1);
-        diorama.add(trunk, blossom);
-      });
-      const bear = buildPaddingtonBearFigurine(0.5);
-      bear.position.set(0.1, 0.02, 0.32);
-      diorama.add(bear);
+      const railTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.025, 0.025), darkSlate);
+      railTop.position.set(-0.68, 0.41, 0.44);
+      const railTop2 = railTop.clone();
+      railTop2.position.set(0.68, 0.41, 0.44);
+      diorama.add(railTop, railTop2);
+      diorama.add(buildPaperFoliageTree(-1.55, 0.12, 0xf5a9c0));
+      diorama.add(buildPaperFoliageTree(1.52, -0.05, 0x5c9658));
     } else if (bookId === 'book1' && spreadIdx === 2) {
-      const shop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.65, 0.85), britishRed);
-      shop.position.set(0, 0.825, -0.4);
-      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.08, 0.56), makeCardboardMat(0xfaf0dc));
+      const shopTex = createPaperCutoutTex((ctx, w, h) => {
+        ctx.fillStyle = '#92222c';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#d9a645';
+        ctx.fillRect(14, 14, w - 28, 36);
+        ctx.fillStyle = '#2d1216';
+        ctx.font = 'bold 22px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("GRUBER'S  ANTIQUES", w / 2, 40);
+        [[46, 98], [336, 98]].forEach(([wx, wy]) => {
+          ctx.fillStyle = '#faf0da';
+          ctx.fillRect(wx - 4, wy - 4, 134, 128);
+          ctx.fillStyle = '#e8b96a';
+          ctx.fillRect(wx, wy, 126, 120);
+        });
+        ctx.fillStyle = '#4e2618';
+        ctx.fillRect(208, 102, 96, 148);
+      }, 512, 256);
+      const awningTex = createPaperCutoutTex((ctx, w, h) => {
+        for (let i = 0; i < 12; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#b9222c' : '#fcf5e6';
+          ctx.fillRect((i * w) / 12, 0, w / 12 + 1, h);
+        }
+      }, 256, 64);
+      const shop = new THREE.Mesh(
+        new THREE.BoxGeometry(2.5, 1.75, 0.85),
+        [britishRed, britishRed, darkSlate, darkSlate, new THREE.MeshStandardMaterial({ map: shopTex, roughness: 0.72 }), britishRed]
+      );
+      shop.position.set(0, 0.875, -0.4);
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(2.56, 0.08, 0.58),
+        new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.75 })
+      );
       awning.rotation.x = 0.35;
-      awning.position.set(0, 1.12, 0.18);
+      awning.position.set(0, 1.24, 0.18);
       diorama.add(shop, awning);
-      [[0.48, 0.3, 0.36, 0.9, 0.15, 0.42, 0x6e4326], [0.40, 0.24, 0.3, 0.9, 0.42, 0.42, 0x9c6234]].forEach(([w, h, d, x, y, z, col]) => {
+      [[0.48, 0.3, 0.36, 0.96, 0.15, 0.42, 0x6e4326], [0.40, 0.24, 0.3, 0.96, 0.42, 0.42, 0x9c6234]].forEach(([w, h, d, x, y, z, col]) => {
         const trunk = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), makeCardboardMat(col));
         trunk.position.set(x, y, z);
         diorama.add(trunk);
       });
-      const bear = buildPaddingtonBearFigurine(0.52);
-      bear.position.set(-0.65, 0.02, 0.38);
-      diorama.add(bear);
     } else if (bookId === 'book2' && spreadIdx === 0) {
       const palace = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 0.6), creamStone);
       palace.position.set(-0.4, 0.58, -0.5);
