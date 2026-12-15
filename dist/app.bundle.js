@@ -30631,19 +30631,28 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
     const baseWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.8, 16.0), plasterCreamMat);
     baseWall.position.set(wallX, 4.9, 0.4);
     wallGroup.add(baseWall);
-    const wainGeo = new THREE.PlaneGeometry(15.6, 1.75, 24, 1);
+    const wainGeo = new THREE.PlaneGeometry(15.6, 1.50, 24, 1);
     const wPos = wainGeo.attributes.position;
     for (let i = 0; i < wPos.count; i++) {
-      const lx = wPos.getX(i); // maps to Z along hall
+      const lx = wPos.getX(i); // maps to Z along hall after rotation.y
       const ly = wPos.getY(i);
-      const zWorld = sideSign < 0 ? lx + 0.4 : -lx + 0.4;
-      wPos.setY(i, ly + 0.78 + getFloorY(zWorld));
+      const zWorld = (faceSign > 0 ? -lx : lx) + 0.4;
+      wPos.setY(i, ly + 0.42 + getFloorY(zWorld));
     }
     wainGeo.computeVertexNormals();
     const wainMesh = new THREE.Mesh(wainGeo, darkTimberMat);
     wainMesh.rotation.y = faceSign > 0 ? Math.PI / 2 : -Math.PI / 2;
     wainMesh.position.set(wallX + faceSign * 0.22, 0, 0.4);
     wallGroup.add(wainMesh);
+    const railPts = [];
+    for (let z = -7.2; z <= 8.0; z += 1.9) {
+      railPts.push(new THREE.Vector3(wallX + faceSign * 0.26, getFloorY(z) + 1.18, z));
+    }
+    const dadoRail = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts), 24, 0.055, 6, false),
+      darkTimberMat
+    );
+    wallGroup.add(dadoRail);
     const friezeBand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 15.6), trimCreamMat);
     friezeBand.position.set(wallX + faceSign * 0.24, 5.45, 0.4);
     const upperCrown = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 15.8), trimCreamMat);
@@ -30657,7 +30666,7 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
     }
     const panelZCenters = [-4.2, -1.2, 2.0, 5.0];
     panelZCenters.forEach((pz, pIdx) => {
-      const panelY = 3.25 + getFloorY(pz) * 0.45;
+      const panelY = 3.28 + getFloorY(pz) * 0.50;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 2.05), trimCreamMat);
       frame.position.set(wallX + faceSign * 0.23, panelY, pz);
       const velvet = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.98, 1.66), velvetCrimsonMat);
@@ -30701,22 +30710,37 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
     return wallGroup;
   }
   cinScene.add(buildSideWall(-1), buildSideWall(1));
-  const vaultGeo = new THREE.CylinderGeometry(9.2, 9.2, 15.8, 28, 1, true, -Math.PI * 0.32, Math.PI * 0.64);
-  vaultGeo.rotateZ(Math.PI / 2);
-  vaultGeo.rotateY(Math.PI / 2);
+  const vaultYAtX = (vx) => 7.55 + Math.cos(THREE.MathUtils.clamp(vx / 8.8, -1, 1) * (Math.PI * 0.5)) * 2.15;
+  const vaultGeo = new THREE.PlaneGeometry(18.0, 16.0, 32, 2);
+  vaultGeo.rotateX(Math.PI / 2); // face downward toward seats
+  const vPos = vaultGeo.attributes.position;
+  for (let i = 0; i < vPos.count; i++) {
+    const vx = vPos.getX(i);
+    const vz = vPos.getZ(i) + 0.4;
+    vPos.setXYZ(i, vx, vaultYAtX(vx), vz);
+  }
+  vaultGeo.computeVertexNormals();
   const vaultMesh = new THREE.Mesh(
     vaultGeo,
-    new THREE.MeshStandardMaterial({ map: plasterTex, color: 0xe6cf9e, roughness: 0.78, side: THREE.BackSide })
+    new THREE.MeshStandardMaterial({ map: plasterTex, color: 0xe6cf9e, roughness: 0.78, side: THREE.DoubleSide })
   );
-  vaultMesh.scale.set(1, 0.36, 1);
-  vaultMesh.position.set(0, 6.2, 0.4);
   cinScene.add(vaultMesh);
-  [-4.4, -0.4, 3.8].forEach((cz) => {
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(8.95, 0.14, 10, 28, Math.PI * 0.62), darkBronzeMat);
-    rib.rotation.z = Math.PI * 0.19;
-    rib.scale.set(1, 0.36, 1);
-    rib.position.set(0, 6.12, cz);
-    cinScene.add(rib);
+  const frontProsceniumWall = new THREE.Mesh(new THREE.BoxGeometry(18.0, 10.6, 0.34), plasterCreamMat);
+  frontProsceniumWall.position.set(0, 5.3, -7.02);
+  cinScene.add(frontProsceniumWall);
+  const spineRib = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.14, 15.2), darkBronzeMat);
+  spineRib.position.set(0, vaultYAtX(0) - 0.04, 0.4);
+  cinScene.add(spineRib);
+  [-4.2, -0.3, 3.8].forEach((cz) => {
+    const ribPts = [];
+    for (let sx = -8.35; sx <= 8.35; sx += 1.04) {
+      ribPts.push(new THREE.Vector3(sx, vaultYAtX(sx) - 0.04, cz));
+    }
+    const ribTube = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPts), 28, 0.11, 8, false),
+      darkBronzeMat
+    );
+    cinScene.add(ribTube);
   });
   [[-6.2, -2.5], [6.2, -2.5], [-6.2, 2.8], [6.2, 2.8]].forEach(([cx, cz]) => {
     const ch = new THREE.Group();
@@ -30735,7 +30759,7 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
       bulb.position.set(Math.cos(a) * 0.42, -0.74, Math.sin(a) * 0.42);
       ch.add(bulb);
     }
-    ch.position.set(cx, 8.2, cz);
+    ch.position.set(cx, vaultYAtX(cx), cz);
     cinScene.add(ch);
   });
   const stageGroup = new THREE.Group();
@@ -30914,9 +30938,9 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
       cinScene.add(ch);
     });
     const tblL = buildBistroTableWithLamp();
-    tblL.position.set(-5.68, floorY + 0.02, rz - 0.18);
+    tblL.position.set(-5.68, floorY + 0.02, rz - 0.34);
     const tblL2 = buildBistroTableWithLamp();
-    tblL2.position.set(-4.22, floorY + 0.02, rz - 0.18);
+    tblL2.position.set(-4.22, floorY + 0.02, rz - 0.34);
     cinScene.add(tblL, tblL2);
     [-0.82, 0.82].forEach((cx) => {
       const ch = buildClubArmchair();
@@ -30925,7 +30949,7 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
       cinScene.add(ch);
     });
     const tblC = buildBistroTableWithLamp();
-    tblC.position.set(0, floorY + 0.02, rz - 0.18);
+    tblC.position.set(0, floorY + 0.02, rz - 0.34);
     cinScene.add(tblC);
     [3.5, 4.95, 6.4].forEach((cx) => {
       const ch = buildClubArmchair();
@@ -30934,9 +30958,9 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
       cinScene.add(ch);
     });
     const tblR = buildBistroTableWithLamp();
-    tblR.position.set(4.22, floorY + 0.02, rz - 0.18);
+    tblR.position.set(4.22, floorY + 0.02, rz - 0.34);
     const tblR2 = buildBistroTableWithLamp();
-    tblR2.position.set(5.68, floorY + 0.02, rz - 0.18);
+    tblR2.position.set(5.68, floorY + 0.02, rz - 0.34);
     cinScene.add(tblR, tblR2);
   });
   let playlist = loadPlaylist();
@@ -30962,7 +30986,7 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
   const screenTargets = [screenMesh, curtainMeshL, curtainMeshR];
   const VIEW_POSES = {
     main: { pos: new THREE.Vector3(0.0, 2.72, 4.45), look: new THREE.Vector3(0, 3.65, -6.6), fov: 48 },
-    closeup: { pos: new THREE.Vector3(-2.35, 1.92, 1.65), look: new THREE.Vector3(-5.05, 1.38, -0.95), fov: 44 },
+    closeup: { pos: new THREE.Vector3(-2.05, 1.98, 1.45), look: new THREE.Vector3(-4.45, 1.15, -0.75), fov: 45 },
     wide: { pos: new THREE.Vector3(4.6, 5.2, 6.7), look: new THREE.Vector3(-0.6, 3.3, -4.8), fov: 56 }
   };
   function updatePlaybackButtonsUi() {
