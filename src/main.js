@@ -35,6 +35,7 @@ import {
   playGingerbreadHello,
   playGoldenBurstSound,
   playMagicChime,
+  playPageFlipSound,
   playPhotoFlyInSound,
   playPhotoReturnSound,
   playSantaReindeerHoHoHo,
@@ -2192,6 +2193,7 @@ const paddingtonBookshop = createPaddingtonBookshop({
   haloTexture: haloTex,
   clientToNdc,
   onPlayChime: playMagicChime,
+  onPlayPageFlip: playPageFlipSound,
   onShowToast: showToast
 });
 
@@ -2204,6 +2206,10 @@ if (btnEnterBookshop) {
 }
 
 let coasterFpvActive = false;
+let coasterLookYaw = 0;
+let coasterLookPitch = 0;
+let coasterDraggingLook = false;
+let coasterLastPtr = { x: 0, y: 0 };
 const coasterHud = document.getElementById('coaster-fpv-hud');
 const btnRideCoaster = document.getElementById('btn-ride-coaster');
 const btnCoasterSpeed = document.getElementById('btn-coaster-speed');
@@ -2221,21 +2227,43 @@ function enterCoasterFpv() {
   coasterSavedPos.copy(camera.position);
   coasterSavedTarget.copy(controls.target);
   camTransition = null;
+  coasterLookYaw = 0;
+  coasterLookPitch = 0;
   coasterFpvActive = true;
+  townDecor.christmasCoaster?.setStage(2);
   document.body.classList.add('pure-view-mode');
   if (coasterHud) coasterHud.classList.remove('hidden');
   playMagicChime();
-  showToast('🎢 已坐上圣诞过山车第一视角！即将俯冲小镇广场并穿行外圈星光拱门隧道～', 4200);
+  showToast('🎢 已坐上圣诞过山车第一视角！拖拽画面可左右转头或低头俯瞰下方圣诞小镇～', 4400);
 }
 
 function exitCoasterFpv() {
   if (!coasterFpvActive) return;
   coasterFpvActive = false;
+  coasterDraggingLook = false;
+  townDecor.christmasCoaster?.setStage(0);
   document.body.classList.remove('pure-view-mode');
   if (coasterHud) coasterHud.classList.add('hidden');
   flyCameraTo(coasterSavedPos, coasterSavedTarget, 1.25);
   showToast('🎢 已下车返回圣诞小镇视角～', 2200);
 }
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (!coasterFpvActive) return;
+  coasterDraggingLook = true;
+  coasterLastPtr = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!coasterFpvActive || !coasterDraggingLook) return;
+  const dx = forcedLandscapeActive ? e.clientY - coasterLastPtr.y : e.clientX - coasterLastPtr.x;
+  const dy = forcedLandscapeActive ? -(e.clientX - coasterLastPtr.x) : e.clientY - coasterLastPtr.y;
+  coasterLastPtr = { x: e.clientX, y: e.clientY };
+  coasterLookYaw = THREE.MathUtils.clamp(coasterLookYaw - dx * 0.005, -1.65, 1.65);
+  coasterLookPitch = THREE.MathUtils.clamp(coasterLookPitch - dy * 0.0045, -0.95, 0.55);
+});
+window.addEventListener('pointerup', () => {
+  coasterDraggingLook = false;
+});
 
 if (btnRideCoaster) {
   btnRideCoaster.addEventListener('click', () => {
@@ -3099,8 +3127,15 @@ function handleDoubleAction(clientX, clientY) {
   }
 
   if (meta.type === 'christmasCoaster') {
-    if (coasterFpvActive) exitCoasterFpv();
-    else enterCoasterFpv();
+    const st = townDecor.christmasCoaster?.cycleStage() ?? 1;
+    playMagicChime();
+    if (st === 1) {
+      showToast('🎢 哇！帕丁顿熊、小狐狸、小兔子、小松鼠和姜饼人已经坐上红金过山车啦！再次双击即可第一视角一起坐上去！', 5200);
+    } else if (st === 2) {
+      enterCoasterFpv();
+    } else {
+      exitCoasterFpv();
+    }
     return;
   }
 
@@ -3416,7 +3451,7 @@ function animate(nowTs) {
       camera.lookAt(controls.target);
     }
   } else if (coasterFpvActive) {
-    if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook)) {
+    if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook, coasterLookYaw, coasterLookPitch)) {
       camera.position.lerp(_coasterFpPos, Math.min(1, dt * 16));
       controls.target.lerp(_coasterFpLook, Math.min(1, dt * 16));
       camera.lookAt(controls.target);

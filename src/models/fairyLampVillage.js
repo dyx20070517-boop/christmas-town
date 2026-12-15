@@ -158,7 +158,42 @@ export function createMiniAnimalActor(species = 'squirrel') {
   const torsoMesh = new THREE.Mesh(torsoGeo, bodyMat);
   g.add(torsoMesh);
 
-  if (species === 'santa') {
+  if (species === 'bear') {
+    // Paddington-style Royal Blue Duffel Coat + Wooden Toggles + Red Bush Hat!
+    const coatBlue = new THREE.MeshStandardMaterial({ color: 0x164182, roughness: 0.78 });
+    const paddingtonCoat = new THREE.Mesh(
+      createOrganicLatheBody(
+        [
+          [0.002, 0.05],
+          [0.084, 0.06],
+          [0.124, 0.115],
+          [0.122, 0.185],
+          [0.094, 0.245],
+          [0.060, 0.285],
+          [0.002, 0.295]
+        ],
+        18
+      ),
+      coatBlue
+    );
+    g.add(paddingtonCoat);
+    [0.21, 0.15].forEach((ty) => {
+      const tog = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.055, 6),
+        new THREE.MeshStandardMaterial({ color: 0xd6a666, roughness: 0.48 })
+      );
+      tog.rotation.z = Math.PI / 2;
+      tog.position.set(0, ty, 0.118);
+      g.add(tog);
+    });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.018, 16), hatRedMat);
+    brim.position.set(0, 0.455, -0.01);
+    brim.rotation.x = -0.14;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.10, 0.105, 14), hatRedMat);
+    crown.position.set(0, 0.505, -0.015);
+    crown.rotation.x = -0.14;
+    g.add(brim, crown);
+  } else if (species === 'santa') {
     // Velvet Santa coat white vertical placket, hem trim, black belt & golden buckle
     const hem = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.022, 8, 18), whiteTrimMat);
     hem.rotation.x = Math.PI / 2;
@@ -178,7 +213,7 @@ export function createMiniAnimalActor(species = 'squirrel') {
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 0.275;
     g.add(hem, belt, buckle, collar);
-  } else if (species !== 'gingerbread') {
+  } else if (species !== 'gingerbread' && species !== 'bear') {
     // Soft creamy tummy patch + Third-Person signature velvet gold-bow & bell capelet!
     const belly = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), bellyMat);
     belly.scale.set(0.95, 1.05, 0.48);
@@ -348,7 +383,42 @@ export function createMiniAnimalActor(species = 'squirrel') {
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 10), bodyMat);
     m.position.y = -len * 0.5;
     p.add(m);
-    if (species === 'santa') {
+    if (species === 'bear') {
+    // Paddington-style Royal Blue Duffel Coat + Wooden Toggles + Red Bush Hat!
+    const coatBlue = new THREE.MeshStandardMaterial({ color: 0x164182, roughness: 0.78 });
+    const paddingtonCoat = new THREE.Mesh(
+      createOrganicLatheBody(
+        [
+          [0.002, 0.05],
+          [0.084, 0.06],
+          [0.124, 0.115],
+          [0.122, 0.185],
+          [0.094, 0.245],
+          [0.060, 0.285],
+          [0.002, 0.295]
+        ],
+        18
+      ),
+      coatBlue
+    );
+    g.add(paddingtonCoat);
+    [0.21, 0.15].forEach((ty) => {
+      const tog = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.055, 6),
+        new THREE.MeshStandardMaterial({ color: 0xd6a666, roughness: 0.48 })
+      );
+      tog.rotation.z = Math.PI / 2;
+      tog.position.set(0, ty, 0.118);
+      g.add(tog);
+    });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.018, 16), hatRedMat);
+    brim.position.set(0, 0.455, -0.01);
+    brim.rotation.x = -0.14;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.10, 0.105, 14), hatRedMat);
+    crown.position.set(0, 0.505, -0.015);
+    crown.rotation.x = -0.14;
+    g.add(brim, crown);
+  } else if (species === 'santa') {
       const tipMat = isArm ? whiteTrimMat : new THREE.MeshStandardMaterial({ color: 0x1b1d24, roughness: 0.4 });
       const paw = new THREE.Mesh(new THREE.SphereGeometry(r * 1.15, 8, 8), tipMat);
       paw.position.y = -len;

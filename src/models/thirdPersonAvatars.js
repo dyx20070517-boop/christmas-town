@@ -26,6 +26,7 @@ export const AVATAR_CATALOG = [
   { id: 'fox', category: 'animal', name: '红披肩小狐狸', icon: '🦊', rig: 'quadruped', naturalFly: false, interactStyle: 'pawTap', desc: '水灵琥珀大眼、酒红金铃披肩、黑袜爪与蓬松白尖尾' },
   { id: 'squirrel', category: 'animal', name: '绿斗篷小松鼠', icon: '🐿️', rig: 'biped', naturalFly: false, interactStyle: 'wingHop', desc: '奶油鼓腮、森林绿金铃小斗篷与超大卷尾' },
   { id: 'bear', category: 'animal', name: '星星帽泰迪熊', icon: '🐻', rig: 'biped', naturalFly: false, interactStyle: 'handReach', desc: '泰迪卷毛、彩珠波点圣诞帽与双金星白绒领' },
+  { id: 'paddingtonBear', category: 'animal', name: '帕丁顿熊', icon: '🧸', rig: 'biped', naturalFly: false, interactStyle: 'handReach', desc: '红礼帽、深蓝牛角扣大衣、红雨靴与「请照顾这只熊」行李牌' },
   { id: 'hamster', category: 'animal', name: '金铃小仓鼠', icon: '🐹', rig: 'hamsterBall', naturalFly: false, interactStyle: 'ballBump', desc: '奶杏金丝熊配松枝金铃绿领结，滚动透明水晶球！' },
   { id: 'ferret', category: 'animal', name: '白绒小雪貂', icon: '🦡', rig: 'quadruped', naturalFly: false, interactStyle: 'pawTap', desc: '修长流线纯白身姿、粉嫩小鼻与金铃红丝绒围脖' },
   { id: 'unicorn', category: 'animal', name: '星眸小独角兽', icon: '🦄', rig: 'quadruped', naturalFly: true, interactStyle: 'noseNudge', desc: '星空紫大眼、螺旋金角、奶白卷鬃与金铃红围脖' },
@@ -1265,6 +1266,107 @@ function buildBearVariant(isPolar = false) {
 }
 
 // =========================================================================
+// 8B. PADDINGTON BEAR (经典红礼帽 + 蓝大衣牛角扣 + 红雨靴 + 行李吊牌!)
+// =========================================================================
+function buildPaddingtonAvatar() {
+  const root = new THREE.Group();
+  const bearFur = furMat(0x8e5d3b, 0.93);
+  const snoutMat = furMat(0xc79a72, 0.88);
+  const coatBlue = furMat(0x164182, 0.82);
+  const feltRed = furMat(0xb9262f, 0.78);
+  const bootRed = stdMat(0xd12c38, 0.24, 0.12);
+  const woodToggle = stdMat(0xd8aa6a, 0.45);
+  const kraftTagMat = stdMat(0xdfc496, 0.88);
+
+  const pelvis = new THREE.Group();
+  const baseHipY = 0.40;
+  pelvis.position.y = baseHipY;
+  root.add(pelvis);
+
+  const legL = makePlushBipedLeg(coatBlue, coatBlue, bootRed, 0.18, 0.18, 0.09);
+  legL.mount.position.set(-0.135, 0.02, 0);
+  const legR = makePlushBipedLeg(coatBlue, coatBlue, bootRed, 0.18, 0.18, 0.09);
+  legR.mount.position.set(0.135, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
+
+  [legL.mount, legR.mount].forEach((lm) => {
+    const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.095, 0.14, 14), bootRed);
+    bootCuff.position.set(0, -0.24, 0.02);
+    lm.add(bootCuff);
+  });
+
+  const torso = new THREE.Group();
+  pelvis.add(torso);
+  const bodyGeo = createOrganicLatheBody(
+    [[0.01, -0.03], [0.275, 0.03], [0.295, 0.21], [0.255, 0.39], [0.18, 0.50], [0.02, 0.53]],
+    { segments: 22, scaleX: 1.06, scaleZ: 0.98 }
+  );
+  const body = new THREE.Mesh(bodyGeo, coatBlue);
+  body.castShadow = true;
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.052, 10, 22), coatBlue);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.47;
+  torso.add(body, collar);
+
+  [0.37, 0.25, 0.13].forEach((ty) => {
+    const rope = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.016), stdMat(0x2d1d14, 0.8));
+    rope.position.set(0, ty, 0.278);
+    const tog = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.095, 8), woodToggle);
+    tog.rotation.z = Math.PI / 2;
+    tog.position.set(0, ty, 0.285);
+    torso.add(rope, tog);
+  });
+
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.105, 0.014), kraftTagMat);
+  tag.position.set(0.16, 0.36, 0.255);
+  tag.rotation.z = -0.24;
+  torso.add(tag);
+
+  const armL = makePlushBipedArm(coatBlue, bearFur, 0.18, 0.16, 0.072);
+  armL.mount.position.set(-0.24, 0.41, 0);
+  const armR = makePlushBipedArm(coatBlue, bearFur, 0.18, 0.16, 0.072);
+  armR.mount.position.set(0.24, 0.41, 0);
+  torso.add(armL.mount, armR.mount);
+
+  const head = new THREE.Group();
+  head.position.y = 0.65;
+  torso.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.225, 22, 16), bearFur);
+  skull.scale.set(1.06, 0.98, 1.0);
+  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.098, 14, 12), snoutMat);
+  snout.scale.set(1.2, 0.88, 0.92);
+  snout.position.set(0, -0.036, 0.17);
+  head.add(skull, snout);
+
+  addSoulfulEyes(head, { xOff: 0.078, y: 0.028, z: 0.195, eyeR: 0.028, irisColor: 0x241410, tiltY: 0.08 });
+  addSnoutAndWSmile(head, { y: -0.025, z: 0.245, noseR: 0.026, noseColor: 0x1a1412, mouthWidth: 0.022 });
+
+  [-1, 1].forEach((s) => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.074, 12, 10), bearFur);
+    ear.scale.set(1, 1, 0.65);
+    ear.position.set(s * 0.165, 0.162, -0.01);
+    const earIn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), snoutMat);
+    earIn.scale.set(1, 1, 0.45);
+    earIn.position.set(s * 0.165, 0.16, 0.022);
+    head.add(ear, earIn);
+  });
+
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.32, 0.032, 20), feltRed);
+  brim.position.set(0, 0.165, -0.015);
+  brim.rotation.x = -0.14;
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.195, 0.21, 18), feltRed);
+  crown.position.set(0, 0.27, -0.025);
+  crown.rotation.x = -0.14;
+  head.add(brim, crown);
+
+  const backSocket = new THREE.Group();
+  backSocket.position.set(0, 0.36, -0.27);
+  torso.add(backSocket);
+
+  return { root, rig: 'biped', baseHipY, backSocket, joints: { pelvis, torso, head, legL, legR, armL, armR } };
+}
+
+// =========================================================================
 // 9. CHUBBY MOCHI HAMSTER IN CRYSTAL BALL (Image 7 — Peach-Cream + Green Gold-Bow Collar!)
 // =========================================================================
 function buildHamsterInBall() {
@@ -2011,6 +2113,7 @@ export function createPlayableAvatar(avatarId) {
     case 'penguin': av = buildPenguin(); break;
     case 'cat': av = buildCat(); break;
     case 'bear': av = buildBearVariant(false); break;
+    case 'paddingtonBear': av = buildPaddingtonAvatar(); break;
     case 'polarBear': av = buildBearVariant(true); break;
     case 'parrot': av = buildParrot(); break;
     case 'unicorn': av = buildUnicorn(); break;

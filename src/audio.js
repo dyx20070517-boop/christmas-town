@@ -1080,3 +1080,34 @@ export function playCameraShutterSound() {
     // ignore
   }
 }
+
+/**
+ * Tactile parchment page-turn swoosh + gentle cardboard pop-up crisp snap.
+ */
+export function playPageFlipSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Soft paper slide swoosh
+    playFilteredNoiseSweep(ctx, { startFreq: 900, endFreq: 2600, duration: 0.14, peakGain: 0.068, delay: 0 });
+    // Paper settling flutter
+    playFilteredNoiseSweep(ctx, { startFreq: 2100, endFreq: 750, duration: 0.09, peakGain: 0.045, delay: 0.13 });
+
+    const snap = ctx.createOscillator();
+    const g = ctx.createGain();
+    snap.type = 'triangle';
+    snap.frequency.setValueAtTime(190, now + 0.14);
+    snap.frequency.exponentialRampToValueAtTime(75, now + 0.21);
+    g.gain.setValueAtTime(0.0001, now + 0.14);
+    g.gain.linearRampToValueAtTime(0.036, now + 0.148);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    snap.connect(g);
+    g.connect(ctx.destination);
+    snap.start(now + 0.14);
+    snap.stop(now + 0.23);
+  } catch {
+    // ignore
+  }
+}

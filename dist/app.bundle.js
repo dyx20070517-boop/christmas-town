@@ -3196,7 +3196,41 @@ function createMiniAnimalActor(species = 'squirrel') {
   );
   const torsoMesh = new THREE.Mesh(torsoGeo, bodyMat);
   g.add(torsoMesh);
-  if (species === 'santa') {
+  if (species === 'bear') {
+    const coatBlue = new THREE.MeshStandardMaterial({ color: 0x164182, roughness: 0.78 });
+    const paddingtonCoat = new THREE.Mesh(
+      createOrganicLatheBody(
+        [
+          [0.002, 0.05],
+          [0.084, 0.06],
+          [0.124, 0.115],
+          [0.122, 0.185],
+          [0.094, 0.245],
+          [0.060, 0.285],
+          [0.002, 0.295]
+        ],
+        18
+      ),
+      coatBlue
+    );
+    g.add(paddingtonCoat);
+    [0.21, 0.15].forEach((ty) => {
+      const tog = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.055, 6),
+        new THREE.MeshStandardMaterial({ color: 0xd6a666, roughness: 0.48 })
+      );
+      tog.rotation.z = Math.PI / 2;
+      tog.position.set(0, ty, 0.118);
+      g.add(tog);
+    });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.018, 16), hatRedMat);
+    brim.position.set(0, 0.455, -0.01);
+    brim.rotation.x = -0.14;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.10, 0.105, 14), hatRedMat);
+    crown.position.set(0, 0.505, -0.015);
+    crown.rotation.x = -0.14;
+    g.add(brim, crown);
+  } else if (species === 'santa') {
     const hem = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.022, 8, 18), whiteTrimMat);
     hem.rotation.x = Math.PI / 2;
     hem.position.y = 0.065;
@@ -3215,7 +3249,7 @@ function createMiniAnimalActor(species = 'squirrel') {
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 0.275;
     g.add(hem, belt, buckle, collar);
-  } else if (species !== 'gingerbread') {
+  } else if (species !== 'gingerbread' && species !== 'bear') {
     const belly = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), bellyMat);
     belly.scale.set(0.95, 1.05, 0.48);
     belly.position.set(0, 0.155, 0.074);
@@ -3368,7 +3402,41 @@ function createMiniAnimalActor(species = 'squirrel') {
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 10), bodyMat);
     m.position.y = -len * 0.5;
     p.add(m);
-    if (species === 'santa') {
+    if (species === 'bear') {
+    const coatBlue = new THREE.MeshStandardMaterial({ color: 0x164182, roughness: 0.78 });
+    const paddingtonCoat = new THREE.Mesh(
+      createOrganicLatheBody(
+        [
+          [0.002, 0.05],
+          [0.084, 0.06],
+          [0.124, 0.115],
+          [0.122, 0.185],
+          [0.094, 0.245],
+          [0.060, 0.285],
+          [0.002, 0.295]
+        ],
+        18
+      ),
+      coatBlue
+    );
+    g.add(paddingtonCoat);
+    [0.21, 0.15].forEach((ty) => {
+      const tog = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.055, 6),
+        new THREE.MeshStandardMaterial({ color: 0xd6a666, roughness: 0.48 })
+      );
+      tog.rotation.z = Math.PI / 2;
+      tog.position.set(0, ty, 0.118);
+      g.add(tog);
+    });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.018, 16), hatRedMat);
+    brim.position.set(0, 0.455, -0.01);
+    brim.rotation.x = -0.14;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.10, 0.105, 14), hatRedMat);
+    crown.position.set(0, 0.505, -0.015);
+    crown.rotation.x = -0.14;
+    g.add(brim, crown);
+  } else if (species === 'santa') {
       const tipMat = isArm ? whiteTrimMat : new THREE.MeshStandardMaterial({ color: 0x1b1d24, roughness: 0.4 });
       const paw = new THREE.Mesh(new THREE.SphereGeometry(r * 1.15, 8, 8), tipMat);
       paw.position.y = -len;
@@ -6829,34 +6897,90 @@ function createBaroqueManor(haloTexture) {
 })();
 const __mod_12 = (() => {
 const { tagInteractive } = __mod_3;
+function buildMiniRider(kind) {
+  const g = new THREE.Group();
+  const colors = {
+    paddington: { body: 0x164182, head: 0x8e5d3b, hat: 0xb9262f },
+    fox: { body: 0xe26a2c, head: 0xe26a2c, hat: 0x8a101c },
+    rabbit: { body: 0xfff6f2, head: 0xfff6f2, hat: 0xffb3c8 },
+    squirrel: { body: 0xc8642c, head: 0xc8642c, hat: 0x245e3c },
+    gingerbread: { body: 0xba6e38, head: 0xba6e38, hat: 0xc4202a }
+  }[kind] || { body: 0x8e5d3b, head: 0x8e5d3b, hat: 0xc4202a };
+  const bodyMat = new THREE.MeshStandardMaterial({ color: colors.body, roughness: 0.78 });
+  const headMat = new THREE.MeshStandardMaterial({ color: colors.head, roughness: 0.85 });
+  const hatMat = new THREE.MeshStandardMaterial({ color: colors.hat, roughness: 0.72 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xf7e8d0, roughness: 0.85 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x151210, roughness: 0.2 });
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.44, 12), bodyMat);
+  torso.position.y = 0.22;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), headMat);
+  head.position.y = 0.56;
+  const muz = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), creamMat);
+  muz.scale.set(1.15, 0.85, 0.9);
+  muz.position.set(0, 0.53, 0.16);
+  [-0.075, 0.075].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), eyeMat);
+    eye.position.set(ex, 0.59, 0.18);
+    g.add(eye);
+  });
+  if (kind === 'paddington') {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.30, 0.03, 16), hatMat);
+    brim.position.set(0, 0.73, -0.01);
+    brim.rotation.x = -0.12;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.19, 14), hatMat);
+    crown.position.set(0, 0.83, -0.02);
+    crown.rotation.x = -0.12;
+    g.add(brim, crown);
+  } else if (kind === 'rabbit') {
+    [-0.07, 0.07].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.2, 6, 8), headMat);
+      ear.position.set(ex, 0.84, 0);
+      ear.rotation.z = ex > 0 ? -0.16 : 0.16;
+      g.add(ear);
+    });
+  } else {
+    [-0.14, 0.14].forEach((ex) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), headMat);
+      ear.position.set(ex, 0.72, 0);
+      g.add(ear);
+    });
+  }
+  [-0.25, 0.25].forEach((ax) => {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.22, 6, 8), bodyMat);
+    arm.position.set(ax, 0.42, 0.05);
+    arm.rotation.z = ax < 0 ? 0.65 : -0.65;
+    arm.rotation.x = -0.35;
+    g.add(arm);
+  });
+  g.add(torso, head, muz);
+  return g;
+}
 /**
- * Outer-Ring Christmas Roller Coaster (`🎢 圣诞过山车`)
- * Modeled after XiaoHongShu reference ("一句话让6.3Astra建模渲染圣诞过山车"):
- *  - Crimson-red central tubular spine + ladder crossties + crimson cylindrical columns
- *  - Gleaming chrome/silver twin steel running rails
- *  - Glowing Evergreen Garland Arch Tunnel (warm lights, red baubles & glowing champagne 5-pointed stars)
- *  - 3-car Coaster Train with crimson-maroon curved lead hood, gold trim & 3D raised gold 5-pointed star
- *  - Supports First-Person POV ride camera (`getFirstPersonCameraPose`) & speed multiplier
+ * Wide Outer-Ring Christmas Roller Coaster (`🎢 圣诞过山车`)
+ *  - Wide twin chrome running rails (`RAIL_HALF = 0.95`), crimson spine & heavy crossties
+ *  - 14 Giant Evergreen Garland Star Arches along the West Tunnel
+ *  - Bright, detailed 3-Car Crimson-Gold Coaster Train with chrome wheels, cream seats,
+ *    raised 3D metallic gold 5-pointed star emblem, and 5 adorable Animal Riders!
+ *  - Double-click once: Animal riders board & wave; double-click again: FPV Ride with 360° Free-Look!
  */
 function createChristmasRollerCoaster(haloTexture) {
   const group = new THREE.Group();
   const waypoints = [
-    new THREE.Vector3(42, 4.8, 16),   // 0: East-South base (lift hill start)
-    new THREE.Vector3(46, 14.5, -2),  // 1: Steep lift climb
-    new THREE.Vector3(38, 22.5, -24), // 2: Summit crest behind Carousel
-    new THREE.Vector3(16, 13.8, -44), // 3: Plunge behind Gothic Cathedral
-    new THREE.Vector3(-12, 18.5, -52),// 4: High ridge behind Manor & Cathedral
-    new THREE.Vector3(-44, 13.0, -47),// 5: NW turn comfortably outside Baroque Manor
-    new THREE.Vector3(-50, 7.8, -24), // 6: West Garland Arch Tunnel entry
-    new THREE.Vector3(-49, 6.2, 0),   // 7: West Garland Arch Tunnel middle
-    new THREE.Vector3(-39, 7.4, 21),  // 8: West Garland Arch Tunnel exit
-    new THREE.Vector3(-16, 11.4, 28), // 9: SW camelback overlooking Tree Plaza
-    new THREE.Vector3(8, 6.0, 29),    // 10: Front plaza low swoop
-    new THREE.Vector3(28, 8.0, 25)    // 11: SE helix turn back to lift base
+    new THREE.Vector3(44, 5.0, 18),   // 0: East-South lift base
+    new THREE.Vector3(48, 15.0, -2),  // 1: Steep lift climb
+    new THREE.Vector3(40, 23.0, -25), // 2: High summit behind Carousel
+    new THREE.Vector3(17, 14.2, -46), // 3: Plunge behind Gothic Cathedral
+    new THREE.Vector3(-12, 18.8, -53),// 4: North high ridge
+    new THREE.Vector3(-45, 13.2, -48),// 5: Wide NW curve outside Baroque Manor
+    new THREE.Vector3(-51, 8.0, -24), // 6: West Garland Arch Tunnel entry
+    new THREE.Vector3(-50, 6.4, 0),   // 7: West Garland Arch Tunnel middle
+    new THREE.Vector3(-40, 7.6, 22),  // 8: West Garland Arch Tunnel exit
+    new THREE.Vector3(-17, 11.8, 30), // 9: SW camelback overlooking Tree Plaza
+    new THREE.Vector3(9, 6.2, 31),    // 10: Front plaza swoop
+    new THREE.Vector3(30, 8.2, 27)    // 11: SE curve back to lift base
   ];
   const curve = new THREE.CatmullRomCurve3(waypoints, true, 'catmullrom', 0.5);
   const SAMPLES = 240;
-  const frames = curve.computeFrenetFrames(SAMPLES, true);
   const worldUp = new THREE.Vector3(0, 1, 0);
   function sampleFrame(u, outPos, outTan, outRight, outUp) {
     const cu = THREE.MathUtils.euclideanModulo(u, 1);
@@ -6869,33 +6993,37 @@ function createChristmasRollerCoaster(haloTexture) {
     const cuNext = THREE.MathUtils.euclideanModulo(cu + 0.008, 1);
     const nextTan = curve.getTangentAt(cuNext).normalize();
     const turnCurvature = nextTan.clone().sub(outTan).dot(outRight);
-    const bankAngle = THREE.MathUtils.clamp(-turnCurvature * 2.2, -0.34, 0.34);
+    const bankAngle = THREE.MathUtils.clamp(-turnCurvature * 2.1, -0.34, 0.34);
     if (Math.abs(bankAngle) > 0.005) {
       outRight.applyAxisAngle(outTan, bankAngle);
       outUp.applyAxisAngle(outTan, bankAngle);
     }
   }
   const crimsonTrackMat = new THREE.MeshStandardMaterial({
-    color: 0xa61d24,
+    color: 0xb41f28,
     roughness: 0.28,
-    metalness: 0.58
+    metalness: 0.55
   });
   const chromeRailMat = new THREE.MeshStandardMaterial({
-    color: 0xeaf0f8,
+    color: 0xf0f5fc,
     roughness: 0.16,
     metalness: 0.92
   });
   const goldTrimMat = new THREE.MeshStandardMaterial({
-    color: 0xffd268,
-    emissive: 0x6b4508,
-    emissiveIntensity: 0.45,
+    color: 0xffd56c,
+    emissive: 0x7a4e0c,
+    emissiveIntensity: 0.55,
     roughness: 0.22,
     metalness: 0.88
   });
   const maroonCarMat = new THREE.MeshStandardMaterial({
-    color: 0x7e1118,
-    roughness: 0.22,
-    metalness: 0.45
+    color: 0x9b1620,
+    roughness: 0.24,
+    metalness: 0.42
+  });
+  const creamCarMat = new THREE.MeshStandardMaterial({
+    color: 0xfff2dc,
+    roughness: 0.52
   });
   const leftRailPts = [];
   const rightRailPts = [];
@@ -6904,24 +7032,30 @@ function createChristmasRollerCoaster(haloTexture) {
   const t = new THREE.Vector3();
   const r = new THREE.Vector3();
   const uVec = new THREE.Vector3();
-  const RAIL_HALF = 0.56;
+  const RAIL_HALF = 0.95;
   for (let i = 0; i < SAMPLES; i++) {
     const u = i / SAMPLES;
     sampleFrame(u, p, t, r, uVec);
-    spinePts.push(p.clone().addScaledVector(uVec, -0.22));
+    spinePts.push(p.clone().addScaledVector(uVec, -0.34));
     leftRailPts.push(p.clone().addScaledVector(r, -RAIL_HALF));
     rightRailPts.push(p.clone().addScaledVector(r, RAIL_HALF));
   }
-  const spineCurve = new THREE.CatmullRomCurve3(spinePts, true);
-  const leftCurve = new THREE.CatmullRomCurve3(leftRailPts, true);
-  const rightCurve = new THREE.CatmullRomCurve3(rightRailPts, true);
-  const spineMesh = new THREE.Mesh(new THREE.TubeGeometry(spineCurve, 220, 0.2, 8, true), crimsonTrackMat);
-  const leftRailMesh = new THREE.Mesh(new THREE.TubeGeometry(leftCurve, 220, 0.085, 7, true), chromeRailMat);
-  const rightRailMesh = new THREE.Mesh(new THREE.TubeGeometry(rightCurve, 220, 0.085, 7, true), chromeRailMat);
+  const spineMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spinePts, true), 220, 0.28, 10, true),
+    crimsonTrackMat
+  );
+  const leftRailMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftRailPts, true), 220, 0.135, 8, true),
+    chromeRailMat
+  );
+  const rightRailMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightRailPts, true), 220, 0.135, 8, true),
+    chromeRailMat
+  );
   spineMesh.castShadow = true;
   group.add(spineMesh, leftRailMesh, rightRailMesh);
-  const TIE_COUNT = 170;
-  const tieGeo = new THREE.BoxGeometry(RAIL_HALF * 2.24, 0.11, 0.14);
+  const TIE_COUNT = 175;
+  const tieGeo = new THREE.BoxGeometry(RAIL_HALF * 2.34, 0.15, 0.22);
   const tiesInst = new THREE.InstancedMesh(tieGeo, crimsonTrackMat, TIE_COUNT);
   const dummyMat = new THREE.Matrix4();
   const rotMat = new THREE.Matrix4();
@@ -6929,34 +7063,26 @@ function createChristmasRollerCoaster(haloTexture) {
     sampleFrame(i / TIE_COUNT, p, t, r, uVec);
     rotMat.makeBasis(r, uVec, t);
     dummyMat.copy(rotMat);
-    dummyMat.setPosition(p.clone().addScaledVector(uVec, -0.09));
+    dummyMat.setPosition(p.clone().addScaledVector(uVec, -0.14));
     tiesInst.setMatrixAt(i, dummyMat);
   }
   tiesInst.instanceMatrix.needsUpdate = true;
   group.add(tiesInst);
   const SUP_COUNT = 44;
-  const supGeo = new THREE.CylinderGeometry(0.18, 0.24, 1, 8);
+  const supGeo = new THREE.CylinderGeometry(0.24, 0.30, 1, 10);
   const supInst = new THREE.InstancedMesh(supGeo, crimsonTrackMat, SUP_COUNT);
-  const footGeo = new THREE.CylinderGeometry(0.45, 0.54, 0.3, 10);
+  const footGeo = new THREE.CylinderGeometry(0.60, 0.72, 0.34, 12);
   const footInst = new THREE.InstancedMesh(footGeo, chromeRailMat, SUP_COUNT);
   const qIdentity = new THREE.Quaternion();
   const sVec = new THREE.Vector3();
   for (let i = 0; i < SUP_COUNT; i++) {
     sampleFrame(i / SUP_COUNT, p, t, r, uVec);
     const groundY = -1.2;
-    const topY = p.y - 0.25;
+    const topY = p.y - 0.35;
     const h = Math.max(1.0, topY - groundY);
-    dummyMat.compose(
-      new THREE.Vector3(p.x, groundY + h * 0.5, p.z),
-      qIdentity,
-      sVec.set(1, h, 1)
-    );
+    dummyMat.compose(new THREE.Vector3(p.x, groundY + h * 0.5, p.z), qIdentity, sVec.set(1, h, 1));
     supInst.setMatrixAt(i, dummyMat);
-    dummyMat.compose(
-      new THREE.Vector3(p.x, 0.1, p.z),
-      qIdentity,
-      sVec.set(1, 1, 1)
-    );
+    dummyMat.compose(new THREE.Vector3(p.x, 0.12, p.z), qIdentity, sVec.set(1, 1, 1));
     footInst.setMatrixAt(i, dummyMat);
   }
   supInst.instanceMatrix.needsUpdate = true;
@@ -6982,7 +7108,7 @@ function createChristmasRollerCoaster(haloTexture) {
     emissiveIntensity: 1.35,
     roughness: 0.24
   });
-  function createFiveStarGeo(outerR = 0.28, innerR = 0.12, depth = 0.08) {
+  function createFiveStarGeo(outerR = 0.32, innerR = 0.14, depth = 0.08) {
     const shape = new THREE.Shape();
     for (let i = 0; i < 10; i++) {
       const a = Math.PI / 2 + (i * Math.PI) / 5;
@@ -6997,41 +7123,41 @@ function createChristmasRollerCoaster(haloTexture) {
     g.center();
     return g;
   }
-  const archStarGeo = createFiveStarGeo(0.28, 0.12, 0.06);
-  const bulbGeo = new THREE.SphereGeometry(0.085, 8, 6);
-  const baubleGeo = new THREE.SphereGeometry(0.11, 8, 6);
+  const archStarGeo = createFiveStarGeo(0.32, 0.14, 0.06);
+  const bulbGeo = new THREE.SphereGeometry(0.105, 8, 6);
+  const baubleGeo = new THREE.SphereGeometry(0.135, 8, 6);
   const archGroup = new THREE.Group();
   const ARCH_COUNT = 14;
   for (let a = 0; a < ARCH_COUNT; a++) {
     const u = 0.495 + (a / (ARCH_COUNT - 1)) * 0.22;
     sampleFrame(u, p, t, r, uVec);
     const ring = new THREE.Group();
-    const archR = 2.15;
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(archR, 0.22, 8, 22, Math.PI * 1.18), pineMat);
+    const archR = 2.95;
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(archR, 0.26, 8, 22, Math.PI * 1.18), pineMat);
     torus.rotation.z = -Math.PI * 0.09;
     ring.add(torus);
     for (let k = 0; k < 13; k++) {
       const ang = -Math.PI * 0.06 + (k / 12) * Math.PI * 1.12;
-      const bx = Math.cos(ang) * (archR - 0.14);
-      const by = Math.sin(ang) * (archR - 0.14);
+      const bx = Math.cos(ang) * (archR - 0.16);
+      const by = Math.sin(ang) * (archR - 0.16);
       const bulb = new THREE.Mesh(bulbGeo, warmBulbMat);
-      bulb.position.set(bx, by, (k % 2 === 0 ? 0.15 : -0.15));
+      bulb.position.set(bx, by, k % 2 === 0 ? 0.18 : -0.18);
       ring.add(bulb);
       if (k % 3 === 1) {
         const bauble = new THREE.Mesh(baubleGeo, redBaubleMat);
-        bauble.position.set(Math.cos(ang) * (archR + 0.16), Math.sin(ang) * (archR + 0.16), 0);
+        bauble.position.set(Math.cos(ang) * (archR + 0.20), Math.sin(ang) * (archR + 0.20), 0);
         ring.add(bauble);
       }
       if (k === 2 || k === 6 || k === 10) {
         const star = new THREE.Mesh(archStarGeo, champStarMat);
-        star.position.set(Math.cos(ang) * (archR - 0.28), Math.sin(ang) * (archR - 0.28), 0);
+        star.position.set(Math.cos(ang) * (archR - 0.34), Math.sin(ang) * (archR - 0.34), 0);
         star.rotation.z = ang - Math.PI / 2;
         ring.add(star);
       }
     }
     rotMat.makeBasis(r, uVec, t);
     ring.quaternion.setFromRotationMatrix(rotMat);
-    ring.position.copy(p).addScaledVector(uVec, 0.65);
+    ring.position.copy(p).addScaledVector(uVec, 0.85);
     archGroup.add(ring);
   }
   group.add(archGroup);
@@ -7041,93 +7167,165 @@ function createChristmasRollerCoaster(haloTexture) {
       const sp = new THREE.Sprite(
         new THREE.SpriteMaterial({ map: haloTexture, color: 0xffdf9a, transparent: true, opacity: 0.45, depthWrite: false })
       );
-      sp.scale.set(9, 9, 1);
-      sp.position.copy(p).addScaledVector(uVec, 1.8);
+      sp.scale.set(11, 11, 1);
+      sp.position.copy(p).addScaledVector(uVec, 2.2);
       group.add(sp);
     }
   }
   const cars = [];
-  const leadStarGeo = createFiveStarGeo(0.24, 0.10, 0.05);
-  function buildCoasterCar(isLead) {
+  const animalRiders = [];
+  let ridersActive = false;
+  let rideStage = 0; // 0 = empty cruising, 1 = cute animal passengers riding, 2 = FPV riding
+  const leadStarGeo = createFiveStarGeo(0.34, 0.15, 0.07);
+  const wheelGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.14, 14);
+  function buildCoasterCar(carIdx) {
+    const isLead = carIdx === 0;
     const car = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.42, 1.92), maroonCarMat);
-    base.position.set(0, 0.36, 0);
-    car.add(base);
-    [-0.58, 0.58].forEach((sx) => {
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 1.94), goldTrimMat);
-      trim.position.set(sx, 0.58, 0);
-      car.add(trim);
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.22, 2.75), darkWoodMatFallback());
+    chassis.position.set(0, 0.22, 0);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.66, 2.68), maroonCarMat);
+    body.position.set(0, 0.62, 0);
+    const innerCabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.50, 2.15), creamCarMat);
+    innerCabin.position.set(0, 0.72, -0.08);
+    car.add(chassis, body, innerCabin);
+    [-0.95, 0.95].forEach((sx) => {
+      const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 2.74), goldTrimMat);
+      topTrim.position.set(sx, 0.96, 0);
+      const midTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 2.72), goldTrimMat);
+      midTrim.position.set(sx, 0.48, 0);
+      car.add(topTrim, midTrim);
+      [-0.86, 0.86].forEach((wz) => {
+        const w = new THREE.Mesh(wheelGeo, chromeRailMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(sx * 0.96, 0.12, wz);
+        car.add(w);
+      });
     });
-    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.16), new THREE.MeshStandardMaterial({ color: 0x3b1e16, roughness: 0.6 }));
-    seatBack.position.set(0, 0.72, -0.58);
-    const lapBar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.96, 8), chromeRailMat);
+    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.76, 0.20), creamCarMat);
+    seatBack.position.set(0, 1.05, -0.82);
+    const lapBar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.56, 10), chromeRailMat);
     lapBar.rotation.z = Math.PI / 2;
-    lapBar.position.set(0, 0.74, 0.12);
+    lapBar.position.set(0, 1.06, 0.22);
     car.add(seatBack, lapBar);
     if (isLead) {
-      const cowl = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.56, 0.62, 0.85, 16, 1, false, 0, Math.PI),
+      const hood = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.92, 0.96, 1.15, 20, 1, false, 0, Math.PI),
         maroonCarMat
       );
-      cowl.rotation.z = Math.PI / 2;
-      cowl.rotation.y = Math.PI / 2;
-      cowl.position.set(0, 0.38, 0.86);
-      car.add(cowl);
-      const frontRim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 8, 18, Math.PI), goldTrimMat);
-      frontRim.position.set(0, 0.52, 0.96);
-      frontRim.rotation.x = -0.35;
-      car.add(frontRim);
-      const emblem = new THREE.Mesh(leadStarGeo, goldTrimMat);
-      emblem.position.set(0, 0.72, 1.06);
-      emblem.rotation.x = -0.45;
-      car.add(emblem);
-      [-0.36, 0.36].forEach((hx) => {
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), warmBulbMat);
-        lamp.position.set(hx, 0.45, 1.24);
+      hood.rotation.z = Math.PI / 2;
+      hood.rotation.y = Math.PI / 2;
+      hood.position.set(0, 0.44, 1.25);
+      car.add(hood);
+      const hoodRim = new THREE.Mesh(new THREE.TorusGeometry(0.91, 0.065, 10, 24, Math.PI), goldTrimMat);
+      hoodRim.position.set(0, 0.72, 1.12);
+      hoodRim.rotation.x = -0.25;
+      car.add(hoodRim);
+      const star = new THREE.Mesh(leadStarGeo, goldTrimMat);
+      star.position.set(0, 1.08, 1.48);
+      star.rotation.x = -0.35;
+      car.add(star);
+      [-0.62, 0.62].forEach((hx) => {
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), warmBulbMat);
+        lamp.position.set(hx, 0.64, 1.72);
         car.add(lamp);
       });
     }
+    const riderHolder = new THREE.Group();
+    if (carIdx === 0) {
+      const r0 = buildMiniRider('paddington');
+      r0.position.set(0, 0.72, -0.35);
+      riderHolder.add(r0);
+    } else if (carIdx === 1) {
+      const r1 = buildMiniRider('fox');
+      r1.position.set(-0.36, 0.72, -0.35);
+      const r2 = buildMiniRider('rabbit');
+      r2.position.set(0.36, 0.72, -0.35);
+      riderHolder.add(r1, r2);
+    } else {
+      const r3 = buildMiniRider('squirrel');
+      r3.position.set(-0.36, 0.72, -0.35);
+      const r4 = buildMiniRider('gingerbread');
+      r4.position.set(0.36, 0.72, -0.35);
+      riderHolder.add(r3, r4);
+    }
+    riderHolder.visible = false;
+    car.add(riderHolder);
+    animalRiders.push(riderHolder);
     return car;
   }
+  function darkWoodMatFallback() {
+    return new THREE.MeshStandardMaterial({ color: 0x3b2217, roughness: 0.7 });
+  }
   for (let c = 0; c < 3; c++) {
-    const car = buildCoasterCar(c === 0);
+    const car = buildCoasterCar(c);
     group.add(car);
     cars.push(car);
   }
   tagInteractive(group, {
     type: 'christmasCoaster',
-    label: '🎢 圣诞过山车（双击坐上第一视角畅玩外圈星光拱门！）'
+    label: '🎢 圣诞过山车（双击叫小动物坐上红金小车，再双击第一视角乘坐自由观景！）'
   });
-  let progressU = 0.08;
+  let progressU = 0.78;
   let speedMultiplier = 1.0;
   const fpvPos = new THREE.Vector3();
   const fpvTan = new THREE.Vector3();
   const fpvRight = new THREE.Vector3();
   const fpvUp = new THREE.Vector3();
-  function update(dt) {
+  const lookDir = new THREE.Vector3();
+  function setAnimalsSeated(enabled) {
+    ridersActive = Boolean(enabled);
+    animalRiders.forEach((rh, idx) => {
+      rh.visible = ridersActive && !(idx === 0 && rideStage === 2);
+    });
+  }
+  function cycleStage() {
+    rideStage = (rideStage + 1) % 3;
+    if (rideStage === 1) setAnimalsSeated(true);
+    else setAnimalsSeated(ridersActive);
+    return rideStage;
+  }
+  function setStage(s) {
+    rideStage = s;
+    if (s >= 1) setAnimalsSeated(true);
+    else setAnimalsSeated(ridersActive);
+  }
+  function update(dt, elapsed = 0) {
     const stepDt = Math.min(dt, 0.05);
     sampleFrame(progressU, p, t, r, uVec);
     const heightNorm = THREE.MathUtils.clamp((p.y - 4.5) / 18.5, 0, 1);
-    const speedU = (0.046 - heightNorm * 0.022) * speedMultiplier;
+    const speedU = (0.044 - heightNorm * 0.02) * speedMultiplier;
     progressU = THREE.MathUtils.euclideanModulo(progressU + speedU * stepDt, 1);
     for (let i = 0; i < cars.length; i++) {
-      const cu = THREE.MathUtils.euclideanModulo(progressU - i * 0.0115, 1);
+      const cu = THREE.MathUtils.euclideanModulo(progressU - i * 0.0145, 1);
       sampleFrame(cu, p, t, r, uVec);
       rotMat.makeBasis(r.clone().negate(), uVec, t);
       cars[i].quaternion.setFromRotationMatrix(rotMat);
-      cars[i].position.copy(p).addScaledVector(uVec, 0.06);
+      cars[i].position.copy(p).addScaledVector(uVec, 0.08);
+    }
+    if (ridersActive) {
+      animalRiders.forEach((rh, idx) => {
+        rh.position.y = Math.sin(elapsed * 5.2 + idx * 1.1) * 0.04;
+        rh.rotation.z = Math.sin(elapsed * 3.4 + idx * 0.9) * 0.06;
+      });
     }
   }
-  function getFirstPersonCameraPose(outPos, outLook) {
+  function getFirstPersonCameraPose(outPos, outLook, lookYaw = 0, lookPitch = 0) {
     sampleFrame(progressU, fpvPos, fpvTan, fpvRight, fpvUp);
-    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.06).addScaledVector(fpvTan, -0.32);
-    sampleFrame(THREE.MathUtils.euclideanModulo(progressU + 0.024, 1), p, t, r, uVec);
-    outLook.copy(p).addScaledVector(uVec, 0.72);
+    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.62).addScaledVector(fpvTan, -0.35);
+    lookDir.copy(fpvTan).addScaledVector(fpvUp, -0.14).normalize();
+    lookDir.applyAxisAngle(fpvUp, lookYaw);
+    const pitchAxis = new THREE.Vector3().crossVectors(lookDir, fpvUp).normalize();
+    lookDir.applyAxisAngle(pitchAxis, THREE.MathUtils.clamp(lookPitch, -0.92, 0.55));
+    outLook.copy(outPos).addScaledVector(lookDir, 12.0);
     return true;
   }
   return {
     group,
     update,
+    setAnimalsSeated,
+    cycleStage,
+    setStage,
+    getStage: () => rideStage,
     getFirstPersonCameraPose,
     setSpeedMultiplier: (m) => { speedMultiplier = THREE.MathUtils.clamp(m || 1.0, 0.5, 2.2); },
     getSpeedMultiplier: () => speedMultiplier
@@ -20358,6 +20556,7 @@ const AVATAR_CATALOG = [
   { id: 'fox', category: 'animal', name: '红披肩小狐狸', icon: '🦊', rig: 'quadruped', naturalFly: false, interactStyle: 'pawTap', desc: '水灵琥珀大眼、酒红金铃披肩、黑袜爪与蓬松白尖尾' },
   { id: 'squirrel', category: 'animal', name: '绿斗篷小松鼠', icon: '🐿️', rig: 'biped', naturalFly: false, interactStyle: 'wingHop', desc: '奶油鼓腮、森林绿金铃小斗篷与超大卷尾' },
   { id: 'bear', category: 'animal', name: '星星帽泰迪熊', icon: '🐻', rig: 'biped', naturalFly: false, interactStyle: 'handReach', desc: '泰迪卷毛、彩珠波点圣诞帽与双金星白绒领' },
+  { id: 'paddingtonBear', category: 'animal', name: '帕丁顿熊', icon: '🧸', rig: 'biped', naturalFly: false, interactStyle: 'handReach', desc: '红礼帽、深蓝牛角扣大衣、红雨靴与「请照顾这只熊」行李牌' },
   { id: 'hamster', category: 'animal', name: '金铃小仓鼠', icon: '🐹', rig: 'hamsterBall', naturalFly: false, interactStyle: 'ballBump', desc: '奶杏金丝熊配松枝金铃绿领结，滚动透明水晶球！' },
   { id: 'ferret', category: 'animal', name: '白绒小雪貂', icon: '🦡', rig: 'quadruped', naturalFly: false, interactStyle: 'pawTap', desc: '修长流线纯白身姿、粉嫩小鼻与金铃红丝绒围脖' },
   { id: 'unicorn', category: 'animal', name: '星眸小独角兽', icon: '🦄', rig: 'quadruped', naturalFly: true, interactStyle: 'noseNudge', desc: '星空紫大眼、螺旋金角、奶白卷鬃与金铃红围脖' },
@@ -21376,6 +21575,90 @@ function buildBearVariant(isPolar = false) {
   torso.add(backSocket);
   return { root, rig: 'biped', baseHipY, backSocket, joints: { pelvis, torso, head, legL, legR, armL, armR } };
 }
+function buildPaddingtonAvatar() {
+  const root = new THREE.Group();
+  const bearFur = furMat(0x8e5d3b, 0.93);
+  const snoutMat = furMat(0xc79a72, 0.88);
+  const coatBlue = furMat(0x164182, 0.82);
+  const feltRed = furMat(0xb9262f, 0.78);
+  const bootRed = stdMat(0xd12c38, 0.24, 0.12);
+  const woodToggle = stdMat(0xd8aa6a, 0.45);
+  const kraftTagMat = stdMat(0xdfc496, 0.88);
+  const pelvis = new THREE.Group();
+  const baseHipY = 0.40;
+  pelvis.position.y = baseHipY;
+  root.add(pelvis);
+  const legL = makePlushBipedLeg(coatBlue, coatBlue, bootRed, 0.18, 0.18, 0.09);
+  legL.mount.position.set(-0.135, 0.02, 0);
+  const legR = makePlushBipedLeg(coatBlue, coatBlue, bootRed, 0.18, 0.18, 0.09);
+  legR.mount.position.set(0.135, 0.02, 0);
+  pelvis.add(legL.mount, legR.mount);
+  [legL.mount, legR.mount].forEach((lm) => {
+    const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.095, 0.14, 14), bootRed);
+    bootCuff.position.set(0, -0.24, 0.02);
+    lm.add(bootCuff);
+  });
+  const torso = new THREE.Group();
+  pelvis.add(torso);
+  const bodyGeo = createOrganicLatheBody(
+    [[0.01, -0.03], [0.275, 0.03], [0.295, 0.21], [0.255, 0.39], [0.18, 0.50], [0.02, 0.53]],
+    { segments: 22, scaleX: 1.06, scaleZ: 0.98 }
+  );
+  const body = new THREE.Mesh(bodyGeo, coatBlue);
+  body.castShadow = true;
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.052, 10, 22), coatBlue);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.47;
+  torso.add(body, collar);
+  [0.37, 0.25, 0.13].forEach((ty) => {
+    const rope = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.016), stdMat(0x2d1d14, 0.8));
+    rope.position.set(0, ty, 0.278);
+    const tog = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.095, 8), woodToggle);
+    tog.rotation.z = Math.PI / 2;
+    tog.position.set(0, ty, 0.285);
+    torso.add(rope, tog);
+  });
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.105, 0.014), kraftTagMat);
+  tag.position.set(0.16, 0.36, 0.255);
+  tag.rotation.z = -0.24;
+  torso.add(tag);
+  const armL = makePlushBipedArm(coatBlue, bearFur, 0.18, 0.16, 0.072);
+  armL.mount.position.set(-0.24, 0.41, 0);
+  const armR = makePlushBipedArm(coatBlue, bearFur, 0.18, 0.16, 0.072);
+  armR.mount.position.set(0.24, 0.41, 0);
+  torso.add(armL.mount, armR.mount);
+  const head = new THREE.Group();
+  head.position.y = 0.65;
+  torso.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.225, 22, 16), bearFur);
+  skull.scale.set(1.06, 0.98, 1.0);
+  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.098, 14, 12), snoutMat);
+  snout.scale.set(1.2, 0.88, 0.92);
+  snout.position.set(0, -0.036, 0.17);
+  head.add(skull, snout);
+  addSoulfulEyes(head, { xOff: 0.078, y: 0.028, z: 0.195, eyeR: 0.028, irisColor: 0x241410, tiltY: 0.08 });
+  addSnoutAndWSmile(head, { y: -0.025, z: 0.245, noseR: 0.026, noseColor: 0x1a1412, mouthWidth: 0.022 });
+  [-1, 1].forEach((s) => {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.074, 12, 10), bearFur);
+    ear.scale.set(1, 1, 0.65);
+    ear.position.set(s * 0.165, 0.162, -0.01);
+    const earIn = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), snoutMat);
+    earIn.scale.set(1, 1, 0.45);
+    earIn.position.set(s * 0.165, 0.16, 0.022);
+    head.add(ear, earIn);
+  });
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.32, 0.032, 20), feltRed);
+  brim.position.set(0, 0.165, -0.015);
+  brim.rotation.x = -0.14;
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.195, 0.21, 18), feltRed);
+  crown.position.set(0, 0.27, -0.025);
+  crown.rotation.x = -0.14;
+  head.add(brim, crown);
+  const backSocket = new THREE.Group();
+  backSocket.position.set(0, 0.36, -0.27);
+  torso.add(backSocket);
+  return { root, rig: 'biped', baseHipY, backSocket, joints: { pelvis, torso, head, legL, legR, armL, armR } };
+}
 function buildHamsterInBall() {
   const root = new THREE.Group();
   const ballRadius = 0.52;
@@ -21998,6 +22281,7 @@ function createPlayableAvatar(avatarId) {
     case 'penguin': av = buildPenguin(); break;
     case 'cat': av = buildCat(); break;
     case 'bear': av = buildBearVariant(false); break;
+    case 'paddingtonBear': av = buildPaddingtonAvatar(); break;
     case 'polarBear': av = buildBearVariant(true); break;
     case 'parrot': av = buildParrot(); break;
     case 'unicorn': av = buildUnicorn(); break;
@@ -27774,7 +28058,32 @@ function playCameraShutterSound() {
   } catch {
   }
 }
-  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, playCameraShutterSound, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
+/**
+ * Tactile parchment page-turn swoosh + gentle cardboard pop-up crisp snap.
+ */
+function playPageFlipSound() {
+  try {
+    const ctx = getPhotoSfxCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    playFilteredNoiseSweep(ctx, { startFreq: 900, endFreq: 2600, duration: 0.14, peakGain: 0.068, delay: 0 });
+    playFilteredNoiseSweep(ctx, { startFreq: 2100, endFreq: 750, duration: 0.09, peakGain: 0.045, delay: 0.13 });
+    const snap = ctx.createOscillator();
+    const g = ctx.createGain();
+    snap.type = 'triangle';
+    snap.frequency.setValueAtTime(190, now + 0.14);
+    snap.frequency.exponentialRampToValueAtTime(75, now + 0.21);
+    g.gain.setValueAtTime(0.0001, now + 0.14);
+    g.gain.linearRampToValueAtTime(0.036, now + 0.148);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    snap.connect(g);
+    g.connect(ctx.destination);
+    snap.start(now + 0.14);
+    snap.stop(now + 0.23);
+  } catch {
+  }
+}
+  return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, playCameraShutterSound, playPageFlipSound, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
 const __mod_34 = (() => {
 const { playCameraShutterSound } = __mod_35;
@@ -28574,67 +28883,157 @@ const __mod_37 = (() => {
 const BOOKS_META = [
   {
     id: 'book1',
-    title: '《帕丁顿熊 1 · 初到伦敦》立体书',
-    spineText: 'PADDINGTON 1',
-    coverHex: '#8b1e28',
-    borderHex: '#d9a441',
-    plaqueHex: 0x8b1e28,
+    title: '《帕丁顿熊 1 · 初到伦敦》电影立体书',
+    posterSubtitle: 'LONDON 2014',
+    coverHex: '#173852',
+    spreadBorderHex: '#8b1e28',
+    borderHex: '#e2b14d',
     spreads: [
       {
-        name: '第 1 页 · 帕丁顿车站初遇',
-        quote: '“Please look after this bear. Thank you.” — 怀揣橘子酱与红色小礼帽，故事从伦敦车站启程。'
+        name: '第 1 页 · 手绘伦敦旅行地图',
+        leftText: '“All the way from Darkest Peru to London!”',
+        rightText: '点击右下金色罗盘机关：转动指针开启伦敦大冒险。',
+        quote: '从秘鲁出发的手绘伦敦全景折页地图，标记着车站、泰晤士河与温莎花园。',
+        gadgetHint: '🧭 罗盘转盘已旋转，为你指向温莎花园 32 号！'
       },
       {
-        name: '第 2 页 · 温莎花园 32 号',
-        quote: '“In London everyone is different, and that means anyone can fit in.” — 薄荷绿门牌 32 号的温暖家庭。'
+        name: '第 2 页 · 帕丁顿车站与蒸汽列车',
+        leftText: '“Please look after this bear. Thank you.”',
+        rightText: '“Excuse me, could I have some marmalade?”',
+        quote: '帕丁顿站在老式皮箱旁，胸前挂着“请照顾这只熊”纸牌，红皮蒸汽火车正鸣笛进站。',
+        gadgetHint: '🚂 拉动发条机关：红色伦敦蒸汽小火车鸣笛驶出站台！'
       },
       {
-        name: '第 3 页 · 格鲁伯先生古董店',
-        quote: '“Things are rarely what they seem in an antique shop.” — 红白遮阳棚下的手提箱、望远镜与立体书记忆。'
+        name: '第 3 页 · 温莎花园 32 号布朗家',
+        leftText: '“In London everyone is different…”',
+        rightText: '“…and that means anyone can fit in!”',
+        quote: '薄荷绿英伦联排小楼、“32”号金色门牌与樱花纸艺树，拉动机关推开温莎家门。',
+        gadgetHint: '🚪 推门机关启动：32 号绿漆大门缓缓敞开欢迎小熊回家！'
+      },
+      {
+        name: '第 4 页 · 格鲁伯先生的古董店',
+        leftText: '“An extraordinary pop-up book inside…”',
+        rightText: '“Wait until you see the bridges of London!”',
+        quote: '红白条纹遮阳棚与 GRUBER’S ANTIQUES 招牌，店内陈列着望远镜、旧皮箱与神秘立体书。',
+        gadgetHint: '🔭 古董机关启动：红白遮阳棚掀动，黄铜望远镜转向伦敦塔桥！'
+      },
+      {
+        name: '第 5 页 · 自然历史博物馆大厅',
+        leftText: '“Every adventure leaves a trace of wonder.”',
+        rightText: '“Follow the clues beneath the golden hall!”',
+        quote: '罗马式拱券大厅下悬吊着金色鲸鱼骨架，齿轮机关让旋转台缓缓展露线索。',
+        gadgetHint: '🐋 博物馆机关启动：悬空鲸鱼展台缓缓转动揭示徽章线索！'
+      },
+      {
+        name: '第 6 页 · 圣诞夜温莎屋顶烟火',
+        leftText: '“We are family, and home is right here.”',
+        rightText: '“Happy Christmas, Paddington!”',
+        quote: '飘雪伦敦夜空中升起金色烟火与满屋暖光，一家人在壁炉边举起橘子酱吐司。',
+        gadgetHint: '🎆 圣诞屋顶机关启动：烟囱冒出暖云，金色礼花在屋顶闪耀！'
       }
     ]
   },
   {
     id: 'book2',
-    title: '《帕丁顿熊 2 · 伦敦奇遇》立体书',
-    spineText: 'PADDINGTON 2',
-    coverHex: '#183768',
-    borderHex: '#e4b756',
-    plaqueHex: 0x183768,
+    title: '《帕丁顿熊 2 · 伦敦奇遇》电影立体书',
+    posterSubtitle: 'LONDON 2017',
+    coverHex: '#8d243b',
+    spreadBorderHex: '#183768',
+    borderHex: '#e6b858',
     spreads: [
       {
-        name: '第 1 页 · 大本钟与威斯敏斯特宫',
-        quote: '“If you look for the good in people, you will find it.” — 金色夕阳下矗立泰晤士河畔的大本钟与哥特议会厅。'
+        name: '第 1 页 · 伦敦奇遇复古折页地图',
+        leftText: '“Carefully, he opened the first page…”',
+        rightText: '“…and London rose right out of the paper!”',
+        quote: '红金边框下的手绘泰晤士河与地标插画图，电影同款典藏级立体书由此翻开。',
+        gadgetHint: '🗺️ 典藏地图罗盘转动，金色纸艺箭头亮起伦敦巡礼路线！'
       },
       {
-        name: '第 2 页 · 伦敦塔桥与泰晤士波光',
-        quote: '双塔悬索跨越蔚蓝河水，白色蒸汽邮轮缓缓穿行塔桥，纸页间满载伦敦微风。'
+        name: '第 2 页 · 格鲁伯古董店的宝藏书',
+        leftText: '“This pop-up book is one of a kind!”',
+        rightText: '“Look closely at the clues inside…”',
+        quote: '朱红门面下小天使托起 GRUBER’S 金匾，书桌上正摆着会发光的伦敦立体书。',
+        gadgetHint: '📖 古董店机关触发：书架上的金色宝藏立体书盒缓缓打开发光！'
       },
       {
-        name: '第 3 页 · 圣保罗大教堂与双层红巴士',
-        quote: '巴洛克穹顶、双层红巴士与红色电话亭，一翻页仿佛真走上复古伦敦街头。'
+        name: '第 3 页 · 伦敦塔桥与泰晤士游轮',
+        leftText: '“Look!” cried Paddington in delight.',
+        rightText: '“There’s Tower Bridge rising above the Thames!”',
+        quote: '双塔悬索跨越湛蓝河水，白色远洋邮轮穿过桥洞；点击机关缓缓抬升双叶开合桥面！',
+        gadgetHint: '🌉 塔桥机关启动：双叶吊桥高高升起，泰晤士邮轮鸣笛穿过！'
+      },
+      {
+        name: '第 4 页 · 皮卡迪利广场与红巴士',
+        leftText: '“Round and round Eros Fountain!”',
+        rightText: '“Mind the red double-decker buses!”',
+        quote: '多层复古剧院广告牌环绕爱神喷泉，拉动纸艺滑轨让双层红色巴士穿行广场！',
+        gadgetHint: '🚌 广场滑轨机关启动：双层伦敦红巴士绕着喷泉欢快驶过！'
+      },
+      {
+        name: '第 5 页 · 圣保罗大教堂鸽群起舞',
+        leftText: '“Up to the whispering dome of St Paul’s!”',
+        rightText: '“Listen—the golden bells are ringing!”',
+        quote: '绿色金框衬托圣保罗青铜穹顶与红色电话亭，敲响机关唤醒绕穹顶飞翔的白鸽！',
+        gadgetHint: '🕊️ 教堂钟声机关启动：金色钟鸣响起，成群白鸽绕穹顶盘旋！'
+      },
+      {
+        name: '第 6 页 · 大本钟与威斯敏斯特宫',
+        leftText: '“We’ve reached the Houses of Parliament…”',
+        rightText: '“…and this is the grandest stop on our tour!”',
+        quote: '夕阳金色钟面报时，河岸复古路灯亮起，露西阿姨与帕丁顿在议会前重逢。',
+        gadgetHint: '🕰️ 大本钟机关启动：金色钟盘报时旋转，泰晤士河灯亮起！'
       }
     ]
   },
   {
     id: 'book3',
-    title: '《帕丁顿熊 3 · 秘鲁秘境》立体书',
-    spineText: 'PADDINGTON 3',
-    coverHex: '#1c543c',
-    borderHex: '#e6b850',
-    plaqueHex: 0x1c543c,
+    title: '《帕丁顿熊 3 · 秘鲁秘境》电影立体书',
+    posterSubtitle: 'IN PERU 2024',
+    coverHex: '#184a36',
+    spreadBorderHex: '#1c543c',
+    borderHex: '#ebc05a',
     spreads: [
       {
-        name: '第 1 页 · 退休熊之家与橘子园',
-        quote: '回到露西阿姨所在的秘鲁温馨庭院，阳光、棕榈叶与满满橘子酱香气扑面而来。'
+        name: '第 1 页 · 神秘秘鲁热带地图',
+        leftText: '“Aunt Lucy needs us back in Darkest Peru!”',
+        rightText: '“Pack your hat and plenty of marmalade!”',
+        quote: '翡翠绿雨林叶子环抱手绘秘鲁古地图，太阳金罗盘指向亚马逊源头。',
+        gadgetHint: '🧭 秘鲁太阳罗盘转动，翡翠雨林航道瞬间点亮！'
       },
       {
-        name: '第 2 页 · 亚马逊河谷明轮蒸汽船',
-        quote: '翠绿雨林峡谷之间，红色明轮吱呀转动着逆流而上，寻找古老的线索。'
+        name: '第 2 页 · 退休熊之家橘子园',
+        leftText: '“Sunlight and warm orange marmalade!”',
+        rightText: '“Shake the branches for sweet Peruvian oranges!”',
+        quote: '陶土红拱廊与棕榈树影摇曳，拨动树冠机关落下满篮金黄香甜的橘子！',
+        gadgetHint: '🍊 橘园机关启动：橘子树沙沙摇晃，金灿灿的秘鲁橘子滚入篮中！'
       },
       {
-        name: '第 3 页 · 黄金国埃尔多拉多神殿',
-        quote: '层叠金色印加梯田与太阳祭坛映出瀑布虹光，无论走多远，“家”始终在心底。'
+        name: '第 3 页 · 亚马逊雨林明轮蒸汽船',
+        leftText: '“Full steam ahead down the Amazon!”',
+        rightText: '“Hear the crimson paddle wheel turning!”',
+        quote: '碧绿峡谷间蒸汽船劈波斩浪，启动机关让船尾红色大明轮呼呼转动前行！',
+        gadgetHint: '🚢 雨林明轮机关启动：红明轮飞速搅起水花推船前行！'
+      },
+      {
+        name: '第 4 页 · 云雾藤蔓高空吊桥',
+        leftText: '“Careful on the wooden rope bridge!”',
+        rightText: '“Hold tight to your red felt hat!”',
+        quote: '山谷云海之上横跨木板吊桥与热带兰花，拨动纸带机关令吊桥随风轻摆！',
+        gadgetHint: '🌿 藤蔓吊桥机关启动：木桥微微晃动，彩蝶飞过山谷！'
+      },
+      {
+        name: '第 5 页 · 黄金国埃尔多拉多神殿',
+        leftText: '“Golden sunbeams of El Dorado!”',
+        rightText: '“The true treasure was always each other.”',
+        quote: '层叠金色印加梯田从纸心拔地而起，启动太阳机关升起璀璨金日轮盘！',
+        gadgetHint: '☀️ 太阳神殿机关启动：黄金日轮与瀑布虹光缓缓升起！'
+      },
+      {
+        name: '第 6 页 · 雨后彩虹归途山谷',
+        leftText: '“Wherever you roam, home finds you.”',
+        rightText: '“From Peru with marmalade & love.”',
+        quote: '七彩纸艺长虹横跨翡翠梯田与小镇航标，合上书页满载温暖回忆。',
+        gadgetHint: '🌈 彩虹山谷机关启动：纸艺彩虹绽放金色光晕环绕小熊！'
       }
     ]
   }
@@ -28644,37 +29043,52 @@ function createPageSpreadTexture(bookMeta, spreadMeta) {
   c.width = 1024;
   c.height = 680;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f5ecd9';
+  ctx.fillStyle = '#f5ebd6';
   ctx.fillRect(0, 0, 1024, 680);
   const wash = ctx.createLinearGradient(0, 0, 0, 680);
-  wash.addColorStop(0, 'rgba(180, 212, 238, 0.35)');
-  wash.addColorStop(0.55, 'rgba(245, 236, 217, 0.15)');
-  wash.addColorStop(1, 'rgba(176, 200, 162, 0.32)');
+  wash.addColorStop(0, 'rgba(176, 208, 232, 0.32)');
+  wash.addColorStop(0.55, 'rgba(245, 235, 214, 0.14)');
+  wash.addColorStop(1, 'rgba(168, 196, 158, 0.30)');
   ctx.fillStyle = wash;
   ctx.fillRect(28, 28, 968, 624);
-  ctx.strokeStyle = bookMeta.coverHex;
+  ctx.strokeStyle = bookMeta.spreadBorderHex;
   ctx.lineWidth = 34;
   ctx.strokeRect(17, 17, 990, 646);
   ctx.strokeStyle = bookMeta.borderHex;
   ctx.lineWidth = 6;
   ctx.strokeRect(36, 36, 952, 608);
+  ctx.strokeStyle = 'rgba(226, 177, 77, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(46, 46, 932, 588);
   const spineGrad = ctx.createLinearGradient(488, 0, 536, 0);
   spineGrad.addColorStop(0, 'rgba(55,34,18,0)');
-  spineGrad.addColorStop(0.5, 'rgba(55,34,18,0.28)');
+  spineGrad.addColorStop(0.5, 'rgba(55,34,18,0.32)');
   spineGrad.addColorStop(1, 'rgba(55,34,18,0)');
   ctx.fillStyle = spineGrad;
   ctx.fillRect(488, 0, 48, 680);
   ctx.fillStyle = 'rgba(252, 245, 228, 0.92)';
   ctx.strokeStyle = bookMeta.borderHex;
-  ctx.lineWidth = 3;
-  ctx.fillRect(58, 56, 405, 82);
-  ctx.strokeRect(58, 56, 405, 82);
+  ctx.lineWidth = 2.5;
+  ctx.fillRect(58, 56, 412, 66);
+  ctx.strokeRect(58, 56, 412, 66);
   ctx.fillStyle = '#3b2416';
-  ctx.font = 'bold 20px Georgia, "Microsoft YaHei", serif';
-  ctx.fillText(spreadMeta.name, 74, 90);
-  ctx.font = '14px Georgia, "Microsoft YaHei", serif';
-  ctx.fillStyle = '#5c3c28';
-  ctx.fillText('POP-UP LONDON · COLLECTOR EDITION', 74, 120);
+  ctx.font = 'bold 18px Georgia, "Microsoft YaHei", serif';
+  ctx.fillText(spreadMeta.name, 74, 86);
+  ctx.font = '12px Georgia, serif';
+  ctx.fillStyle = '#70492e';
+  ctx.fillText(`POP-UP ${bookMeta.posterSubtitle} · 点左页上一页 / 点右页翻下一页`, 74, 108);
+  const drawStoryBox = (x, y, text) => {
+    ctx.fillStyle = 'rgba(253, 247, 232, 0.95)';
+    ctx.strokeStyle = bookMeta.borderHex;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(x, y, 404, 62);
+    ctx.strokeRect(x, y, 404, 62);
+    ctx.fillStyle = '#2d1a10';
+    ctx.font = 'italic 15px Georgia, "Microsoft YaHei", serif';
+    ctx.fillText(text, x + 14, y + 36, 376);
+  };
+  drawStoryBox(58, 560, spreadMeta.leftText || '');
+  drawStoryBox(562, 560, spreadMeta.rightText || '');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -28698,39 +29112,107 @@ function createWoodTexture() {
   tex.repeat.set(3, 3);
   return tex;
 }
+/**
+ * Movie Poster-Inspired Book Covers for Paddington 1 (2014), Paddington 2 (2017) & Paddington in Peru (2024)!
+ */
 function createBookCoverTexture(book) {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 384;
+  c.width = 320;
+  c.height = 480;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = book.coverHex;
-  ctx.fillRect(0, 0, 256, 384);
+  if (book.id === 'book1') {
+    const bg = ctx.createLinearGradient(0, 0, 0, 480);
+    bg.addColorStop(0, '#0f2537');
+    bg.addColorStop(0.55, '#1c4462');
+    bg.addColorStop(1, '#101d2b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 320, 480);
+    ctx.strokeStyle = 'rgba(130, 185, 220, 0.38)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(160, 220, 128, Math.PI, 0);
+    ctx.stroke();
+    [60, 260].forEach((lx) => {
+      const g = ctx.createRadialGradient(lx, 175, 2, lx, 175, 42);
+      g.addColorStop(0, 'rgba(255, 224, 140, 0.92)');
+      g.addColorStop(1, 'rgba(255, 190, 90, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(lx, 175, 42, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (book.id === 'book2') {
+    const bg = ctx.createLinearGradient(0, 0, 0, 480);
+    bg.addColorStop(0, '#f3b7c8');
+    bg.addColorStop(0.45, '#fde4b8');
+    bg.addColorStop(1, '#7a1c28');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 320, 480);
+    ctx.fillStyle = 'rgba(92, 68, 56, 0.28)';
+    ctx.fillRect(218, 120, 34, 180);
+    ctx.beginPath();
+    ctx.moveTo(214, 120); ctx.lineTo(235, 76); ctx.lineTo(256, 120); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#8e1b28';
+    ctx.fillRect(0, 0, 36, 480);
+    ctx.fillRect(284, 0, 36, 480);
+  } else {
+    const bg = ctx.createLinearGradient(0, 0, 0, 480);
+    bg.addColorStop(0, '#123c2c');
+    bg.addColorStop(0.5, '#1f6448');
+    bg.addColorStop(1, '#0b2419');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 320, 480);
+    const sun = ctx.createRadialGradient(160, 210, 12, 160, 210, 140);
+    sun.addColorStop(0, 'rgba(255, 224, 118, 0.85)');
+    sun.addColorStop(0.6, 'rgba(255, 178, 72, 0.25)');
+    sun.addColorStop(1, 'rgba(255, 178, 72, 0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 60, 320, 320);
+    ctx.fillStyle = '#2d7a4f';
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.ellipse(26, 90 + i * 65, 42, 16, -0.45, 0, Math.PI * 2);
+      ctx.ellipse(294, 90 + i * 65, 42, 16, 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.strokeStyle = book.borderHex;
   ctx.lineWidth = 10;
-  ctx.strokeRect(14, 14, 228, 356);
-  ctx.lineWidth = 3;
-  ctx.strokeRect(24, 24, 208, 336);
-  ctx.fillStyle = '#fff3d6';
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 24px Georgia, serif';
-  ctx.fillText('PADDINGTON', 128, 84);
-  ctx.font = 'bold 18px Georgia, serif';
-  ctx.fillStyle = book.borderHex;
-  ctx.fillText('POP-UP EDITION', 128, 114);
-  ctx.fillStyle = '#b92b32';
-  ctx.beginPath();
-  ctx.ellipse(128, 185, 36, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(106, 152, 44, 34);
+  ctx.strokeRect(14, 14, 292, 452);
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(24, 24, 272, 432);
   ctx.fillStyle = '#8b5e3c';
-  ctx.beginPath();
-  ctx.arc(128, 214, 28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#1d4988';
-  ctx.fillRect(102, 240, 52, 56);
-  ctx.fillStyle = '#fff5de';
-  ctx.font = 'bold 18px "Microsoft YaHei", sans-serif';
-  ctx.fillText(book.id === 'book1' ? '帕丁顿熊 1' : book.id === 'book2' ? '帕丁顿熊 2' : '帕丁顿熊 3', 128, 332);
+  ctx.beginPath(); ctx.arc(160, 232, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c99b72';
+  ctx.beginPath(); ctx.ellipse(160, 244, 18, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#181412';
+  ctx.beginPath(); ctx.arc(160, 240, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(146, 224, 4.5, 0, Math.PI * 2); ctx.arc(174, 224, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c4242f';
+  ctx.beginPath(); ctx.ellipse(160, 198, 52, 14, -0.08, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(130, 158, 60, 40);
+  ctx.fillStyle = '#164284';
+  ctx.fillRect(122, 272, 76, 86);
+  ctx.fillStyle = '#d9a760';
+  ctx.fillRect(146, 292, 28, 6);
+  ctx.fillRect(146, 318, 28, 6);
+  ctx.fillStyle = '#f5a623';
+  ctx.fillRect(172, 304, 24, 20); // Marmalade sandwich!
+  ctx.fillStyle = book.id === 'book2' ? '#3d151d' : '#fff5de';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 30px Georgia, serif';
+  ctx.fillText('PADDINGTON', 160, 74);
+  ctx.font = 'bold 16px Georgia, serif';
+  ctx.fillStyle = book.id === 'book2' ? '#7a1c28' : book.borderHex;
+  ctx.fillText(book.id === 'book1' ? 'THE MOVIE · 2014' : book.id === 'book2' ? 'PART 2 · POP-UP' : 'IN PERU · 2024', 160, 102);
+  ctx.fillStyle = 'rgba(18, 12, 10, 0.78)';
+  ctx.fillRect(42, 386, 236, 46);
+  ctx.strokeStyle = book.borderHex;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(42, 386, 236, 46);
+  ctx.fillStyle = '#ffefc8';
+  ctx.font = 'bold 17px "Microsoft YaHei", sans-serif';
+  ctx.fillText(book.id === 'book1' ? '帕丁顿熊 1 · 初到伦敦' : book.id === 'book2' ? '帕丁顿熊 2 · 伦敦奇遇' : '帕丁顿熊 3 · 秘鲁秘境', 160, 415);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -28800,12 +29282,13 @@ function buildPaddingtonBearFigurine(scale = 1.0) {
   g.scale.setScalar(scale);
   return g;
 }
-function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onShowToast } = {}) {
+function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onPlayPageFlip, onShowToast } = {}) {
   const overlay = document.getElementById('bookshop-overlay');
   const closeBtn = document.getElementById('btn-bs-close');
   const backToShelfBtn = document.getElementById('btn-bs-shelf');
   const prevPageBtn = document.getElementById('btn-bs-prev');
   const nextPageBtn = document.getElementById('btn-bs-next');
+  const gadgetBtn = document.getElementById('btn-bs-gadget');
   const bookTitleEl = document.getElementById('bs-book-title');
   const spreadQuoteEl = document.getElementById('bs-spread-quote');
   const popupBarEl = document.getElementById('bs-popup-bar');
@@ -28831,7 +29314,7 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
   const woodTex = createWoodTexture();
   const floorMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.72 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x3b2217, roughness: 0.84 });
-  const wainscotMat = new THREE.MeshStandardMaterial({ color: 0x263f34, roughness: 0.65 }); // British Heritage Green!
+  const wainscotMat = new THREE.MeshStandardMaterial({ color: 0x263f34, roughness: 0.65 });
   const walnutMat = new THREE.MeshStandardMaterial({ color: 0x4f2c1a, roughness: 0.68 });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6bb5c, roughness: 0.26, metalness: 0.85 });
   const redCarpetMat = new THREE.MeshStandardMaterial({ color: 0x7d1c24, roughness: 0.92 });
@@ -28907,7 +29390,7 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
     const xPos = -0.95 + idx * 1.15;
     holder.position.set(xPos, 2.04, -2.36);
     const coverTex = createBookCoverTexture(book);
-    const coverMat = new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.42 });
+    const coverMat = new THREE.MeshStandardMaterial({ map: coverTex, roughness: 0.4 });
     const pageMat = new THREE.MeshStandardMaterial({ color: 0xf7eed8, roughness: 0.85 });
     const goldSpineMat = new THREE.MeshStandardMaterial({
       color: 0xf3c65a,
@@ -28944,16 +29427,29 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
   });
   const bookStage = new THREE.Group();
   bookStage.visible = false;
-  bookStage.position.set(0, 0, 0);
   bsScene.add(bookStage);
   const stageFloor = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.0, 0.3, 32), walnutMat);
   stageFloor.position.y = -0.22;
   bookStage.add(stageFloor);
   const popupRoot = new THREE.Group();
   bookStage.add(popupRoot);
+  const flipLeafPivot = new THREE.Group();
+  flipLeafPivot.position.set(0, 0.085, 0);
+  flipLeafPivot.visible = false;
+  const flipLeafMat = new THREE.MeshStandardMaterial({ color: 0xf6ecd6, roughness: 0.8, side: THREE.DoubleSide });
+  const flipLeafMesh = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.022, 3.06), flipLeafMat);
+  flipLeafMesh.position.set(1.17, 0, 0);
+  flipLeafPivot.add(flipLeafMesh);
+  bookStage.add(flipLeafPivot);
   let activeFoldGroup = null;
   let foldProgress = 1;
   let stageBear = null;
+  let pageBaseHitMesh = null;
+  let gadgetHitMeshes = [];
+  let activeGadgetAnimator = null;
+  let gadgetTargetVal = 0;
+  let gadgetCurrentVal = 0;
+  let flipAnim = { active: false, dir: 1, progress: 0, targetSpread: 0, swapped: false };
   function makeCardboardMat(hex, roughness = 0.78) {
     return new THREE.MeshStandardMaterial({ color: hex, roughness, side: THREE.DoubleSide });
   }
@@ -28971,8 +29467,8 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
     return createPaperCutoutTex((ctx, w, h) => {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       if (isPeru) {
-        grad.addColorStop(0, '#5a9c78');
-        grad.addColorStop(1, '#cbe8c6');
+        grad.addColorStop(0, '#4f966e');
+        grad.addColorStop(1, '#cdeac8');
       } else {
         grad.addColorStop(0, '#78a5d2');
         grad.addColorStop(0.65, '#c6def2');
@@ -29010,7 +29506,30 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
     t.position.set(x, 0, z);
     return t;
   }
+  function addPullTabControl(diorama, x = 1.65, z = 0.92) {
+    const tabGroup = new THREE.Group();
+    tabGroup.position.set(x, 0.08, z);
+    const tabMat = new THREE.MeshStandardMaterial({
+      color: 0xf4c658,
+      emissive: 0x7c4f0a,
+      emissiveIntensity: 0.5,
+      roughness: 0.3
+    });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.26), tabMat);
+    plate.userData.gadget = true;
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.10, 14), makeCardboardMat(0xb9262f, 0.45));
+    knob.position.set(0.18, 0.05, 0);
+    knob.userData.gadget = true;
+    tabGroup.add(plate, knob);
+    diorama.add(tabGroup);
+    gadgetHitMeshes.push(plate, knob);
+    return tabGroup;
+  }
   function buildDioramaScene(bookId, spreadIdx) {
+    gadgetHitMeshes = [];
+    activeGadgetAnimator = null;
+    gadgetTargetVal = 0;
+    gadgetCurrentVal = 0;
     const diorama = new THREE.Group();
     const creamStone = makeCardboardMat(0xe8dec6, 0.8);
     const darkSlate = makeCardboardMat(0x2a3340, 0.75);
@@ -29026,7 +29545,53 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
     );
     skyBackdrop.position.set(0, 0.88, -1.28);
     diorama.add(skyBackdrop);
-    if (bookId === 'book1' && spreadIdx === 0) {
+    const pullTab = addPullTabControl(diorama, 1.68, 0.76);
+    if (spreadIdx === 0) {
+      const mapTex = createPaperCutoutTex((ctx, w, h) => {
+        ctx.fillStyle = bookId === 'book3' ? '#d8e8c6' : '#dfe8d4';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#5c8cb5';
+        ctx.lineWidth = 34;
+        ctx.beginPath();
+        ctx.moveTo(0, 175);
+        ctx.bezierCurveTo(150, 95, 320, 220, w, 120);
+        ctx.stroke();
+        ctx.fillStyle = '#3b2416';
+        ctx.font = 'bold 26px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(bookId === 'book3' ? 'PERU & AMAZON' : 'LONDON TOWN MAP', w / 2, 48);
+        ctx.font = '14px Georgia, serif';
+        const labels = bookId === 'book3'
+          ? [['LIMA', 110, 120], ['AMAZON', 260, 175], ['EL DORADO', 400, 105]]
+          : [['PADDINGTON', 105, 110], ['WINDSOR 32', 165, 200], ['BIG BEN', 295, 155], ['TOWER BRIDGE', 420, 185]];
+        labels.forEach(([txt, lx, ly]) => {
+          ctx.fillStyle = '#a8222a';
+          ctx.beginPath(); ctx.arc(lx, ly - 14, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2d1a10';
+          ctx.fillText(txt, lx, ly + 8);
+        });
+      }, 512, 256);
+      const mapBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 0.08, 2.0),
+        new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.75 })
+      );
+      mapBoard.position.set(0, 0.06, -0.05);
+      diorama.add(mapBoard);
+      const compass = new THREE.Group();
+      compass.position.set(-1.15, 0.14, 0.55);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.06, 20), goldMat);
+      const needle = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.56, 4), britishRed);
+      needle.rotation.x = Math.PI / 2;
+      needle.position.y = 0.05;
+      compass.add(disc, needle);
+      diorama.add(compass);
+      activeGadgetAnimator = (val) => {
+        needle.rotation.z = -val * Math.PI * 2.5;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+      return diorama;
+    }
+    if (bookId === 'book1' && spreadIdx === 1) {
       const archMat = makeCardboardMat(0x2c4b4e, 0.6);
       for (let a = 0; a < 3; a++) {
         const rib = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.06, 8, 20, Math.PI), archMat);
@@ -29040,18 +29605,25 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       canopy.rotation.z = Math.PI / 2;
       canopy.position.set(0, 0.05, -0.5);
       diorama.add(canopy);
-      const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.2, 14), britishRed);
+      const train = new THREE.Group();
+      const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.1, 14), britishRed);
       boiler.rotation.z = Math.PI / 2;
-      boiler.position.set(0.4, 0.34, 0.15);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.56), britishRed);
-      cab.position.set(1.12, 0.38, 0.15);
+      boiler.position.set(0, 0.34, 0);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.6, 0.52), britishRed);
+      cab.position.set(0.7, 0.38, 0);
       const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.25, 10), darkSlate);
-      funnel.position.set(-0.08, 0.62, 0.15);
-      diorama.add(boiler, cab, funnel);
+      funnel.position.set(-0.44, 0.6, 0);
+      train.add(boiler, cab, funnel);
+      train.position.set(0.35, 0, 0.15);
+      diorama.add(train);
       const suit = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.32), darkWood);
-      suit.position.set(-1.12, 0.16, 0.42);
+      suit.position.set(-1.15, 0.16, 0.44);
       diorama.add(suit);
-    } else if (bookId === 'book1' && spreadIdx === 1) {
+      activeGadgetAnimator = (val) => {
+        train.position.x = 0.35 - val * 1.15;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book1' && spreadIdx === 2) {
       const houseTex = createPaperCutoutTex((ctx, w, h) => {
         ctx.fillStyle = '#92c7b8';
         ctx.fillRect(0, 0, w, h);
@@ -29071,18 +29643,12 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
         });
         ctx.fillStyle = '#faf5ea';
         ctx.fillRect(204, 142, 104, 114);
-        ctx.fillStyle = '#1f4f46';
+        ctx.fillStyle = '#ffd985';
         ctx.fillRect(212, 168, 88, 88);
-        ctx.fillStyle = '#f7edd5';
+        ctx.fillStyle = '#2d1a10';
         ctx.font = 'bold 20px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText('32', 256, 162);
-        [64, 368].forEach((fx) => {
-          ctx.fillStyle = '#8b2630';
-          ctx.fillRect(fx, 110, 76, 12);
-          ctx.fillStyle = '#e84a5f';
-          for (let k = 0; k < 5; k++) ctx.fillRect(fx + 6 + k * 14, 102, 8, 8);
-        });
       }, 512, 256);
       const house = new THREE.Mesh(
         new THREE.BoxGeometry(2.35, 1.85, 0.85),
@@ -29092,20 +29658,25 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       const cornice = new THREE.Mesh(new THREE.BoxGeometry(2.50, 0.16, 0.98), darkSlate);
       cornice.position.set(0, 1.90, -0.45);
       diorama.add(house, cornice);
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(-0.20, 0.34, -0.01);
+      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.68, 0.04), makeCardboardMat(0x1f4f46));
+      doorLeaf.position.set(0.20, 0, 0);
+      doorPivot.add(doorLeaf);
+      diorama.add(doorPivot);
       for (let r = -7; r <= 7; r++) {
         if (Math.abs(r) <= 1) continue;
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 6), darkSlate);
         post.position.set(r * 0.15, 0.21, 0.44);
         diorama.add(post);
       }
-      const railTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.025, 0.025), darkSlate);
-      railTop.position.set(-0.68, 0.41, 0.44);
-      const railTop2 = railTop.clone();
-      railTop2.position.set(0.68, 0.41, 0.44);
-      diorama.add(railTop, railTop2);
       diorama.add(buildPaperFoliageTree(-1.55, 0.12, 0xf5a9c0));
       diorama.add(buildPaperFoliageTree(1.52, -0.05, 0x5c9658));
-    } else if (bookId === 'book1' && spreadIdx === 2) {
+      activeGadgetAnimator = (val) => {
+        doorPivot.rotation.y = -val * 1.45;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if ((bookId === 'book1' && spreadIdx === 3) || (bookId === 'book2' && spreadIdx === 1)) {
       const shopTex = createPaperCutoutTex((ctx, w, h) => {
         ctx.fillStyle = '#92222c';
         ctx.fillRect(0, 0, w, h);
@@ -29135,43 +29706,48 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
         [britishRed, britishRed, darkSlate, darkSlate, new THREE.MeshStandardMaterial({ map: shopTex, roughness: 0.72 }), britishRed]
       );
       shop.position.set(0, 0.875, -0.4);
-      const awning = new THREE.Mesh(
-        new THREE.BoxGeometry(2.56, 0.08, 0.58),
-        new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.75 })
-      );
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.08, 0.58), new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.75 }));
       awning.rotation.x = 0.35;
       awning.position.set(0, 1.24, 0.18);
       diorama.add(shop, awning);
-      [[0.48, 0.3, 0.36, 0.96, 0.15, 0.42, 0x6e4326], [0.40, 0.24, 0.3, 0.96, 0.42, 0.42, 0x9c6234]].forEach(([w, h, d, x, y, z, col]) => {
-        const trunk = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), makeCardboardMat(col));
-        trunk.position.set(x, y, z);
-        diorama.add(trunk);
-      });
-    } else if (bookId === 'book2' && spreadIdx === 0) {
-      const palace = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 0.6), creamStone);
-      palace.position.set(-0.4, 0.58, -0.5);
-      const bigBen = new THREE.Mesh(new THREE.BoxGeometry(0.58, 2.15, 0.58), creamStone);
-      bigBen.position.set(1.38, 1.08, -0.42);
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.65, 4), darkSlate);
-      spire.rotation.y = Math.PI / 4;
-      spire.position.set(1.38, 2.46, -0.42);
-      const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.62, 16), makeCardboardMat(0xfff5d4));
-      clock.rotation.x = Math.PI / 2;
-      clock.position.set(1.38, 1.78, -0.42);
-      diorama.add(palace, bigBen, spire, clock);
-      const river = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.04, 0.8), thamesBlue);
-      river.position.set(0, 0.02, 0.58);
-      const bridgeWall = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.22, 0.08), creamStone);
-      bridgeWall.position.set(0, 0.11, 0.25);
-      diorama.add(river, bridgeWall);
-      for (let i = -3; i <= 3; i += 2) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.42, 8), darkSlate);
-        post.position.set(i * 0.45, 0.36, 0.25);
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), goldMat);
-        lamp.position.set(i * 0.45, 0.59, 0.25);
-        diorama.add(post, lamp);
-      }
-    } else if (bookId === 'book2' && spreadIdx === 1) {
+      const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.75, 10), goldMat);
+      scope.rotation.z = 1.1;
+      scope.position.set(-0.92, 0.58, 0.45);
+      diorama.add(scope);
+      activeGadgetAnimator = (val) => {
+        scope.rotation.y = val * 1.25;
+        awning.rotation.x = 0.35 - val * 0.25;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book1' && spreadIdx === 4) {
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.75, 0.8), creamStone);
+      hall.position.set(0, 0.88, -0.55);
+      const whalePivot = new THREE.Group();
+      whalePivot.position.set(0, 1.2, 0.2);
+      const whaleBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.95, 8, 12), goldMat);
+      whaleBody.rotation.z = Math.PI / 2;
+      whalePivot.add(whaleBody);
+      diorama.add(hall, whalePivot);
+      activeGadgetAnimator = (val) => {
+        whalePivot.rotation.y = val * Math.PI * 1.5;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book1' && spreadIdx === 5) {
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.85, 4), darkSlate);
+      roof.rotation.y = Math.PI / 4;
+      roof.position.set(0, 1.2, -0.35);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.85, 1.2), creamStone);
+      base.position.set(0, 0.425, -0.35);
+      const firework = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), goldMat);
+      firework.position.set(-0.6, 1.5, 0.1);
+      diorama.add(roof, base, firework);
+      activeGadgetAnimator = (val) => {
+        firework.position.y = 1.5 + val * 0.65;
+        firework.rotation.y = val * 4.0;
+        firework.scale.setScalar(1 + val * 0.6);
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book2' && spreadIdx === 2) {
       const thames = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 1.8), thamesBlue);
       thames.position.set(0, 0.02, 0.1);
       diorama.add(thames);
@@ -29185,50 +29761,115 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       });
       const highWalk = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.16, 0.24), makeCardboardMat(0x5282ad));
       highWalk.position.set(0, 1.56, -0.35);
-      const lowerDeck = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.12, 0.44), makeCardboardMat(0x6494be));
-      lowerDeck.position.set(0, 0.42, -0.35);
-      diorama.add(highWalk, lowerDeck);
+      diorama.add(highWalk);
+      const leafL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.10, 0.42), makeCardboardMat(0x6494be));
+      leafL.position.set(0.425, 0, 0);
+      const pivotL = new THREE.Group();
+      pivotL.position.set(-0.85, 0.42, -0.35);
+      pivotL.add(leafL);
+      const leafR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.10, 0.42), makeCardboardMat(0x6494be));
+      leafR.position.set(-0.425, 0, 0);
+      const pivotR = new THREE.Group();
+      pivotR.position.set(0.85, 0.42, -0.35);
+      pivotR.add(leafR);
+      diorama.add(pivotL, pivotR);
+      const liner = new THREE.Group();
       const hull = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.35, 1.35), darkSlate);
-      hull.position.set(0, 0.22, 0.45);
+      hull.position.set(0, 0.22, 0);
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.9), makeCardboardMat(0xffffff));
-      cabin.position.set(0, 0.54, 0.45);
+      cabin.position.set(0, 0.54, 0);
       const smokestack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.32, 10), britishRed);
-      smokestack.position.set(0, 0.84, 0.36);
-      diorama.add(hull, cabin, smokestack);
-    } else if (bookId === 'book2' && spreadIdx === 2) {
+      smokestack.position.set(0, 0.84, -0.1);
+      liner.add(hull, cabin, smokestack);
+      liner.position.set(0, 0, 0.55);
+      diorama.add(liner);
+      activeGadgetAnimator = (val) => {
+        pivotL.rotation.z = val * 0.72;
+        pivotR.rotation.z = -val * 0.72;
+        liner.position.z = 0.55 - val * 0.85;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book2' && spreadIdx === 3) {
+      const fountainBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.24, 16), creamStone);
+      fountainBase.position.set(0, 0.12, -0.2);
+      const statue = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.75, 10), goldMat);
+      statue.position.set(0, 0.62, -0.2);
+      diorama.add(fountainBase, statue);
+      [-1.35, 1.35].forEach((bx, i) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 0.55), makeCardboardMat(i === 0 ? 0xd8a864 : 0x8f2836));
+        b.position.set(bx, 0.725, -0.68);
+        diorama.add(b);
+      });
+      const bus = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.64, 0.42), britishRed);
+      bus.position.set(-0.95, 0.34, 0.48);
+      diorama.add(bus);
+      activeGadgetAnimator = (val) => {
+        bus.position.x = -0.95 + val * 1.95;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book2' && spreadIdx === 4) {
       const facade = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 0.8), creamStone);
       facade.position.set(0, 0.53, -0.5);
       const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.58, 0.56, 20), creamStone);
       drum.position.set(0, 1.34, -0.5);
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), makeCardboardMat(0x7d98a1));
       dome.position.set(0, 1.60, -0.5);
-      [-0.85, 0.85].forEach((tx) => {
-        const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.72, 12), creamStone);
-        tw.position.set(tx, 1.38, -0.25);
-        diorama.add(tw);
-      });
-      const bus = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.68, 0.42), britishRed);
-      bus.position.set(-0.95, 0.36, 0.48);
       const phone = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.24), britishRed);
       phone.position.set(1.25, 0.3, 0.48);
-      diorama.add(facade, drum, dome, bus, phone);
-    } else if (bookId === 'book3' && spreadIdx === 0) {
+      const birdPivot = new THREE.Group();
+      birdPivot.position.set(0, 1.95, -0.5);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.1), makeCardboardMat(0xffffff));
+        p.position.set(Math.cos(a) * 0.75, 0, Math.sin(a) * 0.75);
+        birdPivot.add(p);
+      }
+      diorama.add(facade, drum, dome, phone, birdPivot);
+      activeGadgetAnimator = (val) => {
+        birdPivot.rotation.y = val * Math.PI * 2;
+        birdPivot.position.y = 1.95 + val * 0.35;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book2' && spreadIdx === 5) {
+      const palace = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 0.6), creamStone);
+      palace.position.set(-0.4, 0.58, -0.5);
+      const bigBen = new THREE.Mesh(new THREE.BoxGeometry(0.58, 2.15, 0.58), creamStone);
+      bigBen.position.set(1.38, 1.08, -0.42);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.65, 4), darkSlate);
+      spire.rotation.y = Math.PI / 4;
+      spire.position.set(1.38, 2.46, -0.42);
+      const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.62, 16), makeCardboardMat(0xfff5d4));
+      clock.rotation.x = Math.PI / 2;
+      clock.position.set(1.38, 1.78, -0.42);
+      const river = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.04, 0.8), thamesBlue);
+      river.position.set(0, 0.02, 0.58);
+      const boat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.28), britishRed);
+      boat.position.set(-1.2, 0.14, 0.55);
+      diorama.add(palace, bigBen, spire, clock, river, boat);
+      activeGadgetAnimator = (val) => {
+        boat.position.x = -1.2 + val * 2.2;
+        clock.rotation.z = val * Math.PI * 2;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book3' && spreadIdx === 1) {
       const villa = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.35, 0.8), makeCardboardMat(0xd9865b));
       villa.position.set(0, 0.68, -0.5);
       const tileRoof = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.16, 0.94), britishRed);
       tileRoof.position.set(0, 1.42, -0.5);
-      diorama.add(villa, tileRoof);
-      [-1.4, 1.4].forEach((px) => {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 1.4, 8), darkWood);
-        trunk.position.set(px, 0.7, 0.25);
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.45, 7), parkGreen);
-        crown.position.set(px, 1.48, 0.25);
-        diorama.add(trunk, crown);
-      });
       const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.26, 12), goldMat);
       basket.position.set(0, 0.13, 0.48);
-      diorama.add(basket);
-    } else if (bookId === 'book3' && spreadIdx === 1) {
+      const treeL = buildPaperFoliageTree(-1.35, 0.25, 0x4f7d49);
+      const treeR = buildPaperFoliageTree(1.35, 0.25, 0x4f7d49);
+      const orange = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), makeCardboardMat(0xff8c1a));
+      orange.position.set(0, 0.26, 0.48);
+      diorama.add(villa, tileRoof, basket, treeL, treeR, orange);
+      activeGadgetAnimator = (val) => {
+        treeL.rotation.z = Math.sin(val * Math.PI * 4) * 0.12;
+        treeR.rotation.z = -Math.sin(val * Math.PI * 4) * 0.12;
+        orange.position.y = 0.26 + val * 0.35;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book3' && spreadIdx === 2) {
       const river = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 1.8), makeCardboardMat(0x286b68));
       river.position.set(0, 0.02, 0.1);
       diorama.add(river);
@@ -29237,15 +29878,35 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
         cliff.position.set(cx, 0.9, -0.45);
         diorama.add(cliff);
       });
+      const boat = new THREE.Group();
       const boatHull = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.34, 0.62), makeCardboardMat(0xf5efe2));
-      boatHull.position.set(0, 0.22, 0.25);
+      boatHull.position.set(0, 0.22, 0);
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.46), goldMat);
-      cabin.position.set(0.08, 0.56, 0.25);
+      cabin.position.set(0.08, 0.56, 0);
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.44, 12), britishRed);
       wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(-0.78, 0.36, 0.25);
-      diorama.add(boatHull, cabin, wheel);
-    } else {
+      wheel.position.set(-0.78, 0.36, 0);
+      boat.add(boatHull, cabin, wheel);
+      boat.position.set(-0.4, 0, 0.25);
+      diorama.add(boat);
+      activeGadgetAnimator = (val) => {
+        boat.position.x = -0.4 + val * 0.95;
+        wheel.rotation.z = val * Math.PI * 4;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book3' && spreadIdx === 3) {
+      const cliffL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.1), parkGreen);
+      cliffL.position.set(-1.45, 0.65, -0.2);
+      const cliffR = cliffL.clone();
+      cliffR.position.set(1.45, 0.65, -0.2);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.5), darkWood);
+      bridge.position.set(0, 0.85, -0.1);
+      diorama.add(cliffL, cliffR, bridge);
+      activeGadgetAnimator = (val) => {
+        bridge.rotation.z = Math.sin(val * Math.PI * 3) * 0.14;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else if (bookId === 'book3' && spreadIdx === 4) {
       const step1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.42, 1.5), goldMat);
       step1.position.set(0, 0.21, -0.35);
       const step2 = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.44, 1.05), goldMat);
@@ -29254,10 +29915,26 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       step3.position.set(0, 1.08, -0.35);
       const sunDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.1, 20), makeCardboardMat(0xffe178));
       sunDisc.rotation.x = Math.PI / 2;
-      sunDisc.position.set(0, 1.62, -0.45);
+      sunDisc.position.set(0, 1.48, -0.45);
       const waterfall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.35, 0.12), thamesBlue);
       waterfall.position.set(1.25, 0.68, 0.1);
       diorama.add(step1, step2, step3, sunDisc, waterfall);
+      activeGadgetAnimator = (val) => {
+        sunDisc.position.y = 1.48 + val * 0.45;
+        sunDisc.rotation.y = val * Math.PI;
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
+    } else {
+      const rainbow = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.14, 10, 28, Math.PI), goldMat);
+      rainbow.position.set(0, 0.15, -0.45);
+      const archInner = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.12, 10, 28, Math.PI), makeCardboardMat(0xe87fa0));
+      archInner.position.set(0, 0.15, -0.42);
+      diorama.add(rainbow, archInner, buildPaperFoliageTree(-1.3, 0.2, 0x5c9658), buildPaperFoliageTree(1.3, 0.2, 0xf5a9c0));
+      activeGadgetAnimator = (val) => {
+        rainbow.scale.setScalar(1 + val * 0.12);
+        archInner.scale.setScalar(1 + val * 0.12);
+        pullTab.position.x = 1.68 + val * 0.28;
+      };
     }
     return diorama;
   }
@@ -29278,28 +29955,47 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       ]
     );
     pagePlane.position.y = 0.02;
+    pageBaseHitMesh = pagePlane;
     popupRoot.add(pagePlane);
     const fold = new THREE.Group();
     fold.position.set(0, 0.06, 0);
     fold.add(buildDioramaScene(book.id, spreadIdx));
     popupRoot.add(fold);
     stageBear = buildPaddingtonBearFigurine(0.46);
-    stageBear.position.set(1.88, 0.07, 1.15);
-    stageBear.rotation.y = -0.52;
+    stageBear.position.set(2.05, 0.07, 1.18);
+    stageBear.rotation.y = -0.58;
     popupRoot.add(stageBear);
     activeFoldGroup = fold;
     foldProgress = 0;
     if (bookTitleEl) bookTitleEl.textContent = `${book.title} · ${spread.name}`;
     if (spreadQuoteEl) spreadQuoteEl.textContent = spread.quote;
   }
+  function triggerPageGadget() {
+    if (viewMode !== 'book' || !activeGadgetAnimator) return;
+    gadgetTargetVal = gadgetTargetVal > 0.5 ? 0 : 1;
+    const book = BOOKS_META[activeBookIdx];
+    const spread = book?.spreads[activeSpreadIdx];
+    onPlayChime?.();
+    if (spread?.gadgetHint) onShowToast?.(spread.gadgetHint, 2800);
+  }
+  function turnPage(dir) {
+    if (viewMode !== 'book' || flipAnim.active) return;
+    const spreads = BOOKS_META[activeBookIdx].spreads;
+    const nextIdx = (activeSpreadIdx + dir + spreads.length) % spreads.length;
+    onPlayPageFlip?.();
+    flipAnim = { active: true, dir, progress: 0, targetSpread: nextIdx, swapped: false };
+    flipLeafPivot.visible = true;
+    flipLeafPivot.rotation.z = dir > 0 ? 0.02 : Math.PI - 0.02;
+  }
   let openFlag = false;
-  let viewMode = 'shelf'; // 'shelf' | 'book'
+  let viewMode = 'shelf';
   let activeBookIdx = 0;
   let activeSpreadIdx = 0;
-  let bookOrbitYaw = 0.22;
+  let bookOrbitYaw = 0.16;
   let bookOrbitPitch = 0.48;
-  let bookOrbitDist = 6.2;
+  let bookOrbitDist = 6.0;
   let bookDragging = false;
+  let ptrDownPos = { x: 0, y: 0 };
   let lastPtr = { x: 0, y: 0 };
   let lpBookId = null;
   let lpStartTs = 0;
@@ -29317,6 +30013,8 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
   }
   function showShelfView() {
     viewMode = 'shelf';
+    flipAnim.active = false;
+    flipLeafPivot.visible = false;
     interiorGroup.visible = true;
     shelfBookMeshes.forEach((b) => { b.holder.visible = true; });
     bookStage.visible = false;
@@ -29330,16 +30028,18 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
     activeBookIdx = bIdx;
     activeSpreadIdx = spreadIdx;
     viewMode = 'book';
+    flipAnim.active = false;
+    flipLeafPivot.visible = false;
     interiorGroup.visible = false;
     shelfBookMeshes.forEach((b) => { b.holder.visible = false; });
     bookStage.visible = true;
     shelfHintEl?.classList.add('hidden');
     popupBarEl?.classList.remove('hidden');
-    bookOrbitYaw = 0.18;
-    bookOrbitPitch = 0.46;
-    bookOrbitDist = 5.9;
+    bookOrbitYaw = 0.16;
+    bookOrbitPitch = 0.48;
+    bookOrbitDist = 6.0;
     buildOpenPopupSpread(activeBookIdx, activeSpreadIdx);
-    onPlayChime?.();
+    onPlayPageFlip?.();
   }
   function open() {
     if (openFlag) return;
@@ -29350,7 +30050,7 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
     resize();
     showShelfView();
     onPlayChime?.();
-    onShowToast?.('📚 欢迎来到梦想书店！长按书架上任意一本《帕丁顿熊 1/2/3》即可翻开伦敦 3D 立体书～', 4600);
+    onShowToast?.('📚 欢迎来到梦想书店！长按书架上《帕丁顿熊 1/2/3》海报精装书翻开立体书（点右页翻下页，点左页回上页）！', 4800);
   }
   function close() {
     if (!openFlag) return;
@@ -29376,14 +30076,33 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       bsCamera.position.set(Math.sin(elapsed * 0.35) * 0.18, 2.38, 2.25);
       bsCamera.lookAt(0, 2.18, -2.35);
     } else {
+      if (flipAnim.active) {
+        flipAnim.progress = Math.min(1, flipAnim.progress + stepDt * 2.2);
+        const t = flipAnim.progress;
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        flipLeafPivot.rotation.z = flipAnim.dir > 0 ? ease * Math.PI : (1 - ease) * Math.PI;
+        if (!flipAnim.swapped && t >= 0.52) {
+          flipAnim.swapped = true;
+          activeSpreadIdx = flipAnim.targetSpread;
+          buildOpenPopupSpread(activeBookIdx, activeSpreadIdx);
+        }
+        if (t >= 1) {
+          flipAnim.active = false;
+          flipLeafPivot.visible = false;
+        }
+      }
       if (foldProgress < 1 && activeFoldGroup) {
-        foldProgress = Math.min(1, foldProgress + stepDt * 1.6);
+        foldProgress = Math.min(1, foldProgress + stepDt * 1.85);
         const ease = 1 - Math.pow(1 - foldProgress, 3);
         activeFoldGroup.scale.y = Math.max(0.05, ease);
         activeFoldGroup.rotation.x = (1 - ease) * -1.15;
       }
+      if (activeGadgetAnimator) {
+        gadgetCurrentVal = THREE.MathUtils.lerp(gadgetCurrentVal, gadgetTargetVal, Math.min(1, stepDt * 7.5));
+        activeGadgetAnimator(gadgetCurrentVal);
+      }
       if (stageBear) {
-        stageBear.rotation.y = -0.52 + Math.sin(elapsed * 2.2) * 0.1;
+        stageBear.rotation.y = -0.58 + Math.sin(elapsed * 2.2) * 0.1;
       }
       const hDist = Math.cos(bookOrbitPitch) * bookOrbitDist;
       const vDist = Math.sin(bookOrbitPitch) * bookOrbitDist;
@@ -29394,25 +30113,18 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
   }
   closeBtn?.addEventListener('click', close);
   backToShelfBtn?.addEventListener('click', showShelfView);
-  prevPageBtn?.addEventListener('click', () => {
-    const spreads = BOOKS_META[activeBookIdx].spreads;
-    activeSpreadIdx = (activeSpreadIdx - 1 + spreads.length) % spreads.length;
-    buildOpenPopupSpread(activeBookIdx, activeSpreadIdx);
-    onPlayChime?.();
-  });
-  nextPageBtn?.addEventListener('click', () => {
-    const spreads = BOOKS_META[activeBookIdx].spreads;
-    activeSpreadIdx = (activeSpreadIdx + 1) % spreads.length;
-    buildOpenPopupSpread(activeBookIdx, activeSpreadIdx);
-    onPlayChime?.();
-  });
+  prevPageBtn?.addEventListener('click', () => turnPage(-1));
+  nextPageBtn?.addEventListener('click', () => turnPage(1));
+  gadgetBtn?.addEventListener('click', triggerPageGadget);
+  function getNdcCoords(clientX, clientY) {
+    if (clientToNdc) return clientToNdc(clientX, clientY);
+    return { x: (clientX / window.innerWidth) * 2 - 1, y: -(clientY / window.innerHeight) * 2 + 1 };
+  }
   function onPointerDown(e) {
     if (!openFlag || e.target.closest('button')) return;
+    const ndc = getNdcCoords(e.clientX, e.clientY);
+    pointerNdc.set(ndc.x, ndc.y);
     if (viewMode === 'shelf') {
-      const ndc = clientToNdc
-        ? clientToNdc(e.clientX, e.clientY)
-        : { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 };
-      pointerNdc.set(ndc.x, ndc.y);
       raycaster.setFromCamera(pointerNdc, bsCamera);
       const hits = raycaster.intersectObjects(shelfHitTargets, false);
       if (hits.length > 0 && hits[0].object.userData.bookId) {
@@ -29442,6 +30154,7 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       }
     } else if (viewMode === 'book') {
       bookDragging = true;
+      ptrDownPos = { x: e.clientX, y: e.clientY };
       lastPtr = { x: e.clientX, y: e.clientY };
     }
   }
@@ -29458,12 +30171,33 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       bookOrbitPitch = THREE.MathUtils.clamp(bookOrbitPitch + dy * 0.006, 0.18, 1.25);
     }
   }
-  function onPointerUp() {
+  function onPointerUp(e) {
+    if (!openFlag) return;
     if (lpBookId) {
       cancelBookLongPress();
       onShowToast?.('📖 请【长按】书架上的帕丁顿熊立体书不松手即可翻开哦～', 2200);
     }
-    bookDragging = false;
+    if (viewMode === 'book' && bookDragging) {
+      bookDragging = false;
+      const moveDist = Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y);
+      if (moveDist < 8 && !e.target.closest('button')) {
+        const ndc = getNdcCoords(e.clientX, e.clientY);
+        pointerNdc.set(ndc.x, ndc.y);
+        raycaster.setFromCamera(pointerNdc, bsCamera);
+        if (gadgetHitMeshes.length > 0 && raycaster.intersectObjects(gadgetHitMeshes, false).length > 0) {
+          triggerPageGadget();
+          return;
+        }
+        if (pageBaseHitMesh) {
+          const pageHits = raycaster.intersectObject(pageBaseHitMesh, false);
+          if (pageHits.length > 0) {
+            const localX = pageHits[0].point.x;
+            if (localX > 0.18) turnPage(1);
+            else if (localX < -0.18) turnPage(-1);
+          }
+        }
+      }
+    }
   }
   function onWheel(e) {
     if (!openFlag || viewMode !== 'book') return;
@@ -29475,6 +30209,10 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onSho
       e.preventDefault();
       if (viewMode === 'book') showShelfView();
       else close();
+    } else if (viewMode === 'book' && e.code === 'ArrowRight') {
+      turnPage(1);
+    } else if (viewMode === 'book' && e.code === 'ArrowLeft') {
+      turnPage(-1);
     }
   }
   window.addEventListener('pointerdown', onPointerDown);
@@ -29772,6 +30510,7 @@ const {
   playGingerbreadHello,
   playGoldenBurstSound,
   playMagicChime,
+  playPageFlipSound,
   playPhotoFlyInSound,
   playPhotoReturnSound,
   playSantaReindeerHoHoHo,
@@ -31671,6 +32410,7 @@ const paddingtonBookshop = createPaddingtonBookshop({
   haloTexture: haloTex,
   clientToNdc,
   onPlayChime: playMagicChime,
+  onPlayPageFlip: playPageFlipSound,
   onShowToast: showToast
 });
 const btnEnterBookshop = document.getElementById('btn-enter-bookshop');
@@ -31681,6 +32421,10 @@ if (btnEnterBookshop) {
   });
 }
 let coasterFpvActive = false;
+let coasterLookYaw = 0;
+let coasterLookPitch = 0;
+let coasterDraggingLook = false;
+let coasterLastPtr = { x: 0, y: 0 };
 const coasterHud = document.getElementById('coaster-fpv-hud');
 const btnRideCoaster = document.getElementById('btn-ride-coaster');
 const btnCoasterSpeed = document.getElementById('btn-coaster-speed');
@@ -31697,20 +32441,41 @@ function enterCoasterFpv() {
   coasterSavedPos.copy(camera.position);
   coasterSavedTarget.copy(controls.target);
   camTransition = null;
+  coasterLookYaw = 0;
+  coasterLookPitch = 0;
   coasterFpvActive = true;
+  townDecor.christmasCoaster?.setStage(2);
   document.body.classList.add('pure-view-mode');
   if (coasterHud) coasterHud.classList.remove('hidden');
   playMagicChime();
-  showToast('🎢 已坐上圣诞过山车第一视角！即将俯冲小镇广场并穿行外圈星光拱门隧道～', 4200);
+  showToast('🎢 已坐上圣诞过山车第一视角！拖拽画面可左右转头或低头俯瞰下方圣诞小镇～', 4400);
 }
 function exitCoasterFpv() {
   if (!coasterFpvActive) return;
   coasterFpvActive = false;
+  coasterDraggingLook = false;
+  townDecor.christmasCoaster?.setStage(0);
   document.body.classList.remove('pure-view-mode');
   if (coasterHud) coasterHud.classList.add('hidden');
   flyCameraTo(coasterSavedPos, coasterSavedTarget, 1.25);
   showToast('🎢 已下车返回圣诞小镇视角～', 2200);
 }
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (!coasterFpvActive) return;
+  coasterDraggingLook = true;
+  coasterLastPtr = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!coasterFpvActive || !coasterDraggingLook) return;
+  const dx = forcedLandscapeActive ? e.clientY - coasterLastPtr.y : e.clientX - coasterLastPtr.x;
+  const dy = forcedLandscapeActive ? -(e.clientX - coasterLastPtr.x) : e.clientY - coasterLastPtr.y;
+  coasterLastPtr = { x: e.clientX, y: e.clientY };
+  coasterLookYaw = THREE.MathUtils.clamp(coasterLookYaw - dx * 0.005, -1.65, 1.65);
+  coasterLookPitch = THREE.MathUtils.clamp(coasterLookPitch - dy * 0.0045, -0.95, 0.55);
+});
+window.addEventListener('pointerup', () => {
+  coasterDraggingLook = false;
+});
 if (btnRideCoaster) {
   btnRideCoaster.addEventListener('click', () => {
     if (coasterFpvActive) exitCoasterFpv();
@@ -32510,8 +33275,15 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
   if (meta.type === 'christmasCoaster') {
-    if (coasterFpvActive) exitCoasterFpv();
-    else enterCoasterFpv();
+    const st = townDecor.christmasCoaster?.cycleStage() ?? 1;
+    playMagicChime();
+    if (st === 1) {
+      showToast('🎢 哇！帕丁顿熊、小狐狸、小兔子、小松鼠和姜饼人已经坐上红金过山车啦！再次双击即可第一视角一起坐上去！', 5200);
+    } else if (st === 2) {
+      enterCoasterFpv();
+    } else {
+      exitCoasterFpv();
+    }
     return;
   }
   if (meta.type === 'townAirship') {
@@ -32785,7 +33557,7 @@ function animate(nowTs) {
       camera.lookAt(controls.target);
     }
   } else if (coasterFpvActive) {
-    if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook)) {
+    if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook, coasterLookYaw, coasterLookPitch)) {
       camera.position.lerp(_coasterFpPos, Math.min(1, dt * 16));
       controls.target.lerp(_coasterFpLook, Math.min(1, dt * 16));
       camera.lookAt(controls.target);
