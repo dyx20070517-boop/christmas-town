@@ -24,6 +24,7 @@ import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
+import { createElectricCinema } from './electricCinema.js?v=202612160110';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -2205,6 +2206,21 @@ if (btnEnterBookshop) {
   });
 }
 
+const electricCinema = createElectricCinema({
+  haloTexture: haloTex,
+  clientToNdc,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
+const btnEnterCinema = document.getElementById('btn-enter-cinema');
+if (btnEnterCinema) {
+  btnEnterCinema.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    electricCinema.open();
+  });
+}
+
 let coasterFpvActive = false;
 let coasterLookYaw = 0;
 let coasterLookPitch = 0;
@@ -2790,6 +2806,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !typewriterTown.isOpen() &&
     !niceCreamShop.isOpen() &&
     !paddingtonBookshop.isOpen() &&
+    !electricCinema.isOpen() &&
     !airshipFpvActive &&
     !coasterFpvActive
   ) {
@@ -2874,6 +2891,7 @@ renderer.domElement.addEventListener('click', (e) => {
     typewriterTown.isOpen() ||
     niceCreamShop.isOpen() ||
     paddingtonBookshop.isOpen() ||
+    electricCinema.isOpen() ||
     coasterFpvActive
   ) {
     return;
@@ -3126,6 +3144,12 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
 
+  if (meta.type === 'electricCinema') {
+    playMagicChime();
+    electricCinema.open();
+    return;
+  }
+
   if (meta.type === 'christmasCoaster') {
     const st = townDecor.christmasCoaster?.cycleStage() ?? 1;
     playMagicChime();
@@ -3226,7 +3250,7 @@ function handleDoubleAction(clientX, clientY) {
 let lastDoubleFireTs = 0;
 
 function fireDoubleActionOnce(clientX, clientY) {
-  if (pureViewActive || skyStudio.isPainting() || photoCamera.isOpen() || paddingtonBookshop.isOpen() || coasterFpvActive) return;
+  if (pureViewActive || skyStudio.isPainting() || photoCamera.isOpen() || paddingtonBookshop.isOpen() || electricCinema.isOpen() || coasterFpvActive) return;
   const now = Date.now();
   if (now - lastDoubleFireTs < 300) return;
   lastDoubleFireTs = now;
@@ -3273,6 +3297,7 @@ function handleViewportResize() {
   underwaterWorld.resize();
   niceCreamShop.resize();
   paddingtonBookshop.resize();
+  electricCinema.resize();
   if (composer) {
     composer.setSize(sz.width, sz.height);
     if (bloomPass) {
@@ -3360,6 +3385,10 @@ function animate(nowTs) {
     paddingtonBookshop.render(renderer, dt, elapsed);
     return;
   }
+  if (electricCinema.isOpen()) {
+    electricCinema.render(renderer, dt, elapsed);
+    return;
+  }
 
   // Track whether camera is currently orbiting/damping so hover raycasting stays 0ms during motion
   cameraIsMoving = camera.position.distanceToSquared(lastCamPosForHover) > 1e-6;
@@ -3410,6 +3439,7 @@ function animate(nowTs) {
     !typewriterTown.isOpen() &&
     !niceCreamShop.isOpen() &&
     !paddingtonBookshop.isOpen() &&
+    !electricCinema.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !skyStudio.isPainting() &&

@@ -509,8 +509,8 @@ export function createChristmasCinema(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '🎬 复古圣诞电影院（CINEMA · WINTER SPECIAL）：璀璨霓虹灯牌、内凹拱窗与复古红金售票亭！'
+    type: 'electricCinema',
+    label: '🎬 复古圣诞电影院（双击进入英伦红丝绒影厅，双击银幕播放电影！）'
   });
 
   return { w, mesh: m };
