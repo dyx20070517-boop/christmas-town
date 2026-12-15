@@ -27874,47 +27874,50 @@ function createSkyCustomStudio({
     if (activeColors.length === 1) {
       const c0 = activeColors[0];
       if (state.blendMode === 'contrast') {
-        g.addColorStop(0.0, mixHex(c0, '#040714', 0.45));
-        g.addColorStop(0.48, c0);
-        g.addColorStop(0.54, mixHex(c0, '#ffffff', 0.28));
-        g.addColorStop(0.88, c0);
+        g.addColorStop(0.0, mixHex(c0, '#040714', 0.42));
+        g.addColorStop(0.30, c0);
+        g.addColorStop(0.38, mixHex(c0, '#ffffff', 0.34));
+        g.addColorStop(0.52, c0);
         g.addColorStop(1.0, mixHex(c0, '#060a18', 0.5));
       } else {
-        g.addColorStop(0.0, mixHex(c0, '#040816', 0.36));
-        g.addColorStop(0.45, c0);
-        g.addColorStop(0.78, mixHex(c0, '#d8e8ff', 0.16));
+        g.addColorStop(0.0, mixHex(c0, '#040816', 0.38));
+        g.addColorStop(0.32, c0);
+        g.addColorStop(0.49, mixHex(c0, '#d8e8ff', 0.22));
         g.addColorStop(1.0, mixHex(c0, '#091022', 0.35));
       }
     } else if (activeColors.length === 2) {
       const [c0, c1] = activeColors;
       if (state.blendMode === 'contrast') {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.42, c0);
-        g.addColorStop(0.47, mixHex(c0, c1, 0.5));
-        g.addColorStop(0.52, c1);
-        g.addColorStop(0.86, c1);
+        g.addColorStop(0.33, c0);
+        g.addColorStop(0.36, mixHex(c0, c1, 0.5));
+        g.addColorStop(0.39, c1);
+        g.addColorStop(0.56, c1);
         g.addColorStop(1.0, mixHex(c1, '#0c1020', 0.45));
       } else {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.48, mixHex(c0, c1, 0.42));
-        g.addColorStop(0.82, c1);
-        g.addColorStop(1.0, mixHex(c1, c0, 0.25));
+        g.addColorStop(0.24, c0);
+        g.addColorStop(0.46, c1);
+        g.addColorStop(0.60, c1);
+        g.addColorStop(1.0, mixHex(c1, '#091022', 0.42));
       }
     } else {
       const [c0, c1, c2] = activeColors;
       if (state.blendMode === 'contrast') {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.28, c0);
-        g.addColorStop(0.32, c1);
-        g.addColorStop(0.54, c1);
-        g.addColorStop(0.58, c2);
-        g.addColorStop(0.84, c2);
+        g.addColorStop(0.27, c0);
+        g.addColorStop(0.30, c1);
+        g.addColorStop(0.39, c1);
+        g.addColorStop(0.42, c2);
+        g.addColorStop(0.55, c2);
         g.addColorStop(1.0, mixHex(c2, '#0b1020', 0.42));
       } else {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.40, c1);
-        g.addColorStop(0.78, c2);
-        g.addColorStop(1.0, mixHex(c2, '#0c1428', 0.35));
+        g.addColorStop(0.20, c0);
+        g.addColorStop(0.35, c1);
+        g.addColorStop(0.48, c2);
+        g.addColorStop(0.60, c2);
+        g.addColorStop(1.0, mixHex(c2, '#0c1428', 0.38));
       }
     }
     ctx.fillStyle = g;
@@ -27952,7 +27955,7 @@ function createSkyCustomStudio({
     for (let i = 0; i < count; i++) {
       const sBase = state.cloudSeed * 37.1 + i * 19.37;
       const cx = seededRand(sBase + 1) * W;
-      const cy = H * (0.16 + seededRand(sBase + 2) * 0.42);
+      const cy = H * (0.22 + seededRand(sBase + 2) * 0.22);
       const sc = (0.72 + seededRand(sBase + 3) * 0.78) * (state.cloudScale || 1.0);
       drawSingleCloud(cx, cy, sc, state.cloudColor || '#ffeaf4', W);
     }
@@ -28067,6 +28070,7 @@ function createSkyCustomStudio({
   }
   function setStarBrushEnabled(next) {
     starBrushActive = Boolean(next);
+    document.body.classList.toggle('sky-painting-active', open && starBrushActive);
     syncUiControls();
     if (renderer && renderer.domElement) {
       renderer.domElement.style.cursor = starBrushActive ? 'crosshair' : 'grab';
@@ -30317,6 +30321,12 @@ if (btnPhotoMode) {
     }
   });
 }
+function withTimeout(promise, ms) {
+  return Promise.race([
+    Promise.resolve(promise).catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), ms))
+  ]);
+}
 async function toggleMobileLandscapeMode() {
   if (forcedLandscapeActive || document.fullscreenElement) {
     forcedLandscapeActive = false;
@@ -30326,9 +30336,8 @@ async function toggleMobileLandscapeMode() {
       if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
     } catch {
     }
-    try {
-      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
-    } catch {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await withTimeout(document.exitFullscreen(), 350);
     }
     handleViewportResize();
     if (btnMobileLandscape) {
@@ -30339,42 +30348,35 @@ async function toggleMobileLandscapeMode() {
     return;
   }
   const wasPortrait = window.innerHeight >= window.innerWidth;
-  try {
-    const docEl = document.documentElement;
-    if (!document.fullscreenElement && docEl.requestFullscreen) {
-      await docEl.requestFullscreen();
-    }
-  } catch {
+  const docEl = document.documentElement;
+  if (!document.fullscreenElement && docEl.requestFullscreen) {
+    await withTimeout(docEl.requestFullscreen(), 350);
   }
-  try {
-    if (screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock('landscape');
-    }
-  } catch {
+  if (screen.orientation && screen.orientation.lock) {
+    await withTimeout(screen.orientation.lock('landscape'), 350);
   }
-  setTimeout(() => {
-    const stillPortrait = window.innerHeight >= window.innerWidth;
-    if (wasPortrait && stillPortrait) {
-      forcedLandscapeActive = true;
-      document.documentElement.classList.add('forced-landscape-root');
-      document.body.classList.add('forced-landscape-mode');
-      handleViewportResize();
-      if (btnMobileLandscape) {
-        btnMobileLandscape.classList.add('active');
-        btnMobileLandscape.textContent = '📱 退出横屏';
-      }
-      if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
-      showToast('📱 已开启全屏横屏模式！请横持手机体验（再点「退出横屏」可恢复）', 3600);
-    } else {
-      handleViewportResize();
-      if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
-      if (btnMobileLandscape) {
-        btnMobileLandscape.classList.add('active');
-        btnMobileLandscape.textContent = '📱 退出横屏';
-      }
-      showToast('📱 已切换全屏横屏体验！', 2200);
+  await new Promise((r) => setTimeout(r, 120));
+  const stillPortrait = window.innerHeight >= window.innerWidth;
+  if (wasPortrait && stillPortrait) {
+    forcedLandscapeActive = true;
+    document.documentElement.classList.add('forced-landscape-root');
+    document.body.classList.add('forced-landscape-mode');
+    handleViewportResize();
+    if (btnMobileLandscape) {
+      btnMobileLandscape.classList.add('active');
+      btnMobileLandscape.textContent = '📱 退出横屏';
     }
-  }, 220);
+    if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+    showToast('📱 已开启全屏横屏模式！请横持手机体验（再点「退出横屏」可恢复）', 3600);
+  } else {
+    handleViewportResize();
+    if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+    if (btnMobileLandscape) {
+      btnMobileLandscape.classList.add('active');
+      btnMobileLandscape.textContent = '📱 退出横屏';
+    }
+    showToast('📱 已切换全屏横屏体验！', 2200);
+  }
 }
 if (btnMobileLandscape) {
   btnMobileLandscape.addEventListener('click', toggleMobileLandscapeMode);

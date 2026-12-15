@@ -2071,6 +2071,13 @@ if (btnPhotoMode) {
   });
 }
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    Promise.resolve(promise).catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), ms))
+  ]);
+}
+
 async function toggleMobileLandscapeMode() {
   if (forcedLandscapeActive || document.fullscreenElement) {
     forcedLandscapeActive = false;
@@ -2081,10 +2088,8 @@ async function toggleMobileLandscapeMode() {
     } catch {
       // ignore
     }
-    try {
-      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
-    } catch {
-      // ignore
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await withTimeout(document.exitFullscreen(), 350);
     }
     handleViewportResize();
     if (btnMobileLandscape) {
@@ -2096,45 +2101,36 @@ async function toggleMobileLandscapeMode() {
   }
 
   const wasPortrait = window.innerHeight >= window.innerWidth;
-  try {
-    const docEl = document.documentElement;
-    if (!document.fullscreenElement && docEl.requestFullscreen) {
-      await docEl.requestFullscreen();
-    }
-  } catch {
-    // iOS Safari / embedded WebViews may block requestFullscreen; CSS forced landscape handles it!
+  const docEl = document.documentElement;
+  if (!document.fullscreenElement && docEl.requestFullscreen) {
+    await withTimeout(docEl.requestFullscreen(), 350);
   }
-  try {
-    if (screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock('landscape');
-    }
-  } catch {
-    // Fallback to forced CSS rotation below if browser blocks orientation.lock
+  if (screen.orientation && screen.orientation.lock) {
+    await withTimeout(screen.orientation.lock('landscape'), 350);
   }
 
-  setTimeout(() => {
-    const stillPortrait = window.innerHeight >= window.innerWidth;
-    if (wasPortrait && stillPortrait) {
-      forcedLandscapeActive = true;
-      document.documentElement.classList.add('forced-landscape-root');
-      document.body.classList.add('forced-landscape-mode');
-      handleViewportResize();
-      if (btnMobileLandscape) {
-        btnMobileLandscape.classList.add('active');
-        btnMobileLandscape.textContent = '📱 退出横屏';
-      }
-      if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
-      showToast('📱 已开启全屏横屏模式！请横持手机体验（再点「退出横屏」可恢复）', 3600);
-    } else {
-      handleViewportResize();
-      if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
-      if (btnMobileLandscape) {
-        btnMobileLandscape.classList.add('active');
-        btnMobileLandscape.textContent = '📱 退出横屏';
-      }
-      showToast('📱 已切换全屏横屏体验！', 2200);
+  await new Promise((r) => setTimeout(r, 120));
+  const stillPortrait = window.innerHeight >= window.innerWidth;
+  if (wasPortrait && stillPortrait) {
+    forcedLandscapeActive = true;
+    document.documentElement.classList.add('forced-landscape-root');
+    document.body.classList.add('forced-landscape-mode');
+    handleViewportResize();
+    if (btnMobileLandscape) {
+      btnMobileLandscape.classList.add('active');
+      btnMobileLandscape.textContent = '📱 退出横屏';
     }
-  }, 220);
+    if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+    showToast('📱 已开启全屏横屏模式！请横持手机体验（再点「退出横屏」可恢复）', 3600);
+  } else {
+    handleViewportResize();
+    if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+    if (btnMobileLandscape) {
+      btnMobileLandscape.classList.add('active');
+      btnMobileLandscape.textContent = '📱 退出横屏';
+    }
+    showToast('📱 已切换全屏横屏体验！', 2200);
+  }
 }
 
 if (btnMobileLandscape) {

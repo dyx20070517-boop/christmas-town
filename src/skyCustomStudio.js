@@ -151,50 +151,55 @@ export function createSkyCustomStudio({
     const activeColors = state.colors.slice(0, state.colorCount);
     const g = ctx.createLinearGradient(0, 0, 0, H);
 
+    // On an equirectangular sky sphere, H*0.0 is zenith, H*0.50 is geometric horizon,
+    // and H*0.22..0.48 is the main visible sky dome behind the snowy mountains & Cathedral!
     if (activeColors.length === 1) {
       const c0 = activeColors[0];
       if (state.blendMode === 'contrast') {
-        g.addColorStop(0.0, mixHex(c0, '#040714', 0.45));
-        g.addColorStop(0.48, c0);
-        g.addColorStop(0.54, mixHex(c0, '#ffffff', 0.28));
-        g.addColorStop(0.88, c0);
+        g.addColorStop(0.0, mixHex(c0, '#040714', 0.42));
+        g.addColorStop(0.30, c0);
+        g.addColorStop(0.38, mixHex(c0, '#ffffff', 0.34));
+        g.addColorStop(0.52, c0);
         g.addColorStop(1.0, mixHex(c0, '#060a18', 0.5));
       } else {
-        g.addColorStop(0.0, mixHex(c0, '#040816', 0.36));
-        g.addColorStop(0.45, c0);
-        g.addColorStop(0.78, mixHex(c0, '#d8e8ff', 0.16));
+        g.addColorStop(0.0, mixHex(c0, '#040816', 0.38));
+        g.addColorStop(0.32, c0);
+        g.addColorStop(0.49, mixHex(c0, '#d8e8ff', 0.22));
         g.addColorStop(1.0, mixHex(c0, '#091022', 0.35));
       }
     } else if (activeColors.length === 2) {
       const [c0, c1] = activeColors;
       if (state.blendMode === 'contrast') {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.42, c0);
-        g.addColorStop(0.47, mixHex(c0, c1, 0.5));
-        g.addColorStop(0.52, c1);
-        g.addColorStop(0.86, c1);
+        g.addColorStop(0.33, c0);
+        g.addColorStop(0.36, mixHex(c0, c1, 0.5));
+        g.addColorStop(0.39, c1);
+        g.addColorStop(0.56, c1);
         g.addColorStop(1.0, mixHex(c1, '#0c1020', 0.45));
       } else {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.48, mixHex(c0, c1, 0.42));
-        g.addColorStop(0.82, c1);
-        g.addColorStop(1.0, mixHex(c1, c0, 0.25));
+        g.addColorStop(0.24, c0);
+        g.addColorStop(0.46, c1);
+        g.addColorStop(0.60, c1);
+        g.addColorStop(1.0, mixHex(c1, '#091022', 0.42));
       }
     } else {
       const [c0, c1, c2] = activeColors;
       if (state.blendMode === 'contrast') {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.28, c0);
-        g.addColorStop(0.32, c1);
-        g.addColorStop(0.54, c1);
-        g.addColorStop(0.58, c2);
-        g.addColorStop(0.84, c2);
+        g.addColorStop(0.27, c0);
+        g.addColorStop(0.30, c1);
+        g.addColorStop(0.39, c1);
+        g.addColorStop(0.42, c2);
+        g.addColorStop(0.55, c2);
         g.addColorStop(1.0, mixHex(c2, '#0b1020', 0.42));
       } else {
         g.addColorStop(0.0, c0);
-        g.addColorStop(0.40, c1);
-        g.addColorStop(0.78, c2);
-        g.addColorStop(1.0, mixHex(c2, '#0c1428', 0.35));
+        g.addColorStop(0.20, c0);
+        g.addColorStop(0.35, c1);
+        g.addColorStop(0.48, c2);
+        g.addColorStop(0.60, c2);
+        g.addColorStop(1.0, mixHex(c2, '#0c1428', 0.38));
       }
     }
 
@@ -238,7 +243,7 @@ export function createSkyCustomStudio({
     for (let i = 0; i < count; i++) {
       const sBase = state.cloudSeed * 37.1 + i * 19.37;
       const cx = seededRand(sBase + 1) * W;
-      const cy = H * (0.16 + seededRand(sBase + 2) * 0.42);
+      const cy = H * (0.22 + seededRand(sBase + 2) * 0.22);
       const sc = (0.72 + seededRand(sBase + 3) * 0.78) * (state.cloudScale || 1.0);
       drawSingleCloud(cx, cy, sc, state.cloudColor || '#ffeaf4', W);
     }
@@ -369,6 +374,7 @@ export function createSkyCustomStudio({
 
   function setStarBrushEnabled(next) {
     starBrushActive = Boolean(next);
+    document.body.classList.toggle('sky-painting-active', open && starBrushActive);
     syncUiControls();
     if (renderer && renderer.domElement) {
       renderer.domElement.style.cursor = starBrushActive ? 'crosshair' : 'grab';

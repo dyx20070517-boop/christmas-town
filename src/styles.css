@@ -3544,6 +3544,13 @@ body.photo-camera-active #hover-tooltip {
   pointer-events: none !important;
 }
 
+body.sky-painting-active .hud-top,
+body.sky-painting-active .hud-bottom,
+body.sky-painting-active #hover-tooltip {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* =========================================================================
    IN-GAME PHOTO CAMERA HUD (SELFIE + SCENIC + FILTERS + POLAROID)
    ========================================================================= */
@@ -3852,7 +3859,7 @@ body.photo-camera-active #hover-tooltip {
    ========================================================================= */
 .mobile-landscape-banner {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(56px, calc(env(safe-area-inset-top) + 44px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 49;
