@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612152355" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612160020" />
   <script type="importmap">
     {
       "imports": {
@@ -143,6 +143,8 @@
       <button class="nav-pill" data-world="gingerbread">🍪 姜饼屋</button>
       <button class="nav-pill" data-world="cabin">🔥 温暖小屋</button>
       <button id="btn-enter-nicecream" class="nav-pill" type="button" title="进入 NICE CREAM 蓝调圣诞冰淇淋店体验老爹冰淇淋制作">🍦 冰淇淋店</button>
+      <button id="btn-enter-bookshop" class="nav-pill" type="button" title="进入梦想书店，长按书架翻开《帕丁顿熊 1–3》伦敦立体书">📚 梦想书店</button>
+      <button id="btn-ride-coaster" class="nav-pill" type="button" title="第一视角坐上小镇外圈圣诞过山车，穿行发光星光拱门隧道">🎢 坐过山车</button>
       <button id="btn-board-airship" class="nav-pill" type="button" title="第一视角坐上小镇上空飞艇，用摇杆操控飞行轨迹俯瞰全镇与教堂">🎈 坐飞艇</button>
       <button class="nav-pill" data-world="carolStage">📖 故事舞台</button>
       <button class="nav-pill" data-world="snowGlobe">🔮 水晶球世界</button>
@@ -1059,6 +1061,49 @@
     </div>
   </aside>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612152355"></script>
+  <!-- Paddington Bear 1-3 3D Pop-Up Bookshop Overlay -->
+  <section id="bookshop-overlay" class="bookshop-overlay" hidden aria-label="梦想书店帕丁顿熊立体书">
+    <div class="bs-top">
+      <div class="bs-badge">📚 梦想书店 · 帕丁顿熊 1–3 立体书藏馆</div>
+      <button id="btn-bs-close" type="button" class="bs-btn">✕ 返回圣诞小镇</button>
+    </div>
+
+    <div id="bs-lp-ring" class="longpress-ring hidden" aria-hidden="true">
+      <svg viewBox="0 0 64 64">
+        <circle class="lp-track" cx="32" cy="32" r="26" />
+        <circle id="bs-lp-arc" class="lp-progress" cx="32" cy="32" r="26" />
+      </svg>
+      <span class="lp-label">翻开</span>
+    </div>
+
+    <div id="bs-shelf-hint" class="bs-shelf-hint">
+      🐻 长按书架上《帕丁顿熊 1》《帕丁顿熊 2》《帕丁顿熊 3》精装书，即可掉进 3D 伦敦与秘鲁立体世界！
+    </div>
+
+    <div id="bs-popup-bar" class="bs-popup-bar hidden">
+      <div class="bs-popup-info">
+        <div id="bs-book-title" class="bs-book-title">《帕丁顿熊 1 · 初到伦敦》立体书</div>
+        <p id="bs-spread-quote" class="bs-spread-quote">“Please look after this bear.”</p>
+      </div>
+      <div class="bs-popup-actions">
+        <button id="btn-bs-prev" type="button" class="bs-btn">⬅️ 上一页</button>
+        <button id="btn-bs-next" type="button" class="bs-btn">下一页 ➡️</button>
+        <button id="btn-bs-shelf" type="button" class="bs-btn primary">📚 放回书架</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- First-Person Outer-Ring Christmas Roller Coaster Ride HUD -->
+  <section id="coaster-fpv-hud" class="coaster-fpv-hud hidden" aria-label="圣诞过山车第一视角">
+    <div class="coaster-top-bar">
+      <div class="coaster-badge">🎢 圣诞过山车 · 第一视角畅玩外圈星光隧道</div>
+      <div class="coaster-actions">
+        <button id="btn-coaster-speed" type="button" class="coaster-btn">⚡ 速度：1.0x</button>
+        <button id="btn-coaster-exit" type="button" class="coaster-btn danger">✕ 下车返回小镇</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612160020"></script>
 </body>
 </html>

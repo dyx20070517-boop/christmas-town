@@ -740,8 +740,8 @@ export function createLibrairieDesReves(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '📚 梦想书店（Librairie des Rêves）：红砖白框内凹窗、克莱因蓝书橱门面与复古奶油小摩托！'
+    type: 'paddingtonBookshop',
+    label: '📚 梦想书店（双击进店，长按书架翻开《帕丁顿熊 1–3》伦敦立体书！）'
   });
 
   return { w, mesh: m };

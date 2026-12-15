@@ -23,6 +23,7 @@ import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
+import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -2184,6 +2185,76 @@ if (btnSkyStudio) {
   });
 }
 
+// =========================================================================
+// PADDINGTON 1-3 POP-UP BOOKSHOP + OUTER-RING CHRISTMAS ROLLER COASTER POV
+// =========================================================================
+const paddingtonBookshop = createPaddingtonBookshop({
+  haloTexture: haloTex,
+  clientToNdc,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
+const btnEnterBookshop = document.getElementById('btn-enter-bookshop');
+if (btnEnterBookshop) {
+  btnEnterBookshop.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    paddingtonBookshop.open();
+  });
+}
+
+let coasterFpvActive = false;
+const coasterHud = document.getElementById('coaster-fpv-hud');
+const btnRideCoaster = document.getElementById('btn-ride-coaster');
+const btnCoasterSpeed = document.getElementById('btn-coaster-speed');
+const btnCoasterExit = document.getElementById('btn-coaster-exit');
+const coasterSavedPos = new THREE.Vector3();
+const coasterSavedTarget = new THREE.Vector3();
+const _coasterFpPos = new THREE.Vector3();
+const _coasterFpLook = new THREE.Vector3();
+const coasterSpeeds = [1.0, 1.5, 2.0, 0.65];
+let coasterSpeedIdx = 0;
+
+function enterCoasterFpv() {
+  if (coasterFpvActive || !worldUnlocked) return;
+  if (currentWorld !== 'town') enterWorld('town');
+  coasterSavedPos.copy(camera.position);
+  coasterSavedTarget.copy(controls.target);
+  camTransition = null;
+  coasterFpvActive = true;
+  document.body.classList.add('pure-view-mode');
+  if (coasterHud) coasterHud.classList.remove('hidden');
+  playMagicChime();
+  showToast('🎢 已坐上圣诞过山车第一视角！即将俯冲小镇广场并穿行外圈星光拱门隧道～', 4200);
+}
+
+function exitCoasterFpv() {
+  if (!coasterFpvActive) return;
+  coasterFpvActive = false;
+  document.body.classList.remove('pure-view-mode');
+  if (coasterHud) coasterHud.classList.add('hidden');
+  flyCameraTo(coasterSavedPos, coasterSavedTarget, 1.25);
+  showToast('🎢 已下车返回圣诞小镇视角～', 2200);
+}
+
+if (btnRideCoaster) {
+  btnRideCoaster.addEventListener('click', () => {
+    if (coasterFpvActive) exitCoasterFpv();
+    else enterCoasterFpv();
+  });
+}
+if (btnCoasterExit) {
+  btnCoasterExit.addEventListener('click', exitCoasterFpv);
+}
+if (btnCoasterSpeed) {
+  btnCoasterSpeed.addEventListener('click', () => {
+    coasterSpeedIdx = (coasterSpeedIdx + 1) % coasterSpeeds.length;
+    const sp = coasterSpeeds[coasterSpeedIdx];
+    townDecor.christmasCoaster?.setSpeedMultiplier(sp);
+    btnCoasterSpeed.textContent = `⚡ 速度：${sp.toFixed(1)}x`;
+  });
+}
+
 // Rotated Touch Orbit & Two-Finger Pinch-Zoom when Forced-Landscape is active
 const rotPointers = new Map();
 let rotLastPinchDist = 0;
@@ -2404,6 +2475,11 @@ window.addEventListener('pointerup', () => {
 });
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
+    if (coasterFpvActive) {
+      e.preventDefault();
+      exitCoasterFpv();
+      return;
+    }
     if (pureViewActive) {
       e.preventDefault();
       exitPureViewMode();
@@ -2685,7 +2761,9 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
     !niceCreamShop.isOpen() &&
-    !airshipFpvActive
+    !paddingtonBookshop.isOpen() &&
+    !airshipFpvActive &&
+    !coasterFpvActive
   ) {
     const hitMeta = getHitMeta(e.clientX, e.clientY);
     if (hitMeta && (hitMeta.type === 'fairyLamp' || hitMeta.type === 'animalChairlift')) {
@@ -2766,7 +2844,9 @@ renderer.domElement.addEventListener('click', (e) => {
     skiJumpGame.isOpen() ||
     underwaterWorld.isOpen() ||
     typewriterTown.isOpen() ||
-    niceCreamShop.isOpen()
+    niceCreamShop.isOpen() ||
+    paddingtonBookshop.isOpen() ||
+    coasterFpvActive
   ) {
     return;
   }
@@ -3012,6 +3092,18 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
 
+  if (meta.type === 'paddingtonBookshop') {
+    playMagicChime();
+    paddingtonBookshop.open();
+    return;
+  }
+
+  if (meta.type === 'christmasCoaster') {
+    if (coasterFpvActive) exitCoasterFpv();
+    else enterCoasterFpv();
+    return;
+  }
+
   if (meta.type === 'townAirship') {
     const lbl = townDecor.townAirship.toggleStyle();
     syncAirshipStyleBtn();
@@ -3099,7 +3191,7 @@ function handleDoubleAction(clientX, clientY) {
 let lastDoubleFireTs = 0;
 
 function fireDoubleActionOnce(clientX, clientY) {
-  if (pureViewActive || skyStudio.isPainting() || photoCamera.isOpen()) return;
+  if (pureViewActive || skyStudio.isPainting() || photoCamera.isOpen() || paddingtonBookshop.isOpen() || coasterFpvActive) return;
   const now = Date.now();
   if (now - lastDoubleFireTs < 300) return;
   lastDoubleFireTs = now;
@@ -3145,6 +3237,7 @@ function handleViewportResize() {
   skiJumpGame.resize();
   underwaterWorld.resize();
   niceCreamShop.resize();
+  paddingtonBookshop.resize();
   if (composer) {
     composer.setSize(sz.width, sz.height);
     if (bloomPass) {
@@ -3228,6 +3321,10 @@ function animate(nowTs) {
     niceCreamShop.render(renderer, dt, elapsed);
     return;
   }
+  if (paddingtonBookshop.isOpen()) {
+    paddingtonBookshop.render(renderer, dt, elapsed);
+    return;
+  }
 
   // Track whether camera is currently orbiting/damping so hover raycasting stays 0ms during motion
   cameraIsMoving = camera.position.distanceToSquared(lastCamPosForHover) > 1e-6;
@@ -3268,7 +3365,7 @@ function animate(nowTs) {
   }
 
   const tpActive = thirdPerson.isActive();
-  const anyFpv = trainFpvActive || airshipFpvActive || Boolean(carouselFpvActive);
+  const anyFpv = trainFpvActive || airshipFpvActive || coasterFpvActive || Boolean(carouselFpvActive);
   controls.enabled =
     worldUnlocked &&
     !magicActive &&
@@ -3277,6 +3374,7 @@ function animate(nowTs) {
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
     !niceCreamShop.isOpen() &&
+    !paddingtonBookshop.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !skyStudio.isPainting() &&
@@ -3315,6 +3413,12 @@ function animate(nowTs) {
     if (treeAndGifts.getTrainCabCameraPose(_trainCabPos, _trainCabLook)) {
       camera.position.lerp(_trainCabPos, Math.min(1, dt * 16));
       controls.target.lerp(_trainCabLook, Math.min(1, dt * 16));
+      camera.lookAt(controls.target);
+    }
+  } else if (coasterFpvActive) {
+    if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook)) {
+      camera.position.lerp(_coasterFpPos, Math.min(1, dt * 16));
+      controls.target.lerp(_coasterFpLook, Math.min(1, dt * 16));
       camera.lookAt(controls.target);
     }
   } else if (airshipFpvActive) {

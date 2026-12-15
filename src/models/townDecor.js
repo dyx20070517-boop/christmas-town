@@ -14,6 +14,7 @@ import { createSeasideWorld } from './seasideWorld.js';
 import { createTownAirship } from './townAirship.js';
 import { createGothicInfinityCathedral } from './gothicCathedral.js';
 import { createBaroqueManor } from './baroqueManor.js';
+import { createChristmasRollerCoaster } from './christmasRollerCoaster.js';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -89,6 +90,10 @@ export function createTownDecor(haloTexture, snowTexture) {
   // Dual-Style Pilotable Fantasy Town Airship gliding above Christmas Town!
   const townAirship = createTownAirship(haloTexture);
   group.add(townAirship.group);
+
+  // Outer-Ring Christmas Roller Coaster encircling the entire town with Garland Arch Tunnel!
+  const christmasCoaster = createChristmasRollerCoaster(haloTexture);
+  group.add(christmasCoaster.group);
 
   const skyMoodTexCache = {};
   function buildSkyMoodTexture(moodKey) {
@@ -1610,6 +1615,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     seasideWorld.update(dt, elapsed);
     baroqueManor.update(dt, elapsed);
     townAirship.update(dt, elapsed);
+    christmasCoaster.update(dt, elapsed);
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
     // All 4 turn LEFT (-PI/2) in place without overlapping, march clockwise around town
@@ -1853,6 +1859,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     gothicCathedral,
     baroqueManor,
     townAirship,
+    christmasCoaster,
     update
   };
 }
