@@ -22,6 +22,7 @@ import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
+import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -91,6 +92,39 @@ renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
 container.appendChild(renderer.domElement);
+
+let forcedLandscapeActive = false;
+
+function getLogicalViewportSize() {
+  if (forcedLandscapeActive) {
+    return {
+      width: Math.max(1, window.innerHeight),
+      height: Math.max(1, window.innerWidth)
+    };
+  }
+  return {
+    width: Math.max(1, window.innerWidth),
+    height: Math.max(1, window.innerHeight)
+  };
+}
+
+function clientToNdc(clientX, clientY) {
+  if (forcedLandscapeActive) {
+    const sw = Math.max(1, window.innerWidth);
+    const sh = Math.max(1, window.innerHeight);
+    const lx = clientY;
+    const ly = sw - clientX;
+    return {
+      x: (lx / sh) * 2 - 1,
+      y: -(ly / sw) * 2 + 1
+    };
+  }
+  const rect = renderer.domElement.getBoundingClientRect();
+  return {
+    x: ((clientX - rect.left) / rect.width) * 2 - 1,
+    y: -((clientY - rect.top) / rect.height) * 2 + 1
+  };
+}
 
 // Procedural PMREM environment map for rich metallic highlights on bells, baubles & snow globe glass
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -2037,27 +2071,77 @@ if (btnPhotoMode) {
   });
 }
 
-async function enterMobileLandscapeFullscreen() {
+async function toggleMobileLandscapeMode() {
+  if (forcedLandscapeActive || document.fullscreenElement) {
+    forcedLandscapeActive = false;
+    document.documentElement.classList.remove('forced-landscape-root');
+    document.body.classList.remove('forced-landscape-mode');
+    try {
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    } catch {
+      // ignore
+    }
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    } catch {
+      // ignore
+    }
+    handleViewportResize();
+    if (btnMobileLandscape) {
+      btnMobileLandscape.classList.remove('active');
+      btnMobileLandscape.textContent = '📱 横屏';
+    }
+    showToast('📱 已恢复正常屏幕方向～', 2000);
+    return;
+  }
+
+  const wasPortrait = window.innerHeight >= window.innerWidth;
   try {
     const docEl = document.documentElement;
     if (!document.fullscreenElement && docEl.requestFullscreen) {
       await docEl.requestFullscreen();
     }
+  } catch {
+    // iOS Safari / embedded WebViews may block requestFullscreen; CSS forced landscape handles it!
+  }
+  try {
     if (screen.orientation && screen.orientation.lock) {
       await screen.orientation.lock('landscape');
     }
-    if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
-    showToast('📱 已开启全屏横屏体验！', 2200);
   } catch {
-    showToast('📱 请开启手机自动旋转并横持手机，即可全屏横屏游玩～', 3200);
+    // Fallback to forced CSS rotation below if browser blocks orientation.lock
   }
+
+  setTimeout(() => {
+    const stillPortrait = window.innerHeight >= window.innerWidth;
+    if (wasPortrait && stillPortrait) {
+      forcedLandscapeActive = true;
+      document.documentElement.classList.add('forced-landscape-root');
+      document.body.classList.add('forced-landscape-mode');
+      handleViewportResize();
+      if (btnMobileLandscape) {
+        btnMobileLandscape.classList.add('active');
+        btnMobileLandscape.textContent = '📱 退出横屏';
+      }
+      if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+      showToast('📱 已开启全屏横屏模式！请横持手机体验（再点「退出横屏」可恢复）', 3600);
+    } else {
+      handleViewportResize();
+      if (mobileLandscapeBanner) mobileLandscapeBanner.classList.add('hidden');
+      if (btnMobileLandscape) {
+        btnMobileLandscape.classList.add('active');
+        btnMobileLandscape.textContent = '📱 退出横屏';
+      }
+      showToast('📱 已切换全屏横屏体验！', 2200);
+    }
+  }, 220);
 }
 
 if (btnMobileLandscape) {
-  btnMobileLandscape.addEventListener('click', enterMobileLandscapeFullscreen);
+  btnMobileLandscape.addEventListener('click', toggleMobileLandscapeMode);
 }
 if (btnMobileBannerGo) {
-  btnMobileBannerGo.addEventListener('click', enterMobileLandscapeFullscreen);
+  btnMobileBannerGo.addEventListener('click', toggleMobileLandscapeMode);
 }
 if (btnMobileBannerClose && mobileLandscapeBanner) {
   btnMobileBannerClose.addEventListener('click', () => {
@@ -2067,6 +2151,110 @@ if (btnMobileBannerClose && mobileLandscapeBanner) {
 if (mobileLandscapeBanner) {
   mobileLandscapeBanner.classList.remove('hidden');
 }
+
+// =========================================================================
+// CUSTOM SKY STUDIO (`🎨 自定义天空`: 1-3 色调色板 + 云朵 + 3D 星星笔刷)
+// =========================================================================
+const skyStudio = createSkyCustomStudio({
+  camera,
+  renderer,
+  townDecor,
+  clientToNdc,
+  onBeforeApply: () => stopDayCycleMode(),
+  onApplyLighting: ({ topHex, bottomHex, fogHex }) => {
+    const cTop = new THREE.Color(topHex);
+    const cBot = new THREE.Color(bottomHex);
+    const cFog = new THREE.Color(fogHex);
+    scene.fog.color.copy(cFog);
+    hemiLight.color.copy(cTop).lerp(new THREE.Color(0xffffff), 0.35);
+    hemiLight.groundColor.copy(cBot).lerp(new THREE.Color(0x2a3554), 0.55);
+    hemiLight.intensity = 1.08;
+    moonDirLight.color.copy(cBot).lerp(new THREE.Color(0xfff0d4), 0.55);
+    moonDirLight.intensity = 1.25;
+    warmFill.color.copy(cBot).lerp(new THREE.Color(0xffcfa0), 0.45);
+    warmFill.intensity = 0.72;
+    const skyMoodBtn = document.getElementById('btn-sky-mood');
+    if (skyMoodBtn) skyMoodBtn.textContent = '🎨 自定义天色';
+  },
+  showToast
+});
+skyStudio.applySavedIfAny();
+
+const btnSkyStudio = document.getElementById('btn-sky-studio');
+if (btnSkyStudio) {
+  btnSkyStudio.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    skyStudio.toggle();
+  });
+}
+
+// Rotated Touch Orbit & Two-Finger Pinch-Zoom when Forced-Landscape is active
+const rotPointers = new Map();
+let rotLastPinchDist = 0;
+const _rotSpherical = new THREE.Spherical();
+const _rotOffset = new THREE.Vector3();
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (!forcedLandscapeActive || skyStudio.isPainting() || thirdPerson.isActive() || photoCamera.isSelfieMode()) return;
+  rotPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (rotPointers.size === 2) {
+    const pts = Array.from(rotPointers.values());
+    rotLastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!forcedLandscapeActive || !rotPointers.has(e.pointerId)) return;
+  if (skyStudio.isPainting() || thirdPerson.isActive() || photoCamera.isSelfieMode()) {
+    rotPointers.clear();
+    return;
+  }
+  const prev = rotPointers.get(e.pointerId);
+  const dx = e.clientY - prev.y;
+  const dy = -(e.clientX - prev.x);
+  rotPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (rotPointers.size === 1) {
+    const sz = getLogicalViewportSize();
+    _rotOffset.copy(camera.position).sub(controls.target);
+    _rotSpherical.setFromVector3(_rotOffset);
+    _rotSpherical.theta -= (2 * Math.PI * dx) / Math.max(200, sz.height);
+    _rotSpherical.phi = THREE.MathUtils.clamp(
+      _rotSpherical.phi - (2 * Math.PI * dy) / Math.max(200, sz.height),
+      controls.minPolarAngle || 0.12,
+      controls.maxPolarAngle || Math.PI * 0.495
+    );
+    _rotOffset.setFromSpherical(_rotSpherical);
+    camera.position.copy(controls.target).add(_rotOffset);
+    camera.lookAt(controls.target);
+  } else if (rotPointers.size === 2) {
+    const pts = Array.from(rotPointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (rotLastPinchDist > 5 && dist > 5) {
+      const scale = rotLastPinchDist / dist;
+      _rotOffset.copy(camera.position).sub(controls.target);
+      _rotSpherical.setFromVector3(_rotOffset);
+      _rotSpherical.radius = THREE.MathUtils.clamp(
+        _rotSpherical.radius * scale,
+        controls.minDistance || 2.0,
+        controls.maxDistance || 380
+      );
+      _rotOffset.setFromSpherical(_rotSpherical);
+      camera.position.copy(controls.target).add(_rotOffset);
+      camera.lookAt(controls.target);
+    }
+    rotLastPinchDist = dist;
+  }
+});
+
+window.addEventListener('pointerup', (e) => {
+  rotPointers.delete(e.pointerId);
+  if (rotPointers.size < 2) rotLastPinchDist = 0;
+});
+window.addEventListener('pointercancel', (e) => {
+  rotPointers.delete(e.pointerId);
+  rotLastPinchDist = 0;
+});
 
 const ncEntryBtn = document.getElementById('btn-enter-nicecream');
 if (ncEntryBtn) {
@@ -2269,9 +2457,9 @@ function getInteractiveRaycastMeshes(worldKey) {
 }
 
 function getHitResult(clientX, clientY, hoverOnly = false) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  const ndc = clientToNdc(clientX, clientY);
+  pointer.x = ndc.x;
+  pointer.y = ndc.y;
   raycaster.setFromCamera(pointer, camera);
 
   const targets = hoverOnly ? getInteractiveRaycastMeshes(currentWorld) : getActiveRaycastTargets();
@@ -2469,6 +2657,10 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
 renderer.domElement.addEventListener('pointerdown', (e) => {
   pointerDownPos = { x: e.clientX, y: e.clientY };
   tooltipEl.classList.add('hidden');
+  if (skyStudio.isPainting()) {
+    isDraggingCamera = false;
+    return;
+  }
   if (worldUnlocked && pureViewActive) {
     startLongPressWatch('restorePureMode', 0, e.clientX, e.clientY);
     isDraggingCamera = true;
@@ -2571,6 +2763,7 @@ renderer.domElement.addEventListener('click', (e) => {
   if (
     !worldUnlocked ||
     pureViewActive ||
+    skyStudio.isPainting() ||
     photoCamera.isOpen() ||
     sceneBuilder.isEnabled() ||
     umbrellaSnow.isOpen() ||
@@ -2910,7 +3103,7 @@ function handleDoubleAction(clientX, clientY) {
 let lastDoubleFireTs = 0;
 
 function fireDoubleActionOnce(clientX, clientY) {
-  if (pureViewActive || photoCamera.isOpen()) return;
+  if (pureViewActive || skyStudio.isPainting() || photoCamera.isOpen()) return;
   const now = Date.now();
   if (now - lastDoubleFireTs < 300) return;
   lastDoubleFireTs = now;
@@ -2941,23 +3134,35 @@ renderer.domElement.addEventListener('dblclick', (e) => {
 // =========================================================================
 // RESIZE & ANIMATION LOOP
 // =========================================================================
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+function handleViewportResize() {
+  // If user physically rotated phone into landscape, turn off CSS forced rotation cleanly!
+  if (forcedLandscapeActive && window.innerWidth > window.innerHeight) {
+    forcedLandscapeActive = false;
+    document.documentElement.classList.remove('forced-landscape-root');
+    document.body.classList.remove('forced-landscape-mode');
+  }
+  const sz = getLogicalViewportSize();
+  camera.aspect = sz.width / sz.height;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(getOptimalPixelRatio());
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(sz.width, sz.height);
   skiJumpGame.resize();
   underwaterWorld.resize();
   niceCreamShop.resize();
   if (composer) {
-    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(sz.width, sz.height);
     if (bloomPass) {
       bloomPass.setSize(
-        Math.max(1, Math.floor(window.innerWidth * 0.5)),
-        Math.max(1, Math.floor(window.innerHeight * 0.5))
+        Math.max(1, Math.floor(sz.width * 0.5)),
+        Math.max(1, Math.floor(sz.height * 0.5))
       );
     }
   }
+}
+
+window.addEventListener('resize', handleViewportResize);
+window.addEventListener('orientationchange', () => {
+  setTimeout(handleViewportResize, 120);
 });
 
 const clock = new THREE.Clock();
@@ -3078,10 +3283,12 @@ function animate(nowTs) {
     !niceCreamShop.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
+    !skyStudio.isPainting() &&
+    !forcedLandscapeActive &&
     !photoCamera.isSelfieMode() &&
     !tpActive &&
     !anyFpv;
-  if (!tpActive && !anyFpv && !photoCamera.isSelfieMode()) {
+  if (!tpActive && !anyFpv && !photoCamera.isSelfieMode() && !forcedLandscapeActive) {
     controls.update();
   }
   photoCamera.update(elapsed);

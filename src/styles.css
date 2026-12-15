@@ -3959,3 +3959,297 @@ body.photo-camera-active #hover-tooltip {
     padding: 0 10px 8px;
   }
 }
+
+/* =========================================================================
+   CUSTOM SKY STUDIO PANEL (PALETTE + CLOUDS + 3D STAR BRUSH)
+   ========================================================================= */
+.sky-studio-panel {
+  position: fixed;
+  top: 66px;
+  left: 16px;
+  z-index: 46;
+  width: min(326px, 90vw);
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(12, 18, 40, 0.88);
+  border: 1px solid rgba(255, 222, 150, 0.45);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+  color: #eef4ff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sky-studio-panel.hidden {
+  display: none !important;
+}
+
+.sky-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sky-panel-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffe7a4;
+}
+
+.sky-close-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f7ff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.sky-section {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sky-row-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffe8b0;
+}
+
+.sky-val-tag {
+  font-size: 11.5px;
+  color: #9be8ff;
+}
+
+.sky-btn-group,
+.sky-preset-row,
+.sky-star-colors {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sky-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 0 2px;
+}
+
+.sky-pill-btn,
+.sky-preset-chip,
+.sky-star-color-btn {
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 28, 56, 0.78);
+  color: #e4eeff;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.sky-pill-btn.active,
+.sky-star-color-btn.active {
+  background: linear-gradient(135deg, #ffd87a, #df8f34);
+  color: #1c1303;
+  border-color: #fff2c2;
+  font-weight: 700;
+}
+
+.sky-color-pickers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sky-color-chip,
+.sky-mini-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(18, 28, 56, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 11.5px;
+  color: #dce8ff;
+  cursor: pointer;
+}
+
+.sky-color-chip.hidden {
+  display: none !important;
+}
+
+.sky-color-chip input[type='color'],
+.sky-mini-color input[type='color'] {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sky-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #d6e4ff;
+}
+
+.sky-slider-row input[type='range'] {
+  flex: 1;
+  min-width: 72px;
+  accent-color: #ffd470;
+}
+
+.sky-brush-toggle {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 224, 145, 0.45);
+  background: rgba(24, 38, 74, 0.85);
+  color: #fff3d2;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sky-brush-toggle.active {
+  background: linear-gradient(135deg, #ffd87a, #e28d30);
+  color: #1b1202;
+  box-shadow: 0 0 18px rgba(255, 214, 102, 0.65);
+}
+
+/* =========================================================================
+   UNIVERSAL FORCED-LANDSCAPE MODE FOR IPHONE / WECHAT / ANDROID PORTRAIT
+   ========================================================================= */
+html.forced-landscape-root,
+html.forced-landscape-root body.forced-landscape-mode {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
+body.forced-landscape-mode {
+  position: fixed !important;
+  top: 0 !important;
+  left: 100vw !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  width: 100dvh !important;
+  height: 100dvw !important;
+  transform-origin: top left !important;
+  transform: rotate(90deg) !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+body.forced-landscape-mode #mobile-landscape-banner {
+  display: none !important;
+}
+
+body.forced-landscape-mode .star-dock-btn {
+  top: 8px;
+  right: 10px;
+  padding: 4px 9px 4px 6px;
+}
+
+body.forced-landscape-mode .star-dock-svg {
+  width: 21px;
+  height: 21px;
+}
+
+body.forced-landscape-mode .hud-top {
+  padding: 6px 10px;
+  gap: 6px;
+}
+
+body.forced-landscape-mode .brand-badge {
+  padding: 5px 10px;
+}
+
+body.forced-landscape-mode .brand-badge h1 {
+  font-size: 14px;
+}
+
+body.forced-landscape-mode .brand-badge p,
+body.forced-landscape-mode .guide-card {
+  display: none !important;
+}
+
+body.forced-landscape-mode .world-nav {
+  max-width: 86%;
+  gap: 5px;
+  padding: 4px 8px;
+}
+
+body.forced-landscape-mode .nav-pill {
+  padding: 4px 9px;
+  font-size: 11.5px;
+}
+
+body.forced-landscape-mode .hud-bottom {
+  padding: 6px 10px;
+  justify-content: center;
+}
+
+body.forced-landscape-mode .bottom-actions {
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+body.forced-landscape-mode .btn-ghost,
+body.forced-landscape-mode .btn-secondary,
+body.forced-landscape-mode .btn-primary {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+body.forced-landscape-mode .sky-studio-panel {
+  top: 46px;
+  left: 10px;
+  width: 295px;
+  max-height: calc(100vw - 92px);
+}
+
+body.forced-landscape-mode .photo-camera-hud {
+  padding: 8px 14px;
+}
+
+body.forced-landscape-mode .cam-shutter-btn {
+  width: 52px;
+  height: 52px;
+}
+
+body.forced-landscape-mode .cam-shutter-inner {
+  font-size: 19px;
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .sky-studio-panel {
+    top: 46px;
+    left: 10px;
+    width: 295px;
+    max-height: calc(100vh - 96px);
+  }
+}

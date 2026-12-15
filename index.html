@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612150340" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612152345" />
   <script type="importmap">
     {
       "imports": {
@@ -252,6 +252,7 @@
       <button id="btn-cabin-cam-mode" class="btn-secondary hidden" title="在编辑视角（可看周围虚空）与室内沉浸视角之间切换">👁️ 切换沉浸视角</button>
       <button id="btn-open-photos" class="btn-secondary hidden">🖼️ 自定义照片</button>
       <button id="btn-sky-mood" class="btn-ghost" title="切换圣诞小镇光影氛围：蓝调雪夜 / 粉红晚霞 / 蓝橙撞色落日 / 极光星夜 / 暖金晨雪">🌌 蓝调雪夜</button>
+      <button id="btn-sky-studio" class="btn-ghost" title="打开调色板自定义1-3色天空渐变/撞色、添加云朵并用星星笔刷点缀夜空">🎨 自定义天空</button>
       <button id="btn-day-cycle" class="btn-ghost" title="开启或关闭24小时日出到日落与星夜循环模拟">🌅 模拟一天：关</button>
       <button id="btn-town-ambience" class="btn-ghost" title="开启或关闭小镇八音盒音乐、落雪声与微微风声">🎵 音乐风雪：关</button>
       <button id="btn-toggle-snow" class="btn-ghost" title="切换雪花强度">❄️ 飘雪</button>
@@ -973,6 +974,91 @@
     </div>
   </div>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612150340"></script>
+  <!-- Custom Sky Studio Panel (1-3 Color Palette, Contrast/Gradient, Clouds & 3D Star Brush) -->
+  <aside id="sky-studio-panel" class="sky-studio-panel hidden" aria-label="自定义天空工作室">
+    <div class="sky-panel-header">
+      <div class="sky-panel-title">🎨 自定义天空工坊</div>
+      <button id="btn-sky-studio-close" type="button" class="sky-close-btn" aria-label="关闭自定义天空面板">✕</button>
+    </div>
+
+    <div class="sky-section">
+      <div class="sky-row-label">🎨 调色板（1–3色）与混合方式</div>
+      <div class="sky-btn-group">
+        <button type="button" class="sky-pill-btn sky-count-btn" data-count="1">1色</button>
+        <button type="button" class="sky-pill-btn sky-count-btn active" data-count="2">2色</button>
+        <button type="button" class="sky-pill-btn sky-count-btn" data-count="3">3色</button>
+        <span class="sky-divider"></span>
+        <button type="button" class="sky-pill-btn sky-blend-btn active" data-blend="gradient">🌈 渐变</button>
+        <button type="button" class="sky-pill-btn sky-blend-btn" data-blend="contrast">⚡ 撞色对比</button>
+      </div>
+      <div class="sky-color-pickers">
+        <label id="sky-color-wrap-1" class="sky-color-chip">
+          <span>天顶</span>
+          <input id="sky-color-1" type="color" value="#162658" />
+        </label>
+        <label id="sky-color-wrap-2" class="sky-color-chip">
+          <span>天腰/底</span>
+          <input id="sky-color-2" type="color" value="#d6689c" />
+        </label>
+        <label id="sky-color-wrap-3" class="sky-color-chip hidden">
+          <span>地平线</span>
+          <input id="sky-color-3" type="color" value="#ffb678" />
+        </label>
+      </div>
+      <div class="sky-preset-row">
+        <button type="button" class="sky-preset-chip" data-preset-id="blueOrange">蓝橙撞色</button>
+        <button type="button" class="sky-preset-chip" data-preset-id="auroraRose">极光粉紫</button>
+        <button type="button" class="sky-preset-chip" data-preset-id="iceBlue">冰蓝雪境</button>
+        <button type="button" class="sky-preset-chip" data-preset-id="roseGold">玫瑰金暮</button>
+        <button type="button" class="sky-preset-chip" data-preset-id="deepNight">午夜星海</button>
+      </div>
+    </div>
+
+    <div class="sky-section">
+      <div class="sky-row-label">
+        <span>☁️ 立体云朵</span>
+        <span id="sky-cloud-count-val" class="sky-val-tag">10朵</span>
+      </div>
+      <div class="sky-slider-row">
+        <span>数量</span>
+        <input id="sky-cloud-count" type="range" min="0" max="28" step="1" value="10" />
+      </div>
+      <div class="sky-slider-row">
+        <span>大小</span>
+        <input id="sky-cloud-scale" type="range" min="0.6" max="1.8" step="0.1" value="1.0" />
+        <label class="sky-mini-color" title="云朵色调">
+          <span>云色</span>
+          <input id="sky-cloud-color" type="color" value="#ffeaf4" />
+        </label>
+      </div>
+      <div class="sky-btn-group">
+        <button id="btn-sky-cloud-shuffle" type="button" class="sky-pill-btn">🎲 重排/添云</button>
+        <button id="btn-sky-cloud-clear" type="button" class="sky-pill-btn">🧹 清空云朵</button>
+      </div>
+    </div>
+
+    <div class="sky-section">
+      <div class="sky-row-label">✨ 星星笔刷（在天空拖拽点缀星光）</div>
+      <button id="btn-sky-star-brush" type="button" class="sky-brush-toggle">✨ 星星笔刷：关</button>
+      <div class="sky-slider-row">
+        <span>星径</span>
+        <input id="sky-star-size" type="range" min="0.6" max="2.4" step="0.1" value="1.15" />
+      </div>
+      <div class="sky-star-colors">
+        <button type="button" class="sky-star-color-btn active" data-star-color="gold">暖金</button>
+        <button type="button" class="sky-star-color-btn" data-star-color="white">冰白</button>
+        <button type="button" class="sky-star-color-btn" data-star-color="pink">粉樱</button>
+        <button type="button" class="sky-star-color-btn" data-star-color="cyan">极光青</button>
+        <button type="button" class="sky-star-color-btn" data-star-color="rainbow">彩虹星</button>
+      </div>
+      <div class="sky-btn-group">
+        <button id="btn-sky-star-undo" type="button" class="sky-pill-btn">↩️ 撤销一笔</button>
+        <button id="btn-sky-star-clear" type="button" class="sky-pill-btn">🧹 清空星星</button>
+        <button id="btn-sky-apply" type="button" class="sky-pill-btn active">💾 保存天色</button>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612152345"></script>
 </body>
 </html>

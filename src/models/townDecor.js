@@ -332,6 +332,19 @@ export function createTownDecor(haloTexture, snowTexture) {
   // Initialize default Image-6 Milky Way & Moon sky!
   setSkyMood('blueMilkyWay');
 
+  function setCustomSkyTexture(tex, accentHex = 0xffdfa0) {
+    sunOrb.visible = false;
+    if (sunHalo) sunHalo.visible = false;
+    moon.visible = true;
+    if (moonHalo) {
+      moonHalo.visible = true;
+      moonHalo.material.color.setHex(accentHex);
+      moonHalo.scale.set(44, 44, 1);
+    }
+    skyDomeMat.map = tex;
+    skyDomeMat.needsUpdate = true;
+  }
+
   // Dynamic 24-Hour Day-to-Night Simulation Canvas + Keyframe Interpolator (`🌅 模拟一天`)
   const dayCycleCanvas = document.createElement('canvas');
   dayCycleCanvas.width = 256;
@@ -1823,10 +1836,13 @@ export function createTownDecor(haloTexture, snowTexture) {
 
   return {
     group,
+    skyDome,
+    skyDomeMat,
     snowTerrain,
     sculptMeshes: [snowTerrain, ...alpineBackdrop.sculptMeshes],
     toggleSnow,
     setSkyMood,
+    setCustomSkyTexture,
     applyDayCycleTime,
     startParade,
     paradeState,
