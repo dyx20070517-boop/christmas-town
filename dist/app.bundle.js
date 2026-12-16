@@ -28058,11 +28058,18 @@ function createParisianBakery({ onPlayChime, onShowToast } = {}) {
   caseFrameBot.position.y = 0.02;
   const caseFrameTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.04, 0.72), steelMat);
   caseFrameTop.position.set(0, 1.10, -0.10);
-  const caseShelf = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.02, 0.76), glassMat);
+  const caseShelf = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.025, 0.76), glassMat);
   caseShelf.position.set(0, 0.58, -0.04);
   const caseGlassFront = new THREE.Mesh(new THREE.BoxGeometry(2.76, 1.08, 0.02), glassMat);
   caseGlassFront.position.set(0, 0.56, 0.36);
   caseGlassFront.rotation.x = -0.16;
+  [-1.37, 1.37].forEach((px) => {
+    const frontPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.10, 0.05), steelMat);
+    frontPost.position.set(px, 0.55, 0.38);
+    const backPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.10, 0.05), steelMat);
+    backPost.position.set(px, 0.55, -0.44);
+    glassCase.add(frontPost, backPost);
+  });
   glassCase.add(caseFrameBot, caseFrameTop, caseShelf, caseGlassFront);
   bkScene.add(glassCase);
   const espressaGroup = new THREE.Group();
@@ -28095,10 +28102,27 @@ function createParisianBakery({ onPlayChime, onShowToast } = {}) {
     new THREE.CircleGeometry(0.072, 20),
     new THREE.MeshBasicMaterial({ map: createEspressaGaugeTexture() })
   );
-  gaugeFace.position.set(0, 0.58, 0.328);
+  gaugeFace.position.set(0, 0.56, 0.328);
   const gaugeNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.05, 0.005), new THREE.MeshBasicMaterial({ color: 0xb8242a }));
-  gaugeNeedle.position.set(0, 0.58, 0.333);
+  gaugeNeedle.position.set(0, 0.56, 0.333);
   gaugeNeedle.rotation.z = 0.9;
+  const brandCv = document.createElement('canvas');
+  brandCv.width = 256;
+  brandCv.height = 64;
+  const bCtx = brandCv.getContext('2d');
+  bCtx.fillStyle = '#eec96a';
+  bCtx.fillRect(0, 0, 256, 64);
+  bCtx.fillStyle = '#5a3a18';
+  bCtx.font = 'italic bold 38px Georgia, serif';
+  bCtx.textAlign = 'center';
+  bCtx.textBaseline = 'middle';
+  bCtx.fillText('Espressa', 128, 34);
+  const brandPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.32, 0.08),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(brandCv) })
+  );
+  brandPlate.position.set(0, 0.675, 0.326);
+  espressaGroup.add(brandPlate);
   [-0.22, 0.22].forEach((bx) => {
     const brewBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.025, 12), steelMat);
     brewBtn.rotation.x = Math.PI / 2;
@@ -28192,43 +28216,56 @@ function createParisianBakery({ onPlayChime, onShowToast } = {}) {
   const ovenGroup = new THREE.Group();
   ovenGroup.position.set(-4.32, 0, -2.75);
   bkScene.add(ovenGroup);
-  const ovenCab = new THREE.Mesh(createRoundedBoxGeo(1.42, 2.24, 1.38, 0.04, 1), steelMat);
-  ovenCab.position.y = 1.12;
-  const ovenDoorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.92, 1.12), walnutMat);
-  ovenDoorFrame.position.set(0.68, 1.48, 0);
+  const ovenCab = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.22, 1.34), steelMat);
+  ovenCab.position.y = 1.11;
+  const ovenCrown = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 1.38), espressoYellowMat);
+  ovenCrown.position.y = 2.25;
+  const ovenDoorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.94, 1.14), walnutMat);
+  ovenDoorFrame.position.set(0.71, 1.52, 0);
   const ovenWindow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.96, 0.68),
+    new THREE.PlaneGeometry(0.98, 0.72),
     new THREE.MeshStandardMaterial({
-      color: 0xff9b3d,
+      color: 0xffaa48,
       emissive: 0xff6218,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.75,
       transparent: true,
-      opacity: 0.78
+      opacity: 0.86
     })
   );
   ovenWindow.rotation.y = Math.PI / 2;
-  ovenWindow.position.set(0.745, 1.48, 0);
+  ovenWindow.position.set(0.766, 1.52, 0);
+  const ovenHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.84, 10), brassMat);
+  ovenHandle.rotation.x = Math.PI / 2;
+  ovenHandle.position.set(0.81, 1.12, 0);
+  [-0.36, 0, 0.36].forEach((kz) => {
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 12), brassMat);
+    dial.rotation.z = Math.PI / 2;
+    dial.position.set(0.71, 2.06, kz);
+    ovenGroup.add(dial);
+  });
+  const lowerDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 1.10), walnutMat);
+  lowerDoor.position.set(0.70, 0.56, 0);
   const ovenTraySlot = new THREE.Group();
-  ovenTraySlot.position.set(0.25, 1.24, 0);
-  ovenGroup.add(ovenCab, ovenDoorFrame, ovenWindow, ovenTraySlot);
+  ovenTraySlot.position.set(0.55, 1.34, 0);
+  ovenGroup.add(ovenCab, ovenCrown, ovenDoorFrame, ovenWindow, ovenHandle, lowerDoor, ovenTraySlot);
   let wipTrayMesh = null;
   const TRAY_SLOTS = [
-    [-2.05, 1.105, 1.52],
-    [-1.15, 1.105, 1.52],
-    [-0.25, 1.105, 1.52],
-    [0.65, 1.105, 1.52],
-    [1.55, 1.105, 1.52],
-    [2.45, 1.105, 1.52],
-    [3.35, 1.105, 1.52],
-    [1.05, 1.70, -0.39] // Inside Upper Glass Showcase Shelf!
+    [-2.25, 1.105, 1.45],
+    [-1.42, 1.105, 1.45],
+    [-0.58, 1.105, 1.45],
+    [0.26, 1.105, 1.45],
+    [1.10, 1.105, 1.45],
+    [0.25, 1.70, -0.39], // Showcase upper left
+    [1.05, 1.70, -0.39], // Showcase upper center
+    [1.85, 1.70, -0.39]  // Showcase upper right
   ];
   const LATTE_SLOTS = [
-    [-1.75, 1.105, 2.24],
-    [-1.30, 1.105, 2.24],
-    [-0.85, 1.105, 2.24],
-    [-0.40, 1.105, 2.24],
-    [0.05, 1.105, 2.24],
-    [0.50, 1.105, 2.24]
+    [-2.10, 1.105, 2.22],
+    [-1.68, 1.105, 2.22],
+    [-1.26, 1.105, 2.22],
+    [-0.84, 1.105, 2.22],
+    [-0.42, 1.105, 2.22],
+    [0.00, 1.105, 2.22]
   ];
   const displayedTrays = [];
   const displayedLattes = [];
@@ -28257,10 +28294,10 @@ function createParisianBakery({ onPlayChime, onShowToast } = {}) {
   displayedLattes.push({}, {});
   rebuildDisplayMeshes();
   const CAMERA_POSES = {
-    display: { pos: new THREE.Vector3(0.42, 2.74, 4.88), look: new THREE.Vector3(-0.05, 1.32, 0.35), fov: 46 },
+    display: { pos: new THREE.Vector3(0.15, 3.12, 5.18), look: new THREE.Vector3(-0.35, 1.24, 0.30), fov: 48 },
     mix: { pos: new THREE.Vector3(-1.72, 2.28, 0.65), look: new THREE.Vector3(-4.28, 1.30, -0.35), fov: 44 },
-    bake: { pos: new THREE.Vector3(-1.45, 2.08, -2.05), look: new THREE.Vector3(-4.25, 1.38, -2.75), fov: 42 },
-    coffee: { pos: new THREE.Vector3(-1.85, 1.92, 1.24), look: new THREE.Vector3(-1.85, 1.48, -0.35), fov: 39 }
+    bake: { pos: new THREE.Vector3(-1.35, 2.02, -2.08), look: new THREE.Vector3(-3.85, 1.38, -2.75), fov: 44 },
+    coffee: { pos: new THREE.Vector3(-1.62, 2.22, 1.48), look: new THREE.Vector3(-1.65, 1.44, -0.35), fov: 40 }
   };
   let openFlag = false;
   let station = 'display'; // 'display' | 'mix' | 'bake' | 'coffee'

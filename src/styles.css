@@ -5321,8 +5321,8 @@ body.subworld-active .builder-fab {
   position: absolute;
   right: 16px;
   bottom: 18px;
-  width: min(460px, 54vw);
-  padding: 12px 14px;
+  width: min(390px, 40vw);
+  padding: 10px 12px;
   border-radius: 18px;
   background: rgba(255, 249, 239, 0.95);
   border: 1px solid rgba(112, 74, 42, 0.26);
