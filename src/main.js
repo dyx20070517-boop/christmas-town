@@ -2807,10 +2807,16 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     isDraggingCamera = false;
     return;
   }
-  // In Town: long-press streetlamps OR the Giant Christmas Tree Top Star (`打字机敲出夜城`)!
+  // In Town & all outdoor focus presets (e.g. Gingerbread House, Seaside, Carol Stage):
+  // long-press streetlamps, Giant Christmas Tree Top Star, Airship, OR the Christmas Mailbox!
+  const inTownOutdoor =
+    currentWorld === 'town' ||
+    currentWorld === 'gingerbread' ||
+    currentWorld === 'seaside' ||
+    currentWorld === 'carolStage';
   if (
     worldUnlocked &&
-    currentWorld === 'town' &&
+    inTownOutdoor &&
     !sceneBuilder.isEnabled() &&
     !terrainSculptor.isEnabled() &&
     !umbrellaSnow.isOpen() &&

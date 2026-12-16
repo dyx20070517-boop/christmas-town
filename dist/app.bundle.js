@@ -36039,9 +36039,14 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     isDraggingCamera = false;
     return;
   }
+  const inTownOutdoor =
+    currentWorld === 'town' ||
+    currentWorld === 'gingerbread' ||
+    currentWorld === 'seaside' ||
+    currentWorld === 'carolStage';
   if (
     worldUnlocked &&
-    currentWorld === 'town' &&
+    inTownOutdoor &&
     !sceneBuilder.isEnabled() &&
     !terrainSculptor.isEnabled() &&
     !umbrellaSnow.isOpen() &&
