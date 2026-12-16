@@ -5429,3 +5429,91 @@ body.subworld-active .builder-fab {
   background: linear-gradient(90deg, #f3be53, #d8621c);
   transition: width 0.08s linear;
 }
+
+/* ========================================================================= */
+/* TWO-STORY A-FRAME CHRISTMAS WOODEN CABIN DIORAMA OVERLAY                  */
+/* ========================================================================= */
+.aframe-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+  color: #f9eedc;
+  font-family: 'Nunito', 'Noto Sans SC', system-ui, sans-serif;
+}
+
+.aframe-overlay.is-open {
+  pointer-events: auto;
+}
+
+.af-top-bar {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.af-brand {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(48, 28, 16, 0.88);
+  border: 1px solid rgba(255, 212, 138, 0.38);
+  color: #ffebbf;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.af-presets,
+.af-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.af-view-btn,
+.af-btn-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 214, 148, 0.32);
+  background: rgba(42, 26, 17, 0.86);
+  color: #fae9ce;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.af-view-btn.active {
+  background: linear-gradient(135deg, #ebb85e, #c87d28);
+  color: #2b1709;
+  border-color: #ffe8b0;
+}
+
+.af-btn-pill.danger {
+  background: rgba(145, 34, 42, 0.92);
+  color: #fff2f2;
+}
+
+.af-hint-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(34, 21, 14, 0.82);
+  border: 1px solid rgba(255, 212, 140, 0.32);
+  color: #ffe5b3;
+  font-size: 12px;
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

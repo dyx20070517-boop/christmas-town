@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612170220" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612170240" />
   <script type="importmap">
     {
       "imports": {
@@ -144,6 +144,7 @@
       <button class="nav-pill" data-world="cabin">🔥 温暖小屋</button>
       <button id="btn-enter-nicecream" class="nav-pill" type="button" title="进入 NICE CREAM 蓝调圣诞冰淇淋店体验老爹冰淇淋制作">🍦 冰淇淋店</button>
       <button id="btn-enter-bakery" class="nav-pill" type="button" title="进入巴黎烘焙坊，体验搅拌塑形、烘焙甜品与意式拉花咖啡小游戏">🥐 面包房</button>
+      <button id="btn-enter-aframe" class="nav-pill" type="button" title="进入两层复古圣诞三角木屋内部（一楼草莓蛋糕餐桌/粉沙发/红冰箱、二楼阁楼与门廊小熊）">⛺ 三角木屋</button>
       <button id="btn-enter-bookshop" class="nav-pill" type="button" title="进入梦想书店，长按书架翻开《帕丁顿熊 1–3》伦敦立体书">📚 梦想书店</button>
       <button id="btn-enter-cinema" class="nav-pill" type="button" title="进入复古 Electric 红丝绒影院，支持片库管理与双击银幕放映">🎬 复古影院</button>
       <button id="btn-ride-coaster" class="nav-pill" type="button" title="第一视角坐上小镇外圈圣诞过山车，穿行发光星光拱门隧道">🎢 坐过山车</button>
@@ -1282,6 +1283,24 @@
     </aside>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612170220"></script>
+  <!-- Two-Story A-Frame Miniature Christmas Cabin Diorama Overlay -->
+  <section id="aframe-overlay" class="aframe-overlay" hidden aria-label="圣诞三角木屋内部微缩世界">
+    <div class="af-top-bar">
+      <div class="af-brand">⛺ 圣诞三角木屋 · 两层微缩木屋</div>
+      <div class="af-presets">
+        <button type="button" class="af-view-btn active" data-af-view="cutaway">🏠 剖面全景</button>
+        <button type="button" class="af-view-btn" data-af-view="ground">🍰 一楼客厅</button>
+        <button type="button" class="af-view-btn" data-af-view="loft">🛏️ 二楼阁楼</button>
+        <button type="button" class="af-view-btn" data-af-view="porch">⛺ 门廊小熊</button>
+      </div>
+      <div class="af-actions">
+        <button id="btn-af-lights" type="button" class="af-btn-pill">💡 暖灯：温馨全亮</button>
+        <button id="btn-af-close" type="button" class="af-btn-pill danger">✕ 返回小镇</button>
+      </div>
+    </div>
+    <div class="af-hint-pill">拖拽可 360° 旋转观赏 · 滚轮缩放 · 点击屋内的草莓蛋糕 / 红冰箱 / 白水壶 / 门廊小熊互动</div>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612170240"></script>
 </body>
 </html>

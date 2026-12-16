@@ -551,7 +551,7 @@ function buildLatteCupMesh(latteArtTex) {
     new THREE.MeshStandardMaterial({ map: latteArtTex, roughness: 0.35 })
   );
   foam.rotation.x = -Math.PI / 2;
-  foam.position.y = 0.126;
+  foam.position.y = 0.131;
   g.add(saucer, cup, goldRim, handle, foam);
   return g;
 }

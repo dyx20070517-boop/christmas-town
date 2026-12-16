@@ -1757,8 +1757,9 @@ export function createAFrameGlassChalet(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '⛺ 玻璃三角 A 字圣诞木屋：积雪木梁、开启天窗、透明玻璃内暖光星灯与柴火炉灶！'
+    type: 'aFrameCabin',
+    label: '⛺ 圣诞三角木屋（双击进入两层复古微缩木屋内部！）',
+    message: '⛺ 圣诞三角 A 字木屋：【双击】进入两层温暖微缩木屋内部（草莓蛋糕餐桌、粉色沙发、红冰箱、二楼阁楼与门廊小熊沙发）！'
   });
 
   return { w, mesh: m };
