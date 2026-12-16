@@ -126,26 +126,56 @@ function createOilPortraitTexture(isFamilyGroup = false, paletteIdx = 0) {
   c.width = isFamilyGroup ? 512 : 256;
   c.height = isFamilyGroup ? 320 : 384;
   const ctx = c.getContext('2d');
-  const bgs = ['#28201a', '#232820', '#2d1c1d'];
-  const g = ctx.createLinearGradient(0, 0, 0, c.height);
-  g.addColorStop(0, bgs[paletteIdx % bgs.length]);
-  g.addColorStop(1, '#120e0b');
+  const bgs = ['#352920', '#2c3329', '#392324'];
+  const g = ctx.createRadialGradient(c.width * 0.5, c.height * 0.42, 18, c.width * 0.5, c.height * 0.5, c.width * 0.72);
+  g.addColorStop(0, '#5a4633');
+  g.addColorStop(0.55, bgs[paletteIdx % bgs.length]);
+  g.addColorStop(1, '#140f0c');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, c.width, c.height);
 
-  // Painterly classical drapery & highlights
+  // Subtle classical drapery curtain corner in background
+  ctx.fillStyle = 'rgba(118, 28, 34, 0.35)';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(c.width * 0.36, 0);
+  ctx.quadraticCurveTo(c.width * 0.14, c.height * 0.55, 0, c.height * 0.78);
+  ctx.closePath();
+  ctx.fill();
+
   const count = isFamilyGroup ? 4 : 1;
   for (let i = 0; i < count; i++) {
-    const cx = isFamilyGroup ? 92 + i * 108 : 128;
-    const cy = isFamilyGroup ? 132 + (i % 2) * 18 : 140;
-    const robeCols = ['#8e2328', '#334e68', '#c79f59', '#516b53'];
-    ctx.fillStyle = robeCols[(i + paletteIdx) % robeCols.length];
+    const cx = isFamilyGroup ? 94 + i * 108 : 128;
+    const cy = isFamilyGroup ? 136 + (i % 2) * 16 : 138;
+    const robeCols = ['#7c2026', '#2c445c', '#a88448', '#425b46'];
+    const col = robeCols[(i + paletteIdx) % robeCols.length];
+
+    // Broad classical coat shoulders & draped gown silhouette
+    ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 88, 36, 78, 0, 0, Math.PI * 2);
+    ctx.moveTo(cx - 46, cy + 165);
+    ctx.quadraticCurveTo(cx - 48, cy + 44, cx, cy + 28);
+    ctx.quadraticCurveTo(cx + 48, cy + 44, cx + 46, cy + 165);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#e7c9a9';
+
+    // Regency ivory cravat / lace collar highlight
+    ctx.fillStyle = '#efe5d0';
     ctx.beginPath();
-    ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+    ctx.moveTo(cx - 12, cy + 26);
+    ctx.lineTo(cx, cy + 64);
+    ctx.lineTo(cx + 12, cy + 26);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shaded portrait head & hair
+    ctx.fillStyle = '#2d1e15';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 6, 23, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2be9a';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 18, 22, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   const tex = new THREE.CanvasTexture(c);
@@ -553,7 +583,32 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = 
     stairGroup.add(tread, runner);
   }
 
-  // Inner Open Staircase Balustrade + Newel Posts + Handrail
+  // Inner Open Staircase Balustrade + Sloped Stringer Carriage Beams + Supporting Columns + Balusters
+  const lowLen = Math.hypot(4.6, 2.2);
+  const lowAng = Math.atan2(2.2, 4.6);
+  [4.62, 6.58].forEach((sx) => {
+    const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, lowLen + 0.35), walnutMat);
+    stringer.position.set(sx, 1.02, 0.3);
+    stringer.rotation.x = lowAng;
+    stairGroup.add(stringer);
+  });
+
+  const upLen = Math.hypot(2.6, 2.15);
+  const upAng = Math.atan2(2.15, 2.6);
+  [-3.12, -4.88].forEach((sz) => {
+    const uStringer = new THREE.Mesh(new THREE.BoxGeometry(upLen + 0.35, 0.32, 0.14), walnutMat);
+    uStringer.position.set(3.32, 3.16, sz);
+    uStringer.rotation.z = -upAng;
+    stairGroup.add(uStringer);
+  });
+
+  // Landing corner support pillars grounded cleanly to Floor 1 (`y = 0..2.1`)
+  [[4.65, -2.15], [4.65, -4.85]].forEach(([px, pz]) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 2.12, 12), walnutMat);
+    col.position.set(px, 1.06, pz);
+    stairGroup.add(col);
+  });
+
   const postBottom = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.08, 0.18), walnutMat);
   postBottom.position.set(4.62, 0.54, 2.7);
   const postTurn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.08, 0.18), walnutMat);
@@ -563,11 +618,25 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = 
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lowerRailPts), 8, 0.055, 8, false),
     walnutMat
   );
+  for (let i = 1; i < 10; i += 2) {
+    const sy = (i + 0.5) * 0.22;
+    const sz = 2.6 - i * 0.46;
+    const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.92, 8), ivoryMat);
+    bal.position.set(4.62, sy + 0.46, sz);
+    stairGroup.add(bal);
+  }
   const upperRailPts = [new THREE.Vector3(4.62, 3.16, -3.1), new THREE.Vector3(2.0, 5.32, -3.1)];
   const upperHandrail = new THREE.Mesh(
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3(upperRailPts), 8, 0.055, 8, false),
     walnutMat
   );
+  for (let i = 1; i < 10; i += 2) {
+    const sy = 2.2 + (i + 0.5) * 0.215;
+    const sx = 4.55 - i * 0.27;
+    const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 0.92, 8), ivoryMat);
+    bal.position.set(sx, sy + 0.46, -3.1);
+    stairGroup.add(bal);
+  }
   stairGroup.add(postBottom, postTurn, lowerHandrail, upperHandrail);
 
   // =========================================================================
@@ -654,13 +723,26 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = 
   upperHearth.position.set(-0.3, 4.35, -6.72);
   const uMantel = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.62, 0.44), whiteMarbleMat);
   uMantel.position.y = 0.81;
+  const uShelf = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.10, 0.54), whiteMarbleMat);
+  uShelf.position.set(0, 1.65, 0.04);
   const uBox = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.05, 0.25), ironMat);
   uBox.position.set(0, 0.56, 0.14);
   const uFire = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 6), new THREE.MeshBasicMaterial({ color: 0xffa436 }));
   uFire.position.set(0, 0.36, 0.22);
-  const uBust = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), whiteMarbleMat);
-  uBust.position.set(0, 1.88, 0.04);
-  upperHearth.add(uMantel, uBox, uFire, uBust);
+  // Classical marble bust grounded cleanly onto uShelf (y = 1.70 -> 2.15) + brass candlesticks
+  const uBustPed = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.10, 12), whiteMarbleMat);
+  uBustPed.position.set(0, 1.75, 0.05);
+  const uBustShoulders = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), whiteMarbleMat);
+  uBustShoulders.scale.set(1.15, 0.72, 0.7);
+  uBustShoulders.position.set(0, 1.88, 0.05);
+  const uBustHead = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), whiteMarbleMat);
+  uBustHead.position.set(0, 2.06, 0.05);
+  [-0.82, 0.82].forEach((cx) => {
+    const cs = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 0.24, 8), brassMat);
+    cs.position.set(cx, 1.82, 0.06);
+    upperHearth.add(cs);
+  });
+  upperHearth.add(uMantel, uShelf, uBox, uFire, uBustPed, uBustShoulders, uBustHead);
   tagInteractive(upperHearth, {
     type: 'manorFireplace',
     message: '📖 二楼书房壁炉暖火正旺，伴着满墙皮面藏书静度冬夜！'
