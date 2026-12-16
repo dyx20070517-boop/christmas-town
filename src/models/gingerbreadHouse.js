@@ -4,7 +4,13 @@ import {
   createGingerbreadTexture,
   createLatticeIcingRoofTexture
 } from '../textures.js';
-import { createGingerbreadPerson, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js';
+import {
+  createGingerbreadPerson,
+  createVintagePedestalMailbox,
+  mergeStaticMeshes,
+  tagEditable,
+  tagInteractive
+} from './helpers.js?v=202612170130';
 
 /**
  * Rebuilt Gingerbread House faithfully matching Image 1:
@@ -554,132 +560,15 @@ export function createGingerbreadHouse(haloTexture) {
   // =========================================================================
   // IMAGE-4 VINTAGE SAGE-MINT "MERRY CHRISTMAS" PEDESTAL MAILBOX IN FRONT OF GINGERBREAD HOUSE!
   // =========================================================================
-  const mailboxGroup = new THREE.Group();
-  {
-    const mb = mailboxGroup;
-    mb.position.set(-1.58, 0.06, 2.55);
-    mb.rotation.y = 0.25;
-
-    const sageMintMat = new THREE.MeshStandardMaterial({ color: 0xa6c2b7, roughness: 0.46, metalness: 0.18 });
-    const sageDarkMat = new THREE.MeshStandardMaterial({ color: 0x7b9b8e, roughness: 0.5, metalness: 0.22 });
-
-    // Procedural front plate matching Image 4: sage-mint arched face, gold flourish, dark slot, crimson "Merry Christmas" & snowflakes!
-    const mc = document.createElement('canvas');
-    mc.width = 256;
-    mc.height = 256;
-    const mctx = mc.getContext('2d');
-    mctx.fillStyle = '#b4cdc2';
-    mctx.fillRect(0, 0, 256, 256);
-
-    // Subtle vintage distressed border
-    mctx.strokeStyle = '#6f8f82';
-    mctx.lineWidth = 8;
-    mctx.strokeRect(6, 6, 244, 244);
-
-    // Golden scroll flourish above mail slot
-    mctx.strokeStyle = '#c99742';
-    mctx.lineWidth = 5;
-    mctx.beginPath();
-    mctx.moveTo(46, 54);
-    mctx.bezierCurveTo(75, 70, 118, 22, 128, 48);
-    mctx.bezierCurveTo(138, 22, 181, 70, 210, 54);
-    mctx.stroke();
-
-    // Dark recessed mail slot
-    mctx.fillStyle = '#121514';
-    mctx.fillRect(46, 74, 164, 28);
-
-    // Crisp crimson script "Merry Christmas"
-    mctx.fillStyle = '#9e1c24';
-    mctx.textAlign = 'center';
-    mctx.textBaseline = 'middle';
-    mctx.font = 'italic bold 44px Georgia, "Times New Roman", serif';
-    mctx.fillText('Merry', 128, 148);
-    mctx.font = 'italic bold 40px Georgia, "Times New Roman", serif';
-    mctx.fillText('Christmas', 128, 198);
-
-    // Delicate white snowflakes & gold 4-point stars
-    const drawFlake = (fx, fy, r) => {
-      mctx.strokeStyle = '#ffffff';
-      mctx.lineWidth = 2.4;
-      for (let k = 0; k < 3; k++) {
-        const a = (k * Math.PI) / 3;
-        mctx.beginPath();
-        mctx.moveTo(fx - Math.cos(a) * r, fy - Math.sin(a) * r);
-        mctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
-        mctx.stroke();
-      }
-    };
-    drawFlake(34, 146, 11);
-    drawFlake(222, 142, 12);
-    drawFlake(192, 232, 9);
-    mctx.fillStyle = '#d4a24c';
-    [
-      [48, 124], [218, 174], [32, 222], [224, 230]
-    ].forEach(([sx, sy]) => {
-      mctx.beginPath();
-      mctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
-      mctx.fill();
-    });
-
-    const mailboxFaceTex = new THREE.CanvasTexture(mc);
-    mailboxFaceTex.colorSpace = THREE.SRGBColorSpace;
-    const mailboxFaceMat = new THREE.MeshStandardMaterial({ map: mailboxFaceTex, roughness: 0.42, metalness: 0.12 });
-
-    // Turned vintage pedestal base & slender fluted column (Image 4!)
-    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.07, 20), sageMintMat);
-    base1.position.y = 0.035;
-    const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.06, 18), sageDarkMat);
-    base2.position.y = 0.095;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.062, 0.86, 14), sageMintMat);
-    stem.position.y = 0.55;
-    stem.castShadow = true;
-    // Decorative turned collar rings along the post
-    [0.2, 0.3, 0.88].forEach((ry) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 8, 16), sageDarkMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = ry;
-      mb.add(ring);
-    });
-
-    // Arched vintage mailbox head (extruded arched silhouette!)
-    const archShape = new THREE.Shape();
-    archShape.moveTo(-0.26, 0);
-    archShape.lineTo(0.26, 0);
-    archShape.lineTo(0.26, 0.32);
-    archShape.absarc(0, 0.32, 0.26, 0, Math.PI, false);
-    archShape.closePath();
-    const headGeo = new THREE.ExtrudeGeometry(archShape, {
-      depth: 0.24,
-      bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.015,
-      bevelSegments: 2
-    });
-    headGeo.translate(0, 0, -0.12);
-    const headMesh = new THREE.Mesh(headGeo, sageMintMat);
-    headMesh.position.y = 0.96;
-    headMesh.castShadow = true;
-
-    // Front decorated "Merry Christmas" face plate
-    const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), mailboxFaceMat);
-    frontPlate.position.set(0, 1.22, 0.145);
-
-    // Invisible generous hit cylinder so long-pressing the mailbox works effortlessly
-    const mailboxHitMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 1.65, 10),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-    );
-    mailboxHitMesh.position.y = 0.82;
-
-    mb.add(base1, base2, stem, headMesh, frontPlate, mailboxHitMesh);
-    tagInteractive(mb, {
-      type: 'christmasMailbox',
-      label: '📮 圣诞邮筒（长按打开 3D 圣诞明信片）',
-      message: '📮 姜饼屋前的薄荷绿圣诞邮筒：长按邮筒打开 3D 圣诞明信片工坊（挑卡、翻开、写信、贴纸与火漆封装）！'
-    });
-    group.add(mb);
-  }
+  const frontMailbox = createVintagePedestalMailbox({
+    theme: 'sage',
+    mailboxId: 'gingerbread',
+    label: '📮 姜饼屋圣诞邮筒（双击吐信 / 长按进明信片工坊）',
+    message: '📮 姜饼屋前的薄荷绿邮筒：【双击】吐出一封圣诞来信，【长按】打开 3D 圣诞明信片工坊！'
+  });
+  frontMailbox.group.position.set(-1.58, 0.06, 2.55);
+  frontMailbox.group.rotation.y = 0.25;
+  group.add(frontMailbox.group);
 
   // Animation state
   const state = {
@@ -717,7 +606,7 @@ export function createGingerbreadHouse(haloTexture) {
 
   // Batch static gingerbread walls, lattice roof, candy canes, icing; preserve mailbox & animated figures
   mergeStaticMeshes(group, [
-    mailboxGroup,
+    frontMailbox.group,
     doorPivot,
     windowPeeker,
     roofClimber,
@@ -805,12 +694,14 @@ export function createGingerbreadHouse(haloTexture) {
     });
 
     if (state.waveTimer > 0) state.waveTimer = Math.max(0, state.waveTimer - dt);
+    frontMailbox.update(dt, elapsed);
   }
 
   return {
     group,
     doorPivot,
     greeter: bigGreeter,
+    mailbox: frontMailbox,
     state,
     toggleDoorAndGreet,
     waveNow,

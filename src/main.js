@@ -6,8 +6,8 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612170100';
-import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612170100';
+import { createTownDecor } from './models/townDecor.js?v=202612170130';
+import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612170130';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
@@ -3078,7 +3078,11 @@ renderer.domElement.addEventListener('click', (e) => {
       break;
     case 'christmasMailbox':
       playMagicChime();
-      showToast('📮 【长按】姜饼屋前的圣诞邮筒约 0.7 秒，即可进入「3D 圣诞明信片工坊」挑卡、翻开写信并盖火漆印章！', 5000);
+      showToast('📮 【双击】邮筒会咔嗒吐出一封火漆圣诞来信；【长按】可打开「3D 圣诞明信片工坊」！', 5000);
+      break;
+    case 'spitLetter':
+      playMagicChime();
+      christmasPostcards.open();
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -3174,6 +3178,17 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'electricCinema') {
     playMagicChime();
     electricCinema.open();
+    return;
+  }
+
+  if (meta.type === 'christmasMailbox') {
+    playPageFlipSound();
+    playMagicChime();
+    const msg =
+      meta.mailboxId === 'town'
+        ? townDecor.redMailbox.spitLetter()
+        : gingerbreadHouse.mailbox.spitLetter();
+    showToast(msg, 4800);
     return;
   }
 

@@ -1384,3 +1384,306 @@ export function mergeStaticMeshes(root, skipList = [], skipMaterials = []) {
     mergeStaticMeshes(sub, skipList, skipMaterials);
   }
 }
+
+/**
+ * Shared Ornate Vintage Pedestal Mailbox with animated 3D wax-sealed letter spit-out.
+ * Used in both sage-mint (Gingerbread House front) and crimson-red (Town front plaza).
+ */
+export function createVintagePedestalMailbox({
+  theme = 'sage',
+  mailboxId = 'gingerbread',
+  label = '📮 复古圣诞邮筒（双击吐信 / 长按进明信片工坊）',
+  message = '📮 复古圣诞邮筒：【双击】吐出一封圣诞来信，【长按】打开 3D 圣诞明信片工坊！'
+} = {}) {
+  const palette =
+    theme === 'crimson'
+      ? {
+          bodyHex: 0xbf242c,
+          darkHex: 0x80151c,
+          faceBg: '#ab1d25',
+          borderHex: '#d9ad54',
+          scrollHex: '#ecc96e',
+          textHex: '#fff6e3',
+          flapGlow: '#f2cf78'
+        }
+      : {
+          bodyHex: 0xa6c2b7,
+          darkHex: 0x7b9b8e,
+          faceBg: '#b4cdc2',
+          borderHex: '#6f8f82',
+          scrollHex: '#c99742',
+          textHex: '#9e1c24',
+          flapGlow: '#d4a24c'
+        };
+
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: palette.bodyHex, roughness: 0.44, metalness: 0.18 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: palette.darkHex, roughness: 0.48, metalness: 0.22 });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf7f9ff, roughness: 0.72, metalness: 0.02 });
+
+  // Procedural front face texture: scroll flourish, dark mail slot, cursive "Merry Christmas", snowflakes & gold stars
+  const mc = document.createElement('canvas');
+  mc.width = 256;
+  mc.height = 256;
+  const mctx = mc.getContext('2d');
+  mctx.fillStyle = palette.faceBg;
+  mctx.fillRect(0, 0, 256, 256);
+
+  mctx.strokeStyle = palette.borderHex;
+  mctx.lineWidth = 8;
+  mctx.strokeRect(6, 6, 244, 244);
+
+  mctx.strokeStyle = palette.scrollHex;
+  mctx.lineWidth = 5;
+  mctx.beginPath();
+  mctx.moveTo(46, 54);
+  mctx.bezierCurveTo(75, 70, 118, 22, 128, 48);
+  mctx.bezierCurveTo(138, 22, 181, 70, 210, 54);
+  mctx.stroke();
+
+  mctx.fillStyle = '#121514';
+  mctx.fillRect(46, 74, 164, 28);
+
+  mctx.fillStyle = palette.textHex;
+  mctx.textAlign = 'center';
+  mctx.textBaseline = 'middle';
+  mctx.font = 'italic bold 44px Georgia, "Times New Roman", serif';
+  mctx.fillText('Merry', 128, 148);
+  mctx.font = 'italic bold 40px Georgia, "Times New Roman", serif';
+  mctx.fillText('Christmas', 128, 198);
+
+  const drawFlake = (fx, fy, r) => {
+    mctx.strokeStyle = '#ffffff';
+    mctx.lineWidth = 2.4;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI) / 3;
+      mctx.beginPath();
+      mctx.moveTo(fx - Math.cos(a) * r, fy - Math.sin(a) * r);
+      mctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
+      mctx.stroke();
+    }
+  };
+  drawFlake(34, 146, 11);
+  drawFlake(222, 142, 12);
+  drawFlake(192, 232, 9);
+  mctx.fillStyle = palette.flapGlow;
+  [
+    [48, 124],
+    [218, 174],
+    [32, 222],
+    [224, 230]
+  ].forEach(([sx, sy]) => {
+    mctx.beginPath();
+    mctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+    mctx.fill();
+  });
+
+  const faceTex = new THREE.CanvasTexture(mc);
+  faceTex.colorSpace = THREE.SRGBColorSpace;
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.42, metalness: 0.12 });
+
+  // Turned pedestal base & slender post
+  const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.07, 20), bodyMat);
+  base1.position.y = 0.035;
+  const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.20, 0.06, 18), trimMat);
+  base2.position.y = 0.095;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.062, 0.86, 14), bodyMat);
+  stem.position.y = 0.55;
+  stem.castShadow = true;
+  group.add(base1, base2, stem);
+
+  [0.2, 0.3, 0.88].forEach((ry) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 8, 16), trimMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = ry;
+    group.add(ring);
+  });
+
+  // Animated Mailbox Head Pivot (extruded arched silhouette + front face + light snow trim)
+  const headPivot = new THREE.Group();
+  headPivot.position.y = 0.96;
+
+  const archShape = new THREE.Shape();
+  archShape.moveTo(-0.26, 0);
+  archShape.lineTo(0.26, 0);
+  archShape.lineTo(0.26, 0.32);
+  archShape.absarc(0, 0.32, 0.26, 0, Math.PI, false);
+  archShape.closePath();
+  const headGeo = new THREE.ExtrudeGeometry(archShape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.015,
+    bevelSegments: 2
+  });
+  headGeo.translate(0, 0, -0.12);
+  const headMesh = new THREE.Mesh(headGeo, bodyMat);
+  headMesh.castShadow = true;
+
+  const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), faceMat);
+  frontPlate.position.set(0, 0.26, 0.145);
+
+  const roofSnow = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.032, 8, 16, Math.PI * 0.72), snowMat);
+  roofSnow.rotation.z = Math.PI * 0.14;
+  roofSnow.position.set(0, 0.33, 0);
+  roofSnow.scale.set(1, 0.95, 2.5);
+
+  headPivot.add(headMesh, frontPlate, roofSnow);
+  group.add(headPivot);
+
+  // Invisible hit cylinder so double-click & long-press raycasts connect cleanly
+  const hitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.44, 0.44, 1.68, 10),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  hitMesh.position.y = 0.84;
+  group.add(hitMesh);
+
+  // Tag mailbox first, then attach the floating spit-out 3D letter with its own click action!
+  tagInteractive(group, {
+    type: 'christmasMailbox',
+    mailboxId,
+    label,
+    message
+  });
+
+  // Procedural 3D Wax-Sealed Holiday Letter popped out on Double-Click
+  const lc = document.createElement('canvas');
+  lc.width = 256;
+  lc.height = 176;
+  const lctx = lc.getContext('2d');
+  lctx.fillStyle = '#fbf5e6';
+  lctx.fillRect(0, 0, 256, 176);
+  lctx.strokeStyle = '#c4373e';
+  lctx.lineWidth = 6;
+  lctx.strokeRect(6, 6, 244, 164);
+  lctx.strokeStyle = '#b99d72';
+  lctx.lineWidth = 3;
+  lctx.beginPath();
+  lctx.moveTo(8, 8);
+  lctx.lineTo(128, 102);
+  lctx.lineTo(248, 8);
+  lctx.stroke();
+
+  const letterTex = new THREE.CanvasTexture(lc);
+  letterTex.colorSpace = THREE.SRGBColorSpace;
+
+  const letterGroup = new THREE.Group();
+  function setLetterVisible(vis) {
+    letterGroup.visible = vis;
+    letterGroup.traverse((obj) => {
+      if (obj.isMesh) obj.visible = vis;
+    });
+  }
+
+  const envMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.24, 0.022),
+    new THREE.MeshStandardMaterial({ map: letterTex, roughness: 0.65 })
+  );
+  const sealDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.044, 0.048, 0.016, 16),
+    new THREE.MeshStandardMaterial({ color: 0xa61d24, roughness: 0.25, metalness: 0.08 })
+  );
+  sealDisc.rotation.x = Math.PI / 2;
+  sealDisc.position.set(0, -0.01, 0.015);
+  const letterHitMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.34, 0.14),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  letterGroup.add(envMesh, sealDisc, letterHitMesh);
+
+  const sparkles = [];
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 4; i++) {
+    const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), sparkMat);
+    letterGroup.add(sp);
+    sparkles.push(sp);
+  }
+
+  tagInteractive(letterGroup, {
+    type: 'spitLetter',
+    mailboxId,
+    label: '💌 点击拆开这封圣诞来信！',
+    message: '💌 邮筒为你吐出了一封圣诞信！点击信封可进入 3D 圣诞明信片工坊～'
+  });
+  group.add(letterGroup);
+  setLetterVisible(false);
+
+  const LETTER_NOTES = [
+    '💌 啪哒！邮筒吐出一封带红火漆印章的《圣诞星愿来信》！点击漂浮信封或长按邮筒可进入明信片工坊～',
+    '💌 叮咚！一封来自北极精灵邮局的暖心信件刚弹出啦！点击信封就能挑卡回信哦～',
+    '💌 咔嗒！你的专属圣诞邀请函从邮槽飘出来啦！双击可再领一封，长按邮筒可亲手盖火漆～'
+  ];
+  let spitCount = 0;
+  const spitState = { active: false, timer: 0 };
+
+  function spitLetter() {
+    spitState.active = true;
+    spitState.timer = 0.001;
+    setLetterVisible(true);
+    spitCount += 1;
+    return LETTER_NOTES[(spitCount - 1) % LETTER_NOTES.length];
+  }
+
+  function update(dt, elapsed) {
+    if (!spitState.active) return;
+    const stepDt = Math.min(dt || 0.016, 0.05);
+    spitState.timer += stepDt;
+    const t = spitState.timer;
+
+    if (t < 0.48) {
+      const p = t / 0.48;
+      const easeOut = 1 - Math.pow(1 - p, 3);
+      headPivot.rotation.x = Math.sin(p * Math.PI * 2) * 0.20 * (1 - p);
+      const squash = Math.sin(p * Math.PI) * 0.11;
+      headPivot.scale.set(1 + squash, 1 - squash * 0.9, 1 + squash);
+
+      letterGroup.position.set(
+        0,
+        THREE.MathUtils.lerp(1.30, 1.56, easeOut) + Math.sin(p * Math.PI) * 0.18,
+        THREE.MathUtils.lerp(0.08, 0.56, easeOut)
+      );
+      letterGroup.rotation.set(
+        THREE.MathUtils.lerp(-0.92, -0.14, easeOut),
+        Math.sin(p * Math.PI * 2) * 0.25,
+        Math.sin(p * Math.PI) * 0.12
+      );
+      letterGroup.scale.setScalar(THREE.MathUtils.lerp(0.38, 1.12, easeOut));
+    } else if (t < 6.1) {
+      headPivot.rotation.x = THREE.MathUtils.lerp(headPivot.rotation.x, 0, Math.min(1, stepDt * 12));
+      headPivot.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, stepDt * 12));
+
+      letterGroup.position.set(
+        Math.sin(elapsed * 1.9) * 0.032,
+        1.56 + Math.sin(elapsed * 3.3) * 0.055,
+        0.56
+      );
+      letterGroup.rotation.set(
+        -0.14 + Math.cos(elapsed * 2.1) * 0.05,
+        Math.sin(elapsed * 1.6) * 0.22,
+        Math.sin(elapsed * 2.4) * 0.07
+      );
+      letterGroup.scale.setScalar(1.06);
+    } else if (t < 6.8) {
+      const fade = 1 - (t - 6.1) / 0.7;
+      letterGroup.scale.setScalar(Math.max(0.01, fade * 1.06));
+      letterGroup.position.y += stepDt * 0.24;
+    } else {
+      spitState.active = false;
+      setLetterVisible(false);
+      headPivot.rotation.set(0, 0, 0);
+      headPivot.scale.set(1, 1, 1);
+      return;
+    }
+
+    for (let i = 0; i < sparkles.length; i++) {
+      const a = elapsed * 3.8 + (i * Math.PI) / 2;
+      const r = t < 0.48 ? 0.16 + (t / 0.48) * 0.18 : 0.26;
+      sparkles[i].position.set(Math.cos(a) * r, Math.sin(a * 1.4) * 0.14, Math.sin(a) * 0.08 + 0.04);
+      sparkles[i].rotation.y = a * 2;
+      sparkles[i].rotation.z = a;
+    }
+  }
+
+  return { group, spitLetter, update };
+}

@@ -6,7 +6,13 @@ import {
   createSparklingSnowTexture,
   createStarrySkyTexture
 } from '../textures.js';
-import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
+import {
+  createFairyPineTree,
+  createVintagePedestalMailbox,
+  mergeStaticMeshes,
+  tagEditable,
+  tagInteractive
+} from './helpers.js?v=202612170130';
 import { createFairyLampVillage } from './fairyLampVillage.js?v=202612140110';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
 import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612081125';
@@ -966,33 +972,17 @@ export function createTownDecor(haloTexture, snowTexture) {
     group.add(cane, top);
   });
 
-  // Santa's Red Mailbox + Nutcracker Guard
-  const mailbox = new THREE.Group();
-  mailbox.position.set(-2.3, 0, 5.2);
-  const mbPost = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.1, 1.1, 10),
-    new THREE.MeshStandardMaterial({ color: 0x1c6943 })
-  );
-  mbPost.position.y = 0.55;
-  const mbBox = new THREE.Mesh(
-    new THREE.BoxGeometry(0.45, 0.48, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0xd62d38, roughness: 0.4 })
-  );
-  mbBox.position.y = 1.25;
-  mbBox.castShadow = true;
-  const mbHitMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.42, 0.42, 1.65, 10),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-  );
-  mbHitMesh.position.y = 0.82;
-  mailbox.add(mbPost, mbBox, mbHitMesh);
-  tagInteractive(mailbox, {
-    type: 'christmasMailbox',
-    label: '📮 北极圣诞邮筒（长按打开 3D 圣诞明信片）',
-    message: '📮 北极圣诞邮筒：长按邮筒打开 3D 圣诞明信片工坊，挑卡写信并盖上火漆印章！'
+  // Santa's Red Vintage Pedestal Mailbox (matches Gingerbread House silhouette, crimson & antique-gold palette!)
+  const redMailbox = createVintagePedestalMailbox({
+    theme: 'crimson',
+    mailboxId: 'town',
+    label: '📮 红色复古圣诞邮筒（双击吐信 / 长按进明信片工坊）',
+    message: '📮 广场前的红色复古邮筒：【双击】吐出一封圣诞来信，【长按】打开 3D 圣诞明信片工坊！'
   });
-  tagEditable(mailbox, '📮 北极圣诞邮筒');
-  group.add(mailbox);
+  redMailbox.group.position.set(-2.3, 0, 5.2);
+  redMailbox.group.rotation.y = 0.18;
+  tagEditable(redMailbox.group, '📮 北极圣诞邮筒');
+  group.add(redMailbox.group);
 
   // =========================================================================
   // 4 ARTISAN NUTCRACKER MUSICIANS (Front Promenade -> Click to March Around Town!)
@@ -1530,6 +1520,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     snowTerrain,
     snowman1,
     snowman2,
+    redMailbox.group,
     fairyLampVillage.group,
     townCarousel.group,
     alpineBackdrop.group,
@@ -1569,6 +1560,7 @@ export function createTownDecor(haloTexture, snowTexture) {
   let snowUploadAccum = 0;
 
   function update(dt, elapsed) {
+    redMailbox.update(dt, elapsed);
     snowUploadAccum += dt;
     if (snowUploadAccum >= 0.032) {
       const stepDt = snowUploadAccum;
@@ -1866,6 +1858,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     baroqueManor,
     townAirship,
     christmasCoaster,
+    redMailbox,
     update
   };
 }

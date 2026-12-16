@@ -1985,7 +1985,272 @@ function mergeStaticMeshes(root, skipList = [], skipMaterials = []) {
     mergeStaticMeshes(sub, skipList, skipMaterials);
   }
 }
-  return { tagInteractive, createGingerbreadPerson, createAlpineSnowCedar, createFairyPineTree, createLuxuryChristmasStar, createSantaSleighTeam, tagEditable, mergeStaticMeshes };
+/**
+ * Shared Ornate Vintage Pedestal Mailbox with animated 3D wax-sealed letter spit-out.
+ * Used in both sage-mint (Gingerbread House front) and crimson-red (Town front plaza).
+ */
+function createVintagePedestalMailbox({
+  theme = 'sage',
+  mailboxId = 'gingerbread',
+  label = '📮 复古圣诞邮筒（双击吐信 / 长按进明信片工坊）',
+  message = '📮 复古圣诞邮筒：【双击】吐出一封圣诞来信，【长按】打开 3D 圣诞明信片工坊！'
+} = {}) {
+  const palette =
+    theme === 'crimson'
+      ? {
+          bodyHex: 0xbf242c,
+          darkHex: 0x80151c,
+          faceBg: '#ab1d25',
+          borderHex: '#d9ad54',
+          scrollHex: '#ecc96e',
+          textHex: '#fff6e3',
+          flapGlow: '#f2cf78'
+        }
+      : {
+          bodyHex: 0xa6c2b7,
+          darkHex: 0x7b9b8e,
+          faceBg: '#b4cdc2',
+          borderHex: '#6f8f82',
+          scrollHex: '#c99742',
+          textHex: '#9e1c24',
+          flapGlow: '#d4a24c'
+        };
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: palette.bodyHex, roughness: 0.44, metalness: 0.18 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: palette.darkHex, roughness: 0.48, metalness: 0.22 });
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf7f9ff, roughness: 0.72, metalness: 0.02 });
+  const mc = document.createElement('canvas');
+  mc.width = 256;
+  mc.height = 256;
+  const mctx = mc.getContext('2d');
+  mctx.fillStyle = palette.faceBg;
+  mctx.fillRect(0, 0, 256, 256);
+  mctx.strokeStyle = palette.borderHex;
+  mctx.lineWidth = 8;
+  mctx.strokeRect(6, 6, 244, 244);
+  mctx.strokeStyle = palette.scrollHex;
+  mctx.lineWidth = 5;
+  mctx.beginPath();
+  mctx.moveTo(46, 54);
+  mctx.bezierCurveTo(75, 70, 118, 22, 128, 48);
+  mctx.bezierCurveTo(138, 22, 181, 70, 210, 54);
+  mctx.stroke();
+  mctx.fillStyle = '#121514';
+  mctx.fillRect(46, 74, 164, 28);
+  mctx.fillStyle = palette.textHex;
+  mctx.textAlign = 'center';
+  mctx.textBaseline = 'middle';
+  mctx.font = 'italic bold 44px Georgia, "Times New Roman", serif';
+  mctx.fillText('Merry', 128, 148);
+  mctx.font = 'italic bold 40px Georgia, "Times New Roman", serif';
+  mctx.fillText('Christmas', 128, 198);
+  const drawFlake = (fx, fy, r) => {
+    mctx.strokeStyle = '#ffffff';
+    mctx.lineWidth = 2.4;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI) / 3;
+      mctx.beginPath();
+      mctx.moveTo(fx - Math.cos(a) * r, fy - Math.sin(a) * r);
+      mctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
+      mctx.stroke();
+    }
+  };
+  drawFlake(34, 146, 11);
+  drawFlake(222, 142, 12);
+  drawFlake(192, 232, 9);
+  mctx.fillStyle = palette.flapGlow;
+  [
+    [48, 124],
+    [218, 174],
+    [32, 222],
+    [224, 230]
+  ].forEach(([sx, sy]) => {
+    mctx.beginPath();
+    mctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+    mctx.fill();
+  });
+  const faceTex = new THREE.CanvasTexture(mc);
+  faceTex.colorSpace = THREE.SRGBColorSpace;
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.42, metalness: 0.12 });
+  const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.07, 20), bodyMat);
+  base1.position.y = 0.035;
+  const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.20, 0.06, 18), trimMat);
+  base2.position.y = 0.095;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.062, 0.86, 14), bodyMat);
+  stem.position.y = 0.55;
+  stem.castShadow = true;
+  group.add(base1, base2, stem);
+  [0.2, 0.3, 0.88].forEach((ry) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 8, 16), trimMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = ry;
+    group.add(ring);
+  });
+  const headPivot = new THREE.Group();
+  headPivot.position.y = 0.96;
+  const archShape = new THREE.Shape();
+  archShape.moveTo(-0.26, 0);
+  archShape.lineTo(0.26, 0);
+  archShape.lineTo(0.26, 0.32);
+  archShape.absarc(0, 0.32, 0.26, 0, Math.PI, false);
+  archShape.closePath();
+  const headGeo = new THREE.ExtrudeGeometry(archShape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.015,
+    bevelSegments: 2
+  });
+  headGeo.translate(0, 0, -0.12);
+  const headMesh = new THREE.Mesh(headGeo, bodyMat);
+  headMesh.castShadow = true;
+  const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), faceMat);
+  frontPlate.position.set(0, 0.26, 0.145);
+  const roofSnow = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.032, 8, 16, Math.PI * 0.72), snowMat);
+  roofSnow.rotation.z = Math.PI * 0.14;
+  roofSnow.position.set(0, 0.33, 0);
+  roofSnow.scale.set(1, 0.95, 2.5);
+  headPivot.add(headMesh, frontPlate, roofSnow);
+  group.add(headPivot);
+  const hitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.44, 0.44, 1.68, 10),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  hitMesh.position.y = 0.84;
+  group.add(hitMesh);
+  tagInteractive(group, {
+    type: 'christmasMailbox',
+    mailboxId,
+    label,
+    message
+  });
+  const lc = document.createElement('canvas');
+  lc.width = 256;
+  lc.height = 176;
+  const lctx = lc.getContext('2d');
+  lctx.fillStyle = '#fbf5e6';
+  lctx.fillRect(0, 0, 256, 176);
+  lctx.strokeStyle = '#c4373e';
+  lctx.lineWidth = 6;
+  lctx.strokeRect(6, 6, 244, 164);
+  lctx.strokeStyle = '#b99d72';
+  lctx.lineWidth = 3;
+  lctx.beginPath();
+  lctx.moveTo(8, 8);
+  lctx.lineTo(128, 102);
+  lctx.lineTo(248, 8);
+  lctx.stroke();
+  const letterTex = new THREE.CanvasTexture(lc);
+  letterTex.colorSpace = THREE.SRGBColorSpace;
+  const letterGroup = new THREE.Group();
+  function setLetterVisible(vis) {
+    letterGroup.visible = vis;
+    letterGroup.traverse((obj) => {
+      if (obj.isMesh) obj.visible = vis;
+    });
+  }
+  const envMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.24, 0.022),
+    new THREE.MeshStandardMaterial({ map: letterTex, roughness: 0.65 })
+  );
+  const sealDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.044, 0.048, 0.016, 16),
+    new THREE.MeshStandardMaterial({ color: 0xa61d24, roughness: 0.25, metalness: 0.08 })
+  );
+  sealDisc.rotation.x = Math.PI / 2;
+  sealDisc.position.set(0, -0.01, 0.015);
+  const letterHitMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.34, 0.14),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  letterGroup.add(envMesh, sealDisc, letterHitMesh);
+  const sparkles = [];
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 4; i++) {
+    const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), sparkMat);
+    letterGroup.add(sp);
+    sparkles.push(sp);
+  }
+  tagInteractive(letterGroup, {
+    type: 'spitLetter',
+    mailboxId,
+    label: '💌 点击拆开这封圣诞来信！',
+    message: '💌 邮筒为你吐出了一封圣诞信！点击信封可进入 3D 圣诞明信片工坊～'
+  });
+  group.add(letterGroup);
+  setLetterVisible(false);
+  const LETTER_NOTES = [
+    '💌 啪哒！邮筒吐出一封带红火漆印章的《圣诞星愿来信》！点击漂浮信封或长按邮筒可进入明信片工坊～',
+    '💌 叮咚！一封来自北极精灵邮局的暖心信件刚弹出啦！点击信封就能挑卡回信哦～',
+    '💌 咔嗒！你的专属圣诞邀请函从邮槽飘出来啦！双击可再领一封，长按邮筒可亲手盖火漆～'
+  ];
+  let spitCount = 0;
+  const spitState = { active: false, timer: 0 };
+  function spitLetter() {
+    spitState.active = true;
+    spitState.timer = 0.001;
+    setLetterVisible(true);
+    spitCount += 1;
+    return LETTER_NOTES[(spitCount - 1) % LETTER_NOTES.length];
+  }
+  function update(dt, elapsed) {
+    if (!spitState.active) return;
+    const stepDt = Math.min(dt || 0.016, 0.05);
+    spitState.timer += stepDt;
+    const t = spitState.timer;
+    if (t < 0.48) {
+      const p = t / 0.48;
+      const easeOut = 1 - Math.pow(1 - p, 3);
+      headPivot.rotation.x = Math.sin(p * Math.PI * 2) * 0.20 * (1 - p);
+      const squash = Math.sin(p * Math.PI) * 0.11;
+      headPivot.scale.set(1 + squash, 1 - squash * 0.9, 1 + squash);
+      letterGroup.position.set(
+        0,
+        THREE.MathUtils.lerp(1.30, 1.56, easeOut) + Math.sin(p * Math.PI) * 0.18,
+        THREE.MathUtils.lerp(0.08, 0.56, easeOut)
+      );
+      letterGroup.rotation.set(
+        THREE.MathUtils.lerp(-0.92, -0.14, easeOut),
+        Math.sin(p * Math.PI * 2) * 0.25,
+        Math.sin(p * Math.PI) * 0.12
+      );
+      letterGroup.scale.setScalar(THREE.MathUtils.lerp(0.38, 1.12, easeOut));
+    } else if (t < 6.1) {
+      headPivot.rotation.x = THREE.MathUtils.lerp(headPivot.rotation.x, 0, Math.min(1, stepDt * 12));
+      headPivot.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, stepDt * 12));
+      letterGroup.position.set(
+        Math.sin(elapsed * 1.9) * 0.032,
+        1.56 + Math.sin(elapsed * 3.3) * 0.055,
+        0.56
+      );
+      letterGroup.rotation.set(
+        -0.14 + Math.cos(elapsed * 2.1) * 0.05,
+        Math.sin(elapsed * 1.6) * 0.22,
+        Math.sin(elapsed * 2.4) * 0.07
+      );
+      letterGroup.scale.setScalar(1.06);
+    } else if (t < 6.8) {
+      const fade = 1 - (t - 6.1) / 0.7;
+      letterGroup.scale.setScalar(Math.max(0.01, fade * 1.06));
+      letterGroup.position.y += stepDt * 0.24;
+    } else {
+      spitState.active = false;
+      setLetterVisible(false);
+      headPivot.rotation.set(0, 0, 0);
+      headPivot.scale.set(1, 1, 1);
+      return;
+    }
+    for (let i = 0; i < sparkles.length; i++) {
+      const a = elapsed * 3.8 + (i * Math.PI) / 2;
+      const r = t < 0.48 ? 0.16 + (t / 0.48) * 0.18 : 0.26;
+      sparkles[i].position.set(Math.cos(a) * r, Math.sin(a * 1.4) * 0.14, Math.sin(a) * 0.08 + 0.04);
+      sparkles[i].rotation.y = a * 2;
+      sparkles[i].rotation.z = a;
+    }
+  }
+  return { group, spitLetter, update };
+}
+  return { tagInteractive, createGingerbreadPerson, createAlpineSnowCedar, createFairyPineTree, createLuxuryChristmasStar, createSantaSleighTeam, tagEditable, mergeStaticMeshes, createVintagePedestalMailbox };
 })();
 const __mod_5 = (() => {
 /**
@@ -7341,7 +7606,13 @@ const {
   createSparklingSnowTexture,
   createStarrySkyTexture
 } = __mod_1;
-const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
+const {
+  createFairyPineTree,
+  createVintagePedestalMailbox,
+  mergeStaticMeshes,
+  tagEditable,
+  tagInteractive
+} = __mod_3;
 const { createFairyLampVillage } = __mod_4;
 const { createVintageCarousel } = __mod_6;
 const { createAlpineWorldBackdrop } = __mod_7;
@@ -8166,32 +8437,16 @@ function createTownDecor(haloTexture, snowTexture) {
     top.position.set(cx + 0.12, 0.9, cz);
     group.add(cane, top);
   });
-  const mailbox = new THREE.Group();
-  mailbox.position.set(-2.3, 0, 5.2);
-  const mbPost = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.1, 1.1, 10),
-    new THREE.MeshStandardMaterial({ color: 0x1c6943 })
-  );
-  mbPost.position.y = 0.55;
-  const mbBox = new THREE.Mesh(
-    new THREE.BoxGeometry(0.45, 0.48, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0xd62d38, roughness: 0.4 })
-  );
-  mbBox.position.y = 1.25;
-  mbBox.castShadow = true;
-  const mbHitMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.42, 0.42, 1.65, 10),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-  );
-  mbHitMesh.position.y = 0.82;
-  mailbox.add(mbPost, mbBox, mbHitMesh);
-  tagInteractive(mailbox, {
-    type: 'christmasMailbox',
-    label: '📮 北极圣诞邮筒（长按打开 3D 圣诞明信片）',
-    message: '📮 北极圣诞邮筒：长按邮筒打开 3D 圣诞明信片工坊，挑卡写信并盖上火漆印章！'
+  const redMailbox = createVintagePedestalMailbox({
+    theme: 'crimson',
+    mailboxId: 'town',
+    label: '📮 红色复古圣诞邮筒（双击吐信 / 长按进明信片工坊）',
+    message: '📮 广场前的红色复古邮筒：【双击】吐出一封圣诞来信，【长按】打开 3D 圣诞明信片工坊！'
   });
-  tagEditable(mailbox, '📮 北极圣诞邮筒');
-  group.add(mailbox);
+  redMailbox.group.position.set(-2.3, 0, 5.2);
+  redMailbox.group.rotation.y = 0.18;
+  tagEditable(redMailbox.group, '📮 北极圣诞邮筒');
+  group.add(redMailbox.group);
   const paradeGroup = new THREE.Group();
   const drumMat = new THREE.MeshStandardMaterial({ color: 0xf8ebcc, roughness: 0.38 });
   const drumRimMat = new THREE.MeshStandardMaterial({ color: 0xc2222d, roughness: 0.4 });
@@ -8653,6 +8908,7 @@ function createTownDecor(haloTexture, snowTexture) {
     snowTerrain,
     snowman1,
     snowman2,
+    redMailbox.group,
     fairyLampVillage.group,
     townCarousel.group,
     alpineBackdrop.group,
@@ -8688,6 +8944,7 @@ function createTownDecor(haloTexture, snowTexture) {
   let settledCursor = 0;
   let snowUploadAccum = 0;
   function update(dt, elapsed) {
+    redMailbox.update(dt, elapsed);
     snowUploadAccum += dt;
     if (snowUploadAccum >= 0.032) {
       const stepDt = snowUploadAccum;
@@ -8945,6 +9202,7 @@ function createTownDecor(haloTexture, snowTexture) {
     baroqueManor,
     townAirship,
     christmasCoaster,
+    redMailbox,
     update
   };
 }
@@ -8956,7 +9214,13 @@ const {
   createGingerbreadTexture,
   createLatticeIcingRoofTexture
 } = __mod_1;
-const { createGingerbreadPerson, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
+const {
+  createGingerbreadPerson,
+  createVintagePedestalMailbox,
+  mergeStaticMeshes,
+  tagEditable,
+  tagInteractive
+} = __mod_3;
 /**
  * Rebuilt Gingerbread House faithfully matching Image 1:
  * - Deep cocoa gingerbread walls with piped white royal-icing heart & S-scrollwork gable
@@ -9411,108 +9675,15 @@ function createGingerbreadHouse(haloTexture) {
     porchLight.position.set(0, 2.1, 1.78);
     group.add(porchLight);
   }
-  const mailboxGroup = new THREE.Group();
-  {
-    const mb = mailboxGroup;
-    mb.position.set(-1.58, 0.06, 2.55);
-    mb.rotation.y = 0.25;
-    const sageMintMat = new THREE.MeshStandardMaterial({ color: 0xa6c2b7, roughness: 0.46, metalness: 0.18 });
-    const sageDarkMat = new THREE.MeshStandardMaterial({ color: 0x7b9b8e, roughness: 0.5, metalness: 0.22 });
-    const mc = document.createElement('canvas');
-    mc.width = 256;
-    mc.height = 256;
-    const mctx = mc.getContext('2d');
-    mctx.fillStyle = '#b4cdc2';
-    mctx.fillRect(0, 0, 256, 256);
-    mctx.strokeStyle = '#6f8f82';
-    mctx.lineWidth = 8;
-    mctx.strokeRect(6, 6, 244, 244);
-    mctx.strokeStyle = '#c99742';
-    mctx.lineWidth = 5;
-    mctx.beginPath();
-    mctx.moveTo(46, 54);
-    mctx.bezierCurveTo(75, 70, 118, 22, 128, 48);
-    mctx.bezierCurveTo(138, 22, 181, 70, 210, 54);
-    mctx.stroke();
-    mctx.fillStyle = '#121514';
-    mctx.fillRect(46, 74, 164, 28);
-    mctx.fillStyle = '#9e1c24';
-    mctx.textAlign = 'center';
-    mctx.textBaseline = 'middle';
-    mctx.font = 'italic bold 44px Georgia, "Times New Roman", serif';
-    mctx.fillText('Merry', 128, 148);
-    mctx.font = 'italic bold 40px Georgia, "Times New Roman", serif';
-    mctx.fillText('Christmas', 128, 198);
-    const drawFlake = (fx, fy, r) => {
-      mctx.strokeStyle = '#ffffff';
-      mctx.lineWidth = 2.4;
-      for (let k = 0; k < 3; k++) {
-        const a = (k * Math.PI) / 3;
-        mctx.beginPath();
-        mctx.moveTo(fx - Math.cos(a) * r, fy - Math.sin(a) * r);
-        mctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
-        mctx.stroke();
-      }
-    };
-    drawFlake(34, 146, 11);
-    drawFlake(222, 142, 12);
-    drawFlake(192, 232, 9);
-    mctx.fillStyle = '#d4a24c';
-    [
-      [48, 124], [218, 174], [32, 222], [224, 230]
-    ].forEach(([sx, sy]) => {
-      mctx.beginPath();
-      mctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
-      mctx.fill();
-    });
-    const mailboxFaceTex = new THREE.CanvasTexture(mc);
-    mailboxFaceTex.colorSpace = THREE.SRGBColorSpace;
-    const mailboxFaceMat = new THREE.MeshStandardMaterial({ map: mailboxFaceTex, roughness: 0.42, metalness: 0.12 });
-    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.07, 20), sageMintMat);
-    base1.position.y = 0.035;
-    const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.06, 18), sageDarkMat);
-    base2.position.y = 0.095;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.062, 0.86, 14), sageMintMat);
-    stem.position.y = 0.55;
-    stem.castShadow = true;
-    [0.2, 0.3, 0.88].forEach((ry) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 8, 16), sageDarkMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = ry;
-      mb.add(ring);
-    });
-    const archShape = new THREE.Shape();
-    archShape.moveTo(-0.26, 0);
-    archShape.lineTo(0.26, 0);
-    archShape.lineTo(0.26, 0.32);
-    archShape.absarc(0, 0.32, 0.26, 0, Math.PI, false);
-    archShape.closePath();
-    const headGeo = new THREE.ExtrudeGeometry(archShape, {
-      depth: 0.24,
-      bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.015,
-      bevelSegments: 2
-    });
-    headGeo.translate(0, 0, -0.12);
-    const headMesh = new THREE.Mesh(headGeo, sageMintMat);
-    headMesh.position.y = 0.96;
-    headMesh.castShadow = true;
-    const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), mailboxFaceMat);
-    frontPlate.position.set(0, 1.22, 0.145);
-    const mailboxHitMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 1.65, 10),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-    );
-    mailboxHitMesh.position.y = 0.82;
-    mb.add(base1, base2, stem, headMesh, frontPlate, mailboxHitMesh);
-    tagInteractive(mb, {
-      type: 'christmasMailbox',
-      label: '📮 圣诞邮筒（长按打开 3D 圣诞明信片）',
-      message: '📮 姜饼屋前的薄荷绿圣诞邮筒：长按邮筒打开 3D 圣诞明信片工坊（挑卡、翻开、写信、贴纸与火漆封装）！'
-    });
-    group.add(mb);
-  }
+  const frontMailbox = createVintagePedestalMailbox({
+    theme: 'sage',
+    mailboxId: 'gingerbread',
+    label: '📮 姜饼屋圣诞邮筒（双击吐信 / 长按进明信片工坊）',
+    message: '📮 姜饼屋前的薄荷绿邮筒：【双击】吐出一封圣诞来信，【长按】打开 3D 圣诞明信片工坊！'
+  });
+  frontMailbox.group.position.set(-1.58, 0.06, 2.55);
+  frontMailbox.group.rotation.y = 0.25;
+  group.add(frontMailbox.group);
   const state = {
     doorOpen: false,
     doorAngle: 0,
@@ -9543,7 +9714,7 @@ function createGingerbreadHouse(haloTexture) {
   const doorThreshold = new THREE.Vector3(0, 0.34, 1.15);
   const porchStep = new THREE.Vector3(0, 0.28, 2.2);
   mergeStaticMeshes(group, [
-    mailboxGroup,
+    frontMailbox.group,
     doorPivot,
     windowPeeker,
     roofClimber,
@@ -9613,11 +9784,13 @@ function createGingerbreadHouse(haloTexture) {
       }
     });
     if (state.waveTimer > 0) state.waveTimer = Math.max(0, state.waveTimer - dt);
+    frontMailbox.update(dt, elapsed);
   }
   return {
     group,
     doorPivot,
     greeter: bigGreeter,
+    mailbox: frontMailbox,
     state,
     toggleDoorAndGreet,
     waveNow,
@@ -36297,7 +36470,11 @@ renderer.domElement.addEventListener('click', (e) => {
       break;
     case 'christmasMailbox':
       playMagicChime();
-      showToast('📮 【长按】姜饼屋前的圣诞邮筒约 0.7 秒，即可进入「3D 圣诞明信片工坊」挑卡、翻开写信并盖火漆印章！', 5000);
+      showToast('📮 【双击】邮筒会咔嗒吐出一封火漆圣诞来信；【长按】可打开「3D 圣诞明信片工坊」！', 5000);
+      break;
+    case 'spitLetter':
+      playMagicChime();
+      christmasPostcards.open();
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -36381,6 +36558,16 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'electricCinema') {
     playMagicChime();
     electricCinema.open();
+    return;
+  }
+  if (meta.type === 'christmasMailbox') {
+    playPageFlipSound();
+    playMagicChime();
+    const msg =
+      meta.mailboxId === 'town'
+        ? townDecor.redMailbox.spitLetter()
+        : gingerbreadHouse.mailbox.spitLetter();
+    showToast(msg, 4800);
     return;
   }
   if (meta.type === 'christmasCoaster') {
