@@ -32913,6 +32913,8 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     isRunning: false,
     isCrouching: false,
     onGround: true,
+    velY: 0,
+    landSquash: 0,
     interactTimer: 0,
     gaitPhase: 0,
     frameMoveDist: 0
@@ -34022,13 +34024,27 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     }
     roamAvatarId = avatarId || 'fox';
     roamAvatar = createPlayableAvatar(roamAvatarId);
-    roamAvatar.root.scale.setScalar(0.95);
+    roamAvatar.root.scale.setScalar(1.12);
     roamAvatar.root.position.copy(roamPos);
     roamAvatar.root.rotation.y = roamYaw;
     decScene.add(roamAvatar.root);
     roamAvatarStrip?.querySelectorAll('.dec-roam-av-btn').forEach((b) => {
       b.classList.toggle('is-active', b.dataset.decRoamAv === roamAvatarId);
     });
+  }
+  function computeRoamCameraPos() {
+    const focusY = roamPos.y + 0.85;
+    const dist = 2.45;
+    const on2F = roamPos.y >= 2.4;
+    const isAFrame2F = on2F && roomState.floor2Shape === 'triangle_aframe';
+    const maxX = isAFrame2F ? 2.35 : 3.8;
+    const maxZ = isAFrame2F ? 2.95 : 3.15;
+    const maxY = isAFrame2F ? roamPos.y + 2.25 : roamPos.y + 3.05;
+    return new THREE.Vector3(
+      THREE.MathUtils.clamp(roamPos.x + Math.sin(roamLookYaw) * Math.cos(roamLookPitch) * dist, -maxX, maxX),
+      THREE.MathUtils.clamp(focusY + Math.sin(roamLookPitch) * 2.1, roamPos.y + 0.7, maxY),
+      THREE.MathUtils.clamp(roamPos.z + Math.cos(roamLookYaw) * Math.cos(roamLookPitch) * dist, -maxZ, maxZ)
+    );
   }
   function updateRoamFloorHud() {
     const on2F = roamPos.y >= 2.8;
@@ -34065,13 +34081,16 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     document.querySelector('.dec-top-bar')?.classList.add('is-roam-hidden');
     document.querySelector('.dec-hint-pill')?.classList.add('is-roam-hidden');
     rebuildRoomShell();
-    roamPos.set(0.35, 0, 1.65);
+    roamPos.set(-0.75, 0, 1.15);
     roamYaw = Math.PI;
-    roamLookYaw = Math.PI;
-    roamLookPitch = 0.18;
+    roamLookYaw = 0.25;
+    roamLookPitch = 0.2;
     roamVelY = 0;
     roamOnGround = true;
+    roamPoseState.landSquash = 0;
     spawnRoamAvatar(roamAvatarId);
+    decCamera.position.copy(computeRoamCameraPos());
+    decCamera.lookAt(roamPos.x, roamPos.y + 0.85, roamPos.z);
     updateRoamFloorHud();
     syncAllConfigUi();
     onPlayChime?.();
@@ -34193,24 +34212,26 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
           roamPos.y = groundY;
           roamVelY = 0;
           roamOnGround = true;
+          roamPoseState.landSquash = 0.85;
         }
       } else {
         roamPos.y = THREE.MathUtils.lerp(roamPos.y, groundY, Math.min(1, stepDt * 16));
+      }
+      if (roamPoseState.landSquash > 0) {
+        roamPoseState.landSquash = Math.max(0, roamPoseState.landSquash - stepDt * 5.5);
       }
       roamAvatar.root.position.copy(roamPos);
       roamAvatar.root.rotation.y = roamYaw;
       roamPoseState.speedNorm = mag > 0.05 ? Math.min(1, mag) : 0;
       roamPoseState.isRunning = roamRunning && mag > 0.1;
       roamPoseState.onGround = roamOnGround;
+      roamPoseState.velY = roamVelY;
       roamPoseState.frameMoveDist = moveDist;
       animateAvatarPose(roamAvatar, roamPoseState, stepDt, elapsed);
       updateRoamFloorHud();
-      const focusY = roamPos.y + 0.92;
-      const desiredX = THREE.MathUtils.clamp(roamPos.x + Math.sin(roamLookYaw) * Math.cos(roamLookPitch) * 3.1, -3.92, 3.92);
-      const desiredZ = THREE.MathUtils.clamp(roamPos.z + Math.cos(roamLookYaw) * Math.cos(roamLookPitch) * 3.1, -3.22, 3.22);
-      const desiredY = THREE.MathUtils.clamp(focusY + Math.sin(roamLookPitch) * 2.5, roamPos.y + 0.65, roamPos.y + 3.25);
-      decCamera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), Math.min(1, stepDt * 12));
-      decCamera.lookAt(roamPos.x, focusY, roamPos.z);
+      const desiredCam = computeRoamCameraPos();
+      decCamera.position.lerp(desiredCam, Math.min(1, stepDt * 12));
+      decCamera.lookAt(roamPos.x, roamPos.y + 0.85, roamPos.z);
     } else {
       if (selectionRing.visible) selectionRing.rotation.z = elapsed * 0.85;
       camYaw = THREE.MathUtils.lerp(camYaw, tgtYaw, Math.min(1, stepDt * 10));
@@ -34561,9 +34582,19 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
   btnRoamFloorSwitch?.addEventListener('click', () => {
     if (roomState.floors !== 2) return;
     const on2F = roamPos.y >= 2.8;
-    roamPos.set(-3.15, on2F ? 0 : FLOOR2_Y, on2F ? 1.85 : -2.1);
+    if (on2F) {
+      roamPos.set(-0.75, 0, 1.15);
+    } else {
+      roamPos.set(-0.55, FLOOR2_Y, 0.95);
+    }
+    roamYaw = Math.PI;
+    roamLookYaw = 0.25;
+    roamLookPitch = 0.16;
     roamVelY = 0;
     roamOnGround = true;
+    roamPoseState.landSquash = 0;
+    decCamera.position.copy(computeRoamCameraPos());
+    decCamera.lookAt(roamPos.x, roamPos.y + 0.85, roamPos.z);
     updateRoamFloorHud();
     onPlayChime?.();
     onShowToast?.(on2F ? '🪜 已走回一楼大厅～' : '🪜 已登上二楼！', 2200);
