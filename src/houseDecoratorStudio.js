@@ -16,7 +16,7 @@ import {
   createMaterialForFloor,
   createMaterialForWall,
   getSurfaceTexture
-} from './interiorFurnitureCatalog.js?v=202612170415';
+} from './interiorFurnitureCatalog.js?v=202612170440';
 
 const STORAGE_KEY = 'christmas_town_house_interiors_v1';
 
@@ -1000,7 +1000,7 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
     if (!meta) return;
     pushUndo();
     const jitterAngle = (placedEntries.length % 8) * (Math.PI / 4);
-    const rad = placedEntries.length === 0 ? 0 : 0.65;
+    const rad = placedEntries.length === 0 ? 0 : 0.85 + Math.floor(placedEntries.length / 8) * 0.55;
     const itemData = {
       typeId,
       x: Number((Math.cos(jitterAngle) * rad).toFixed(2)),
@@ -1327,7 +1327,34 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
     });
   }
 
-  bindMaterialGridClick(shapesGridEl, 'data-dec-shape', 'shape', true);
+  shapesGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-shape]');
+    if (!btn) return;
+    const nextShape = btn.getAttribute('data-dec-shape');
+    if (!nextShape || nextShape === roomState.shape) return;
+    pushUndo();
+    roomState.shape = nextShape;
+    // Adapt elevated loft/platform items cleanly so furniture never floats in mid-air on single-level rooms!
+    roomState.items.forEach((it) => {
+      if (it._homeY === undefined) it._homeY = it.y || 0;
+      if (it.typeId === 'crystal_chandelier' || it.typeId === 'oil_painting') return;
+      if (nextShape === 'attic_loft') {
+        it.y = it._homeY;
+      } else if (nextShape === 'triangle_aframe') {
+        it.y = it._homeY > 1.5 ? 2.55 : 0;
+      } else if (nextShape === 'l_shape_duplex') {
+        it.y = it._homeY > 1.5 ? 2.35 : 0;
+      } else if (it.y > 0.05) {
+        it.y = 0;
+      }
+    });
+    rebuildRoomShell();
+    rebuildAllFurniture();
+    syncMaterialChipsUi();
+    updateInspectorUi();
+    saveCurrentHouseState(true);
+    onPlayChime?.();
+  });
   bindMaterialGridClick(wallsGridEl, 'data-dec-wall', 'wallMat', true);
   bindMaterialGridClick(floorsGridEl, 'data-dec-floor', 'floorMat', true);
   bindMaterialGridClick(windowsGridEl, 'data-dec-window', 'windowStyle', true);

@@ -4266,7 +4266,8 @@ body.forced-landscape-mode .cam-shutter-inner {
    ========================================================================= */
 body.subworld-active .star-dock-btn,
 body.subworld-active .sky-studio-panel,
-body.subworld-active .builder-fab {
+body.subworld-active .builder-fab,
+body.subworld-active .hover-tooltip {
   opacity: 0 !important;
   pointer-events: none !important;
 }

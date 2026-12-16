@@ -31670,9 +31670,13 @@ function createFurnitureMesh(typeId, swatchId = 'default') {
       mantel.position.set(0, 1.44, -0.04);
       const chimney = new THREE.Mesh(createRoundedBoxGeo(1.1, 1.6, 0.44, 0.03), stone);
       chimney.position.set(0, 2.28, -0.08);
+      const woodLog = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.62, 8), woodDark);
+      woodLog.rotation.z = Math.PI / 2;
+      woodLog.position.set(0, 0.22, 0.16);
+      g.add(woodLog);
       for (let i = 0; i < 3; i++) {
-        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.12 - i * 0.02, 0.34, 8), glowMat(i === 1 ? 0xffdf7a : 0xff7729, 1.6));
-        flame.position.set((i - 1) * 0.16, 0.36, 0.18);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.1 - i * 0.015, 0.24, 8), glowMat(i === 1 ? 0xffdf7a : 0xff7729, 1.55));
+        flame.position.set((i - 1) * 0.15, 0.34, 0.16);
         flame.userData.animFlame = i;
         g.add(flame);
       }
@@ -31697,9 +31701,13 @@ function createFurnitureMesh(typeId, swatchId = 'default') {
       shelf.position.set(0, 1.44, -0.04);
       const backFire = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.92, 0.24), new THREE.MeshStandardMaterial({ color: 0x241714, roughness: 0.92 }));
       backFire.position.set(0, 0.6, -0.14);
+      const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.72, 8), woodDark);
+      log1.rotation.z = Math.PI / 2;
+      log1.position.set(0, 0.21, 0.02);
+      g.add(log1);
       for (let i = 0; i < 4; i++) {
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.36, 8), glowMat(i % 2 === 0 ? 0xff8a2c : 0xffe482, 1.65));
-        fl.position.set((i - 1.5) * 0.18, 0.34, 0.04);
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 8), glowMat(i % 2 === 0 ? 0xff8a2c : 0xffe482, 1.6));
+        fl.position.set((i - 1.5) * 0.16, 0.32, 0.02);
         fl.userData.animFlame = i;
         g.add(fl);
       }
@@ -32374,7 +32382,7 @@ const STARTER_TEMPLATES = [
       { typeId: 'marble_bistro_table', x: 0, y: 0, z: 0.85, rotY: 0, scale: 1.0, swatchId: 'default' },
       { typeId: 'cake_stand', x: 0, y: 0.81, z: 0.85, rotY: 0, scale: 0.95, swatchId: 'blush' },
       { typeId: 'vanity_table', x: 2.7, y: 0, z: -1.95, rotY: -0.5, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'xmas_tree_grand', x: 2.85, y: 0, z: 1.65, rotY: -0.3, scale: 0.98, swatchId: 'default' },
+      { typeId: 'xmas_tree_grand', x: -2.85, y: 0, z: 1.75, rotY: 0.35, scale: 0.98, swatchId: 'default' },
       { typeId: 'crystal_chandelier', x: 0, y: 3.15, z: 0.2, rotY: 0, scale: 1.1, swatchId: 'gold' }
     ]
   },
@@ -33267,7 +33275,7 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     if (!meta) return;
     pushUndo();
     const jitterAngle = (placedEntries.length % 8) * (Math.PI / 4);
-    const rad = placedEntries.length === 0 ? 0 : 0.65;
+    const rad = placedEntries.length === 0 ? 0 : 0.85 + Math.floor(placedEntries.length / 8) * 0.55;
     const itemData = {
       typeId,
       x: Number((Math.cos(jitterAngle) * rad).toFixed(2)),
@@ -33559,7 +33567,33 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       onPlayChime?.();
     });
   }
-  bindMaterialGridClick(shapesGridEl, 'data-dec-shape', 'shape', true);
+  shapesGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-shape]');
+    if (!btn) return;
+    const nextShape = btn.getAttribute('data-dec-shape');
+    if (!nextShape || nextShape === roomState.shape) return;
+    pushUndo();
+    roomState.shape = nextShape;
+    roomState.items.forEach((it) => {
+      if (it._homeY === undefined) it._homeY = it.y || 0;
+      if (it.typeId === 'crystal_chandelier' || it.typeId === 'oil_painting') return;
+      if (nextShape === 'attic_loft') {
+        it.y = it._homeY;
+      } else if (nextShape === 'triangle_aframe') {
+        it.y = it._homeY > 1.5 ? 2.55 : 0;
+      } else if (nextShape === 'l_shape_duplex') {
+        it.y = it._homeY > 1.5 ? 2.35 : 0;
+      } else if (it.y > 0.05) {
+        it.y = 0;
+      }
+    });
+    rebuildRoomShell();
+    rebuildAllFurniture();
+    syncMaterialChipsUi();
+    updateInspectorUi();
+    saveCurrentHouseState(true);
+    onPlayChime?.();
+  });
   bindMaterialGridClick(wallsGridEl, 'data-dec-wall', 'wallMat', true);
   bindMaterialGridClick(floorsGridEl, 'data-dec-floor', 'floorMat', true);
   bindMaterialGridClick(windowsGridEl, 'data-dec-window', 'windowStyle', true);

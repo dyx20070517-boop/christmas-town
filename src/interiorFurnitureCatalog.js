@@ -1343,9 +1343,13 @@ export function createFurnitureMesh(typeId, swatchId = 'default') {
       mantel.position.set(0, 1.44, -0.04);
       const chimney = new THREE.Mesh(createRoundedBoxGeo(1.1, 1.6, 0.44, 0.03), stone);
       chimney.position.set(0, 2.28, -0.08);
+      const woodLog = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.62, 8), woodDark);
+      woodLog.rotation.z = Math.PI / 2;
+      woodLog.position.set(0, 0.22, 0.16);
+      g.add(woodLog);
       for (let i = 0; i < 3; i++) {
-        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.12 - i * 0.02, 0.34, 8), glowMat(i === 1 ? 0xffdf7a : 0xff7729, 1.6));
-        flame.position.set((i - 1) * 0.16, 0.36, 0.18);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.1 - i * 0.015, 0.24, 8), glowMat(i === 1 ? 0xffdf7a : 0xff7729, 1.55));
+        flame.position.set((i - 1) * 0.15, 0.34, 0.16);
         flame.userData.animFlame = i;
         g.add(flame);
       }
@@ -1371,9 +1375,13 @@ export function createFurnitureMesh(typeId, swatchId = 'default') {
       shelf.position.set(0, 1.44, -0.04);
       const backFire = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.92, 0.24), new THREE.MeshStandardMaterial({ color: 0x241714, roughness: 0.92 }));
       backFire.position.set(0, 0.6, -0.14);
+      const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.72, 8), woodDark);
+      log1.rotation.z = Math.PI / 2;
+      log1.position.set(0, 0.21, 0.02);
+      g.add(log1);
       for (let i = 0; i < 4; i++) {
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.36, 8), glowMat(i % 2 === 0 ? 0xff8a2c : 0xffe482, 1.65));
-        fl.position.set((i - 1.5) * 0.18, 0.34, 0.04);
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 8), glowMat(i % 2 === 0 ? 0xff8a2c : 0xffe482, 1.6));
+        fl.position.set((i - 1.5) * 0.16, 0.32, 0.02);
         fl.userData.animFlame = i;
         g.add(fl);
       }
@@ -2101,7 +2109,7 @@ export const STARTER_TEMPLATES = [
       { typeId: 'marble_bistro_table', x: 0, y: 0, z: 0.85, rotY: 0, scale: 1.0, swatchId: 'default' },
       { typeId: 'cake_stand', x: 0, y: 0.81, z: 0.85, rotY: 0, scale: 0.95, swatchId: 'blush' },
       { typeId: 'vanity_table', x: 2.7, y: 0, z: -1.95, rotY: -0.5, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'xmas_tree_grand', x: 2.85, y: 0, z: 1.65, rotY: -0.3, scale: 0.98, swatchId: 'default' },
+      { typeId: 'xmas_tree_grand', x: -2.85, y: 0, z: 1.75, rotY: 0.35, scale: 0.98, swatchId: 'default' },
       { typeId: 'crystal_chandelier', x: 0, y: 3.15, z: 0.2, rotY: 0, scale: 1.1, swatchId: 'gold' }
     ]
   },
