@@ -216,8 +216,8 @@ export function createAFrameCabinInterior({ clientToNdc, onPlayChime, onShowToas
   livingLed.position.set(-1.35, 1.45, -0.75);
   const loftLed = new THREE.PointLight(0xffc46b, 3.2, 6.5, 1.4);
   loftLed.position.set(-0.2, 3.65, 0.05);
-  const porchLed = new THREE.PointLight(0xffbf66, 2.6, 5.2, 1.4);
-  porchLed.position.set(-2.75, 1.55, 0.0);
+  const porchLed = new THREE.PointLight(0xffbf66, 3.6, 6.2, 1.35);
+  porchLed.position.set(-3.45, 1.68, 0.0);
   afScene.add(nightHemi, dioramaFill, groundLed, livingLed, loftLed, porchLed);
 
   // Subtle floating winter snow flecks in night backdrop
@@ -684,18 +684,26 @@ export function createAFrameCabinInterior({ clientToNdc, onPlayChime, onShowToas
     pillow.rotation.z = -0.25;
     bedGroup.add(pillow);
   });
-  // Open Miniature Book on Quilt (`clickable`)
-  const openBook = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.04, 0.36, 0.01, 1), yellowChairMat);
-  openBook.position.set(0.18, 0.44, 0.12);
-  openBook.rotation.y = 0.35;
+  // Open Miniature Book sitting clearly on top of Quilt (`clickable`)
+  const openBookGroup = new THREE.Group();
+  openBookGroup.position.set(0.18, 0.495, 0.14);
+  openBookGroup.rotation.y = 0.35;
+  const bookCover = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.24), darkWalnutMat);
+  const pageL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.21), scallopWhiteMat);
+  pageL.position.set(-0.072, 0.015, 0);
+  pageL.rotation.z = 0.14;
+  const pageR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.21), scallopWhiteMat);
+  pageR.position.set(0.072, 0.015, 0);
+  pageR.rotation.z = -0.14;
+  openBookGroup.add(bookCover, pageL, pageR);
   tagInteractive(bedGroup, {
     type: 'loftBook',
     message: '📖 二楼阁楼柔软的小床上摊开着一本圣诞童话书，墙上写着「EMBRACE SLEEP」～'
   });
-  bedGroup.add(bedFrame, quilt, openBook);
+  bedGroup.add(bedFrame, quilt, openBookGroup);
   cabinRoot.add(bedGroup);
 
-  // Loft Headboard `"EMBRACE SLEEP"` Framed Sign + Wooden Oar on Upper Wall
+  // Loft Headboard `"EMBRACE SLEEP"` Framed Sign + Wooden Oar on Upper Sloped Wall
   const embraceSign = new THREE.Mesh(
     new THREE.PlaneGeometry(0.74, 0.56),
     new THREE.MeshBasicMaterial({ map: createEmbraceSleepSignTexture() })
@@ -703,11 +711,12 @@ export function createAFrameCabinInterior({ clientToNdc, onPlayChime, onShowToas
   embraceSign.rotation.y = Math.PI / 2;
   embraceSign.position.set(-2.22, 2.98, 0.05);
   const woodOar = new THREE.Group();
-  woodOar.position.set(0.10, 3.65, -0.78);
-  const oarShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.45, 8), oakMat);
+  woodOar.position.set(0.10, 3.65, -0.52);
+  woodOar.rotation.x = 0.38;
+  const oarShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.48, 8), oakMat);
   oarShaft.rotation.z = Math.PI / 2;
-  const oarBlade = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.14, 0.03, 0.02, 1), darkWalnutMat);
-  oarBlade.position.x = -0.65;
+  const oarBlade = new THREE.Mesh(createRoundedBoxGeo(0.44, 0.16, 0.036, 0.02, 1), darkWalnutMat);
+  oarBlade.position.x = -0.66;
   woodOar.add(oarShaft, oarBlade);
   cabinRoot.add(embraceSign, woodOar);
 
@@ -716,10 +725,16 @@ export function createAFrameCabinInterior({ clientToNdc, onPlayChime, onShowToas
   railGroup.position.set(1.48, 2.14, 0.92);
   const topRail = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.06, 0.08), oakMat);
   topRail.position.y = 0.52;
+  railGroup.add(topRail);
+  [-0.65, 0.65].forEach((px) => {
+    const endPost = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.08), oakMat);
+    endPost.position.set(px, 0.27, 0);
+    railGroup.add(endPost);
+  });
   for (let b = -2; b <= 2; b++) {
     const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.56, 6), oakMat);
-    branch.position.set(b * 0.26, 0.26, 0);
-    branch.rotation.z = b % 2 === 0 ? 0.22 : -0.22;
+    branch.position.set(b * 0.24, 0.26, 0);
+    branch.rotation.z = b % 2 === 0 ? 0.24 : -0.24;
     railGroup.add(branch);
   }
   cabinRoot.add(railGroup);
