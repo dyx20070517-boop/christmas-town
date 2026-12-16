@@ -554,8 +554,9 @@ export function createGingerbreadHouse(haloTexture) {
   // =========================================================================
   // IMAGE-4 VINTAGE SAGE-MINT "MERRY CHRISTMAS" PEDESTAL MAILBOX IN FRONT OF GINGERBREAD HOUSE!
   // =========================================================================
+  const mailboxGroup = new THREE.Group();
   {
-    const mb = new THREE.Group();
+    const mb = mailboxGroup;
     mb.position.set(-1.58, 0.06, 2.55);
     mb.rotation.y = 0.25;
 
@@ -664,10 +665,18 @@ export function createGingerbreadHouse(haloTexture) {
     const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), mailboxFaceMat);
     frontPlate.position.set(0, 1.22, 0.145);
 
-    mb.add(base1, base2, stem, headMesh, frontPlate);
+    // Invisible generous hit cylinder so long-pressing the mailbox works effortlessly
+    const mailboxHitMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 1.65, 10),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    mailboxHitMesh.position.y = 0.82;
+
+    mb.add(base1, base2, stem, headMesh, frontPlate, mailboxHitMesh);
     tagInteractive(mb, {
-      type: 'decorToast',
-      message: '📮 复古薄荷绿「Merry Christmas」圣诞邮筒：已替你投递了一封写给圣诞老人的心愿信！'
+      type: 'christmasMailbox',
+      label: '📮 圣诞邮筒（长按打开 3D 圣诞明信片）',
+      message: '📮 姜饼屋前的薄荷绿圣诞邮筒：长按邮筒打开 3D 圣诞明信片工坊（挑卡、翻开、写信、贴纸与火漆封装）！'
     });
     group.add(mb);
   }
@@ -706,8 +715,9 @@ export function createGingerbreadHouse(haloTexture) {
   const doorThreshold = new THREE.Vector3(0, 0.34, 1.15);
   const porchStep = new THREE.Vector3(0, 0.28, 2.2);
 
-  // Batch static gingerbread walls, lattice roof, candy canes, icing, and mailbox into minimal draw calls
+  // Batch static gingerbread walls, lattice roof, candy canes, icing; preserve mailbox & animated figures
   mergeStaticMeshes(group, [
+    mailboxGroup,
     doorPivot,
     windowPeeker,
     roofClimber,

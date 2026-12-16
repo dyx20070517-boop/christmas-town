@@ -980,10 +980,16 @@ export function createTownDecor(haloTexture, snowTexture) {
   );
   mbBox.position.y = 1.25;
   mbBox.castShadow = true;
-  mailbox.add(mbPost, mbBox);
+  const mbHitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 1.65, 10),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  mbHitMesh.position.y = 0.82;
+  mailbox.add(mbPost, mbBox, mbHitMesh);
   tagInteractive(mailbox, {
-    type: 'decorToast',
-    message: '📮 寄往北极的圣诞邮筒：里面已经塞满了小镇居民的心愿信件！'
+    type: 'christmasMailbox',
+    label: '📮 北极圣诞邮筒（长按打开 3D 圣诞明信片）',
+    message: '📮 北极圣诞邮筒：长按邮筒打开 3D 圣诞明信片工坊，挑卡写信并盖上火漆印章！'
   });
   tagEditable(mailbox, '📮 北极圣诞邮筒');
   group.add(mailbox);

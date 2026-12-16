@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612160125" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612170100" />
   <script type="importmap">
     {
       "imports": {
@@ -1151,6 +1151,104 @@
     </div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612160125"></script>
+  <!-- 3D Christmas Postcards & Folded Cards Studio (Long-press Gingerbread Mailbox) -->
+  <section id="postcard-overlay" class="postcard-overlay" hidden aria-label="3D 圣诞明信片工坊">
+    <div class="pc-top-bar">
+      <div class="pc-brand">
+        <button id="btn-pc-back-browse" type="button" class="pc-btn-ghost hidden">&lsaquo; 挑卡</button>
+        <span class="pc-brand-script">Christmas Cards</span>
+      </div>
+      <div id="pc-breadcrumb" class="pc-breadcrumb hidden"></div>
+      <div class="pc-top-actions">
+        <button id="btn-pc-next-step" type="button" class="pc-btn-black hidden">下一步：火漆封装</button>
+        <button id="btn-pc-outbox" type="button" class="pc-btn-outbox" title="寄件箱">
+          ✉️ 寄件箱 <span id="pc-outbox-count" class="pc-badge hidden">0</span>
+        </button>
+        <button id="btn-pc-close" type="button" class="pc-btn-ghost danger">✕ 返回小镇</button>
+      </div>
+    </div>
+
+    <!-- Landing Browse Floating Pill Dock -->
+    <div id="pc-browse-dock" class="pc-browse-dock">
+      <div class="pc-thumbs" role="tablist" aria-label="挑选贺卡样式">
+        <button type="button" class="pc-thumb-btn active" data-pc-template="winter-moonlight" title="冬夜月光">
+          <span class="pc-mini-card" style="background:linear-gradient(180deg,#f4efe2 0%,#1f365b 65%,#eae3d2 100%)">🌙</span>
+        </button>
+        <button type="button" class="pc-thumb-btn" data-pc-template="forest-letter" title="森林来信">
+          <span class="pc-mini-card" style="background:linear-gradient(180deg,#c9d6c6 0%,#2b4f39 65%,#c9d6c6 100%)">🌿</span>
+        </button>
+        <button type="button" class="pc-thumb-btn" data-pc-template="gift-atelier" title="礼物工坊">
+          <span class="pc-mini-card" style="background:linear-gradient(180deg,#8b1c20 0%,#263d49 65%,#7a191b 100%)">🎁</span>
+        </button>
+        <button type="button" class="pc-thumb-btn" data-pc-template="snow-town" title="雪落小镇">
+          <span class="pc-mini-card" style="background:linear-gradient(180deg,#bdd1e4 0%,#496a8e 65%,#bdd1e4 100%)">❄️</span>
+        </button>
+      </div>
+      <button id="btn-pc-toggle-fold" type="button" class="pc-btn-ghost">📖 翻开贺卡</button>
+      <button id="btn-pc-start-make" type="button" class="pc-btn-black">✏️ 制作贺卡</button>
+    </div>
+
+    <!-- Step 1: Card Studio (Make) -->
+    <div id="pc-studio-shell" class="pc-studio-shell hidden">
+      <nav class="pc-studio-rail" aria-label="贺卡编辑工具">
+        <button type="button" class="pc-rail-btn active" data-pc-tab="cover">🖼️<span>封面</span></button>
+        <button type="button" class="pc-rail-btn" data-pc-tab="paper">📄<span>纸张</span></button>
+        <button type="button" class="pc-rail-btn" data-pc-tab="sticker">✨<span>贴纸</span></button>
+        <button type="button" class="pc-rail-btn" data-pc-tab="text">T<span>文字</span></button>
+        <button type="button" class="pc-rail-btn" data-pc-tab="music">🎵<span>音乐</span></button>
+      </nav>
+
+      <aside class="pc-studio-panel">
+        <div id="pc-studio-panel-title" class="pc-panel-title">封面插画</div>
+        <div id="pc-studio-panel-body" class="pc-panel-body"></div>
+      </aside>
+
+      <div class="pc-studio-toolbar">
+        <button id="btn-pc-zoom-out" type="button" class="pc-pill-mini" title="缩小">－</button>
+        <span id="pc-zoom-label" class="pc-zoom-label">100%</span>
+        <button id="btn-pc-zoom-in" type="button" class="pc-pill-mini" title="放大">＋</button>
+        <span class="pc-sep"></span>
+        <button id="btn-pc-studio-fold" type="button" class="pc-pill-mini">📖 合上贺卡</button>
+        <button id="btn-pc-preview" type="button" class="pc-pill-mini">预览</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Seal Envelope & Delivery -->
+    <div id="pc-seal-panel" class="pc-seal-panel hidden">
+      <div id="pc-seal-hold-prompt" class="pc-seal-hold-prompt">
+        <button id="btn-pc-hold-seal" type="button" class="pc-btn-wax-hold">
+          🔴 按住火漆处 1 秒，盖上雪花印章
+          <span class="pc-hold-track"><span id="pc-seal-hold-bar" class="pc-hold-bar"></span></span>
+        </button>
+        <p class="pc-tip">也可以直接在画面正中央的信封虚线圆环上长按 1 秒盖印！</p>
+      </div>
+
+      <aside id="pc-delivery-panel" class="pc-delivery-panel hidden">
+        <h3 id="pc-delivery-title">寄给 朋友</h3>
+        <div class="pc-deliv-label">什么时候送到</div>
+        <div class="pc-timing-row">
+          <button type="button" class="pc-timing-btn active" data-pc-timing="立刻送达">立刻送达</button>
+          <button type="button" class="pc-timing-btn" data-pc-timing="平安夜 12/24">平安夜 12/24</button>
+          <button type="button" class="pc-timing-btn" data-pc-timing="圣诞节 12/25">圣诞节 12/25</button>
+          <button type="button" class="pc-timing-btn" data-pc-timing="自选日期">自选日期</button>
+        </div>
+        <input id="pc-custom-date" type="date" class="pc-date-input hidden" value="2026-12-25" />
+        <p class="pc-tip">封缄完毕！存入寄件箱后随时拆封重看，也可导出高清明信片图片分享给好友。</p>
+        <button id="btn-pc-send-outbox" type="button" class="pc-btn-black full">📮 投递进邮筒（存入寄件箱）</button>
+        <button id="btn-pc-export-png" type="button" class="pc-btn-ghost full">🖼️ 保存高清明信片图片</button>
+      </aside>
+    </div>
+
+    <!-- Outbox Saved Cards Drawer -->
+    <aside id="pc-outbox-drawer" class="pc-outbox-drawer hidden" aria-label="圣诞寄件箱">
+      <div class="pc-outbox-head">
+        <span>✉️ 圣诞邮筒 · 寄件箱</span>
+        <button id="btn-pc-outbox-close" type="button" class="pc-pill-mini">收起</button>
+      </div>
+      <div id="pc-outbox-list" class="pc-outbox-list"></div>
+    </aside>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612170100"></script>
 </body>
 </html>

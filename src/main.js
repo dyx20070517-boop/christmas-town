@@ -6,8 +6,8 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612140110';
-import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612071538';
+import { createTownDecor } from './models/townDecor.js?v=202612170100';
+import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612170100';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
@@ -24,7 +24,8 @@ import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
-import { createElectricCinema } from './electricCinema.js?v=202612160110';
+import { createElectricCinema } from './electricCinema.js?v=202612160125';
+import { createChristmasPostcards } from './christmasPostcards.js?v=202612170100';
 import { PHOTO_FRAME_SHAPES } from './models/particlePhotoTree.js?v=202612071825';
 import {
   carolStoryAudio,
@@ -2213,6 +2214,11 @@ const electricCinema = createElectricCinema({
   onShowToast: showToast
 });
 
+const christmasPostcards = createChristmasPostcards({
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
 const btnEnterCinema = document.getElementById('btn-enter-cinema');
 if (btnEnterCinema) {
   btnEnterCinema.addEventListener('click', () => {
@@ -2710,9 +2716,11 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
           ? 650
           : mode === 'townAirship'
             ? 650
-            : mode === 'scroll'
-              ? 1000
-              : 2000;
+            : mode === 'christmasMailbox'
+              ? 650
+              : mode === 'scroll'
+                ? 1000
+                : 2000;
   lpTargetIdx = targetIdx;
   lpStartTs = performance.now();
   lpStartPos = { x: clientX, y: clientY };
@@ -2726,9 +2734,11 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
             ? '打字机'
             : mode === 'townAirship'
               ? '登艇'
-              : mode === 'scroll'
-                ? '编辑'
-                : '原图';
+              : mode === 'christmasMailbox'
+                ? '明信片'
+                : mode === 'scroll'
+                  ? '编辑'
+                  : '原图';
   }
   if (lpRing) {
     lpRing.style.left = `${clientX}px`;
@@ -2756,6 +2766,9 @@ function startLongPressWatch(mode, targetIdx, clientX, clientY) {
         typewriterTown.open();
       } else if (doneMode === 'townAirship') {
         enterAirshipFpv();
+      } else if (doneMode === 'christmasMailbox') {
+        playMagicChime();
+        christmasPostcards.open();
       } else if (doneMode === 'scroll') {
         playScrollUnfurlSound();
         openScrollOverlayForPhoto(idx);
@@ -2807,6 +2820,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !niceCreamShop.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
+    !christmasPostcards.isOpen() &&
     !airshipFpvActive &&
     !coasterFpvActive
   ) {
@@ -2817,6 +2831,8 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
       startLongPressWatch('townTreeStar', 0, e.clientX, e.clientY);
     } else if (hitMeta && hitMeta.type === 'townAirship') {
       startLongPressWatch('townAirship', 0, e.clientX, e.clientY);
+    } else if (hitMeta && hitMeta.type === 'christmasMailbox') {
+      startLongPressWatch('christmasMailbox', 0, e.clientX, e.clientY);
     }
   }
   // In Photo World:
@@ -2892,6 +2908,7 @@ renderer.domElement.addEventListener('click', (e) => {
     niceCreamShop.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
+    christmasPostcards.isOpen() ||
     coasterFpvActive
   ) {
     return;
@@ -3052,6 +3069,10 @@ renderer.domElement.addEventListener('click', (e) => {
       break;
     case 'townAirship':
       showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);
+      break;
+    case 'christmasMailbox':
+      playMagicChime();
+      showToast('📮 【长按】姜饼屋前的圣诞邮筒约 0.7 秒，即可进入「3D 圣诞明信片工坊」挑卡、翻开写信并盖火漆印章！', 5000);
       break;
     case 'decorToast':
       showToast(meta.message);
@@ -3250,7 +3271,7 @@ function handleDoubleAction(clientX, clientY) {
 let lastDoubleFireTs = 0;
 
 function fireDoubleActionOnce(clientX, clientY) {
-  if (pureViewActive || skyStudio.isPainting() || photoCamera.isOpen() || paddingtonBookshop.isOpen() || electricCinema.isOpen() || coasterFpvActive) return;
+  if (pureViewActive || skyStudio.isPainting() || photoCamera.isOpen() || paddingtonBookshop.isOpen() || electricCinema.isOpen() || christmasPostcards.isOpen() || coasterFpvActive) return;
   const now = Date.now();
   if (now - lastDoubleFireTs < 300) return;
   lastDoubleFireTs = now;
@@ -3298,6 +3319,7 @@ function handleViewportResize() {
   niceCreamShop.resize();
   paddingtonBookshop.resize();
   electricCinema.resize();
+  christmasPostcards.resize();
   if (composer) {
     composer.setSize(sz.width, sz.height);
     if (bloomPass) {
@@ -3389,6 +3411,10 @@ function animate(nowTs) {
     electricCinema.render(renderer, dt, elapsed);
     return;
   }
+  if (christmasPostcards.isOpen()) {
+    christmasPostcards.render(renderer, dt, elapsed);
+    return;
+  }
 
   // Track whether camera is currently orbiting/damping so hover raycasting stays 0ms during motion
   cameraIsMoving = camera.position.distanceToSquared(lastCamPosForHover) > 1e-6;
@@ -3440,6 +3466,7 @@ function animate(nowTs) {
     !niceCreamShop.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
+    !christmasPostcards.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !skyStudio.isPainting() &&
