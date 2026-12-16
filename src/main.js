@@ -22,7 +22,8 @@ import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createParisianBakery } from './parisianBakery.js?v=202612170220';
-import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612170240';
+import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612170255';
+import { createManorInterior } from './manorInterior.js?v=202612170310';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
@@ -214,7 +215,8 @@ const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
       !typewriterTown.isOpen() &&
       !niceCreamShop.isOpen() &&
       !parisianBakery.isOpen() &&
-      !aFrameCabin.isOpen()
+      !aFrameCabin.isOpen() &&
+      !manorInterior.isOpen()
     ) {
       playSoftWindBellChime();
     }
@@ -2011,6 +2013,20 @@ if (btnEnterAFrame) {
   });
 }
 
+const manorInterior = createManorInterior({
+  clientToNdc,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
+const btnEnterManor = document.getElementById('btn-enter-manor');
+if (btnEnterManor) {
+  btnEnterManor.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    manorInterior.open();
+  });
+}
+
 // =========================================================================
 // STAR-SHAPED COLLAPSIBLE DOCK + PURE ENJOYMENT MODE + PHOTO CAMERA + LANDSCAPE
 // =========================================================================
@@ -2857,6 +2873,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !niceCreamShop.isOpen() &&
     !parisianBakery.isOpen() &&
     !aFrameCabin.isOpen() &&
+    !manorInterior.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
@@ -2947,6 +2964,7 @@ renderer.domElement.addEventListener('click', (e) => {
     niceCreamShop.isOpen() ||
     parisianBakery.isOpen() ||
     aFrameCabin.isOpen() ||
+    manorInterior.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
     christmasPostcards.isOpen() ||
@@ -3116,6 +3134,10 @@ renderer.domElement.addEventListener('click', (e) => {
       playMagicChime();
       showToast('⛺ 【双击】圣诞三角木屋（或点顶栏「⛺ 三角木屋」），进入两层复古微缩木屋内部！', 4800);
       break;
+    case 'baroqueManor':
+      playMagicChime();
+      showToast('🏰 【双击】巴洛克贵族庄园（或点顶栏「🏰 贵族庄园」），步入两层英式老壁炉客厅并沿红毯大楼梯走上二楼！', 4800);
+      break;
     case 'townAirship':
       showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);
       break;
@@ -3147,7 +3169,8 @@ function handleDoubleAction(clientX, clientY) {
     typewriterTown.isOpen() ||
     niceCreamShop.isOpen() ||
     parisianBakery.isOpen() ||
-    aFrameCabin.isOpen()
+    aFrameCabin.isOpen() ||
+    manorInterior.isOpen()
   ) {
     return;
   }
@@ -3223,6 +3246,12 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'aFrameCabin') {
     playMagicChime();
     aFrameCabin.open();
+    return;
+  }
+
+  if (meta.type === 'baroqueManor') {
+    playMagicChime();
+    manorInterior.open();
     return;
   }
 
@@ -3397,6 +3426,7 @@ function handleViewportResize() {
   niceCreamShop.resize();
   parisianBakery.resize();
   aFrameCabin.resize();
+  manorInterior.resize();
   paddingtonBookshop.resize();
   electricCinema.resize();
   christmasPostcards.resize();
@@ -3491,6 +3521,10 @@ function animate(nowTs) {
     aFrameCabin.render(renderer, dt, elapsed);
     return;
   }
+  if (manorInterior.isOpen()) {
+    manorInterior.render(renderer, dt, elapsed);
+    return;
+  }
   if (paddingtonBookshop.isOpen()) {
     paddingtonBookshop.render(renderer, dt, elapsed);
     return;
@@ -3554,6 +3588,7 @@ function animate(nowTs) {
     !niceCreamShop.isOpen() &&
     !parisianBakery.isOpen() &&
     !aFrameCabin.isOpen() &&
+    !manorInterior.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&

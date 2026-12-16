@@ -310,8 +310,9 @@ export function createBaroqueManor(haloTexture) {
 
   tagEditable(group, '🏰 巴洛克皇家喷泉庄园');
   tagInteractive(group, {
-    type: 'decorToast',
-    message: '🏰 巴洛克皇家喷泉庄园：洁白大理石立面与镀金雕花阳台、蓝灰法式坡顶采光天窗，前庭环绕圆形喷泉与对称绿篱花园！'
+    type: 'baroqueManor',
+    label: '🏰 英式贵族庄园（双击进入两层老壁炉大厅与大楼梯！）',
+    message: '🏰 巴洛克贵族庄园：【双击】推开庄园大门，步入两层英式老壁炉客厅，并沿红毯大楼梯走上二楼摄政套房！'
   });
 
   function update(dt, elapsed) {

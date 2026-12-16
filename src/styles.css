@@ -5517,3 +5517,97 @@ body.subworld-active .builder-fab {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ========================================================================= */
+/* TWO-STORY BRITISH ARISTOCRATIC MANOR INTERIOR OVERLAY                     */
+/* ========================================================================= */
+.manor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+  color: #f6ead6;
+  font-family: 'Nunito', 'Noto Sans SC', system-ui, sans-serif;
+}
+
+.manor-overlay.is-open {
+  pointer-events: auto;
+}
+
+.mn-top-bar {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mn-brand {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(44, 15, 18, 0.88);
+  border: 1px solid rgba(235, 194, 114, 0.45);
+  color: #f9e6bc;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.mn-views,
+.mn-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mn-view-btn,
+.mn-btn-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid rgba(235, 194, 114, 0.35);
+  background: rgba(34, 18, 16, 0.86);
+  color: #f7e6c9;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.mn-view-btn.active {
+  background: linear-gradient(135deg, #d8ad56, #a87624);
+  color: #24140a;
+  border-color: #ffebb6;
+}
+
+.mn-btn-pill.stair {
+  background: linear-gradient(135deg, #8b1c24, #5e1015);
+  color: #ffebbd;
+  border-color: rgba(242, 200, 118, 0.55);
+}
+
+.mn-btn-pill.danger {
+  background: rgba(145, 34, 42, 0.92);
+  color: #fff2f2;
+}
+
+.mn-hint-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(34, 18, 16, 0.84);
+  border: 1px solid rgba(235, 194, 114, 0.35);
+  color: #fae5bb;
+  font-size: 12px;
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

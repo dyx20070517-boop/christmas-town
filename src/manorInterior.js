@@ -1,0 +1,947 @@
+import * as THREE from 'three';
+import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
+import { tagInteractive } from './models/helpers.js?v=202612170130';
+
+/**
+ * Two-Story British Aristocratic Manor Interior ("英式贵族老壁炉庄园")
+ * Inspired by https://xhslink.com/o/1obyCvDT9vX (Emma 2020 / Wilton House & Robert Adam Halls)
+ * Entered by double-clicking the town's Baroque Manor or clicking `🏰 贵族庄园`.
+ * Features:
+ *  - Double-height ground state hall: carved veined-marble monumental fireplace with glowing embers &
+ *    Van Dyck family group portrait, blue-and-white ginger jars, Persian carpet, crimson damask seating,
+ *    folding botanical draught screen, towering Georgian sash windows with crimson velvet drapes,
+ *    candlelit banquet table, crystal chandelier & Baroque ceiling fresco.
+ *  - Grand 2-flight crimson-carpeted walnut staircase on the right wing (`y = 0 -> 2.2 -> 4.35`)
+ *    supporting both 1-click guided first-person stair walking (`🪜 走上二楼 / 走回一楼`) and free WASD exploration!
+ *  - Second Floor (`二楼`): Robert Adam dusty rose-pink plasterwork, Regency four-poster canopy bed,
+ *    gilded oval cheval mirror, upper study limestone fireplace, mahogany library bookcase & mezzanine overlook.
+ */
+
+function createOakFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#4e3320';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 32) {
+    ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(115, 74, 44, 0.35)' : 'rgba(44, 24, 12, 0.25)';
+    ctx.fillRect(0, y, 512, 30);
+    ctx.fillStyle = '#2b190d';
+    ctx.fillRect(0, y + 30, 512, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  return tex;
+}
+
+function createPersianCarpetTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#6f181f';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Ornate ivory & antique-gold Aubusson / Persian concentric borders
+  ctx.strokeStyle = '#e7d8be';
+  ctx.lineWidth = 22;
+  ctx.strokeRect(24, 24, 464, 464);
+  ctx.strokeStyle = '#b98f46';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(42, 42, 428, 428);
+  ctx.strokeRect(58, 58, 396, 396);
+
+  // Central floral medallion
+  ctx.fillStyle = '#e7d8be';
+  ctx.beginPath();
+  ctx.ellipse(256, 256, 95, 130, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#8b242c';
+  ctx.beginPath();
+  ctx.ellipse(256, 256, 56, 78, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#cfa355';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(256 + Math.cos(a) * 145, 256 + Math.sin(a) * 165, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCreamPanelTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e6dbc2';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#c5a566';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(28, 28, 456, 456);
+  ctx.strokeStyle = '#b5a78e';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(44, 44, 424, 424);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function createAdamPinkPlasterTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#cda1a4';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#f6efe4';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(24, 24, 464, 464);
+  ctx.lineWidth = 4;
+  ctx.strokeRect(48, 48, 416, 416);
+  // Neoclassical cameo oval motif
+  ctx.beginPath();
+  ctx.ellipse(256, 175, 42, 58, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function createOilPortraitTexture(isFamilyGroup = false, paletteIdx = 0) {
+  const c = document.createElement('canvas');
+  c.width = isFamilyGroup ? 512 : 256;
+  c.height = isFamilyGroup ? 320 : 384;
+  const ctx = c.getContext('2d');
+  const bgs = ['#28201a', '#232820', '#2d1c1d'];
+  const g = ctx.createLinearGradient(0, 0, 0, c.height);
+  g.addColorStop(0, bgs[paletteIdx % bgs.length]);
+  g.addColorStop(1, '#120e0b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  // Painterly classical drapery & highlights
+  const count = isFamilyGroup ? 4 : 1;
+  for (let i = 0; i < count; i++) {
+    const cx = isFamilyGroup ? 92 + i * 108 : 128;
+    const cy = isFamilyGroup ? 132 + (i % 2) * 18 : 140;
+    const robeCols = ['#8e2328', '#334e68', '#c79f59', '#516b53'];
+    ctx.fillStyle = robeCols[(i + paletteIdx) % robeCols.length];
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 88, 36, 78, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e7c9a9';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createFrescoCeilingTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(256, 256, 30, 256, 256, 250);
+  g.addColorStop(0, '#9cb5cf');
+  g.addColorStop(0.55, '#dfd0b4');
+  g.addColorStop(1, '#58432d');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#c89e4b';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(20, 20, 472, 472);
+  ctx.strokeRect(48, 48, 416, 416);
+  ctx.fillStyle = 'rgba(255,244,225,0.65)';
+  [
+    [210, 210, 52],
+    [280, 230, 46],
+    [245, 290, 42]
+  ].forEach(([cx, cy, r]) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createMistyWindowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#a9bcc9');
+  g.addColorStop(0.6, '#d2dde4');
+  g.addColorStop(1, '#8ca08f');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 512);
+  // Misty English estate parklands silhouette outside window
+  ctx.fillStyle = '#5c7261';
+  [55, 130, 205].forEach((tx) => {
+    ctx.beginPath();
+    ctx.arc(tx, 395, 42, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // Mullion grid
+  ctx.fillStyle = '#ede5d6';
+  ctx.fillRect(124, 0, 8, 512);
+  for (let y = 96; y < 512; y += 96) ctx.fillRect(0, y, 256, 8);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createDraughtScreenTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 384;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#dfd0b3';
+  ctx.fillRect(0, 0, 256, 384);
+  ctx.strokeStyle = '#735739';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10, 10, 236, 364);
+  ctx.strokeStyle = '#4f6e52';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(128, 360);
+  ctx.quadraticCurveTo(96, 220, 145, 90);
+  ctx.stroke();
+  ctx.fillStyle = '#b9444c';
+  [
+    [110, 180],
+    [148, 135],
+    [130, 235]
+  ].forEach(([fx, fy]) => {
+    ctx.beginPath();
+    ctx.arc(fx, fy, 16, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
+  const overlay = document.getElementById('manor-overlay');
+  if (!overlay) {
+    return {
+      open: () => {},
+      close: () => {},
+      isOpen: () => false,
+      resize: () => {},
+      render: () => {},
+      destroy: () => {}
+    };
+  }
+
+  const viewBtns = Array.from(document.querySelectorAll('.mn-view-btn'));
+  const btnWalkStairs = document.getElementById('btn-mn-walk-stairs');
+  const btnLights = document.getElementById('btn-mn-lights');
+  const btnClose = document.getElementById('btn-mn-close');
+
+  // =========================================================================
+  // 1. TWO-STORY ARCHITECTURAL SHELL (`16m x 14m x 8.5m`)
+  // =========================================================================
+  const mnScene = new THREE.Scene();
+  mnScene.background = new THREE.Color(0x140d0a);
+  mnScene.fog = new THREE.FogExp2(0x1a110c, 0.015);
+
+  const mnCamera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 60);
+
+  // Authentic English Duality Lighting: Misty Overcast Left Window Daylight + Roaring Warm Hearth Chiaroscuro
+  const hemiLight = new THREE.HemisphereLight(0xd9e4ec, 0x3b2214, 0.68);
+  const mistWindowLight = new THREE.DirectionalLight(0xd4e2ed, 1.05);
+  mistWindowLight.position.set(-7.2, 5.2, 0.5);
+
+  const groundHearthLight = new THREE.PointLight(0xff9238, 4.4, 15, 1.3);
+  groundHearthLight.position.set(0, 1.35, -5.3);
+  const chandelierLight = new THREE.PointLight(0xffd082, 3.6, 18, 1.3);
+  chandelierLight.position.set(-0.5, 5.6, -1.2);
+  const stairLight = new THREE.PointLight(0xffc670, 2.2, 11, 1.4);
+  stairLight.position.set(5.4, 3.8, -2.8);
+  const upperStudyLight = new THREE.PointLight(0xffaa52, 2.8, 11, 1.35);
+  upperStudyLight.position.set(-1.5, 5.6, -4.6);
+
+  mnScene.add(hemiLight, mistWindowLight, groundHearthLight, chandelierLight, stairLight, upperStudyLight);
+
+  // Core Materials
+  const oakFloorMat = new THREE.MeshStandardMaterial({ map: createOakFloorTexture(), roughness: 0.42 });
+  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x3f2416, roughness: 0.48 });
+  const creamPanelMat = new THREE.MeshStandardMaterial({ map: createCreamPanelTexture(), roughness: 0.68 });
+  const adamPinkMat = new THREE.MeshStandardMaterial({ map: createAdamPinkPlasterTexture(), roughness: 0.72 });
+  const whiteMarbleMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.24, metalness: 0.05 });
+  const crimsonVelvetMat = new THREE.MeshStandardMaterial({ color: 0x7c141d, roughness: 0.85 });
+  const antiqueGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.26, metalness: 0.84 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xc99c42, roughness: 0.24, metalness: 0.88 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.65 });
+  const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xf8f3e8, roughness: 0.58 });
+
+  // Ground Floor + Huge Crimson Persian Carpet
+  const floor1 = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 14.2), oakFloorMat);
+  floor1.rotation.x = -Math.PI / 2;
+  const persianCarpet = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.8, 7.2),
+    new THREE.MeshStandardMaterial({ map: createPersianCarpetTexture(), roughness: 0.90 })
+  );
+  persianCarpet.rotation.x = -Math.PI / 2;
+  persianCarpet.position.set(-1.1, 0.012, -1.2);
+  mnScene.add(floor1, persianCarpet);
+
+  // Exterior Perimeter Walls (Lower Cream Wood Paneling + Upper Robert Adam Dusty Pink Plaster)
+  const backLower = new THREE.Mesh(new THREE.BoxGeometry(16.2, 4.35, 0.26), creamPanelMat);
+  backLower.position.set(0, 2.175, -7.05);
+  const backUpper = new THREE.Mesh(new THREE.BoxGeometry(16.2, 4.25, 0.26), adamPinkMat);
+  backUpper.position.set(0, 6.475, -7.05);
+
+  const frontWall = new THREE.Mesh(new THREE.BoxGeometry(16.2, 8.6, 0.26), creamPanelMat);
+  frontWall.position.set(0, 4.3, 7.05);
+
+  const rightLower = new THREE.Mesh(new THREE.BoxGeometry(0.26, 4.35, 14.2), creamPanelMat);
+  rightLower.position.set(8.05, 2.175, 0);
+  const rightUpper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 4.25, 14.2), adamPinkMat);
+  rightUpper.position.set(8.05, 6.475, 0);
+
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 8.6, 14.2), creamPanelMat);
+  leftWall.position.set(-8.05, 4.3, 0);
+
+  // Baroque Coffered Ceiling with Celestial Fresco (`y = 8.55`)
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(16.2, 14.2),
+    new THREE.MeshStandardMaterial({ map: createFrescoCeilingTexture(), roughness: 0.65 })
+  );
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = 8.55;
+  mnScene.add(backLower, backUpper, frontWall, rightLower, rightUpper, leftWall, ceiling);
+
+  // Horizontal Gilded Waist Band separating 1F State Paneling & 2F Adam Plaster (`y = 4.35`)
+  const corniceBand = new THREE.Mesh(new THREE.BoxGeometry(15.9, 0.22, 0.16), ivoryMat);
+  corniceBand.position.set(0, 4.35, -6.88);
+  mnScene.add(corniceBand);
+
+  // Left Wall: 3 Towering Georgian Multi-Pane Sash Windows + Crimson Velvet Drapes (`Slide 3`)
+  const mistWinTex = createMistyWindowTexture();
+  [-4.2, 0.0, 4.2].forEach((wz) => {
+    const winPane = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 5.2), new THREE.MeshBasicMaterial({ map: mistWinTex }));
+    winPane.rotation.y = Math.PI / 2;
+    winPane.position.set(-7.88, 3.6, wz);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.4, 2.35), ivoryMat);
+    frame.position.set(-7.92, 3.6, wz);
+    // Floor-length crimson velvet curtains + gold pelmet cornice
+    [-1.18, 1.18].forEach((dz) => {
+      const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.26, 6.2, 10), crimsonVelvetMat);
+      drape.position.set(-7.74, 3.2, wz + dz);
+      mnScene.add(drape);
+    });
+    const pelmet = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 2.75), antiqueGoldMat);
+    pelmet.position.set(-7.72, 6.35, wz);
+    mnScene.add(winPane, frame, pelmet);
+  });
+
+  // Grand Suspended Crystal & Gilt Ballroom Chandelier (`y = 5.7..8.5`)
+  const chandGroup = new THREE.Group();
+  chandGroup.position.set(-0.6, 8.52, -1.2);
+  const cChain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), antiqueGoldMat);
+  cChain.position.y = -0.8;
+  const cRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.045, 8, 24), antiqueGoldMat);
+  cRing1.rotation.x = Math.PI / 2;
+  cRing1.position.y = -2.25;
+  const cRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.04, 8, 20), antiqueGoldMat);
+  cRing2.rotation.x = Math.PI / 2;
+  cRing2.position.y = -1.75;
+  chandGroup.add(cChain, cRing1, cRing2);
+  for (let b = 0; b < 10; b++) {
+    const a = (b / 10) * Math.PI * 2;
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), ivoryMat);
+    candle.position.set(Math.cos(a) * 0.95, -2.14, Math.sin(a) * 0.95);
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe28f }));
+    flame.position.set(Math.cos(a) * 0.95, -2.02, Math.sin(a) * 0.95);
+    chandGroup.add(candle, flame);
+  }
+  mnScene.add(chandGroup);
+
+  // =========================================================================
+  // 2. GROUND FLOOR: GRAND MARBLE STATE FIREPLACE, PORTRAITS, SOFAS & BANQUET TABLE
+  // =========================================================================
+  const fireplaceGroup = new THREE.Group();
+  fireplaceGroup.position.set(-0.6, 0, -6.72);
+  mnScene.add(fireplaceGroup);
+
+  // Veined White Marble Surround + Scrolled Jambs + Cast-Iron Grate + Brass Fender
+  const hearthSlab = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.14, 0.95), whiteMarbleMat);
+  hearthSlab.position.set(0, 0.07, 0.25);
+  [-1.24, 1.24].forEach((jx) => {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.88, 0.56), whiteMarbleMat);
+    jamb.position.set(jx, 1.0, 0);
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.55, 0.62), antiqueGoldMat);
+    pil.position.set(jx, 1.05, 0.04);
+    fireplaceGroup.add(jamb, pil);
+  });
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.22, 0.42, 0.62), whiteMarbleMat);
+  lintel.position.set(0, 2.02, 0.04);
+  const mantelShelf = new THREE.Mesh(new THREE.BoxGeometry(3.48, 0.14, 0.78), whiteMarbleMat);
+  mantelShelf.position.set(0, 2.26, 0.08);
+  const fireboxBack = new THREE.Mesh(new THREE.BoxGeometry(1.96, 1.68, 0.26), ironMat);
+  fireboxBack.position.set(0, 0.98, -0.06);
+  const fender = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.16, 0.08), brassMat);
+  fender.position.set(0, 0.22, 0.58);
+
+  // Firewood Logs & Animated Roaring Flames
+  const fireFlames = [];
+  [-0.25, 0.05, 0.28].forEach((lx, idx) => {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.72, 8), walnutMat);
+    log.rotation.z = Math.PI / 2 + (idx - 1) * 0.18;
+    log.position.set(lx, 0.28, 0.18);
+    fireplaceGroup.add(log);
+  });
+  for (let f = 0; f < 5; f++) {
+    const fl = new THREE.Mesh(
+      new THREE.ConeGeometry(0.14 + (f % 2) * 0.05, 0.48 + (f % 3) * 0.12, 6),
+      new THREE.MeshBasicMaterial({ color: f % 2 === 0 ? 0xff9224 : 0xffdf6a })
+    );
+    fl.position.set((f - 2) * 0.22, 0.52, 0.18);
+    fireplaceGroup.add(fl);
+    fireFlames.push(fl);
+  }
+
+  // Massive Gilded Van Dyck Family Group Portrait Overmantel + Flanking Sculptures & Ginger Jars
+  const overFrame = new THREE.Mesh(new THREE.BoxGeometry(2.65, 1.72, 0.12), antiqueGoldMat);
+  overFrame.position.set(0, 3.22, 0.02);
+  const overCanvas = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.36, 1.44),
+    new THREE.MeshBasicMaterial({ map: createOilPortraitTexture(true, 0) })
+  );
+  overCanvas.position.set(0, 3.22, 0.09);
+  [-1.55, 1.55].forEach((gx) => {
+    const figBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.26), antiqueGoldMat);
+    figBase.position.set(gx, 2.45, 0.10);
+    const figStat = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.68, 10), antiqueGoldMat);
+    figStat.position.set(gx, 2.90, 0.10);
+    const jar = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x26488a, roughness: 0.22 })
+    );
+    jar.position.set(gx * 0.68, 2.48, 0.16);
+    fireplaceGroup.add(figBase, figStat, jar);
+  });
+
+  fireplaceGroup.add(hearthSlab, lintel, mantelShelf, fireboxBack, fender, overFrame, overCanvas);
+  tagInteractive(fireplaceGroup, {
+    type: 'manorFireplace',
+    message: '🔥 百年大理石老壁炉柴火哔剥跃动，上方挂着家族几代人传世的镀金油画肖像！'
+  });
+
+  // Flanking Full-Length Aristocratic Oil Portraits & Painted Folding Draught Screen (`Slide 1 & 4`)
+  [
+    [-4.3, 2.55, -6.88, 1],
+    [2.7, 2.55, -6.88, 2]
+  ].forEach(([px, py, pz, idx]) => {
+    const gf = new THREE.Mesh(new THREE.BoxGeometry(1.52, 2.38, 0.10), antiqueGoldMat);
+    gf.position.set(px, py, pz);
+    const pt = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.30, 2.12),
+      new THREE.MeshBasicMaterial({ map: createOilPortraitTexture(false, idx) })
+    );
+    pt.position.set(px, py, pz + 0.06);
+    mnScene.add(gf, pt);
+  });
+
+  // Botanical Folding Draught Screen beside Hearth (`Slide 4`)
+  const screenTex = createDraughtScreenTexture();
+  for (let p = 0; p < 3; p++) {
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.05, 0.05), new THREE.MeshStandardMaterial({ map: screenTex }));
+    leaf.position.set(1.65 + p * 0.56, 1.025, -5.15 + (p % 2) * 0.18);
+    leaf.rotation.y = p % 2 === 0 ? -0.35 : 0.25;
+    mnScene.add(leaf);
+  }
+
+  // Crimson Damask State Settee & Hearth Armchairs
+  function buildManorArmchair(x, z, ry) {
+    const ch = new THREE.Group();
+    const seat = new THREE.Mesh(createRoundedBoxGeo(0.86, 0.34, 0.82, 0.05, 1), crimsonVelvetMat);
+    seat.position.y = 0.28;
+    const back = new THREE.Mesh(createRoundedBoxGeo(0.86, 0.72, 0.20, 0.05, 1), crimsonVelvetMat);
+    back.position.set(0, 0.68, -0.31);
+    const legTrim = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.78), antiqueGoldMat);
+    legTrim.position.y = 0.08;
+    ch.add(seat, back, legTrim);
+    ch.position.set(x, 0, z);
+    ch.rotation.y = ry;
+    return ch;
+  }
+  mnScene.add(buildManorArmchair(-2.65, -4.65, 0.45), buildManorArmchair(1.05, -4.35, -0.55));
+
+  // Candlelit Formal Regency Banquet Table (`x = -3.8, z = -0.6`)
+  const banquetGroup = new THREE.Group();
+  banquetGroup.position.set(-3.8, 0, -0.6);
+  const bCloth = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.78, 3.05, 0.04, 1), ivoryMat);
+  bCloth.position.y = 0.39;
+  banquetGroup.add(bCloth);
+  [-0.85, 0.85].forEach((cz) => {
+    const candBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.10, 0.36, 10), brassMat);
+    candBase.position.set(0, 0.96, cz);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe48c }));
+    fl.position.set(0, 1.18, cz);
+    banquetGroup.add(candBase, fl);
+  });
+  // Pastel Tiered Regency Confection Pyramid in Center (`Slide 1` bottom)
+  for (let tier = 0; tier < 3; tier++) {
+    const cTier = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16 - tier * 0.045, 0.19 - tier * 0.045, 0.12, 14),
+      new THREE.MeshStandardMaterial({ color: tier % 2 === 0 ? 0xf2b5c2 : 0xb5d6ba })
+    );
+    cTier.position.set(0, 0.84 + tier * 0.12, 0);
+    banquetGroup.add(cTier);
+  }
+  tagInteractive(banquetGroup, {
+    type: 'manorBanquet',
+    message: '🕯️ 烛火映照的家族长餐桌上摆满银质烛台与三层摄政糖霜点心！'
+  });
+  mnScene.add(banquetGroup);
+
+  // =========================================================================
+  // 3. GRAND TWO-STORY WALKABLE CRIMSON-CARPETED STAIRCASE (`y = 0 -> 2.2 -> 4.35`)
+  // =========================================================================
+  const stairGroup = new THREE.Group();
+  mnScene.add(stairGroup);
+
+  // Lower Flight: 10 wide steps rising along -Z (`x = 5.6, z = +2.6 -> -2.0, y = 0 -> 2.2`)
+  for (let i = 0; i < 10; i++) {
+    const sy = (i + 0.5) * 0.22;
+    const sz = 2.6 - i * 0.46;
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 0.48), walnutMat);
+    tread.position.set(5.6, sy - 0.11, sz);
+    const runner = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.03, 0.49), crimsonVelvetMat);
+    runner.position.set(5.6, sy + 0.015, sz);
+    stairGroup.add(tread, runner);
+  }
+
+  // Mid-level Grand Landing (`y = 2.2`, `x = 4.55..7.8, z = -2.0..-5.0`)
+  const landingDeck = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.24, 3.0), walnutMat);
+  landingDeck.position.set(6.15, 2.08, -3.5);
+  const landingCarpet = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.03, 1.8), crimsonVelvetMat);
+  landingCarpet.position.set(5.6, 2.21, -3.7);
+  stairGroup.add(landingDeck, landingCarpet);
+
+  // Upper Flight: 10 steps turning 90deg LEFT (`x = 4.55 -> 2.05, z = -4.0, y = 2.2 -> 4.35`)
+  for (let i = 0; i < 10; i++) {
+    const sy = 2.2 + (i + 0.5) * 0.215;
+    const sx = 4.55 - i * 0.27;
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.215, 1.8), walnutMat);
+    tread.position.set(sx, sy - 0.105, -4.0);
+    const runner = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.03, 1.05), crimsonVelvetMat);
+    runner.position.set(sx, sy + 0.015, -4.0);
+    stairGroup.add(tread, runner);
+  }
+
+  // Inner Open Staircase Balustrade + Newel Posts + Handrail
+  const postBottom = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.08, 0.18), walnutMat);
+  postBottom.position.set(4.62, 0.54, 2.7);
+  const postTurn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.08, 0.18), walnutMat);
+  postTurn.position.set(4.62, 2.74, -2.0);
+  const lowerRailPts = [new THREE.Vector3(4.62, 1.02, 2.7), new THREE.Vector3(4.62, 3.22, -2.0)];
+  const lowerHandrail = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lowerRailPts), 8, 0.055, 8, false),
+    walnutMat
+  );
+  const upperRailPts = [new THREE.Vector3(4.62, 3.16, -3.1), new THREE.Vector3(2.0, 5.32, -3.1)];
+  const upperHandrail = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(upperRailPts), 8, 0.055, 8, false),
+    walnutMat
+  );
+  stairGroup.add(postBottom, postTurn, lowerHandrail, upperHandrail);
+
+  // =========================================================================
+  // 4. SECOND FLOOR GALLERY (`y = 4.35`): FOUR-POSTER BEDROOM, CHEVAL MIRROR, STUDY FIREPLACE & LIBRARY
+  // =========================================================================
+  // Back mezzanine deck (`x ∈ [-7.9, +2.05], z ∈ [-6.9, -2.8]`) + Left overlook walkway (`x ∈ [-7.9, -3.6], z ∈ [-2.8, +4.0]`)
+  // Leaves grand double-height center atrium & right stair well cleanly open!
+  const floor2Back = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.24, 4.15), walnutMat);
+  floor2Back.position.set(-2.9, 4.23, -4.85);
+  const floor2Left = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.24, 6.8), walnutMat);
+  floor2Left.position.set(-5.8, 4.23, 0.6);
+  const floor2UpperCarpet = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 3.1),
+    new THREE.MeshStandardMaterial({ map: createPersianCarpetTexture(), roughness: 0.9 })
+  );
+  floor2UpperCarpet.rotation.x = -Math.PI / 2;
+  floor2UpperCarpet.position.set(-2.6, 4.356, -4.85);
+  mnScene.add(floor2Back, floor2Left, floor2UpperCarpet);
+
+  // Carved Balcony Balustrade overlooking 1F Atrium (`z = -2.85` & `x = -3.78`)
+  const balBarBack = new THREE.Mesh(new THREE.BoxGeometry(5.75, 0.08, 0.12), ivoryMat);
+  balBarBack.position.set(-0.85, 5.26, -2.85);
+  mnScene.add(balBarBack);
+  for (let bx = -3.6; bx <= 1.95; bx += 0.45) {
+    const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.05, 0.88, 8), ivoryMat);
+    bal.position.set(bx, 4.80, -2.85);
+    mnScene.add(bal);
+  }
+  const balBarLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 6.6), ivoryMat);
+  balBarLeft.position.set(-3.78, 5.26, 0.45);
+  mnScene.add(balBarLeft);
+  for (let bz = -2.5; bz <= 3.6; bz += 0.55) {
+    const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.05, 0.88, 8), ivoryMat);
+    bal.position.set(-3.78, 4.80, bz);
+    mnScene.add(bal);
+  }
+
+  // 4A. Upper Left Regency Four-Poster Canopy Bed + Oval Cheval Mirror (`Slide 6`)
+  const canopyBed = new THREE.Group();
+  canopyBed.position.set(-5.65, 4.35, -4.85);
+  const bBase = new THREE.Mesh(createRoundedBoxGeo(2.05, 0.42, 2.35, 0.04, 1), walnutMat);
+  bBase.position.y = 0.28;
+  const bMattress = new THREE.Mesh(createRoundedBoxGeo(1.92, 0.26, 2.22, 0.05, 2), ivoryMat);
+  bMattress.position.y = 0.58;
+  [
+    [-0.95, -1.10],
+    [0.95, -1.10],
+    [-0.95, 1.10],
+    [0.95, 1.10]
+  ].forEach(([px, pz]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.35, 10), walnutMat);
+    post.position.set(px, 1.18, pz);
+    canopyBed.add(post);
+  });
+  const canopyTop = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.18, 2.36), crimsonVelvetMat);
+  canopyTop.position.y = 2.36;
+  const canopyFringe = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.05, 2.40), antiqueGoldMat);
+  canopyFringe.position.y = 2.25;
+  canopyBed.add(bBase, bMattress, canopyTop, canopyFringe);
+  tagInteractive(canopyBed, {
+    type: 'manorBed',
+    message: '🛏️ 二楼摄政风四柱红丝绒帷幔大床，窗边还立着椭圆形镀金穿衣镜！'
+  });
+  mnScene.add(canopyBed);
+
+  // Standing Gilded Oval Cheval Mirror (`Slide 6`)
+  const chevalGroup = new THREE.Group();
+  chevalGroup.position.set(-4.1, 4.35, -3.5);
+  chevalGroup.rotation.y = 0.45;
+  const mFrame = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 8, 24), antiqueGoldMat);
+  mFrame.scale.set(0.76, 1.38, 1);
+  mFrame.position.y = 1.05;
+  const mGlass = new THREE.Mesh(
+    new THREE.CircleGeometry(0.39, 20),
+    new THREE.MeshStandardMaterial({ color: 0xdfe7ed, roughness: 0.08, metalness: 0.72 })
+  );
+  mGlass.scale.set(0.76, 1.38, 1);
+  mGlass.position.y = 1.05;
+  chevalGroup.add(mFrame, mGlass);
+  mnScene.add(chevalGroup);
+
+  // 4B. Second-Floor Study Fireplace + Glazed Mahogany Bookcase (`x = -0.3, z = -6.72, y = 4.35`)
+  const upperHearth = new THREE.Group();
+  upperHearth.position.set(-0.3, 4.35, -6.72);
+  const uMantel = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.62, 0.44), whiteMarbleMat);
+  uMantel.position.y = 0.81;
+  const uBox = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.05, 0.25), ironMat);
+  uBox.position.set(0, 0.56, 0.14);
+  const uFire = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 6), new THREE.MeshBasicMaterial({ color: 0xffa436 }));
+  uFire.position.set(0, 0.36, 0.22);
+  const uBust = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), whiteMarbleMat);
+  uBust.position.set(0, 1.88, 0.04);
+  upperHearth.add(uMantel, uBox, uFire, uBust);
+  tagInteractive(upperHearth, {
+    type: 'manorFireplace',
+    message: '📖 二楼书房壁炉暖火正旺，伴着满墙皮面藏书静度冬夜！'
+  });
+  mnScene.add(upperHearth);
+
+  // Glazed Mahogany Bookcase beside Study Fireplace (`x = -2.85, z = -6.68, y = 4.35`)
+  const bookcase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.75, 0.46), walnutMat);
+  bookcase.position.set(-2.85, 5.72, -6.68);
+  mnScene.add(bookcase);
+  for (let shelf = 0; shelf < 4; shelf++) {
+    for (let bk = 0; bk < 7; bk++) {
+      const book = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.26 + (bk % 2) * 0.05, 0.22),
+        new THREE.MeshStandardMaterial({ color: bk % 3 === 0 ? 0x8e242b : bk % 3 === 1 ? 0x2f5a3e : 0xb38a42 })
+      );
+      book.position.set(-3.45 + bk * 0.19, 4.78 + shelf * 0.56, -6.54);
+      mnScene.add(book);
+    }
+  }
+
+  // =========================================================================
+  // 5. FLOOR WALKING PATH (CURVED STEP-BY-STEP STAIRCASE), CAMERA PRESETS & WASD
+  // =========================================================================
+  const STAIR_PATH = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(5.6, 1.64, 3.6), // Floor 1 foot of stairs
+    new THREE.Vector3(5.6, 2.15, 1.4), // Mid lower flight
+    new THREE.Vector3(5.6, 3.84, -2.0), // Top of lower flight
+    new THREE.Vector3(5.6, 3.84, -3.9), // Mid-landing turn
+    new THREE.Vector3(4.0, 4.65, -4.0), // Ascending upper flight
+    new THREE.Vector3(2.1, 5.99, -4.0), // Stepping onto 2F mezzanine
+    new THREE.Vector3(0.4, 5.99, -3.5) // Floor 2 balcony overlook!
+  ]);
+
+  const VIEW_POSES = {
+    hall: { pos: new THREE.Vector3(-0.6, 1.92, 4.25), yaw: 0.0, pitch: 0.04 },
+    upper: { pos: new THREE.Vector3(2.05, 5.98, -3.65), yaw: 0.92, pitch: -0.10 },
+    overview: { pos: new THREE.Vector3(-1.4, 5.35, 6.25), yaw: -0.16, pitch: -0.22 }
+  };
+
+  let openFlag = false;
+  let activeView = 'hall'; // 'hall' | 'upper' | 'overview'
+  let curFloor = 1;
+  let candleDinnerMode = false;
+
+  const camPos = new THREE.Vector3(-0.6, 1.92, 4.25);
+  const tgtPos = new THREE.Vector3(-0.6, 1.92, 4.25);
+  let camYaw = 0;
+  let camPitch = 0.04;
+  let tgtYaw = 0;
+  let tgtPitch = 0.04;
+
+  // Staircase walking state (`progress 0 = Floor 1, 1 = Floor 2`)
+  let stairWalking = false;
+  let stairDir = 1; // +1 up to 2F, -1 down to 1F
+  let stairT = 0;
+  let fireBoostTimer = 0;
+
+  let draggingLook = false;
+  let ptrDownPos = { x: 0, y: 0 };
+  let lastPtr = { x: 0, y: 0 };
+  const keysHeld = new Set();
+
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+
+  function setPreset(mode) {
+    stairWalking = false;
+    activeView = VIEW_POSES[mode] ? mode : 'hall';
+    const p = VIEW_POSES[activeView];
+    tgtPos.copy(p.pos);
+    tgtYaw = p.yaw;
+    tgtPitch = p.pitch;
+    curFloor = activeView === 'upper' ? 2 : 1;
+    updateUiButtons();
+  }
+
+  function startStairWalk() {
+    stairWalking = true;
+    if (curFloor === 1) {
+      stairDir = 1;
+      stairT = 0;
+      activeView = 'upper';
+      onShowToast?.('🪜 正在沿着红毯贵族大楼梯一步一步走上二楼…', 3400);
+    } else {
+      stairDir = -1;
+      stairT = 1;
+      activeView = 'hall';
+      onShowToast?.('🪜 正在沿红毯楼梯返回一楼老壁炉会客厅…', 3400);
+    }
+    onPlayChime?.();
+    updateUiButtons();
+  }
+
+  function updateUiButtons() {
+    viewBtns.forEach((b) => b.classList.toggle('active', b.dataset.mnView === activeView));
+    if (btnWalkStairs) {
+      btnWalkStairs.textContent = curFloor === 2 ? '🪜 沿楼梯走回一楼' : '🪜 沿楼梯走上二楼';
+    }
+    if (btnLights) {
+      btnLights.textContent = candleDinnerMode ? '🕯️ 烛火晚宴模式' : '🌤️ 英伦阴雨微光';
+    }
+  }
+
+  function open() {
+    if (openFlag) return;
+    openFlag = true;
+    candleDinnerMode = false;
+    document.body.classList.add('subworld-active');
+    overlay.hidden = false;
+    overlay.classList.add('is-open');
+    setPreset('hall');
+    camPos.copy(VIEW_POSES.hall.pos);
+    camYaw = VIEW_POSES.hall.yaw;
+    camPitch = VIEW_POSES.hall.pitch;
+    resize();
+    onPlayChime?.();
+    onShowToast?.('🏰 欢迎步入两层「英式贵族庄园」！点击「🪜 沿楼梯走上二楼」即可顺着红毯大楼梯登临二层摄政套房～', 5000);
+  }
+
+  function close() {
+    if (!openFlag) return;
+    openFlag = false;
+    stairWalking = false;
+    draggingLook = false;
+    keysHeld.clear();
+    overlay.classList.remove('is-open');
+    overlay.hidden = true;
+    document.body.classList.remove('subworld-active');
+  }
+
+  function resize() {
+    mnCamera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    mnCamera.updateProjectionMatrix();
+  }
+
+  function render(renderer, dt, elapsed) {
+    if (!openFlag) return;
+    const stepDt = Math.min(dt || 0.016, 0.05);
+
+    // 1. Roaring Hearth Fire Flicker
+    if (fireBoostTimer > 0) fireBoostTimer = Math.max(0, fireBoostTimer - stepDt);
+    const boost = fireBoostTimer > 0 ? 1.45 : 1.0;
+    fireFlames.forEach((fl, idx) => {
+      const wave = Math.sin(elapsed * (9 + idx * 1.3) + idx);
+      fl.scale.set(1 + wave * 0.14, (1 + wave * 0.28) * boost, 1);
+    });
+    const baseHearth = candleDinnerMode ? 5.6 : 4.2;
+    groundHearthLight.intensity = baseHearth * boost + Math.sin(elapsed * 11) * 0.45;
+    upperStudyLight.intensity = (candleDinnerMode ? 3.4 : 2.6) + Math.cos(elapsed * 9) * 0.25;
+    mistWindowLight.intensity = THREE.MathUtils.lerp(mistWindowLight.intensity, candleDinnerMode ? 0.14 : 1.10, Math.min(1, stepDt * 4));
+    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, candleDinnerMode ? 0.28 : 0.70, Math.min(1, stepDt * 4));
+
+    // 2. Smooth Guided Staircase Walk Animation (Floor 1 <-> Floor 2)
+    if (stairWalking) {
+      stairT = THREE.MathUtils.clamp(stairT + stairDir * stepDt * 0.32, 0, 1);
+      const pt = STAIR_PATH.getPoint(stairT);
+      const ahead = STAIR_PATH.getPoint(THREE.MathUtils.clamp(stairT + stairDir * 0.06, 0, 1));
+      const stepBob = Math.abs(Math.sin(stairT * Math.PI * 18)) * 0.045;
+      tgtPos.set(pt.x, pt.y + stepBob, pt.z);
+      const moveDx = ahead.x - pt.x;
+      const moveDz = ahead.z - pt.z;
+      if (Math.hypot(moveDx, moveDz) > 0.001) {
+        tgtYaw = Math.atan2(-moveDx, -moveDz);
+        tgtPitch = stairDir > 0 ? 0.12 : -0.16;
+      }
+
+      if ((stairDir > 0 && stairT >= 1) || (stairDir < 0 && stairT <= 0)) {
+        stairWalking = false;
+        curFloor = stairDir > 0 ? 2 : 1;
+        tgtPitch = -0.04;
+        updateUiButtons();
+        onPlayChime?.();
+        onShowToast?.(curFloor === 2 ? '👑 已沿楼梯走上二楼！可在廊台俯瞰大厅吊灯与壁炉，或转向左看红丝绒四柱床～' : '🔥 已回到一楼壁炉会客厅～', 4200);
+      }
+    } else if (keysHeld.size > 0 && activeView !== 'overview') {
+      // Optional manual WASD walking inside current floor!
+      const fwdX = -Math.sin(camYaw);
+      const fwdZ = -Math.cos(camYaw);
+      const rgtX = Math.cos(camYaw);
+      const rgtZ = -Math.sin(camYaw);
+      let mx = 0;
+      let mz = 0;
+      if (keysHeld.has('KeyW') || keysHeld.has('ArrowUp')) { mx += fwdX; mz += fwdZ; }
+      if (keysHeld.has('KeyS') || keysHeld.has('ArrowDown')) { mx -= fwdX; mz -= fwdZ; }
+      if (keysHeld.has('KeyD') || keysHeld.has('ArrowRight')) { mx += rgtX; mz += rgtZ; }
+      if (keysHeld.has('KeyA') || keysHeld.has('ArrowLeft')) { mx -= rgtX; mz -= rgtZ; }
+      const len = Math.hypot(mx, mz);
+      if (len > 0) {
+        tgtPos.x = THREE.MathUtils.clamp(tgtPos.x + (mx / len) * stepDt * 3.2, -7.2, 6.8);
+        tgtPos.z = THREE.MathUtils.clamp(tgtPos.z + (mz / len) * stepDt * 3.2, -6.2, 6.2);
+      }
+    }
+
+    camPos.lerp(tgtPos, Math.min(1, stepDt * 8.5));
+    camYaw = THREE.MathUtils.lerp(camYaw, tgtYaw, Math.min(1, stepDt * 8.5));
+    camPitch = THREE.MathUtils.lerp(camPitch, tgtPitch, Math.min(1, stepDt * 8.5));
+
+    mnCamera.position.copy(camPos);
+    mnCamera.rotation.set(camPitch, camYaw, 0, 'YXZ');
+
+    renderer.render(mnScene, mnCamera);
+  }
+
+  // Event Wiring
+  viewBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setPreset(btn.dataset.mnView));
+  });
+  btnWalkStairs?.addEventListener('click', startStairWalk);
+  btnLights?.addEventListener('click', () => {
+    candleDinnerMode = !candleDinnerMode;
+    updateUiButtons();
+  });
+  btnClose?.addEventListener('click', close);
+
+  function onPointerDown(e) {
+    if (!openFlag || e.target.closest('button, .mn-top-bar, .mn-hint-pill')) return;
+    draggingLook = true;
+    ptrDownPos = { x: e.clientX, y: e.clientY };
+    lastPtr = { x: e.clientX, y: e.clientY };
+  }
+  function onPointerMove(e) {
+    if (!openFlag || !draggingLook) return;
+    const dx = e.clientX - lastPtr.x;
+    const dy = e.clientY - lastPtr.y;
+    lastPtr = { x: e.clientX, y: e.clientY };
+    tgtYaw -= dx * 0.0045;
+    tgtPitch = THREE.MathUtils.clamp(tgtPitch - dy * 0.004, -0.75, 0.72);
+  }
+  function onPointerUp(e) {
+    if (!openFlag) return;
+    draggingLook = false;
+    if (e.target.closest('button, .mn-top-bar, .mn-hint-pill')) return;
+    if (Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y) > 8) return;
+
+    const ndc = clientToNdc
+      ? clientToNdc(e.clientX, e.clientY)
+      : { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 };
+    pointerNdc.set(ndc.x, ndc.y);
+    raycaster.setFromCamera(pointerNdc, mnCamera);
+    const hits = raycaster.intersectObjects([fireplaceGroup, upperHearth, canopyBed, banquetGroup], true);
+    for (const h of hits) {
+      const meta = h.object.userData?.interact;
+      if (!meta) continue;
+      onPlayChime?.();
+      if (meta.type === 'manorFireplace') fireBoostTimer = 2.4;
+      onShowToast?.(meta.message, 4200);
+      break;
+    }
+  }
+  function onKeyDown(e) {
+    if (!openFlag) return;
+    if (e.key === 'Escape') {
+      close();
+      return;
+    }
+    keysHeld.add(e.code);
+  }
+  function onKeyUp(e) {
+    keysHeld.delete(e.code);
+  }
+
+  overlay.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  return {
+    open,
+    close,
+    isOpen: () => openFlag,
+    resize,
+    render,
+    destroy: () => {
+      close();
+      overlay.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    }
+  };
+}
