@@ -24,7 +24,7 @@ import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createParisianBakery } from './parisianBakery.js?v=202612170220';
 import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612170255';
 import { createManorInterior } from './manorInterior.js?v=202612170310';
-import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170440';
+import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170520';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
@@ -2042,6 +2042,16 @@ if (btnEnterDecorator) {
     houseDecorator.open();
   });
 }
+
+document.getElementById('btn-af-decorate')?.addEventListener('click', () => {
+  aFrameCabin.close();
+  houseDecorator.open('aframe_chalet');
+});
+
+document.getElementById('btn-mn-decorate')?.addEventListener('click', () => {
+  manorInterior.close();
+  houseDecorator.open('blue_chateau');
+});
 
 // =========================================================================
 // STAR-SHAPED COLLAPSIBLE DOCK + PURE ENJOYMENT MODE + PHOTO CAMERA + LANDSCAPE

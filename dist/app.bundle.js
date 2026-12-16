@@ -30420,14 +30420,24 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
 })();
 const __mod_38 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
-const ROOM_SHAPES = [
-  { id: 'attic_loft', name: '冬景屋顶阁楼', icon: '🏔️', desc: '树屋错层地台+阁楼床+雪顶大天窗（小红书同款巧思）' },
-  { id: 'triangle_aframe', name: '三角形 A 字屋', icon: '⛺', desc: '双坡对称三角木梁屋顶与三角观景玻璃山墙' },
-  { id: 'rectangle_suite', name: '经典长方形套间', icon: '🏠', desc: '宽敞明亮的欧式大开间，适合多区奢华陈设' },
-  { id: 'glass_conservatory', name: '全景玻璃暖房', icon: '🌿', desc: '四面通透玻璃与挑高透明坡顶，尽览雪松夜景' },
-  { id: 'l_shape_duplex', name: 'L 型复式挑高', icon: '🛋️', desc: '双层错落挑高结构，带二层露台走廊与旋转阶梯' },
-  { id: 'octagon_tower', name: '八角观景塔房', icon: '🏰', desc: '八边形童话城堡塔楼，环绕式多面大窗采光' }
+const FLOOR2_Y = 3.85;
+const FLOOR1_SHAPES = [
+  { id: 'attic_platform', name: '错层地台树屋厅', icon: '🏔️', desc: '自带原木错层地台+嵌入式矮书柜' },
+  { id: 'rectangle', name: '经典长方形宽厅', icon: '🏠', desc: '宽敞通透长方形大厅，四方开阔易摆放' },
+  { id: 'square_glass', name: '全景玻璃花房厅', icon: '🌿', desc: '三面落地大开窗，尽揽屋外雪松景致' },
+  { id: 'triangle_aframe', name: '三角形 A 字大厅', icon: '⛺', desc: '双斜坡围合温暖三角木屋一层空间' },
+  { id: 'l_shape', name: 'L 型转角大客厅', icon: '🛋️', desc: 'L 型折角大空间，餐厅客厅自然分区' },
+  { id: 'octagon', name: '八角观景大厅', icon: '🏰', desc: '八边形城堡殿堂，环绕式多扇明亮大窗' }
 ];
+const FLOOR2_SHAPES = [
+  { id: 'attic_loft', name: '雪顶天窗斜阁楼', icon: '🏔️', desc: '雪坡斜顶+六格透光大天窗+绯红星纹卧室' },
+  { id: 'triangle_aframe', name: '三角形 A 字尖顶阁', icon: '⛺', desc: '大斜角木梁尖顶阁楼与三角观景玻璃窗' },
+  { id: 'glass_conservatory', name: '玻璃顶阳光星空房', icon: '🌿', desc: '透明双坡玻璃屋顶，躺在床上看雪花极光' },
+  { id: 'rectangle_suite', name: '长方形奢华二层套间', icon: '🏠', desc: '方正开阔的二层起居套房配三面观景大窗' },
+  { id: 'octagon_tower', name: '八角星空观景塔', icon: '🏰', desc: '浪漫多面城堡塔楼顶层，八面采光绝美' },
+  { id: 'terrace_balcony', name: '半开放雪景露台阁', icon: '🌸', desc: '原木栏杆观雪大露台，可摆茶桌赏雪松' }
+];
+const ROOM_SHAPES = FLOOR1_SHAPES;
 const WALL_MATERIALS = [
   { id: 'wood_slat', name: '暖意原木护墙', icon: '🪵', color: '#8f5f3b', glass: false },
   { id: 'glass_panoramic', name: '全景透明玻璃墙', icon: '🪟', color: '#b8dcf0', glass: true },
@@ -30885,28 +30895,30 @@ function createMaterialForFloor(floorId) {
     metalness: 0.04
   });
 }
+const FURNITURE_MAIN_GROUPS = {
+  furniture: ['tables', 'seating', 'bed_storage', 'hearth_bath'],
+  decor: ['decor', 'items', 'lighting_rug', 'pets', 'plants']
+};
 const FURNITURE_CATEGORIES = [
-  { id: 'all', name: '全部 (72)', icon: '✨' },
-  { id: 'xmas', name: '圣诞冬日', icon: '🎄' },
-  { id: 'seating', name: '沙发座椅', icon: '🛋️' },
-  { id: 'bedroom', name: '床铺柜橱', icon: '🛏️' },
-  { id: 'hearth_table', name: '壁炉桌几', icon: '🔥' },
-  { id: 'kitchen_bath', name: '厨吧卫浴', icon: '🛁' },
-  { id: 'lighting_rug', name: '灯具地毯', icon: '💡' },
-  { id: 'arts_music', name: '琴画书艺', icon: '🎹' },
-  { id: 'pets_plants', name: '萌宠绿植', icon: '🐱' }
+  { id: 'tables', group: 'furniture', name: '桌子类', icon: '🪑' },
+  { id: 'seating', group: 'furniture', name: '沙发座椅', icon: '🛋️' },
+  { id: 'bed_storage', group: 'furniture', name: '床与柜橱', icon: '🛏️' },
+  { id: 'hearth_bath', group: 'furniture', name: '壁炉厨卫', icon: '🔥' },
+  { id: 'decor', group: 'decor', name: '装饰类', icon: '🎄' },
+  { id: 'items', group: 'decor', name: '物品摆件', icon: '🎁' },
+  { id: 'lighting_rug', group: 'decor', name: '灯具地毯', icon: '💡' },
+  { id: 'pets', group: 'decor', name: '宠物类', icon: '🐱' },
+  { id: 'plants', group: 'decor', name: '绿植花艺', icon: '🪴' }
 ];
 const FURNITURE_CATALOG = [
-  { id: 'xmas_tree_grand', name: '奢华圣诞主树', category: 'xmas', icon: '🎄', defaultY: 0, desc: '多层雪松挂金球彩灯树顶星' },
-  { id: 'xmas_tree_mini', name: '桌面迷你圣诞树', category: 'xmas', icon: '🌲', defaultY: 0.78, desc: '精致雪顶小杉树（可放桌台）' },
-  { id: 'gift_stack', name: '圣诞礼盒叠叠乐', category: 'xmas', icon: '🎁', defaultY: 0, desc: '红金丝带包装的多彩圣诞礼盒堆' },
-  { id: 'red_mailbox', name: '复古红漆邮筒', category: 'xmas', icon: '📮', defaultY: 0, desc: '欧式雕花立式投递圣诞邮筒' },
-  { id: 'hanging_wreath_lamp', name: '冬青花环灯笼', category: 'xmas', icon: '🏮', defaultY: 0, desc: '松枝红果环绕的落地暖光柱灯' },
-  { id: 'candy_jar', name: '拐杖糖果玻璃罐', category: 'xmas', icon: '🍬', defaultY: 0.78, desc: '装满红白拐杖糖的水晶糖罐' },
-  { id: 'nutcracker', name: '胡桃夹子士兵', category: 'xmas', icon: '💂', defaultY: 0, desc: '红金礼服童话木偶卫兵摆件' },
-  { id: 'teddy_bear', name: '奶油系毛绒泰迪熊', category: 'xmas', icon: '🧸', defaultY: 0, desc: '佩戴红丝带蝴蝶结的蓬松小熊' },
-  { id: 'snow_globe_decor', name: '微缩雪景水晶球', category: 'xmas', icon: '🔮', defaultY: 0.78, desc: '雕花底座发光下雪圣诞小屋球' },
-  { id: 'stocking_garland', name: '麋鹿针织袜摆架', category: 'xmas', icon: '🧦', defaultY: 0, desc: '挂满三只红绿毛线袜的立架' },
+  { id: 'wood_coffee_table', name: '暖木长方客厅茶几', category: 'tables', icon: '☕', defaultY: 0, desc: '圆角实木茶几配热可可托盘' },
+  { id: 'marble_bistro_table', name: '巴黎大理石小圆桌', category: 'tables', icon: '🥐', defaultY: 0, desc: '黄铜底座白玉石圆桌配可颂咖啡' },
+  { id: 'plaid_desk', name: '格纹桌布复古书桌', category: 'tables', icon: '✍️', defaultY: 0, desc: '铺格纹布的笔记本小台灯写字台' },
+  { id: 'banquet_table', name: '英伦胡桃长餐桌', category: 'tables', icon: '🍷', defaultY: 0, desc: '摆满烛台瓷盘的丰盛圣诞长桌' },
+  { id: 'kitchen_island', name: '奶油大理石中岛台', category: 'tables', icon: '🍰', defaultY: 0, desc: '法式橱柜+石材台面烘焙料理岛台' },
+  { id: 'tea_trolley', name: '黄铜玻璃下午茶推车', category: 'tables', icon: '🫖', defaultY: 0, desc: '双层滚轮甜点茶具展示车' },
+  { id: 'vanity_table', name: '法式圆镜梳妆台', category: 'tables', icon: '🪞', defaultY: 0, desc: '拱形亮灯化妆镜+香水瓶+丝绒凳' },
+  { id: 'nightstand', name: '雕花实木床头柜', category: 'tables', icon: '🛎️', defaultY: 0, desc: '双抽屉铜拉手+迷你桌面花瓶' },
   { id: 'plaid_sofa', name: '圣诞格子绒布沙发', category: 'seating', icon: '🛋️', defaultY: 0, desc: '温暖酒红靠垫木脚双人沙发' },
   { id: 'cloud_sofa', name: '奶油羊羔绒云朵沙发', category: 'seating', icon: '☁️', defaultY: 0, desc: '蓬松圆润的极简奶油L型沙发' },
   { id: 'chesterfield_sofa', name: '英伦切斯特皮沙发', category: 'seating', icon: '🎩', defaultY: 0, desc: '拉扣卷边扶手复古绅士沙发' },
@@ -30917,35 +30929,45 @@ const FURNITURE_CATALOG = [
   { id: 'velvet_pouf', name: '法式褶皱丝绒圆墩', category: 'seating', icon: '🧶', defaultY: 0, desc: '金边百褶矮凳/脚踏小圆墩' },
   { id: 'dining_chair', name: '法式藤编实木餐椅', category: 'seating', icon: '🍽️', defaultY: 0, desc: '优雅弧背配亚麻座垫的餐椅' },
   { id: 'bar_stool', name: '黄铜吧台高脚凳', category: 'seating', icon: '🍸', defaultY: 0, desc: '可搭配岛台和咖啡吧的高脚凳' },
-  { id: 'loft_plaid_bed', name: '暖冬格纹阁楼床', category: 'bedroom', icon: '🛏️', defaultY: 0, desc: '适合放在阁楼的蓬松格子棉被木床' },
-  { id: 'canopy_bed', name: '皇室纱幔四柱大床', category: 'bedroom', icon: '👑', defaultY: 0, desc: '雕花木柱垂挂轻盈帷幔双人床' },
-  { id: 'nordic_bed', name: '北欧极简原木低床', category: 'bedroom', icon: '🌾', defaultY: 0, desc: '带柔软针织毯的森系白橡木床' },
-  { id: 'bunk_bed', name: '童趣原木双层架子床', category: 'bedroom', icon: '🪜', defaultY: 0, desc: '带侧爬梯与护栏的小屋双层床' },
-  { id: 'mahogany_wardrobe', name: '红木拱门双开大衣橱', category: 'bedroom', icon: '🚪', defaultY: 0, desc: '黄铜把手加顶冠线脚雕花衣柜' },
-  { id: 'vanity_table', name: '法式圆镜梳妆台', category: 'bedroom', icon: '🪞', defaultY: 0, desc: '拱形亮灯化妆镜+香水瓶+丝绒凳' },
-  { id: 'nightstand', name: '雕花实木床头柜', category: 'bedroom', icon: '🛎️', defaultY: 0, desc: '双抽屉铜拉手+迷你桌面花瓶' },
-  { id: 'floor_mirror', name: '鎏金巴洛克全身镜', category: 'bedroom', icon: '✨', defaultY: 0, desc: '弧形金框复古落地试衣镜' },
-  { id: 'tall_bookcase', name: '顶天立地实木书架', category: 'bedroom', icon: '📚', defaultY: 0, desc: '五层满载精装彩色书卷的书柜' },
-  { id: 'vinyl_credenza', name: '中古黑胶唱片边柜', category: 'bedroom', icon: '💿', defaultY: 0, desc: '藤编柜门+黑胶唱机+唱片陈列' },
-  { id: 'cream_stone_fireplace', name: '奶油石砌暖意壁炉', category: 'hearth_table', icon: '🔥', defaultY: 0, desc: '跳跃柴火+壁炉架松枝花环与蜡烛' },
-  { id: 'marble_fireplace', name: '爵士白雕花壁炉', category: 'hearth_table', icon: '🏛️', defaultY: 0, desc: '古典欧式浮雕大理石壁炉与金色装饰镜' },
-  { id: 'cast_iron_stove', name: '北欧铸铁燃木火炉', category: 'hearth_table', icon: '🪵', defaultY: 0, desc: '带烟囱管的黑铁玻璃观火炉' },
-  { id: 'wood_coffee_table', name: '暖木长方客厅茶几', category: 'hearth_table', icon: '☕', defaultY: 0, desc: '圆角实木茶几配热可可托盘' },
-  { id: 'marble_bistro_table', name: '巴黎大理石小圆桌', category: 'hearth_table', icon: '🥐', defaultY: 0, desc: '黄铜底座白玉石圆桌配可颂咖啡' },
-  { id: 'plaid_desk', name: '格纹桌布复古书桌', category: 'hearth_table', icon: '✍️', defaultY: 0, desc: '铺格纹布的笔记本小台灯写字台' },
-  { id: 'banquet_table', name: '英伦胡桃长餐桌', category: 'hearth_table', icon: '🍷', defaultY: 0, desc: '摆满烛台瓷盘的丰盛圣诞长桌' },
-  { id: 'kitchen_island', name: '奶油大理石中岛台', category: 'hearth_table', icon: '🍰', defaultY: 0, desc: '法式橱柜+石材台面烘焙料理岛台' },
-  { id: 'tea_trolley', name: '黄铜玻璃下午茶推车', category: 'hearth_table', icon: '🫖', defaultY: 0, desc: '双层滚轮甜点茶具展示车' },
-  { id: 'retro_red_fridge', name: '复古圆角红色冰箱', category: 'kitchen_bath', icon: '🧊', defaultY: 0, desc: 'SMEG风格亮面圆润双门小红冰箱' },
-  { id: 'espressa_bar', name: '意式咖啡吧台套组', category: 'kitchen_bath', icon: '☕', defaultY: 0, desc: '镀铬红漆双头Espressa拉花咖啡机台' },
-  { id: 'pastry_case', name: '法式甜品玻璃陈列柜', category: 'kitchen_bath', icon: '🧁', defaultY: 0, desc: '多层亮灯甜品柜摆满马卡龙蛋糕' },
-  { id: 'cake_stand', name: '草莓奶油蛋糕台', category: 'kitchen_bath', icon: '🍰', defaultY: 0.78, desc: '陶瓷高脚盘上放鲜红草莓双层蛋糕' },
-  { id: 'tea_tray', name: '英式红茶热可可盘', category: 'kitchen_bath', icon: '🍵', defaultY: 0.78, desc: '银质托盘+茶壶与暖心棉花糖可可' },
-  { id: 'clawfoot_tub', name: '英伦猫脚泡泡浴缸', category: 'kitchen_bath', icon: '🛁', defaultY: 0, desc: '金色狮爪浴足+漫出蓬松泡沫与小黄鸭' },
-  { id: 'onsen_tub', name: '日式雪景桧木温泉池', category: 'kitchen_bath', icon: '♨️', defaultY: 0, desc: '原木围边冒热气的室内温泉泡池' },
-  { id: 'marble_sink', name: '法式黄铜大理石洗漱台', category: 'kitchen_bath', icon: '🚰', defaultY: 0, desc: '一体台上盆配金色鹅颈水龙头' },
+  { id: 'loft_plaid_bed', name: '暖冬格纹阁楼床', category: 'bed_storage', icon: '🛏️', defaultY: 0, desc: '适合放在一楼或二楼的格纹棉被木床' },
+  { id: 'canopy_bed', name: '皇室纱幔四柱大床', category: 'bed_storage', icon: '👑', defaultY: 0, desc: '雕花木柱垂挂轻盈帷幔双人床' },
+  { id: 'nordic_bed', name: '北欧极简原木低床', category: 'bed_storage', icon: '🌾', defaultY: 0, desc: '带柔软针织毯的森系白橡木床' },
+  { id: 'bunk_bed', name: '童趣原木双层架子床', category: 'bed_storage', icon: '🪜', defaultY: 0, desc: '带侧爬梯与护栏的小屋双层床' },
+  { id: 'mahogany_wardrobe', name: '红木拱门双开大衣橱', category: 'bed_storage', icon: '🚪', defaultY: 0, desc: '黄铜把手加顶冠线脚雕花衣柜' },
+  { id: 'tall_bookcase', name: '顶天立地实木书架', category: 'bed_storage', icon: '📚', defaultY: 0, desc: '五层满载精装彩色书卷的书柜' },
+  { id: 'vinyl_credenza', name: '中古黑胶唱片边柜', category: 'bed_storage', icon: '💿', defaultY: 0, desc: '藤编柜门+黑胶唱机+唱片陈列' },
+  { id: 'pastry_case', name: '法式甜品玻璃陈列柜', category: 'bed_storage', icon: '🧁', defaultY: 0, desc: '多层亮灯甜品柜摆满马卡龙蛋糕' },
+  { id: 'cream_stone_fireplace', name: '奶油石砌暖意壁炉', category: 'hearth_bath', icon: '🔥', defaultY: 0, desc: '跳跃柴火+壁炉架松枝花环与蜡烛' },
+  { id: 'marble_fireplace', name: '爵士白雕花壁炉', category: 'hearth_bath', icon: '🏛️', defaultY: 0, desc: '古典欧式浮雕大理石壁炉与金色装饰镜' },
+  { id: 'cast_iron_stove', name: '北欧铸铁燃木火炉', category: 'hearth_bath', icon: '🪵', defaultY: 0, desc: '带烟囱管的黑铁玻璃观火炉' },
+  { id: 'retro_red_fridge', name: '复古圆角红色冰箱', category: 'hearth_bath', icon: '🧊', defaultY: 0, desc: 'SMEG风格亮面圆润双门小红冰箱' },
+  { id: 'espressa_bar', name: '意式咖啡吧台套组', category: 'hearth_bath', icon: '☕', defaultY: 0, desc: '镀铬红漆双头Espressa拉花咖啡机台' },
+  { id: 'clawfoot_tub', name: '英伦猫脚泡泡浴缸', category: 'hearth_bath', icon: '🛁', defaultY: 0, desc: '金色狮爪浴足+漫出蓬松泡沫与小黄鸭' },
+  { id: 'onsen_tub', name: '日式雪景桧木温泉池', category: 'hearth_bath', icon: '♨️', defaultY: 0, desc: '原木围边冒热气的室内温泉泡池' },
+  { id: 'marble_sink', name: '法式黄铜大理石洗漱台', category: 'hearth_bath', icon: '🚰', defaultY: 0, desc: '一体台上盆配金色鹅颈水龙头' },
+  { id: 'xmas_tree_grand', name: '奢华圣诞主树', category: 'decor', icon: '🎄', defaultY: 0, desc: '多层雪松挂金球彩灯树顶星' },
+  { id: 'xmas_tree_mini', name: '桌面迷你圣诞树', category: 'decor', icon: '🌲', defaultY: 0.78, desc: '精致雪顶小杉树（可放桌台）' },
+  { id: 'hanging_wreath_lamp', name: '冬青花环灯笼', category: 'decor', icon: '🏮', defaultY: 0, desc: '松枝红果环绕的落地暖光柱灯' },
+  { id: 'nutcracker', name: '胡桃夹子士兵', category: 'decor', icon: '💂', defaultY: 0, desc: '红金礼服童话木偶卫兵摆件' },
+  { id: 'stocking_garland', name: '麋鹿针织袜摆架', category: 'decor', icon: '🧦', defaultY: 0, desc: '挂满三只红绿毛线袜的立架' },
+  { id: 'floor_mirror', name: '鎏金巴洛克全身镜', category: 'decor', icon: '✨', defaultY: 0, desc: '弧形金框复古落地试衣镜' },
+  { id: 'wall_clock', name: '欧式罗马钟摆座钟', category: 'decor', icon: '🕰️', defaultY: 0, desc: '胡桃木立式祖父大座钟' },
+  { id: 'oil_painting', name: '鎏金画框圣诞夜景画', category: 'decor', icon: '🖼️', defaultY: 1.5, desc: '浮雕金框画作（调节Y或推至墙面）' },
+  { id: 'gift_stack', name: '圣诞礼盒叠叠乐', category: 'items', icon: '🎁', defaultY: 0, desc: '红金丝带包装的多彩圣诞礼盒堆' },
+  { id: 'red_mailbox', name: '复古红漆邮筒', category: 'items', icon: '📮', defaultY: 0, desc: '欧式雕花立式投递圣诞邮筒' },
+  { id: 'candy_jar', name: '拐杖糖果玻璃罐', category: 'items', icon: '🍬', defaultY: 0.78, desc: '装满红白拐杖糖的水晶糖罐' },
+  { id: 'teddy_bear', name: '奶油系毛绒泰迪熊', category: 'items', icon: '🧸', defaultY: 0, desc: '佩戴红丝带蝴蝶结的蓬松小熊' },
+  { id: 'snow_globe_decor', name: '微缩雪景水晶球', category: 'items', icon: '🔮', defaultY: 0.78, desc: '雕花底座发光下雪圣诞小屋球' },
+  { id: 'cake_stand', name: '草莓奶油蛋糕台', category: 'items', icon: '🍰', defaultY: 0.78, desc: '陶瓷高脚盘上放鲜红草莓双层蛋糕' },
+  { id: 'tea_tray', name: '英式红茶热可可盘', category: 'items', icon: '🍵', defaultY: 0.78, desc: '银质托盘+茶壶与暖心棉花糖可可' },
+  { id: 'upright_piano', name: '复古胡桃立式钢琴', category: 'items', icon: '🎹', defaultY: 0, desc: '黑白琴键+铜踏板+琴凳' },
+  { id: 'acoustic_guitar', name: '木吉他与落地架', category: 'items', icon: '🎸', defaultY: 0, desc: '亮面云杉木吉他斜靠在专用支架上' },
+  { id: 'gramophone', name: '复古黄铜大喇叭留声机', category: 'items', icon: '📻', defaultY: 0.78, desc: '花瓣金喇叭与黑胶唱盘' },
+  { id: 'telescope', name: '黄铜观星天文望远镜', category: 'items', icon: '🔭', defaultY: 0, desc: '三脚架立式金铜单筒观星镜（放窗边看雪！）' },
+  { id: 'art_easel', name: '木质油画架与风景画', category: 'items', icon: '🎨', defaultY: 0, desc: '雪山童话油画布+实木三脚画架' },
+  { id: 'book_stack', name: '牛皮精装书叠', category: 'items', icon: '📖', defaultY: 0.78, desc: '红蓝金烫边精装书堆（可放桌台地板）' },
   { id: 'yellow_floor_lamp', name: '暖黄百褶落地灯', category: 'lighting_rug', icon: '🛋️', defaultY: 0, desc: '黄铜细杆+暖橘透光布艺灯罩' },
-  { id: 'crystal_chandelier', name: '宫廷垂坠水晶吊灯', category: 'lighting_rug', icon: '💎', defaultY: 3.1, desc: '多圈钻石棱柱吊坠（默认悬顶，可调高度）' },
+  { id: 'crystal_chandelier', name: '宫廷垂坠水晶吊灯', category: 'lighting_rug', icon: '💎', defaultY: 2.9, desc: '多圈钻石棱柱吊坠（悬顶装饰）' },
   { id: 'arched_lamp', name: '北欧钓鱼弧形落地灯', category: 'lighting_rug', icon: '🌙', defaultY: 0, desc: '大理石底座+大跨度拉丝金弯杆灯' },
   { id: 'akari_lamp', name: '和纸南瓜落地夜灯', category: 'lighting_rug', icon: '🏮', defaultY: 0, desc: '柔光宣纸折纹暖色调氛围灯' },
   { id: 'pleated_table_lamp', name: '法式百褶桌面小台灯', category: 'lighting_rug', icon: '💡', defaultY: 0.78, desc: '黄铜底座百褶布罩小夜灯（可放桌面）' },
@@ -30953,22 +30975,20 @@ const FURNITURE_CATALOG = [
   { id: 'nordic_rug', name: '红白圣诞编织地毯', category: 'lighting_rug', icon: '🟥', defaultY: 0.01, desc: '带流苏边的北欧雪花星纹大图腾地毯' },
   { id: 'sheepskin_rug', name: '雪白长毛羊羔皮毯', category: 'lighting_rug', icon: '🐑', defaultY: 0.01, desc: '异形云朵感毛绒白色地垫' },
   { id: 'persian_rug', name: '波斯宫廷绯红大毯', category: 'lighting_rug', icon: '🏮', defaultY: 0.01, desc: '古典象牙金边雕花巴洛克波斯毯' },
-  { id: 'upright_piano', name: '复古胡桃立式钢琴', category: 'arts_music', icon: '🎹', defaultY: 0, desc: '黑白琴键+铜踏板+亮灯琴谱架+琴凳' },
-  { id: 'acoustic_guitar', name: '木吉他与落地架', category: 'arts_music', icon: '🎸', defaultY: 0, desc: '亮面云杉木吉他斜靠在专用支架上' },
-  { id: 'gramophone', name: '复古黄铜大喇叭留声机', category: 'arts_music', icon: '📻', defaultY: 0.78, desc: '花瓣金喇叭与黑胶唱盘' },
-  { id: 'telescope', name: '黄铜观星天文望远镜', category: 'arts_music', icon: '🔭', defaultY: 0, desc: '三脚架立式金铜单筒观星镜（放窗边绝美）' },
-  { id: 'art_easel', name: '木质油画架与风景画', category: 'arts_music', icon: '🎨', defaultY: 0, desc: '雪山童话油画布+实木三脚画架' },
-  { id: 'wall_clock', name: '欧式罗马钟摆座钟', category: 'arts_music', icon: '🕰️', defaultY: 0, desc: '胡桃木立式祖父大座钟（摆锤轻摇）' },
-  { id: 'oil_painting', name: '鎏金画框圣诞夜景画', category: 'arts_music', icon: '🖼️', defaultY: 1.5, desc: '浮雕金框画作（调节Y或推至墙面）' },
-  { id: 'book_stack', name: '牛皮精装书叠', category: 'arts_music', icon: '📖', defaultY: 0.78, desc: '红蓝金烫边精装书堆（可放桌台地板）' },
-  { id: 'sleeping_white_cat', name: '窝成一团的小白猫', category: 'pets_plants', icon: '🐈', defaultY: 0, desc: '红蝴蝶结软呼呼呼吸起伏的奶白猫咪' },
-  { id: 'ginger_cat', name: '好奇坐姿大橘猫', category: 'pets_plants', icon: '🐱', defaultY: 0, desc: '竖起尾巴仰望大树的橘白胖猫' },
-  { id: 'cat_tree', name: '剑麻毛球猫爬架', category: 'pets_plants', icon: '🐾', defaultY: 0, desc: '三层羊羔绒猫窝带逗猫毛球绳柱' },
-  { id: 'cozy_dog_bed', name: '小狗暖绒圆窝与骨头', category: 'pets_plants', icon: '🐶', defaultY: 0, desc: '格子布圆猫狗窝+玩具小骨头' },
-  { id: 'fiddle_fig', name: '大型琴叶榕绿植', category: 'pets_plants', icon: '🪴', defaultY: 0, desc: '编制草篮花盆中的舒展绿叶大盆栽' },
-  { id: 'monstera_plant', name: '森系龟背竹盆栽', category: 'pets_plants', icon: '🌿', defaultY: 0, desc: '陶瓷高脚盆+镂空心形大绿叶' },
-  { id: 'rose_vase', name: '红玫瑰圣诞花束瓶', category: 'pets_plants', icon: '🌹', defaultY: 0.78, desc: '玻璃花瓶插满红玫瑰、冬青与雪松枝' },
-  { id: 'dried_flower_vase', name: '奶油陶罐尤加利干花', category: 'pets_plants', icon: '🌾', defaultY: 0, desc: '落地粗陶罐装蓬松芦苇与干花' }
+  { id: 'sleeping_white_cat', name: '窝成一团的小白猫', category: 'pets', icon: '🐈', defaultY: 0, desc: '红蝴蝶结软呼呼呼吸起伏的奶白猫咪' },
+  { id: 'ginger_cat', name: '好奇坐姿大橘猫', category: 'pets', icon: '🐱', defaultY: 0, desc: '竖起尾巴仰望大树的橘白胖猫' },
+  { id: 'corgi_pup', name: '微笑短腿小柯基', category: 'pets', icon: '🐕', defaultY: 0, desc: '橘白毛色摇尾巴佩戴红领巾的可爱柯基' },
+  { id: 'snow_bunny', name: '雪白垂耳圣诞小兔', category: 'pets', icon: '🐰', defaultY: 0, desc: '戴着小金铃蝴蝶结的糯米团子垂耳兔' },
+  { id: 'parrot_perch', name: '翠羽金铃小鹦鹉架', category: 'pets', icon: '🦜', defaultY: 0, desc: '站在原木T形鸟架上的彩色小鹦鹉' },
+  { id: 'goldfish_bowl', name: '琉璃水晶小金鱼缸', category: 'pets', icon: '🐠', defaultY: 0.78, desc: '透明鱼缸与水草中游动的橘红金鱼' },
+  { id: 'cat_tree', name: '剑麻毛球猫爬架', category: 'pets', icon: '🐾', defaultY: 0, desc: '三层羊羔绒猫窝带逗猫毛球绳柱' },
+  { id: 'cozy_dog_bed', name: '小狗暖绒圆窝与骨头', category: 'pets', icon: '🐶', defaultY: 0, desc: '格子布圆猫狗窝+玩具小骨头' },
+  { id: 'fiddle_fig', name: '大型琴叶榕绿植', category: 'plants', icon: '🪴', defaultY: 0, desc: '编制草篮花盆中的舒展绿叶大盆栽' },
+  { id: 'monstera_plant', name: '森系龟背竹盆栽', category: 'plants', icon: '🌿', defaultY: 0, desc: '陶瓷高脚盆+镂空心形大绿叶' },
+  { id: 'rose_vase', name: '红玫瑰圣诞花束瓶', category: 'plants', icon: '🌹', defaultY: 0.78, desc: '玻璃花瓶插满红玫瑰、冬青与雪松枝' },
+  { id: 'dried_flower_vase', name: '奶油陶罐尤加利干花', category: 'plants', icon: '🌾', defaultY: 0, desc: '落地粗陶罐装蓬松芦苇与干花' },
+  { id: 'poinsettia_pot', name: '鎏金盆圣诞一品红', category: 'plants', icon: '🌺', defaultY: 0, desc: '金色花盆栽种火红重瓣冬日圣诞花' },
+  { id: 'succulent_box', name: '原木多肉植物小花箱', category: 'plants', icon: '🌵', defaultY: 0.78, desc: '摆在窗台桌面刚刚好的肥厚多肉木箱' }
 ];
 function getSwatchColor(swatchId) {
   const sw = FURNITURE_SWATCHES.find((s) => s.id === swatchId);
@@ -32283,6 +32303,120 @@ function createFurnitureMesh(typeId, swatchId = 'default') {
       g.add(vase, foliage);
       break;
     }
+    case 'corgi_pup': {
+      const coat = tintableMat({ color: 0xd9873b, roughness: 0.88 }, sw);
+      const bellyMat = ivory;
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.28, 8, 12), coat);
+      body.rotation.x = Math.PI / 2;
+      body.position.y = 0.2;
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), bellyMat);
+      chest.position.set(0, 0.21, 0.16);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), coat);
+      head.position.set(0, 0.36, 0.22);
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), bellyMat);
+      muzzle.position.set(0, 0.33, 0.34);
+      [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), coat);
+        ear.position.set(s * 0.085, 0.5, 0.2);
+        ear.rotation.z = -s * 0.18;
+        const pawF = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.12, 8), bellyMat);
+        pawF.position.set(s * 0.08, 0.06, 0.14);
+        const pawB = pawF.clone();
+        pawB.position.z = -0.14;
+        g.add(ear, pawF, pawB);
+      });
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 14), new THREE.MeshStandardMaterial({ color: 0xc42d34, roughness: 0.7 }));
+      scarf.rotation.x = Math.PI / 2;
+      scarf.position.set(0, 0.28, 0.18);
+      g.add(body, chest, head, muzzle, scarf);
+      break;
+    }
+    case 'snow_bunny': {
+      const fur = tintableMat({ color: 0xf7f4ef, roughness: 0.92 }, sw);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), fur);
+      body.scale.set(0.95, 1.08, 1.15);
+      body.position.y = 0.16;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), fur);
+      head.position.set(0, 0.32, 0.09);
+      [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.14, 6, 8), fur);
+        ear.position.set(s * 0.095, 0.28, 0.08);
+        ear.rotation.z = s * 0.32;
+        g.add(ear);
+      });
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), fur);
+      tail.position.set(0, 0.14, -0.18);
+      const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.02, 8, 12), new THREE.MeshStandardMaterial({ color: 0xd96678, roughness: 0.6 }));
+      ribbon.rotation.x = Math.PI / 2;
+      ribbon.position.set(0, 0.24, 0.08);
+      g.add(body, head, tail, ribbon);
+      break;
+    }
+    case 'parrot_perch': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.06, 14), woodDark);
+      base.position.y = 0.03;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 1.15, 8), woodOak);
+      pole.position.y = 0.6;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.46, 8), woodOak);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.y = 1.18;
+      const birdMat = tintableMat({ color: 0x2f9c64, roughness: 0.65 }, sw);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.14, 8, 10), birdMat);
+      body.position.set(0, 1.32, 0);
+      body.rotation.x = -0.22;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd9383c, roughness: 0.6 }));
+      head.position.set(0, 1.44, 0.04);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.05, 6), new THREE.MeshStandardMaterial({ color: 0xf0be48, roughness: 0.4 }));
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, 1.43, 0.11);
+      g.add(base, pole, bar, body, head, beak);
+      break;
+    }
+    case 'goldfish_bowl': {
+      const bowl = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 18, 14, 0, Math.PI * 2, 0.35, Math.PI - 0.35),
+        new THREE.MeshPhysicalMaterial({ color: 0xd9f3ff, transparent: true, opacity: 0.38, roughness: 0.06, depthWrite: false })
+      );
+      bowl.position.y = 0.19;
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 14), woodDark);
+      stand.position.y = 0.02;
+      const water = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0x8ed6f2, transparent: true, opacity: 0.48, roughness: 0.1 }));
+      water.position.y = 0.15;
+      const fish = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), tintableMat({ color: 0xf2762c, roughness: 0.35 }, sw));
+      fish.scale.set(1.5, 0.9, 0.75);
+      fish.position.set(0.03, 0.18, 0.02);
+      g.add(stand, bowl, water, fish);
+      break;
+    }
+    case 'poinsettia_pot': {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.3, 14), tintableMat({ color: 0xd3a44a, roughness: 0.35, metalness: 0.65 }, sw, 0.55));
+      pot.position.y = 0.15;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 6), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xc82530 : 0x265e3d, roughness: 0.7 }));
+        leaf.rotation.x = Math.PI * 0.42;
+        leaf.rotation.y = a;
+        leaf.position.set(Math.sin(a) * 0.18, i % 2 === 0 ? 0.46 : 0.36, Math.cos(a) * 0.18);
+        g.add(leaf);
+      }
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), glowMat(0xf5d468, 0.9));
+      center.position.y = 0.48;
+      g.add(pot, center);
+      break;
+    }
+    case 'succulent_box': {
+      const box = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.14, 0.22, 0.02), woodOak);
+      box.position.y = 0.07;
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.18), woodDark);
+      soil.position.y = 0.13;
+      [-0.13, 0, 0.13].forEach((sx, idx) => {
+        const plant = new THREE.Mesh(new THREE.DodecahedronGeometry(0.075 - idx * 0.008, 0), tintableMat({ color: idx === 1 ? 0x5c9c78 : 0x76b06b, roughness: 0.68 }, sw, 0.45));
+        plant.position.set(sx, 0.2, 0);
+        g.add(plant);
+      });
+      g.add(box, soil);
+      break;
+    }
     case 'dried_flower_vase':
     default: {
       const jar = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), tintableMat({ color: 0xe3d5c2, roughness: 0.84 }, sw));
@@ -32309,142 +32443,171 @@ function createFurnitureMesh(typeId, swatchId = 'default') {
 const STARTER_TEMPLATES = [
   {
     id: 'winter_treehouse_ref',
-    name: '冬景暖意屋顶阁楼',
+    name: '冬景暖意双层树屋阁楼',
     icon: '🏔️',
-    desc: '小红书高巧思树屋阁楼：错层地台+斜顶雪窗+暖冬圣诞树',
-    shape: 'attic_loft',
-    wallMat: 'wood_slat',
-    floorMat: 'diamond_parquet',
+    desc: '小红书高巧思双层房：1F错层地台壁炉客厅 + 2F雪顶斜阁楼天窗卧室',
+    floors: 2,
+    floor1Shape: 'attic_platform',
+    floor2Shape: 'attic_loft',
+    floor1WallMat: 'wood_slat',
+    floor1FloorMat: 'diamond_parquet',
+    floor2WallMat: 'crimson_star',
+    floor2FloorMat: 'dark_walnut_plank',
     windowStyle: 'french_wood',
     curtainStyle: 'garland',
     lightingMood: 'warm_twilight',
     items: [
-      { typeId: 'loft_plaid_bed', x: 2.35, y: 2.68, z: -1.95, rotY: -Math.PI / 2, scale: 0.92, swatchId: 'crimson' },
-      { typeId: 'nightstand', x: 2.7, y: 2.68, z: -0.78, rotY: -Math.PI / 2, scale: 0.9, swatchId: 'default' },
-      { typeId: 'red_mailbox', x: 1.45, y: 2.68, z: -1.15, rotY: -0.4, scale: 0.62, swatchId: 'crimson' },
-      { typeId: 'mahogany_wardrobe', x: -0.45, y: 0.72, z: -2.6, rotY: 0, scale: 0.96, swatchId: 'default' },
-      { typeId: 'plaid_desk', x: -1.95, y: 0.72, z: -2.4, rotY: 0.12, scale: 0.9, swatchId: 'crimson' },
-      { typeId: 'dining_chair', x: -1.95, y: 0.72, z: -1.55, rotY: Math.PI, scale: 0.88, swatchId: 'cream' },
-      { typeId: 'xmas_tree_grand', x: 0.25, y: 0, z: -1.45, rotY: 0.2, scale: 1.05, swatchId: 'default' },
-      { typeId: 'gift_stack', x: 0.65, y: 0, z: 0.15, rotY: 0.4, scale: 0.92, swatchId: 'default' },
-      { typeId: 'teddy_bear', x: 1.15, y: 0, z: -0.35, rotY: -0.35, scale: 0.85, swatchId: 'default' },
-      { typeId: 'sleeping_white_cat', x: 0.1, y: 0, z: 0.72, rotY: 0.6, scale: 0.95, swatchId: 'default' },
-      { typeId: 'cream_stone_fireplace', x: 2.85, y: 0, z: -0.25, rotY: -Math.PI / 2, scale: 0.98, swatchId: 'cream' },
-      { typeId: 'yellow_floor_lamp', x: 3.15, y: 0, z: 1.25, rotY: -0.5, scale: 0.98, swatchId: 'default' },
-      { typeId: 'nordic_rug', x: 1.45, y: 0.01, z: 1.45, rotY: 0, scale: 0.95, swatchId: 'default' },
-      { typeId: 'plaid_sofa', x: 2.15, y: 0, z: 1.95, rotY: -Math.PI / 2 - 0.12, scale: 0.95, swatchId: 'crimson' },
+      { typeId: 'loft_plaid_bed', x: 2.15, y: 3.85, z: -1.75, rotY: -Math.PI / 2, scale: 0.94, swatchId: 'crimson' },
+      { typeId: 'nightstand', x: 2.55, y: 3.85, z: -0.45, rotY: -Math.PI / 2, scale: 0.92, swatchId: 'default' },
+      { typeId: 'red_mailbox', x: 1.05, y: 3.85, z: -2.25, rotY: 0.35, scale: 0.68, swatchId: 'crimson' },
+      { typeId: 'corgi_pup', x: 0.55, y: 3.85, z: 0.65, rotY: 0.4, scale: 1.0, swatchId: 'default' },
+      { typeId: 'xmas_tree_mini', x: 2.55, y: 4.46, z: -0.45, rotY: 0, scale: 0.78, swatchId: 'default' },
+      { typeId: 'mahogany_wardrobe', x: -0.55, y: 0.72, z: -2.6, rotY: 0, scale: 0.94, swatchId: 'default' },
+      { typeId: 'plaid_desk', x: -1.95, y: 0.72, z: -2.4, rotY: 0.12, scale: 0.88, swatchId: 'crimson' },
+      { typeId: 'dining_chair', x: -1.95, y: 0.72, z: -1.55, rotY: Math.PI, scale: 0.86, swatchId: 'cream' },
+      { typeId: 'xmas_tree_grand', x: 0.25, y: 0, z: -1.25, rotY: 0.2, scale: 1.04, swatchId: 'default' },
+      { typeId: 'gift_stack', x: 0.75, y: 0, z: 0.18, rotY: 0.4, scale: 0.92, swatchId: 'default' },
+      { typeId: 'teddy_bear', x: 1.25, y: 0, z: -0.35, rotY: -0.35, scale: 0.85, swatchId: 'default' },
+      { typeId: 'sleeping_white_cat', x: 0.05, y: 0, z: 0.72, rotY: 0.6, scale: 0.95, swatchId: 'default' },
+      { typeId: 'cream_stone_fireplace', x: 2.85, y: 0, z: -0.25, rotY: -Math.PI / 2, scale: 0.96, swatchId: 'cream' },
+      { typeId: 'yellow_floor_lamp', x: 3.15, y: 0, z: 1.35, rotY: -0.5, scale: 0.98, swatchId: 'default' },
+      { typeId: 'nordic_rug', x: 1.45, y: 0.01, z: 1.55, rotY: 0, scale: 0.94, swatchId: 'default' },
+      { typeId: 'plaid_sofa', x: 2.15, y: 0, z: 1.98, rotY: -Math.PI / 2 - 0.12, scale: 0.94, swatchId: 'crimson' },
       { typeId: 'wood_coffee_table', x: 0.82, y: 0, z: 1.88, rotY: 0.1, scale: 0.94, swatchId: 'default' },
-      { typeId: 'hanging_wreath_lamp', x: -1.35, y: 0, z: 0.72, rotY: 0.6, scale: 0.95, swatchId: 'default' }
+      { typeId: 'hanging_wreath_lamp', x: -1.35, y: 0, z: 0.85, rotY: 0.6, scale: 0.94, swatchId: 'default' }
     ]
   },
   {
     id: 'glass_winter_garden',
     name: '雪林全景玻璃花房',
     icon: '🌿',
-    desc: '通透玻璃墙与冰晶天光，泡浴缸赏窗外漫天冬雪',
-    shape: 'glass_conservatory',
-    wallMat: 'glass_panoramic',
-    floorMat: 'carrara_marble',
+    desc: '通透玻璃墙与玻璃顶阳光二楼，泡浴缸赏窗外漫天冬雪',
+    floors: 2,
+    floor1Shape: 'square_glass',
+    floor2Shape: 'glass_conservatory',
+    floor1WallMat: 'glass_panoramic',
+    floor1FloorMat: 'carrara_marble',
+    floor2WallMat: 'glass_panoramic',
+    floor2FloorMat: 'herringbone_oak',
     windowStyle: 'frameless_glass',
     curtainStyle: 'sheer_white',
     lightingMood: 'snow_daylight',
     items: [
-      { typeId: 'canopy_bed', x: -1.9, y: 0, z: -1.7, rotY: 0.25, scale: 0.95, swatchId: 'cream' },
+      { typeId: 'canopy_bed', x: 1.45, y: 3.85, z: -1.25, rotY: 0, scale: 0.92, swatchId: 'cream' },
+      { typeId: 'telescope', x: -0.95, y: 3.85, z: -1.9, rotY: 0.4, scale: 0.95, swatchId: 'default' },
+      { typeId: 'monstera_plant', x: 2.65, y: 3.85, z: 1.5, rotY: 0, scale: 0.95, swatchId: 'default' },
       { typeId: 'clawfoot_tub', x: 2.15, y: 0, z: -1.9, rotY: -0.45, scale: 0.98, swatchId: 'cream' },
-      { typeId: 'cloud_sofa', x: -1.75, y: 0, z: 1.35, rotY: 0.6, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'marble_bistro_table', x: 0.35, y: 0, z: 1.2, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'dining_chair', x: 1.12, y: 0, z: 1.25, rotY: -Math.PI / 2, scale: 0.95, swatchId: 'cream' },
+      { typeId: 'cloud_sofa', x: -1.25, y: 0, z: 1.35, rotY: 0.6, scale: 0.94, swatchId: 'cream' },
+      { typeId: 'marble_bistro_table', x: 0.55, y: 0, z: 1.25, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'dining_chair', x: 1.32, y: 0, z: 1.25, rotY: -Math.PI / 2, scale: 0.95, swatchId: 'cream' },
       { typeId: 'espressa_bar', x: 2.25, y: 0, z: 1.55, rotY: -Math.PI / 2, scale: 0.92, swatchId: 'iceblue' },
       { typeId: 'xmas_tree_grand', x: 0.1, y: 0, z: -2.25, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'fiddle_fig', x: -3.05, y: 0, z: -2.6, rotY: 0.4, scale: 1.0, swatchId: 'default' },
-      { typeId: 'monstera_plant', x: 3.05, y: 0, z: 2.5, rotY: -0.3, scale: 1.0, swatchId: 'default' },
+      { typeId: 'fiddle_fig', x: -2.45, y: 0, z: -2.4, rotY: 0.4, scale: 1.0, swatchId: 'default' },
       { typeId: 'sheepskin_rug', x: 2.0, y: 0.01, z: -0.75, rotY: 0.3, scale: 1.0, swatchId: 'default' },
-      { typeId: 'crystal_chandelier', x: 0, y: 3.2, z: -0.1, rotY: 0, scale: 1.05, swatchId: 'default' }
+      { typeId: 'crystal_chandelier', x: 0.2, y: 2.85, z: -0.1, rotY: 0, scale: 1.0, swatchId: 'default' }
     ]
   },
   {
     id: 'french_cream_salon',
-    name: '法式奶油宫廷沙龙',
+    name: '法式奶油双层官邸',
     icon: '🏰',
-    desc: '奶油护墙石膏线配爵士白雕花壁炉与钢琴沙龙',
-    shape: 'rectangle_suite',
-    wallMat: 'french_cream',
-    floorMat: 'herringbone_oak',
+    desc: '1F长方形壁炉钢琴沙龙 + 2F八角星空观景寝殿（上下异形）',
+    floors: 2,
+    floor1Shape: 'rectangle',
+    floor2Shape: 'octagon_tower',
+    floor1WallMat: 'french_cream',
+    floor1FloorMat: 'herringbone_oak',
+    floor2WallMat: 'dusty_rose',
+    floor2FloorMat: 'carrara_marble',
     windowStyle: 'gold_baroque',
     curtainStyle: 'crimson_velvet',
     lightingMood: 'pink_sunset',
     items: [
-      { typeId: 'marble_fireplace', x: 0, y: 0, z: -2.55, rotY: 0, scale: 1.06, swatchId: 'cream' },
-      { typeId: 'upright_piano', x: -2.65, y: 0, z: -1.9, rotY: 0.45, scale: 0.96, swatchId: 'walnut' },
-      { typeId: 'persian_rug', x: 0, y: 0.01, z: 0.6, rotY: 0, scale: 1.05, swatchId: 'default' },
-      { typeId: 'shell_loveseat', x: -1.45, y: 0, z: 0.75, rotY: 0.65, scale: 1.0, swatchId: 'blush' },
-      { typeId: 'wingback_chair', x: 1.48, y: 0, z: 0.68, rotY: -0.65, scale: 0.96, swatchId: 'crimson' },
-      { typeId: 'marble_bistro_table', x: 0, y: 0, z: 0.85, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'cake_stand', x: 0, y: 0.81, z: 0.85, rotY: 0, scale: 0.95, swatchId: 'blush' },
-      { typeId: 'vanity_table', x: 2.7, y: 0, z: -1.95, rotY: -0.5, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'xmas_tree_grand', x: -2.85, y: 0, z: 1.75, rotY: 0.35, scale: 0.98, swatchId: 'default' },
-      { typeId: 'crystal_chandelier', x: 0, y: 3.15, z: 0.2, rotY: 0, scale: 1.1, swatchId: 'gold' }
+      { typeId: 'canopy_bed', x: 0.45, y: 3.85, z: -1.4, rotY: 0, scale: 0.92, swatchId: 'blush' },
+      { typeId: 'vanity_table', x: 2.4, y: 3.85, z: -0.35, rotY: -Math.PI / 2, scale: 0.9, swatchId: 'cream' },
+      { typeId: 'snow_bunny', x: -1.25, y: 3.85, z: 0.65, rotY: 0.3, scale: 1.0, swatchId: 'default' },
+      { typeId: 'marble_fireplace', x: 0.25, y: 0, z: -2.55, rotY: 0, scale: 1.02, swatchId: 'cream' },
+      { typeId: 'upright_piano', x: -1.95, y: 0, z: -1.95, rotY: 0.35, scale: 0.92, swatchId: 'walnut' },
+      { typeId: 'persian_rug', x: 0.25, y: 0.01, z: 0.6, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'shell_loveseat', x: -1.15, y: 0, z: 0.75, rotY: 0.65, scale: 0.98, swatchId: 'blush' },
+      { typeId: 'wingback_chair', x: 1.65, y: 0, z: 0.68, rotY: -0.65, scale: 0.96, swatchId: 'crimson' },
+      { typeId: 'marble_bistro_table', x: 0.25, y: 0, z: 0.85, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'cake_stand', x: 0.25, y: 0.81, z: 0.85, rotY: 0, scale: 0.95, swatchId: 'blush' },
+      { typeId: 'xmas_tree_grand', x: 2.75, y: 0, z: -1.85, rotY: -0.35, scale: 0.96, swatchId: 'default' },
+      { typeId: 'crystal_chandelier', x: 0.25, y: 2.85, z: 0.1, rotY: 0, scale: 1.0, swatchId: 'gold' }
     ]
   },
   {
     id: 'nordic_aframe_retreat',
-    name: '北欧原木三角木屋',
+    name: '北欧方底三角阁楼屋',
     icon: '⛺',
-    desc: '经典大斜角A字木屋，铸铁壁炉加复古小红冰箱',
-    shape: 'triangle_aframe',
-    wallMat: 'wood_slat',
-    floorMat: 'dark_walnut_plank',
+    desc: '1F经典原木火炉客厅 + 2F三角形A字尖顶木屋卧室',
+    floors: 2,
+    floor1Shape: 'rectangle',
+    floor2Shape: 'triangle_aframe',
+    floor1WallMat: 'wood_slat',
+    floor1FloorMat: 'dark_walnut_plank',
+    floor2WallMat: 'wood_slat',
+    floor2FloorMat: 'wool_carpet',
     windowStyle: 'black_iron_loft',
     curtainStyle: 'garland',
     lightingMood: 'candle_hearth',
     items: [
-      { typeId: 'cast_iron_stove', x: 0, y: 0, z: -2.1, rotY: 0, scale: 1.05, swatchId: 'default' },
-      { typeId: 'nordic_bed', x: 0, y: 2.55, z: -1.75, rotY: 0, scale: 0.88, swatchId: 'cream' },
-      { typeId: 'rocking_chair', x: -1.55, y: 0, z: 0.55, rotY: 0.65, scale: 0.98, swatchId: 'cream' },
-      { typeId: 'retro_red_fridge', x: 2.3, y: 0, z: -1.2, rotY: -0.5, scale: 0.95, swatchId: 'crimson' },
-      { typeId: 'cat_tree', x: -2.25, y: 0, z: -1.2, rotY: 0.35, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'ginger_cat', x: -0.65, y: 0, z: 0.45, rotY: 0.4, scale: 1.0, swatchId: 'default' },
-      { typeId: 'akari_lamp', x: 1.75, y: 0, z: 0.95, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'xmas_tree_grand', x: 1.9, y: 0, z: -2.15, rotY: 0, scale: 0.92, swatchId: 'default' },
-      { typeId: 'nordic_rug', x: 0, y: 0.01, z: 0.75, rotY: 0, scale: 0.92, swatchId: 'default' }
+      { typeId: 'nordic_bed', x: 0.45, y: 3.85, z: -1.4, rotY: 0, scale: 0.9, swatchId: 'cream' },
+      { typeId: 'cat_tree', x: -1.45, y: 3.85, z: -1.2, rotY: 0.35, scale: 0.9, swatchId: 'cream' },
+      { typeId: 'cast_iron_stove', x: 0.2, y: 0, z: -2.25, rotY: 0, scale: 1.05, swatchId: 'default' },
+      { typeId: 'rocking_chair', x: -1.35, y: 0, z: 0.65, rotY: 0.65, scale: 0.96, swatchId: 'cream' },
+      { typeId: 'retro_red_fridge', x: 2.45, y: 0, z: -1.5, rotY: -0.5, scale: 0.95, swatchId: 'crimson' },
+      { typeId: 'ginger_cat', x: -0.45, y: 0, z: 0.45, rotY: 0.4, scale: 1.0, swatchId: 'default' },
+      { typeId: 'akari_lamp', x: 1.85, y: 0, z: 0.95, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'xmas_tree_grand', x: 1.95, y: 0, z: -2.25, rotY: 0, scale: 0.92, swatchId: 'default' },
+      { typeId: 'nordic_rug', x: 0.2, y: 0.01, z: 0.75, rotY: 0, scale: 0.92, swatchId: 'default' }
     ]
   }
 ];
 const DECORATABLE_HOUSES = [
-  { id: 'winter_roof_suite', name: '🏔️ 冬景暖意屋顶套间（推荐）', templateId: 'winter_treehouse_ref' },
-  { id: 'cozy_cabin', name: '🔥 温暖圣诞木屋主套间', shape: 'attic_loft', wallMat: 'crimson_star', floorMat: 'diamond_parquet', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
-  { id: 'gingerbread_house', name: '🍪 姜饼屋甜梦套房', shape: 'rectangle_suite', wallMat: 'dusty_rose', floorMat: 'vintage_mosaic', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
-  { id: 'grand_budapest', name: '🏨 布达佩斯大饭店总统套房', shape: 'rectangle_suite', wallMat: 'dusty_rose', floorMat: 'checkerboard', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
-  { id: 'blue_chateau', name: '🏰 法式粉蓝顶巴洛克公馆', shape: 'octagon_tower', wallMat: 'french_cream', floorMat: 'carrara_marble', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
-  { id: 'aframe_chalet', name: '⛺ 玻璃三角 A 字圣诞木屋', shape: 'triangle_aframe', wallMat: 'wood_slat', floorMat: 'dark_walnut_plank', windowStyle: 'black_iron_loft', curtainStyle: 'garland', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
-  { id: 'glasshouse_cafe', name: '🌿 森林玻璃花房咖啡屋', shape: 'glass_conservatory', wallMat: 'glass_panoramic', floorMat: 'herringbone_oak', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
-  { id: 'snowdrop_gothic', name: '⛪ 雪落哥特白砖尖塔小屋', shape: 'octagon_tower', wallMat: 'cloud_terrazzo', floorMat: 'carrara_marble', windowStyle: 'arched_cathedral', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
-  { id: 'autumn_porch', name: '🍂 暖秋柿子树门廊小屋', shape: 'l_shape_duplex', wallMat: 'warm_brick', floorMat: 'warm_terracotta', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
-  { id: 'french_pergola', name: '🌸 法式木格花架露台公馆', shape: 'glass_conservatory', wallMat: 'vintage_floral', floorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'glass_winter_garden' },
-  { id: 'magic_coffee', name: '☕ 复古深木魔法咖啡馆', shape: 'l_shape_duplex', wallMat: 'dark_walnut', floorMat: 'dark_walnut_plank', windowStyle: 'black_iron_loft', curtainStyle: 'forest_velvet', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
-  { id: 'flower_truck', name: '💐 蓝白露台花艺咖啡屋', shape: 'glass_conservatory', wallMat: 'sage_stripe', floorMat: 'vintage_mosaic', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
-  { id: 'madam_malkins', name: '👗 摩金夫人魔法裁缝屋', shape: 'octagon_tower', wallMat: 'forest_wainscot', floorMat: 'dark_walnut_plank', windowStyle: 'rose_stained', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
-  { id: 'owl_emporium', name: '🦉 咿啦猫头鹰邮递阁', shape: 'attic_loft', wallMat: 'dark_walnut', floorMat: 'diamond_parquet', windowStyle: 'arched_cathedral', curtainStyle: 'crimson_velvet', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
-  { id: 'magical_menagerie', name: '🐾 神奇动物森林小屋', shape: 'triangle_aframe', wallMat: 'forest_wainscot', floorMat: 'herringbone_oak', windowStyle: 'shoji_wood', curtainStyle: 'garland', lightingMood: 'snow_daylight', templateId: 'nordic_aframe_retreat' },
-  { id: 'glass_rotunda', name: '🤍 白色玻璃穹顶花园厅', shape: 'octagon_tower', wallMat: 'glass_panoramic', floorMat: 'carrara_marble', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
-  { id: 'bookshop_loft', name: '📚 梦想书店顶层阅览室', shape: 'l_shape_duplex', wallMat: 'dark_walnut', floorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'crimson_velvet', lightingMood: 'candle_hearth', templateId: 'winter_treehouse_ref' },
-  { id: 'bakery_loft', name: '🥐 巴黎烘焙坊楼上香颂阁', shape: 'rectangle_suite', wallMat: 'french_cream', floorMat: 'checkerboard', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
-  { id: 'clock_tower_suite', name: '🕰️ 慕尼黑钟楼星空观景台', shape: 'octagon_tower', wallMat: 'starry_navy', floorMat: 'ice_glass_floor', windowStyle: 'frosted_snow', curtainStyle: 'none', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' },
-  { id: 'seaside_villa', name: '🌊 山后观海雪林玻璃墅', shape: 'glass_conservatory', wallMat: 'glass_panoramic', floorMat: 'cream_microcement', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' }
+  { id: 'winter_roof_suite', name: '🏔️ 冬景暖意双层树屋套间（推荐）', templateId: 'winter_treehouse_ref' },
+  { id: 'cozy_cabin', name: '🔥 温暖圣诞木屋主套间', floors: 2, floor1Shape: 'attic_platform', floor2Shape: 'attic_loft', floor1WallMat: 'crimson_star', floor1FloorMat: 'diamond_parquet', floor2WallMat: 'wood_slat', floor2FloorMat: 'dark_walnut_plank', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
+  { id: 'gingerbread_house', name: '🍪 姜饼屋甜梦套房', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'terrace_balcony', floor1WallMat: 'dusty_rose', floor1FloorMat: 'vintage_mosaic', floor2WallMat: 'vintage_floral', floor2FloorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
+  { id: 'grand_budapest', name: '🏨 布达佩斯大饭店总统套房', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'octagon_tower', floor1WallMat: 'dusty_rose', floor1FloorMat: 'checkerboard', floor2WallMat: 'french_cream', floor2FloorMat: 'carrara_marble', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
+  { id: 'blue_chateau', name: '🏰 法式粉蓝顶巴洛克公馆', floors: 2, floor1Shape: 'octagon', floor2Shape: 'octagon_tower', floor1WallMat: 'french_cream', floor1FloorMat: 'carrara_marble', floor2WallMat: 'starry_navy', floor2FloorMat: 'herringbone_oak', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
+  { id: 'aframe_chalet', name: '⛺ 玻璃三角 A 字圣诞木屋', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'triangle_aframe', floor1WallMat: 'wood_slat', floor1FloorMat: 'dark_walnut_plank', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'wool_carpet', windowStyle: 'black_iron_loft', curtainStyle: 'garland', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
+  { id: 'glasshouse_cafe', name: '🌿 森林玻璃花房咖啡屋', floors: 2, floor1Shape: 'square_glass', floor2Shape: 'glass_conservatory', floor1WallMat: 'glass_panoramic', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'carrara_marble', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
+  { id: 'snowdrop_gothic', name: '⛪ 雪落哥特白砖尖塔小屋', floors: 2, floor1Shape: 'octagon', floor2Shape: 'triangle_aframe', floor1WallMat: 'cloud_terrazzo', floor1FloorMat: 'carrara_marble', floor2WallMat: 'crimson_star', floor2FloorMat: 'dark_walnut_plank', windowStyle: 'arched_cathedral', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
+  { id: 'autumn_porch', name: '🍂 暖秋柿子树门廊小屋', floors: 2, floor1Shape: 'l_shape', floor2Shape: 'terrace_balcony', floor1WallMat: 'warm_brick', floor1FloorMat: 'warm_terracotta', floor2WallMat: 'wood_slat', floor2FloorMat: 'diamond_parquet', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
+  { id: 'french_pergola', name: '🌸 法式木格花架露台公馆', floors: 1, floor1Shape: 'square_glass', floor2Shape: 'terrace_balcony', floor1WallMat: 'vintage_floral', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'vintage_floral', floor2FloorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'glass_winter_garden' },
+  { id: 'magic_coffee', name: '☕ 复古深木魔法咖啡馆', floors: 2, floor1Shape: 'l_shape', floor2Shape: 'attic_loft', floor1WallMat: 'dark_walnut', floor1FloorMat: 'dark_walnut_plank', floor2WallMat: 'forest_wainscot', floor2FloorMat: 'diamond_parquet', windowStyle: 'black_iron_loft', curtainStyle: 'forest_velvet', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
+  { id: 'flower_truck', name: '💐 蓝白露台花艺咖啡屋', floors: 1, floor1Shape: 'square_glass', floor2Shape: 'glass_conservatory', floor1WallMat: 'sage_stripe', floor1FloorMat: 'vintage_mosaic', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'herringbone_oak', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
+  { id: 'madam_malkins', name: '👗 摩金夫人魔法裁缝屋', floors: 2, floor1Shape: 'octagon', floor2Shape: 'rectangle_suite', floor1WallMat: 'forest_wainscot', floor1FloorMat: 'dark_walnut_plank', floor2WallMat: 'starry_navy', floor2FloorMat: 'wool_carpet', windowStyle: 'rose_stained', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
+  { id: 'owl_emporium', name: '🦉 咿啦猫头鹰邮递阁', floors: 2, floor1Shape: 'attic_platform', floor2Shape: 'octagon_tower', floor1WallMat: 'dark_walnut', floor1FloorMat: 'diamond_parquet', floor2WallMat: 'crimson_star', floor2FloorMat: 'dark_walnut_plank', windowStyle: 'arched_cathedral', curtainStyle: 'crimson_velvet', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
+  { id: 'magical_menagerie', name: '🐾 神奇动物森林小屋', floors: 1, floor1Shape: 'triangle_aframe', floor2Shape: 'triangle_aframe', floor1WallMat: 'forest_wainscot', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'wood_slat', floor2FloorMat: 'wool_carpet', windowStyle: 'shoji_wood', curtainStyle: 'garland', lightingMood: 'snow_daylight', templateId: 'nordic_aframe_retreat' },
+  { id: 'glass_rotunda', name: '🤍 白色玻璃穹顶花园厅', floors: 2, floor1Shape: 'octagon', floor2Shape: 'glass_conservatory', floor1WallMat: 'glass_panoramic', floor1FloorMat: 'carrara_marble', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'carrara_marble', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
+  { id: 'bookshop_loft', name: '📚 梦想书店顶层阅览室', floors: 2, floor1Shape: 'l_shape', floor2Shape: 'attic_loft', floor1WallMat: 'dark_walnut', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'wood_slat', floor2FloorMat: 'diamond_parquet', windowStyle: 'french_wood', curtainStyle: 'crimson_velvet', lightingMood: 'candle_hearth', templateId: 'winter_treehouse_ref' },
+  { id: 'bakery_loft', name: '🥐 巴黎烘焙坊楼上香颂阁', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'terrace_balcony', floor1WallMat: 'french_cream', floor1FloorMat: 'checkerboard', floor2WallMat: 'vintage_floral', floor2FloorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
+  { id: 'clock_tower_suite', name: '🕰️ 慕尼黑钟楼星空观景台', floors: 2, floor1Shape: 'octagon', floor2Shape: 'glass_conservatory', floor1WallMat: 'starry_navy', floor1FloorMat: 'ice_glass_floor', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'ice_glass_floor', windowStyle: 'frosted_snow', curtainStyle: 'none', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' },
+  { id: 'seaside_villa', name: '🌊 山后观海雪林玻璃墅', floors: 2, floor1Shape: 'square_glass', floor2Shape: 'terrace_balcony', floor1WallMat: 'glass_panoramic', floor1FloorMat: 'cream_microcement', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'herringbone_oak', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' }
 ];
-  return { getSurfaceTexture, createMaterialForWall, createMaterialForFloor, createFurnitureMesh, ROOM_SHAPES, WALL_MATERIALS, FLOOR_MATERIALS, WINDOW_STYLES, CURTAIN_STYLES, LIGHTING_MOODS, FURNITURE_SWATCHES, FURNITURE_CATEGORIES, FURNITURE_CATALOG, STARTER_TEMPLATES, DECORATABLE_HOUSES };
+  return { getSurfaceTexture, createMaterialForWall, createMaterialForFloor, createFurnitureMesh, FLOOR2_Y, FLOOR1_SHAPES, FLOOR2_SHAPES, ROOM_SHAPES, WALL_MATERIALS, FLOOR_MATERIALS, WINDOW_STYLES, CURTAIN_STYLES, LIGHTING_MOODS, FURNITURE_SWATCHES, FURNITURE_MAIN_GROUPS, FURNITURE_CATEGORIES, FURNITURE_CATALOG, STARTER_TEMPLATES, DECORATABLE_HOUSES };
 })();
 const __mod_37 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 const {
+  AVATAR_CATALOG,
+  animateAvatarPose,
+  createPlayableAvatar
+} = __mod_28;
+const {
   CURTAIN_STYLES,
   DECORATABLE_HOUSES,
+  FLOOR1_SHAPES,
+  FLOOR2_SHAPES,
+  FLOOR2_Y,
   FLOOR_MATERIALS,
   FURNITURE_CATALOG,
   FURNITURE_CATEGORIES,
+  FURNITURE_MAIN_GROUPS,
   FURNITURE_SWATCHES,
   LIGHTING_MOODS,
-  ROOM_SHAPES,
   STARTER_TEMPLATES,
   WALL_MATERIALS,
   WINDOW_STYLES,
@@ -32453,7 +32616,20 @@ const {
   createMaterialForWall,
   getSurfaceTexture
 } = __mod_38;
-const STORAGE_KEY = 'christmas_town_house_interiors_v1';
+const STORAGE_KEY_V2 = 'christmas_town_house_interiors_v2';
+const STORAGE_KEY_V1 = 'christmas_town_house_interiors_v1';
+const ROAM_AVATAR_IDS = [
+  'fox',
+  'santa',
+  'paddingtonBear',
+  'cat',
+  'samoyed',
+  'penguin',
+  'reindeer',
+  'hamster',
+  'unicorn',
+  'gingerbread'
+];
 const HOUSE_KEYWORDS = [
   { id: 'grand_budapest', keys: ['布达佩斯', 'Budapest'] },
   { id: 'glasshouse_cafe', keys: ['玻璃花房', 'Min Mod'] },
@@ -32468,28 +32644,64 @@ const HOUSE_KEYWORDS = [
   { id: 'glass_rotunda', keys: ['玻璃穹顶', '花亭', 'Rotunda'] },
   { id: 'blue_chateau', keys: ['蓝顶', '巴洛克公馆', 'Chateau'] }
 ];
+function boxGeoWithScaledUV(w, h, d, tileSize = 3.8) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  const pos = geo.attributes.position;
+  const norm = geo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    const nx = Math.abs(norm.getX(i));
+    const ny = Math.abs(norm.getY(i));
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    if (nx > 0.5) {
+      uv.setXY(i, (z + d / 2) / tileSize, (y + h / 2) / tileSize);
+    } else if (ny > 0.5) {
+      uv.setXY(i, (x + w / 2) / tileSize, (z + d / 2) / tileSize);
+    } else {
+      uv.setXY(i, (x + w / 2) / tileSize, (y + h / 2) / tileSize);
+    }
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
 function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
   const overlay = document.getElementById('decorator-overlay');
   const houseSelect = document.getElementById('dec-house-select');
   const drawerEl = document.getElementById('dec-drawer');
   const btnDrawerToggle = document.getElementById('btn-dec-drawer-toggle');
-  const tabBtns = Array.from(document.querySelectorAll('.dec-tab-btn'));
-  const tabPanes = Array.from(document.querySelectorAll('.dec-tab-pane'));
-  const searchInput = document.getElementById('dec-search-input');
-  const catChipsWrap = document.getElementById('dec-cat-chips');
-  const itemGridEl = document.getElementById('dec-item-grid');
-  const shapesGridEl = document.getElementById('dec-shapes-grid');
-  const wallsGridEl = document.getElementById('dec-walls-grid');
-  const floorsGridEl = document.getElementById('dec-floors-grid');
-  const windowsGridEl = document.getElementById('dec-windows-grid');
-  const curtainsGridEl = document.getElementById('dec-curtains-grid');
-  const moodsGridEl = document.getElementById('dec-moods-grid');
-  const templatesGridEl = document.getElementById('dec-templates-grid');
-  const btnEncloseToggle = document.getElementById('btn-dec-enclose');
+  const btnModeEdit = document.getElementById('btn-dec-mode-edit');
+  const btnModeRoam = document.getElementById('btn-dec-mode-roam');
   const viewBtns = Array.from(document.querySelectorAll('.dec-view-btn'));
   const btnUndo = document.getElementById('btn-dec-undo');
   const btnSave = document.getElementById('btn-dec-save');
   const btnClose = document.getElementById('btn-dec-close');
+  const tabBtns = Array.from(document.querySelectorAll('.dec-tab-btn'));
+  const tabPanes = Array.from(document.querySelectorAll('.dec-tab-pane'));
+  const furnFloorBtns = Array.from(document.querySelectorAll('.dec-place-floor-btn'));
+  const furnSearchInput = document.getElementById('dec-search-furn');
+  const furnCatChipsEl = document.getElementById('dec-cat-furn');
+  const furnGridEl = document.getElementById('dec-grid-furn');
+  const decorSearchInput = document.getElementById('dec-search-decor');
+  const decorCatChipsEl = document.getElementById('dec-cat-decor');
+  const decorGridEl = document.getElementById('dec-grid-decor');
+  const matTargetBtns = Array.from(document.querySelectorAll('.dec-mat-target-btn'));
+  const wallsGridEl = document.getElementById('dec-walls-grid');
+  const floorsGridEl = document.getElementById('dec-floors-grid');
+  const windowsGridEl = document.getElementById('dec-windows-grid');
+  const curtainsGridEl = document.getElementById('dec-curtains-grid');
+  const floorCountBtns = Array.from(document.querySelectorAll('.dec-floor-count-btn'));
+  const floor1ShapesGridEl = document.getElementById('dec-f1-shapes-grid');
+  const floor2ShapesBlockEl = document.getElementById('dec-f2-shapes-block');
+  const floor2ShapesGridEl = document.getElementById('dec-f2-shapes-grid');
+  const btnEncloseToggle = document.getElementById('btn-dec-enclose');
+  const moodsGridEl = document.getElementById('dec-moods-grid');
+  const schemesListEl = document.getElementById('dec-schemes-list');
+  const schemeNameInput = document.getElementById('dec-scheme-name-input');
+  const btnSchemeNew = document.getElementById('btn-dec-scheme-new');
+  const btnSchemeClone = document.getElementById('btn-dec-scheme-clone');
+  const templatesGridEl = document.getElementById('dec-templates-grid');
   const btnClearItems = document.getElementById('btn-dec-clear');
   const btnResetHouse = document.getElementById('btn-dec-reset');
   const inspectorEl = document.getElementById('dec-inspector');
@@ -32507,201 +32719,345 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
   const btnInsDup = document.getElementById('btn-dec-dup');
   const btnInsDel = document.getElementById('btn-dec-del');
   const btnInsDone = document.getElementById('btn-dec-ins-done');
+  const roamHudEl = document.getElementById('dec-roam-hud');
+  const roamFloorBadge = document.getElementById('dec-roam-floor-badge');
+  const roamAvatarStrip = document.getElementById('dec-roam-avatars');
+  const btnRoamFloorSwitch = document.getElementById('btn-dec-roam-stairs');
+  const btnRoamBackEdit = document.getElementById('btn-dec-roam-back');
+  const roamJoyBase = document.getElementById('dec-roam-joy');
+  const roamJoyKnob = document.getElementById('dec-roam-knob');
+  const btnRoamJump = document.getElementById('btn-dec-roam-jump');
+  const btnRoamSprint = document.getElementById('btn-dec-roam-sprint');
   const decScene = new THREE.Scene();
   decScene.background = new THREE.Color(0x16243d);
-  decScene.fog = new THREE.FogExp2(0x1c2b48, 0.016);
-  const decCamera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 160);
-  const hemiLight = new THREE.HemisphereLight(0xc8dcf8, 0x7a5b44, 0.92);
+  decScene.fog = new THREE.FogExp2(0x1c2b48, 0.013);
+  const decCamera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
+  const hemiLight = new THREE.HemisphereLight(0xc8dcf8, 0x7a5b44, 0.94);
   decScene.add(hemiLight);
   const keyLight = new THREE.DirectionalLight(0xffdfb4, 1.55);
-  keyLight.position.set(8.5, 13.5, 9.5);
+  keyLight.position.set(9.5, 15.5, 10.5);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.left = -8;
-  keyLight.shadow.camera.right = 8;
-  keyLight.shadow.camera.top = 8;
-  keyLight.shadow.camera.bottom = -8;
+  keyLight.shadow.camera.left = -9;
+  keyLight.shadow.camera.right = 9;
+  keyLight.shadow.camera.top = 9;
+  keyLight.shadow.camera.bottom = -9;
   keyLight.shadow.bias = -0.0005;
   decScene.add(keyLight);
-  const warmFillLight = new THREE.PointLight(0xffb566, 2.2, 18, 1.5);
-  warmFillLight.position.set(0.5, 3.3, 0.4);
-  decScene.add(warmFillLight);
-  const skylightBeam = new THREE.PointLight(0xffdd9a, 1.8, 16, 1.4);
-  skylightBeam.position.set(-1.2, 4.6, -1.5);
-  decScene.add(skylightBeam);
+  const fillLight1F = new THREE.PointLight(0xffb566, 2.2, 18, 1.4);
+  fillLight1F.position.set(0.4, 3.2, 0.4);
+  decScene.add(fillLight1F);
+  const fillLight2F = new THREE.PointLight(0xffd28e, 1.9, 18, 1.4);
+  fillLight2F.position.set(0.2, 6.9, -0.3);
+  decScene.add(fillLight2F);
   const exteriorGroup = new THREE.Group();
   decScene.add(exteriorGroup);
   const skyDomeMat = new THREE.MeshBasicMaterial({ color: 0x263d66, side: THREE.BackSide });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(62, 24, 16), skyDomeMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(72, 24, 16), skyDomeMat);
   exteriorGroup.add(skyDome);
   const extGround = new THREE.Mesh(
-    new THREE.CircleGeometry(46, 36),
+    new THREE.CircleGeometry(56, 40),
     new THREE.MeshStandardMaterial({ color: 0xe6eff9, roughness: 0.9 })
   );
   extGround.rotation.x = -Math.PI / 2;
   extGround.position.y = -0.18;
   extGround.receiveShadow = true;
   exteriorGroup.add(extGround);
-  const extPineMat = new THREE.MeshStandardMaterial({ color: 0x264b3b, roughness: 0.85 });
-  const extSnowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fe, roughness: 0.85 });
-  const extTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a23, roughness: 0.8 });
-  for (let i = 0; i < 20; i++) {
-    const ang = (i / 20) * Math.PI * 2;
-    const rad = 10.5 + (i % 3) * 3.8;
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0xdbe8f6, roughness: 0.92 });
+  [
+    [-16, -22, 11, 5.2],
+    [4, -25, 13, 6.0],
+    [20, -18, 10, 4.8],
+    [-22, 2, 11, 4.5]
+  ].forEach(([hx, hz, hr, hh]) => {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hillMat);
+    hill.scale.set(1.2, hh / hr, 1.0);
+    hill.position.set(hx, -0.25, hz);
+    exteriorGroup.add(hill);
+  });
+  const extPineMat = new THREE.MeshStandardMaterial({ color: 0x234c3a, roughness: 0.85 });
+  const extSnowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fe, roughness: 0.86 });
+  const extTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a23, roughness: 0.82 });
+  for (let i = 0; i < 28; i++) {
+    const ang = (i / 28) * Math.PI * 2;
+    const rad = 8.4 + (i % 4) * 3.1;
     const px = Math.cos(ang) * rad;
     const pz = Math.sin(ang) * rad;
-    if (px > 4.5 && pz > 4.5) continue; // Keep camera front-right cutaway sightline super clear
-    const scale = 0.85 + (i % 4) * 0.25;
+    if (px > 4.2 && pz > 4.2 && i % 2 === 0) continue; // Keep edit-mode isometric corner open
+    const scale = 0.82 + (i % 5) * 0.22;
     const tree = new THREE.Group();
     tree.position.set(px, -0.18, pz);
     tree.scale.setScalar(scale);
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.3, 8), extTrunkMat);
-    tr.position.y = 0.65;
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.35, 8), extTrunkMat);
+    tr.position.y = 0.675;
     tree.add(tr);
     [0, 1, 2].forEach((tier) => {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(1.5 - tier * 0.34, 2.2 - tier * 0.25, 10), extPineMat);
-      c.position.y = 1.9 + tier * 1.18;
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(1.18 - tier * 0.26, 0.85, 10), extSnowMat);
-      cap.position.y = 2.38 + tier * 1.18;
+      const c = new THREE.Mesh(new THREE.ConeGeometry(1.52 - tier * 0.34, 2.25 - tier * 0.24, 10), extPineMat);
+      c.position.y = 1.9 + tier * 1.22;
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(1.2 - tier * 0.26, 0.88, 10), extSnowMat);
+      cap.position.y = 2.4 + tier * 1.22;
       tree.add(c, cap);
     });
     exteriorGroup.add(tree);
   }
   const distantTower = new THREE.Group();
-  distantTower.position.set(-10.5, -0.18, -10.2);
+  distantTower.position.set(-10.8, -0.18, -10.8);
   const twBody = new THREE.Mesh(
-    createRoundedBoxGeo(2.3, 7.6, 2.3, 0.08),
+    createRoundedBoxGeo(2.3, 8.2, 2.3, 0.08),
     new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: 0.85 })
   );
-  twBody.position.y = 3.8;
-  const twRoof = new THREE.Mesh(new THREE.ConeGeometry(1.85, 2.7, 4), new THREE.MeshStandardMaterial({ color: 0x87453e, roughness: 0.78 }));
+  twBody.position.y = 4.1;
+  const twRoof = new THREE.Mesh(new THREE.ConeGeometry(1.85, 2.8, 4), new THREE.MeshStandardMaterial({ color: 0x87453e, roughness: 0.78 }));
   twRoof.rotation.y = Math.PI / 4;
-  twRoof.position.y = 8.95;
+  twRoof.position.y = 9.55;
   const twSnow = new THREE.Mesh(new THREE.ConeGeometry(1.62, 1.4, 4), extSnowMat);
   twSnow.rotation.y = Math.PI / 4;
-  twSnow.position.y = 9.48;
+  twSnow.position.y = 10.1;
   const twClock = new THREE.Mesh(
-    new THREE.CircleGeometry(0.62, 20),
-    new THREE.MeshStandardMaterial({ color: 0xfff5db, emissive: 0xffd282, emissiveIntensity: 0.85 })
+    new THREE.CircleGeometry(0.66, 20),
+    new THREE.MeshStandardMaterial({ color: 0xfff5db, emissive: 0xffd282, emissiveIntensity: 0.9 })
   );
-  twClock.position.set(0.85, 6.2, 0.85);
+  twClock.position.set(0.85, 6.7, 0.85);
   twClock.rotation.y = Math.PI / 4;
   distantTower.add(twBody, twRoof, twSnow, twClock);
   exteriorGroup.add(distantTower);
-  const snowCount = 220;
+  [
+    [-12.5, -2.5, 0.4],
+    [1.8, -13.2, -0.15],
+    [12.2, -7.8, -0.5]
+  ].forEach(([cx, cz, rot]) => {
+    const cot = new THREE.Group();
+    cot.position.set(cx, -0.18, cz);
+    cot.rotation.y = rot;
+    const cb = new THREE.Mesh(createRoundedBoxGeo(2.8, 2.2, 2.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xe3cfb8, roughness: 0.85 }));
+    cb.position.y = 1.1;
+    const cr = new THREE.Mesh(new THREE.ConeGeometry(2.15, 1.75, 4), new THREE.MeshStandardMaterial({ color: 0x8c3c36, roughness: 0.8 }));
+    cr.rotation.y = Math.PI / 4;
+    cr.position.y = 3.05;
+    const cw = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.85, 0.85),
+      new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: 0xffc663, emissiveIntensity: 1.0 })
+    );
+    cw.position.set(0, 1.15, 1.12);
+    cot.add(cb, cr, cw);
+    exteriorGroup.add(cot);
+  });
+  const extMoon = new THREE.Mesh(
+    new THREE.SphereGeometry(2.4, 18, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfff3d4 })
+  );
+  extMoon.position.set(-14, 17, -26);
+  exteriorGroup.add(extMoon);
+  const snowCount = 260;
   const snowPositions = new Float32Array(snowCount * 3);
   for (let i = 0; i < snowCount; i++) {
-    snowPositions[i * 3] = (Math.random() - 0.5) * 28;
-    snowPositions[i * 3 + 1] = Math.random() * 14;
-    snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 28;
+    snowPositions[i * 3] = (Math.random() - 0.5) * 32;
+    snowPositions[i * 3 + 1] = Math.random() * 16;
+    snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 32;
   }
   const snowGeo = new THREE.BufferGeometry();
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
   const snowPoints = new THREE.Points(
     snowGeo,
-    new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, transparent: true, opacity: 0.85, depthWrite: false })
+    new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, transparent: true, opacity: 0.88, depthWrite: false })
   );
   exteriorGroup.add(snowPoints);
   const roomShellGroup = new THREE.Group();
   const furnitureGroup = new THREE.Group();
   decScene.add(roomShellGroup, furnitureGroup);
-  const selRingMat = new THREE.MeshBasicMaterial({
-    color: 0xffd86b,
-    transparent: true,
-    opacity: 0.88,
-    side: THREE.DoubleSide
-  });
-  const selectionRing = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.58, 32), selRingMat);
+  const selectionRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.46, 0.58, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffd86b, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+  );
   selectionRing.rotation.x = -Math.PI / 2;
   selectionRing.visible = false;
   decScene.add(selectionRing);
   let openFlag = false;
   let activeHouseId = 'winter_roof_suite';
-  let activeCategory = 'all';
-  let activeSearch = '';
+  let activeSchemeId = 'default';
+  let studioMode = 'edit'; // 'edit' | 'roam'
   let drawerCollapsed = false;
-  let roomState = {
-    shape: 'attic_loft',
-    wallMat: 'wood_slat',
-    floorMat: 'diamond_parquet',
-    windowStyle: 'french_wood',
-    curtainStyle: 'garland',
-    lightingMood: 'warm_twilight',
-    enclosed: false,
-    items: []
-  };
+  let furnCat = 'tables';
+  let furnSearch = '';
+  let decorCat = 'decor';
+  let decorSearch = '';
+  let placeFloorTarget = 1; // 1 or 2
+  let matFloorTarget = 'both'; // '1' | '2' | 'both'
+  let roomState = {};
   let placedEntries = []; // { uid, data, mesh }
   let selectedEntry = null;
   let undoStack = [];
   let nextUid = 1;
-  const camTarget = new THREE.Vector3(0.0, 1.45, -0.35);
-  const tgtCamTarget = new THREE.Vector3(0.0, 1.45, -0.35);
+  const camTarget = new THREE.Vector3(0, 2.2, -0.35);
+  const tgtCamTarget = new THREE.Vector3(0, 2.2, -0.35);
   let camYaw = 0.72;
   let tgtYaw = 0.72;
-  let camPitch = 0.44;
-  let tgtPitch = 0.44;
-  let camDist = 11.4;
-  let tgtDist = 11.4;
+  let camPitch = 0.42;
+  let tgtPitch = 0.42;
+  let camDist = 13.6;
+  let tgtDist = 13.6;
+  let roamAvatarId = 'fox';
+  let roamAvatar = null;
+  const roamPos = new THREE.Vector3(0.4, 0, 1.5);
+  let roamYaw = Math.PI;
+  let roamVelY = 0;
+  let roamOnGround = true;
+  let roamRunning = false;
+  let roamLookYaw = 0;
+  let roamLookPitch = 0.22;
+  const roamKeysHeld = new Set();
+  const roamJoyVec = new THREE.Vector2(0, 0);
+  const roamPoseState = {
+    speedNorm: 0,
+    isFlying: false,
+    isRunning: false,
+    isCrouching: false,
+    onGround: true,
+    interactTimer: 0,
+    gaitPhase: 0,
+    frameMoveDist: 0
+  };
   const raycaster = new THREE.Raycaster();
   const ptrNdc = new THREE.Vector2();
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const dragHitPt = new THREE.Vector3();
-  let modeDrag = 'none'; // 'none' | 'orbit' | 'pan' | 'moveItem'
+  let modeDrag = 'none'; // 'none' | 'orbit' | 'pan' | 'moveItem' | 'roamLook'
   let dragStartPt = { x: 0, y: 0 };
   let lastPtr = { x: 0, y: 0 };
   let dragOffsetXZ = new THREE.Vector2();
   let hasSavedDragUndo = false;
-  function loadAllSavedHouses() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  }
-  function saveCurrentHouseState(silent = false) {
-    try {
-      const all = loadAllSavedHouses();
-      all[activeHouseId] = {
-        shape: roomState.shape,
-        wallMat: roomState.wallMat,
-        floorMat: roomState.floorMat,
-        windowStyle: roomState.windowStyle,
-        curtainStyle: roomState.curtainStyle,
-        lightingMood: roomState.lightingMood,
-        enclosed: Boolean(roomState.enclosed),
-        items: roomState.items.map((it) => ({
-          typeId: it.typeId,
-          x: Number(it.x.toFixed(3)),
-          y: Number(it.y.toFixed(3)),
-          z: Number(it.z.toFixed(3)),
-          rotY: Number(it.rotY.toFixed(3)),
-          scale: Number(it.scale.toFixed(3)),
-          swatchId: it.swatchId || 'default'
-        }))
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-      if (!silent) {
-        const h = DECORATABLE_HOUSES.find((d) => d.id === activeHouseId);
-        onPlayChime?.();
-        onShowToast?.(`💾 已自动保存「${h ? h.name : activeHouseId}」的全屋装修方案！`, 2600);
-      }
-    } catch {
-    }
+  function normalizeHouseConfig(cfg, fallbackHouseId) {
+    const def = buildDefaultConfigForHouse(fallbackHouseId || activeHouseId);
+    if (!cfg || typeof cfg !== 'object') return def;
+    return {
+      floors: cfg.floors === 1 || cfg.floors === 2 ? cfg.floors : def.floors,
+      floor1Shape: cfg.floor1Shape || cfg.shape || def.floor1Shape,
+      floor2Shape: cfg.floor2Shape || def.floor2Shape,
+      floor1WallMat: cfg.floor1WallMat || cfg.wallMat || def.floor1WallMat,
+      floor1FloorMat: cfg.floor1FloorMat || cfg.floorMat || def.floor1FloorMat,
+      floor2WallMat: cfg.floor2WallMat || cfg.wallMat || def.floor2WallMat,
+      floor2FloorMat: cfg.floor2FloorMat || cfg.floorMat || def.floor2FloorMat,
+      windowStyle: cfg.windowStyle || def.windowStyle,
+      curtainStyle: cfg.curtainStyle || def.curtainStyle,
+      lightingMood: cfg.lightingMood || def.lightingMood,
+      enclosed: Boolean(cfg.enclosed),
+      items: Array.isArray(cfg.items) ? cfg.items.map((it) => ({ ...it })) : def.items.map((it) => ({ ...it }))
+    };
   }
   function buildDefaultConfigForHouse(houseId) {
     const house = DECORATABLE_HOUSES.find((h) => h.id === houseId) || DECORATABLE_HOUSES[0];
     const tpl = STARTER_TEMPLATES.find((t) => t.id === house.templateId) || STARTER_TEMPLATES[0];
     return {
-      shape: house.shape || tpl.shape,
-      wallMat: house.wallMat || tpl.wallMat,
-      floorMat: house.floorMat || tpl.floorMat,
-      windowStyle: house.windowStyle || tpl.windowStyle,
-      curtainStyle: house.curtainStyle || tpl.curtainStyle,
-      lightingMood: house.lightingMood || tpl.lightingMood,
+      floors: house.floors || tpl.floors || 2,
+      floor1Shape: house.floor1Shape || tpl.floor1Shape || 'rectangle',
+      floor2Shape: house.floor2Shape || tpl.floor2Shape || 'attic_loft',
+      floor1WallMat: house.floor1WallMat || tpl.floor1WallMat || 'wood_slat',
+      floor1FloorMat: house.floor1FloorMat || tpl.floor1FloorMat || 'diamond_parquet',
+      floor2WallMat: house.floor2WallMat || tpl.floor2WallMat || 'crimson_star',
+      floor2FloorMat: house.floor2FloorMat || tpl.floor2FloorMat || 'dark_walnut_plank',
+      windowStyle: house.windowStyle || tpl.windowStyle || 'french_wood',
+      curtainStyle: house.curtainStyle || tpl.curtainStyle || 'garland',
+      lightingMood: house.lightingMood || tpl.lightingMood || 'warm_twilight',
       enclosed: false,
       items: tpl.items.map((it) => ({ ...it }))
     };
+  }
+  function cloneStateData(st) {
+    return {
+      floors: st.floors,
+      floor1Shape: st.floor1Shape,
+      floor2Shape: st.floor2Shape,
+      floor1WallMat: st.floor1WallMat,
+      floor1FloorMat: st.floor1FloorMat,
+      floor2WallMat: st.floor2WallMat,
+      floor2FloorMat: st.floor2FloorMat,
+      windowStyle: st.windowStyle,
+      curtainStyle: st.curtainStyle,
+      lightingMood: st.lightingMood,
+      enclosed: Boolean(st.enclosed),
+      items: st.items.map((it) => ({
+        typeId: it.typeId,
+        x: Number(Number(it.x).toFixed(3)),
+        y: Number(Number(it.y).toFixed(3)),
+        z: Number(Number(it.z).toFixed(3)),
+        rotY: Number(Number(it.rotY || 0).toFixed(3)),
+        scale: Number(Number(it.scale || 1).toFixed(3)),
+        swatchId: it.swatchId || 'default'
+      }))
+    };
+  }
+  function loadStoreV2() {
+    let store = {};
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_V2);
+      if (raw) store = JSON.parse(raw) || {};
+    } catch {
+      store = {};
+    }
+    return store;
+  }
+  function ensureHouseRecord(houseId) {
+    const store = loadStoreV2();
+    if (!store[houseId]) {
+      const defCfg = buildDefaultConfigForHouse(houseId);
+      const schemes = [{ id: 'default', name: '原版默认设计', builtin: true, data: defCfg }];
+      let activeId = 'default';
+      try {
+        const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+        if (rawV1) {
+          const parsedV1 = JSON.parse(rawV1);
+          if (parsedV1 && parsedV1[houseId]) {
+            schemes.push({
+              id: 'migrated_v1',
+              name: '我的原有装修方案',
+              builtin: false,
+              data: normalizeHouseConfig(parsedV1[houseId], houseId)
+            });
+            activeId = 'migrated_v1';
+          }
+        }
+      } catch {
+      }
+      store[houseId] = { activeSchemeId: activeId, schemes };
+      try {
+        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(store));
+      } catch {
+      }
+    }
+    return { store, rec: store[houseId] };
+  }
+  function saveCurrentHouseState(silent = false) {
+    try {
+      const { store, rec } = ensureHouseRecord(activeHouseId);
+      const cleanData = cloneStateData(roomState);
+      if (activeSchemeId === 'default') {
+        let custom = rec.schemes.find((s) => s.id === 'custom_1');
+        if (!custom) {
+          custom = { id: 'custom_1', name: '我的装修方案 1', builtin: false, data: cleanData };
+          rec.schemes.push(custom);
+        } else {
+          custom.data = cleanData;
+        }
+        if (!silent) {
+          activeSchemeId = custom.id;
+          rec.activeSchemeId = custom.id;
+        }
+      } else {
+        const sch = rec.schemes.find((s) => s.id === activeSchemeId);
+        if (sch && !sch.builtin) {
+          sch.data = cleanData;
+          rec.activeSchemeId = activeSchemeId;
+        }
+      }
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(store));
+      if (!silent) {
+        renderSchemesList();
+        const h = DECORATABLE_HOUSES.find((d) => d.id === activeHouseId);
+        onPlayChime?.();
+        onShowToast?.(`💾 已保存「${h ? h.name : activeHouseId}」（原版设计也已完整保留，可随时切换方案）！`, 3200);
+      }
+    } catch {
+    }
   }
   function pushUndo() {
     undoStack.push(JSON.stringify(roomState));
@@ -32709,19 +33065,17 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
   }
   function applyUndo() {
     if (undoStack.length === 0) {
-      onShowToast?.('已经是最早一步啦～', 2000);
+      onShowToast?.('已经是最早一步啦～', 1800);
       return;
     }
-    const prev = JSON.parse(undoStack.pop());
-    roomState = prev;
+    roomState = JSON.parse(undoStack.pop());
     selectedEntry = null;
     rebuildRoomShell();
     rebuildAllFurniture();
-    syncMaterialChipsUi();
+    syncAllConfigUi();
     updateInspectorUi();
-    saveCurrentHouseState(true);
     onPlayChime?.();
-    onShowToast?.('↩️ 已撤销上一步装修操作～', 2200);
+    onShowToast?.('↩️ 已撤销上一步装修操作', 2000);
   }
   function disposeGroupChildren(grp) {
     while (grp.children.length > 0) {
@@ -32741,32 +33095,33 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       ? new THREE.MeshStandardMaterial({
           map: getSurfaceTexture('stained', 'rose'),
           transparent: true,
-          opacity: 0.72,
+          opacity: 0.68,
           emissive: 0xffe4c2,
           emissiveIntensity: 0.25,
           roughness: 0.2,
+          depthWrite: false,
           side: THREE.DoubleSide
         })
       : new THREE.MeshPhysicalMaterial({
           color: wMeta.tint,
           transparent: true,
           opacity: wMeta.opacity,
-          roughness: winStyleId === 'frosted_snow' ? 0.45 : 0.08,
-          metalness: 0.05,
+          roughness: winStyleId === 'frosted_snow' ? 0.42 : 0.06,
+          metalness: 0.04,
           depthWrite: false,
           side: THREE.DoubleSide
         });
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), glassMat);
     pane.renderOrder = 4;
     wg.add(pane);
-    const frameT = winStyleId === 'frameless_glass' ? 0.035 : 0.085;
-    const topF = new THREE.Mesh(new THREE.BoxGeometry(width + frameT * 2, frameT, 0.14), frameMat);
+    const frameT = winStyleId === 'frameless_glass' ? 0.04 : 0.085;
+    const topF = new THREE.Mesh(new THREE.BoxGeometry(width + frameT * 2, frameT, 0.24), frameMat);
     topF.position.y = height / 2;
     const botF = topF.clone();
     botF.position.y = -height / 2;
-    const sill = new THREE.Mesh(createRoundedBoxGeo(width + 0.26, 0.08, 0.24, 0.02), frameMat);
-    sill.position.set(0, -height / 2 - 0.02, 0.04);
-    const leftF = new THREE.Mesh(new THREE.BoxGeometry(frameT, height, 0.14), frameMat);
+    const sill = new THREE.Mesh(createRoundedBoxGeo(width + 0.24, 0.08, 0.3, 0.02), frameMat);
+    sill.position.set(0, -height / 2 - 0.02, 0.02);
+    const leftF = new THREE.Mesh(new THREE.BoxGeometry(frameT, height, 0.24), frameMat);
     leftF.position.x = -width / 2;
     const rightF = leftF.clone();
     rightF.position.x = width / 2;
@@ -32775,13 +33130,13 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       const mCols = winStyleId === 'black_iron_loft' || winStyleId === 'shoji_wood' ? 2 : 1;
       for (let c = 1; c <= mCols; c++) {
         const mx = -width / 2 + (c / (mCols + 1)) * width;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.038, height, 0.06), frameMat);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.036, height, 0.06), frameMat);
         bar.position.x = mx;
         wg.add(bar);
       }
       for (let r = 1; r <= 2; r++) {
         const my = -height / 2 + (r / 3) * height;
-        const barH = new THREE.Mesh(new THREE.BoxGeometry(width, 0.038, 0.06), frameMat);
+        const barH = new THREE.Mesh(new THREE.BoxGeometry(width, 0.036, 0.06), frameMat);
         barH.position.y = my;
         wg.add(barH);
       }
@@ -32794,22 +33149,22 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     if (curtainStyleId === 'garland') {
       const pineM = new THREE.MeshStandardMaterial({ color: 0x255639, roughness: 0.8 });
       const berryM = new THREE.MeshStandardMaterial({ color: 0xc92c34, roughness: 0.35 });
-      const gar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, width + 0.25, 10), pineM);
+      const gar = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, width + 0.22, 10), pineM);
       gar.rotation.z = Math.PI / 2;
-      gar.position.set(0, height / 2 + 0.06, 0.1);
+      gar.position.set(0, height / 2 + 0.06, 0.14);
       wg.add(gar);
       for (let b = -2; b <= 2; b++) {
-        const berry = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), berryM);
-        berry.position.set((b / 2) * (width * 0.42), height / 2 + 0.06, 0.16);
+        const berry = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), berryM);
+        berry.position.set((b / 2) * (width * 0.42), height / 2 + 0.06, 0.2);
         wg.add(berry);
       }
     } else if (curtainStyleId === 'sheer_white' || curtainStyleId === 'crimson_velvet' || curtainStyleId === 'forest_velvet') {
       const rod = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.025, 0.025, width + 0.65, 10),
+        new THREE.CylinderGeometry(0.025, 0.025, width + 0.58, 10),
         new THREE.MeshStandardMaterial({ color: 0xd3a64b, roughness: 0.3, metalness: 0.72 })
       );
       rod.rotation.z = Math.PI / 2;
-      rod.position.set(0, height / 2 + 0.14, 0.12);
+      rod.position.set(0, height / 2 + 0.14, 0.16);
       wg.add(rod);
       const cMat =
         curtainStyleId === 'sheer_white'
@@ -32818,11 +33173,81 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
             ? new THREE.MeshStandardMaterial({ color: 0x7c1d24, roughness: 0.82, side: THREE.DoubleSide })
             : new THREE.MeshStandardMaterial({ color: 0x224a38, roughness: 0.82, side: THREE.DoubleSide });
       [-1, 1].forEach((side) => {
-        const drape = new THREE.Mesh(createRoundedBoxGeo(0.36, height + 0.2, 0.09, 0.03), cMat);
-        drape.position.set(side * (width / 2 + 0.14), 0.02, 0.12);
+        const drape = new THREE.Mesh(createRoundedBoxGeo(0.32, height + 0.18, 0.08, 0.03), cMat);
+        drape.position.set(side * (width / 2 + 0.14), 0.02, 0.15);
         wg.add(drape);
       });
     }
+    return wg;
+  }
+  /**
+   * Builds a solid or glass wall WITH REAL EMPTY CUTOUT OPENINGS for every window
+   * so outdoor snow pines, cottages, moon & snowfall show cleanly through windows!
+   */
+  function addWallWithCutoutWindows({
+    width,
+    height,
+    thickness,
+    wallMat,
+    isGlassWall,
+    windows = [],
+    x,
+    yBase,
+    z,
+    rotY = 0,
+    windowStyle,
+    curtainStyle
+  }) {
+    const wg = new THREE.Group();
+    wg.position.set(x, yBase, z);
+    wg.rotation.y = rotY;
+    const sorted = [...windows].sort((a, b) => a.cx - b.cx);
+    let cursorX = -width / 2;
+    const makeWallSeg = (segW, segH, cx, cy) => {
+      if (segW < 0.03 || segH < 0.03) return;
+      const seg = new THREE.Mesh(boxGeoWithScaledUV(segW, segH, thickness), wallMat);
+      seg.position.set(cx, cy, 0);
+      seg.receiveShadow = true;
+      seg.castShadow = !isGlassWall;
+      if (isGlassWall) seg.renderOrder = 3;
+      wg.add(seg);
+    };
+    for (const win of sorted) {
+      const leftEdge = Math.max(-width / 2, win.cx - win.w / 2);
+      const rightEdge = Math.min(width / 2, win.cx + win.w / 2);
+      const botEdge = Math.max(0, win.cy - win.h / 2);
+      const topEdge = Math.min(height, win.cy + win.h / 2);
+      const actualW = rightEdge - leftEdge;
+      const actualH = topEdge - botEdge;
+      if (leftEdge - cursorX > 0.03) {
+        const pw = leftEdge - cursorX;
+        makeWallSeg(pw, height, cursorX + pw / 2, height / 2);
+      }
+      if (botEdge > 0.03) {
+        makeWallSeg(actualW, botEdge, (leftEdge + rightEdge) / 2, botEdge / 2);
+      }
+      if (height - topEdge > 0.03) {
+        const hh = height - topEdge;
+        makeWallSeg(actualW, hh, (leftEdge + rightEdge) / 2, topEdge + hh / 2);
+      }
+      const winMesh = buildWindowAssembly(actualW, actualH, windowStyle, curtainStyle);
+      winMesh.position.set((leftEdge + rightEdge) / 2, (botEdge + topEdge) / 2, 0);
+      wg.add(winMesh);
+      cursorX = rightEdge;
+    }
+    if (width / 2 - cursorX > 0.03) {
+      const pw = width / 2 - cursorX;
+      makeWallSeg(pw, height, cursorX + pw / 2, height / 2);
+    }
+    if (isGlassWall) {
+      const mullionMat = new THREE.MeshStandardMaterial({ color: 0x3b2c23, roughness: 0.45 });
+      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.1, thickness + 0.08), mullionMat);
+      topBeam.position.y = height - 0.05;
+      const botBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.1, thickness + 0.08), mullionMat);
+      botBeam.position.y = 0.05;
+      wg.add(topBeam, botBeam);
+    }
+    roomShellGroup.add(wg);
     return wg;
   }
   function addGarlandStrip(parent, p1, p2) {
@@ -32837,342 +33262,408 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     parent.add(cyl);
     const steps = Math.max(3, Math.floor(len / 0.85));
     for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const pt = p1.clone().lerp(p2, t);
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), i % 2 === 0 ? berryM : snowM);
+      const pt = p1.clone().lerp(p2, i / steps);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), i % 2 === 0 ? berryM : snowM);
       b.position.copy(pt).add(new THREE.Vector3(0, 0.04, 0.05));
       parent.add(b);
     }
   }
-  function rebuildRoomShell() {
-    disposeGroupChildren(roomShellGroup);
-    applyLightingMood(roomState.lightingMood);
-    const wallMat = createMaterialForWall(roomState.wallMat);
-    const floorMat = createMaterialForFloor(roomState.floorMat);
+  function buildFloorGeometryLevel({
+    shapeId,
+    yBase,
+    height,
+    wallMatId,
+    floorMatId,
+    isUpperFloor,
+    hasTwoFloors,
+    enclosedRender
+  }) {
+    const wallMat = createMaterialForWall(wallMatId);
+    const floorMat = createMaterialForFloor(floorMatId);
+    const isGlassWall = Boolean(WALL_MATERIALS.find((w) => w.id === wallMatId)?.glass);
     const woodBeamMat = new THREE.MeshStandardMaterial({ color: 0x623b21, roughness: 0.62 });
     const snowMatLocal = new THREE.MeshStandardMaterial({ color: 0xf2f7fc, roughness: 0.9 });
     const shingleMat = new THREE.MeshStandardMaterial({ color: 0x7b4c39, roughness: 0.84 });
-    const crimsonAccentMat = new THREE.MeshStandardMaterial({
-      map: getSurfaceTexture('wall', 'crimson_star'),
-      roughness: 0.72,
-      side: THREE.DoubleSide
-    });
-    const isGlassWall = WALL_MATERIALS.find((w) => w.id === roomState.wallMat)?.glass;
-    const shape = roomState.shape || 'attic_loft';
-    function addWallPanel(w, h, thickness, x, y, z, rotY = 0, customMat = null) {
-      const useMat = customMat || wallMat;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, thickness), useMat);
-      mesh.position.set(x, y, z);
-      mesh.rotation.y = rotY;
-      mesh.receiveShadow = true;
-      mesh.castShadow = !isGlassWall;
-      if (isGlassWall && !customMat) {
-        mesh.renderOrder = 3;
-        const frameM = new THREE.MeshStandardMaterial({ color: 0x3b2c23, roughness: 0.45 });
-        const topBar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.1, thickness + 0.08), frameM);
-        topBar.position.y = h / 2;
-        const botBar = topBar.clone();
-        botBar.position.y = -h / 2 + 0.05;
-        mesh.add(topBar, botBar);
-        const cols = Math.max(2, Math.round(w / 2.0));
-        for (let i = 0; i <= cols; i++) {
-          const px = -w / 2 + (i / cols) * w;
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, thickness + 0.06), frameM);
-          post.position.x = px;
-          mesh.add(post);
-        }
-      }
-      roomShellGroup.add(mesh);
-      return mesh;
-    }
-    if (shape === 'attic_loft') {
-      const W = 8.4;
-      const D = 7.0;
-      const wallH = 4.9;
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.42, D + 0.5), new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.85 }));
-      plinth.position.set(0, -0.21, 0);
-      roomShellGroup.add(plinth);
-      const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.18, D), floorMat);
-      mainFloor.position.set(0, -0.09, 0);
-      mainFloor.receiveShadow = true;
-      roomShellGroup.add(mainFloor);
-      addWallPanel(W, wallH, 0.2, 0, wallH / 2, -D / 2, 0);
-      addWallPanel(D, wallH, 0.2, -W / 2, wallH / 2, 0, Math.PI / 2);
-      const leftWin = buildWindowAssembly(1.65, 2.55, roomState.windowStyle, roomState.curtainStyle);
-      leftWin.rotation.y = Math.PI / 2;
-      leftWin.position.set(-W / 2 + 0.13, 2.05, 1.45);
-      roomShellGroup.add(leftWin);
-      const backWin = buildWindowAssembly(1.75, 1.85, roomState.windowStyle, roomState.curtainStyle);
-      backWin.position.set(-1.95, 2.85, -D / 2 + 0.13);
-      roomShellGroup.add(backWin);
-      const platTop = new THREE.Mesh(createRoundedBoxGeo(4.15, 0.14, 3.05, 0.02), floorMat);
-      platTop.position.set(-2.02, 0.65, -1.92);
-      platTop.receiveShadow = true;
-      const platFront = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.62, 0.12), woodBeamMat);
-      platFront.position.set(-2.02, 0.31, -0.42);
-      const platSide = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 3.02), woodBeamMat);
-      platSide.position.set(0.02, 0.31, -1.92);
-      roomShellGroup.add(platTop, platFront, platSide);
-      const shelfColors = [0xa83236, 0x34664a, 0xd8a84e, 0x385884, 0xeee2cc];
-      for (let b = 0; b < 9; b++) {
-        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36 + (b % 3) * 0.04, 0.18), new THREE.MeshStandardMaterial({ color: shelfColors[b % shelfColors.length], roughness: 0.7 }));
-        bk.position.set(-1.85 + b * 0.21, 0.36, -0.34);
-        roomShellGroup.add(bk);
-      }
-      for (let s = 0; s < 3; s++) {
-        const step = new THREE.Mesh(createRoundedBoxGeo(0.92, 0.24, 0.36, 0.02), woodBeamMat);
-        step.position.set(-3.15, 0.12 + s * 0.24, 0.36 - s * 0.32);
-        roomShellGroup.add(step);
-      }
-      const loftFloor = new THREE.Mesh(createRoundedBoxGeo(3.95, 0.16, 2.95, 0.02), floorMat);
-      loftFloor.position.set(2.12, 2.6, -1.96);
-      loftFloor.receiveShadow = true;
-      const loftPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 0.18), woodBeamMat);
-      loftPost.position.set(0.22, 1.3, -0.56);
-      const loftRail = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.1, 0.08), woodBeamMat);
-      loftRail.position.set(2.12, 3.35, -0.52);
-      const loftSideAccent = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 2.95), crimsonAccentMat);
-      loftSideAccent.position.set(4.12, 3.78, -1.96);
-      const loftBackAccent = new THREE.Mesh(new THREE.BoxGeometry(3.95, 2.35, 0.14), crimsonAccentMat);
-      loftBackAccent.position.set(2.12, 3.78, -3.44);
-      roomShellGroup.add(loftFloor, loftPost, loftRail, loftSideAccent, loftBackAccent);
-      const stairCount = 7;
-      for (let i = 0; i < stairCount; i++) {
-        const t = i / (stairCount - 1);
-        const tread = new THREE.Mesh(createRoundedBoxGeo(0.96, 0.11, 0.34, 0.015), new THREE.MeshStandardMaterial({ color: 0x7a2b28, roughness: 0.58 }));
-        tread.position.set(-3.55 + t * 3.85, 0.88 + t * 1.72, -0.78 - t * 1.55);
-        roomShellGroup.add(tread);
-      }
-      const roofGroup = new THREE.Group();
-      const leftSlope = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.2, 4.35), shingleMat);
-      leftSlope.position.set(-1.95, 5.55, -1.45);
-      leftSlope.rotation.z = 0.54;
-      const leftSnow = new THREE.Mesh(createRoundedBoxGeo(4.65, 0.16, 4.25, 0.06), snowMatLocal);
-      leftSnow.position.set(-1.99, 5.72, -1.45);
-      leftSnow.rotation.z = 0.54;
-      const skySlope = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.18, 4.35), shingleMat);
-      skySlope.position.set(2.15, 5.55, -1.45);
-      skySlope.rotation.z = -0.54;
-      const skySnowTop = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.16, 4.2, 0.06), snowMatLocal);
-      skySnowTop.position.set(1.1, 6.28, -1.45);
-      skySnowTop.rotation.z = -0.54;
-      const skylightPane = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.05, 1.95),
-        new THREE.MeshPhysicalMaterial({
-          color: 0xdff2ff,
-          emissive: 0xffd584,
-          emissiveIntensity: 0.35,
-          transparent: true,
-          opacity: 0.38,
-          roughness: 0.1,
-          depthWrite: false,
-          side: THREE.DoubleSide
-        })
-      );
-      skylightPane.position.set(2.18, 5.66, -1.35);
-      skylightPane.rotation.set(-Math.PI / 2, 0, 0);
-      skylightPane.rotation.y = 0.54;
-      const skylightFrame = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.14, 2.12), woodBeamMat);
-      skylightFrame.position.set(2.18, 5.58, -1.35);
-      skylightFrame.rotation.z = -0.54;
-      const chimney = new THREE.Mesh(
-        createRoundedBoxGeo(0.95, 1.85, 0.95, 0.04),
-        new THREE.MeshStandardMaterial({ map: getSurfaceTexture('wall', 'warm_brick'), roughness: 0.85 })
-      );
-      chimney.position.set(3.25, 6.15, -2.55);
-      const chimCap = new THREE.Mesh(createRoundedBoxGeo(1.12, 0.2, 1.12, 0.04), snowMatLocal);
-      chimCap.position.set(3.25, 7.12, -2.55);
-      roofGroup.add(leftSlope, leftSnow, skySlope, skySnowTop, skylightFrame, skylightPane, chimney, chimCap);
-      addGarlandStrip(roofGroup, new THREE.Vector3(-4.1, 4.72, 0.65), new THREE.Vector3(0.08, 6.8, 0.65));
-      addGarlandStrip(roofGroup, new THREE.Vector3(0.08, 6.8, 0.65), new THREE.Vector3(4.25, 4.72, 0.65));
-      roomShellGroup.add(roofGroup);
-      const ladderL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8), woodBeamMat);
-      ladderL.position.set(4.5, 1.4, 2.3);
-      ladderL.rotation.z = 0.18;
-      const ladderR = ladderL.clone();
-      ladderR.position.z = 2.85;
-      roomShellGroup.add(ladderL, ladderR);
-      for (let r = 0; r < 6; r++) {
-        const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.56, 8), woodBeamMat);
-        rung.rotation.x = Math.PI / 2;
-        rung.position.set(4.26 + (5 - r) * 0.08, 0.35 + r * 0.48, 2.57);
-        roomShellGroup.add(rung);
-      }
-      if (roomState.enclosed) {
-        addWallPanel(W, wallH, 0.2, 0, wallH / 2, D / 2, 0);
-        addWallPanel(D, wallH, 0.2, W / 2, wallH / 2, 0, Math.PI / 2);
-      }
-    } else if (shape === 'triangle_aframe') {
-      const W = 8.4;
-      const D = 7.4;
-      const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.18, D), floorMat);
-      mainFloor.position.y = -0.09;
-      mainFloor.receiveShadow = true;
-      roomShellGroup.add(mainFloor);
-      const slopeLen = Math.hypot(W / 2, 5.4);
-      const slopeAng = Math.atan2(5.4, W / 2);
-      const slopeL = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.2, D), isGlassWall ? wallMat : wallMat);
-      slopeL.position.set(-W / 4, 2.7, 0);
-      slopeL.rotation.z = slopeAng;
-      const slopeR = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.2, D), wallMat);
-      slopeR.position.set(W / 4, 2.7, 0);
-      slopeR.rotation.z = -slopeAng;
-      roomShellGroup.add(slopeL, slopeR);
-      const triShape = new THREE.Shape();
-      triShape.moveTo(-W / 2, 0);
-      triShape.lineTo(W / 2, 0);
-      triShape.lineTo(0, 5.4);
-      triShape.closePath();
-      const backGable = new THREE.Mesh(
-        new THREE.ShapeGeometry(triShape),
-        isGlassWall ? wallMat : wallMat
-      );
-      backGable.position.set(0, 0, -D / 2);
-      roomShellGroup.add(backGable);
-      const backWin = buildWindowAssembly(2.8, 3.1, roomState.windowStyle, roomState.curtainStyle);
-      backWin.position.set(0, 1.85, -D / 2 + 0.12);
-      roomShellGroup.add(backWin);
-      const loftDeck = new THREE.Mesh(createRoundedBoxGeo(4.2, 0.16, 2.5, 0.02), floorMat);
-      loftDeck.position.set(0, 2.47, -D / 2 + 1.28);
-      loftDeck.receiveShadow = true;
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 0.16), woodBeamMat);
-      beam.position.set(0, 2.44, -D / 2 + 2.5);
-      roomShellGroup.add(loftDeck, beam);
-      addGarlandStrip(roomShellGroup, new THREE.Vector3(-W / 2, 0.1, D / 2), new THREE.Vector3(0, 5.45, D / 2));
-      addGarlandStrip(roomShellGroup, new THREE.Vector3(0, 5.45, D / 2), new THREE.Vector3(W / 2, 0.1, D / 2));
-      if (roomState.enclosed) {
-        const frontGable = new THREE.Mesh(new THREE.ShapeGeometry(triShape), wallMat);
-        frontGable.position.set(0, 0, D / 2);
-        roomShellGroup.add(frontGable);
-      }
-    } else if (shape === 'glass_conservatory') {
-      const W = 8.0;
-      const D = 7.4;
-      const H = 3.9;
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.18, D), floorMat);
-      floor.position.y = -0.09;
-      floor.receiveShadow = true;
-      roomShellGroup.add(floor);
-      const glassRoofMat = new THREE.MeshPhysicalMaterial({
-        color: 0xdff2ff,
-        transparent: true,
-        opacity: 0.24,
-        roughness: 0.08,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      addWallPanel(W, H, 0.14, 0, H / 2, -D / 2, 0, wallMat);
-      addWallPanel(D, H, 0.14, -W / 2, H / 2, 0, Math.PI / 2, wallMat);
-      const w1 = buildWindowAssembly(2.5, 3.1, roomState.windowStyle, roomState.curtainStyle);
-      w1.position.set(-1.7, H / 2, -D / 2 + 0.12);
-      const w2 = buildWindowAssembly(2.5, 3.1, roomState.windowStyle, roomState.curtainStyle);
-      w2.position.set(1.7, H / 2, -D / 2 + 0.12);
-      const w3 = buildWindowAssembly(2.6, 3.1, roomState.windowStyle, roomState.curtainStyle);
-      w3.rotation.y = Math.PI / 2;
-      w3.position.set(-W / 2 + 0.12, H / 2, 0);
-      roomShellGroup.add(w1, w2, w3);
-      const pitchL = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, D), glassRoofMat);
-      pitchL.position.set(-2.0, H + 0.85, 0);
-      pitchL.rotation.z = 0.42;
-      pitchL.renderOrder = 5;
-      const pitchR = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, D), glassRoofMat);
-      pitchR.position.set(2.0, H + 0.85, 0);
-      pitchR.rotation.z = -0.42;
-      pitchR.renderOrder = 5;
-      const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, D + 0.3), woodBeamMat);
-      ridge.position.set(0, H + 1.72, 0);
-      roomShellGroup.add(pitchL, pitchR, ridge);
-      if (roomState.enclosed) {
-        addWallPanel(W, H, 0.14, 0, H / 2, D / 2, 0, wallMat);
-        addWallPanel(D, H, 0.14, W / 2, H / 2, 0, Math.PI / 2, wallMat);
-      }
-    } else if (shape === 'l_shape_duplex') {
-      const W = 8.8;
-      const D = 7.4;
-      const H = 4.6;
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.18, D), floorMat);
-      floor.position.y = -0.09;
-      floor.receiveShadow = true;
-      roomShellGroup.add(floor);
-      addWallPanel(W, H, 0.2, 0, H / 2, -D / 2, 0);
-      addWallPanel(D, H, 0.2, -W / 2, H / 2, 0, Math.PI / 2);
-      const mezBack = new THREE.Mesh(createRoundedBoxGeo(W - 0.3, 0.18, 2.55, 0.02), floorMat);
-      mezBack.position.set(0, 2.26, -D / 2 + 1.32);
-      const mezLeft = new THREE.Mesh(createRoundedBoxGeo(2.85, 0.18, 4.1, 0.02), floorMat);
-      mezLeft.position.set(-W / 2 + 1.48, 2.26, 1.35);
-      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(W - 3.0, 0.08, 0.08), woodBeamMat);
-      rail1.position.set(1.4, 2.95, -D / 2 + 2.55);
-      const rail2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 4.1), woodBeamMat);
-      rail2.position.set(-W / 2 + 2.86, 2.95, 1.35);
-      roomShellGroup.add(mezBack, mezLeft, rail1, rail2);
-      for (let s = 0; s < 6; s++) {
-        const st = new THREE.Mesh(createRoundedBoxGeo(0.95, 0.16, 0.36, 0.02), woodBeamMat);
-        st.position.set(3.55, 0.2 + s * 0.38, 1.3 - s * 0.36);
-        roomShellGroup.add(st);
-      }
-      const wBack = buildWindowAssembly(2.4, 2.8, roomState.windowStyle, roomState.curtainStyle);
-      wBack.position.set(0.8, 2.35, -D / 2 + 0.14);
-      roomShellGroup.add(wBack);
-      if (roomState.enclosed) {
-        addWallPanel(W, H, 0.2, 0, H / 2, D / 2, 0);
-        addWallPanel(D, H, 0.2, W / 2, H / 2, 0, Math.PI / 2);
-      }
-    } else if (shape === 'octagon_tower') {
-      const rad = 4.55;
-      const floorCyl = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad + 0.2, 0.2, 8), floorMat);
-      floorCyl.position.y = -0.1;
+    const W = 8.4;
+    const D = 7.0;
+    if (shapeId === 'octagon' || shapeId === 'octagon_tower') {
+      const rad = 4.65;
+      const floorCyl = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad + 0.14, 0.18, 8), floorMat);
+      floorCyl.position.set(0, yBase - 0.09, 0);
       floorCyl.rotation.y = Math.PI / 8;
       floorCyl.receiveShadow = true;
       roomShellGroup.add(floorCyl);
-      const sides = roomState.enclosed ? 8 : 5;
+    } else if (isUpperFloor && hasTwoFloors) {
+      const rightDeck = new THREE.Mesh(boxGeoWithScaledUV(6.95, 0.18, D, 3.2), floorMat);
+      rightDeck.position.set(0.72, yBase - 0.09, 0);
+      rightDeck.receiveShadow = true;
+      const backBridge = new THREE.Mesh(boxGeoWithScaledUV(1.45, 0.18, 1.75, 3.2), floorMat);
+      backBridge.position.set(-3.48, yBase - 0.09, -2.62);
+      backBridge.receiveShadow = true;
+      const frontBridge = new THREE.Mesh(boxGeoWithScaledUV(1.45, 0.18, 1.65, 3.2), floorMat);
+      frontBridge.position.set(-3.48, yBase - 0.09, 2.68);
+      frontBridge.receiveShadow = true;
+      roomShellGroup.add(rightDeck, backBridge, frontBridge);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 3.55), woodBeamMat);
+      rail.position.set(-2.76, yBase + 0.36, 0.05);
+      roomShellGroup.add(rail);
+    } else if (shapeId === 'l_shape') {
+      const fMain = new THREE.Mesh(boxGeoWithScaledUV(W, 0.18, 4.2, 3.2), floorMat);
+      fMain.position.set(0, yBase - 0.09, -1.4);
+      fMain.receiveShadow = true;
+      const fWing = new THREE.Mesh(boxGeoWithScaledUV(4.8, 0.18, 2.8, 3.2), floorMat);
+      fWing.position.set(-1.8, yBase - 0.09, 2.1);
+      fWing.receiveShadow = true;
+      roomShellGroup.add(fMain, fWing);
+    } else {
+      const slab = new THREE.Mesh(boxGeoWithScaledUV(W, 0.18, D, 3.2), floorMat);
+      slab.position.set(0, yBase - 0.09, 0);
+      slab.receiveShadow = true;
+      roomShellGroup.add(slab);
+    }
+    if (!isUpperFloor && shapeId === 'attic_platform') {
+      const platTop = new THREE.Mesh(createRoundedBoxGeo(3.25, 0.14, 2.95, 0.02), floorMat);
+      platTop.position.set(-1.12, 0.65, -1.96);
+      platTop.receiveShadow = true;
+      const platFront = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.62, 0.12), woodBeamMat);
+      platFront.position.set(-1.12, 0.31, -0.5);
+      const platSide = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 2.95), woodBeamMat);
+      platSide.position.set(0.46, 0.31, -1.96);
+      roomShellGroup.add(platTop, platFront, platSide);
+      const shelfColors = [0xa83236, 0x34664a, 0xd8a84e, 0x385884, 0xeee2cc];
+      for (let b = 0; b < 8; b++) {
+        const bk = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.36 + (b % 3) * 0.04, 0.18),
+          new THREE.MeshStandardMaterial({ color: shelfColors[b % shelfColors.length], roughness: 0.7 })
+        );
+        bk.position.set(-2.05 + b * 0.22, 0.36, -0.4);
+        roomShellGroup.add(bk);
+      }
+      for (let s = 0; s < 3; s++) {
+        const step = new THREE.Mesh(createRoundedBoxGeo(0.76, 0.24, 0.36, 0.02), woodBeamMat);
+        step.position.set(-2.35, 0.12 + s * 0.24, 0.26 - s * 0.3);
+        roomShellGroup.add(step);
+      }
+    }
+    const winH = Math.min(2.35, height - 1.1);
+    const winY = winH / 2 + 0.52;
+    if (shapeId === 'octagon' || shapeId === 'octagon_tower') {
+      const rad = 4.65;
+      const sides = enclosedRender ? 8 : 5;
       const startFacet = 2;
-      const segW = 2 * rad * Math.sin(Math.PI / 8) + 0.15;
+      const segW = 2 * rad * Math.sin(Math.PI / 8) + 0.14;
       for (let i = 0; i < sides; i++) {
         const idx = (startFacet + i) % 8;
         const ang = (idx / 8) * Math.PI * 2;
         const cx = Math.cos(ang) * (rad * 0.92);
         const cz = Math.sin(ang) * (rad * 0.92);
-        addWallPanel(segW, 4.15, 0.18, cx, 2.075, cz, -ang + Math.PI / 2);
-        if (i % 2 === 1) {
-          const fw = buildWindowAssembly(1.65, 2.35, roomState.windowStyle, roomState.curtainStyle);
-          fw.position.set(cx * 0.94, 2.0, cz * 0.94);
-          fw.rotation.y = -ang - Math.PI / 2;
-          roomShellGroup.add(fw);
-        }
+        const isWinWall = i % 2 === 1;
+        addWallWithCutoutWindows({
+          width: segW,
+          height,
+          thickness: 0.18,
+          wallMat,
+          isGlassWall,
+          windows: isWinWall ? [{ cx: 0, cy: winY, w: 1.75, h: winH }] : [],
+          x: cx,
+          yBase,
+          z: cz,
+          rotY: -ang + Math.PI / 2,
+          windowStyle: roomState.windowStyle,
+          curtainStyle: roomState.curtainStyle
+        });
       }
-      const crownRing = new THREE.Mesh(new THREE.TorusGeometry(rad * 0.92, 0.14, 8, 8), woodBeamMat);
-      crownRing.rotation.x = Math.PI / 2;
-      crownRing.rotation.z = Math.PI / 8;
-      crownRing.position.y = 4.18;
-      roomShellGroup.add(crownRing);
+    } else if (shapeId === 'triangle_aframe') {
+      const ridgeH = isUpperFloor ? 4.35 : 3.95;
+      const slopeLen = Math.hypot(W / 2, ridgeH);
+      const slopeAng = Math.atan2(ridgeH, W / 2);
+      const sL = new THREE.Mesh(boxGeoWithScaledUV(slopeLen, 0.18, D, 3.4), wallMat);
+      sL.position.set(-W / 4, yBase + ridgeH / 2, 0);
+      sL.rotation.z = slopeAng;
+      roomShellGroup.add(sL);
+      if (enclosedRender || isUpperFloor) {
+        const sR = new THREE.Mesh(boxGeoWithScaledUV(slopeLen, 0.18, D, 3.4), wallMat);
+        sR.position.set(W / 4, yBase + ridgeH / 2, 0);
+        sR.rotation.z = -slopeAng;
+        roomShellGroup.add(sR);
+        const sSnowL = new THREE.Mesh(createRoundedBoxGeo(slopeLen + 0.3, 0.14, D + 0.3, 0.05), snowMatLocal);
+        sSnowL.position.set(-W / 4 - 0.08, yBase + ridgeH / 2 + 0.14, 0);
+        sSnowL.rotation.z = slopeAng;
+        const sSnowR = new THREE.Mesh(createRoundedBoxGeo(slopeLen + 0.3, 0.14, D + 0.3, 0.05), snowMatLocal);
+        sSnowR.position.set(W / 4 + 0.08, yBase + ridgeH / 2 + 0.14, 0);
+        sSnowR.rotation.z = -slopeAng;
+        roomShellGroup.add(sSnowL, sSnowR);
+      }
+      addWallWithCutoutWindows({
+        width: W * 0.78,
+        height: ridgeH * 0.68,
+        thickness: 0.18,
+        wallMat,
+        isGlassWall,
+        windows: [{ cx: 0, cy: 1.35, w: 2.6, h: 2.15 }],
+        x: 0,
+        yBase,
+        z: -D / 2,
+        rotY: 0,
+        windowStyle: roomState.windowStyle,
+        curtainStyle: roomState.curtainStyle
+      });
+      const triPeak = new THREE.Shape();
+      triPeak.moveTo(-W * 0.24, 0);
+      triPeak.lineTo(W * 0.24, 0);
+      triPeak.lineTo(0, ridgeH * 0.34);
+      triPeak.closePath();
+      const peakMesh = new THREE.Mesh(new THREE.ShapeGeometry(triPeak), wallMat);
+      peakMesh.position.set(0, yBase + ridgeH * 0.66, -D / 2 + 0.02);
+      roomShellGroup.add(peakMesh);
+      if (enclosedRender) {
+        addWallWithCutoutWindows({
+          width: W * 0.78,
+          height: ridgeH * 0.68,
+          thickness: 0.18,
+          wallMat,
+          isGlassWall,
+          windows: [{ cx: 0, cy: 1.35, w: 2.2, h: 2.15 }],
+          x: 0,
+          yBase,
+          z: D / 2,
+          rotY: Math.PI,
+          windowStyle: roomState.windowStyle,
+          curtainStyle: roomState.curtainStyle
+        });
+      }
+      addGarlandStrip(roomShellGroup, new THREE.Vector3(-W / 2, yBase + 0.1, D / 2), new THREE.Vector3(0, yBase + ridgeH, D / 2));
+      addGarlandStrip(roomShellGroup, new THREE.Vector3(0, yBase + ridgeH, D / 2), new THREE.Vector3(W / 2, yBase + 0.1, D / 2));
+    } else if (shapeId === 'terrace_balcony') {
+      addWallWithCutoutWindows({
+        width: W,
+        height: height * 0.85,
+        thickness: 0.18,
+        wallMat,
+        isGlassWall,
+        windows: [
+          { cx: -1.9, cy: 1.5, w: 2.1, h: 2.2 },
+          { cx: 1.9, cy: 1.5, w: 2.1, h: 2.2 }
+        ],
+        x: 0,
+        yBase,
+        z: -D / 2,
+        rotY: 0,
+        windowStyle: roomState.windowStyle,
+        curtainStyle: roomState.curtainStyle
+      });
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, D), woodBeamMat);
+      railL.position.set(-W / 2 + 0.06, yBase + 0.425, 0);
+      const railF = new THREE.Mesh(new THREE.BoxGeometry(W, 0.85, 0.12), woodBeamMat);
+      railF.position.set(0, yBase + 0.425, D / 2 - 0.06);
+      const railR = railL.clone();
+      railR.position.x = W / 2 - 0.06;
+      roomShellGroup.add(railL, railF, railR);
+      addGarlandStrip(roomShellGroup, new THREE.Vector3(-W / 2, yBase + 0.88, D / 2), new THREE.Vector3(W / 2, yBase + 0.88, D / 2));
     } else {
-      const W = 8.8;
-      const D = 6.8;
-      const H = 4.1;
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.18, D), floorMat);
-      floor.position.y = -0.09;
-      floor.receiveShadow = true;
-      roomShellGroup.add(floor);
-      addWallPanel(W, H, 0.2, 0, H / 2, -D / 2, 0);
-      addWallPanel(D, H, 0.2, -W / 2, H / 2, 0, Math.PI / 2);
-      const bw1 = buildWindowAssembly(2.1, 2.45, roomState.windowStyle, roomState.curtainStyle);
-      bw1.position.set(-2.1, 2.15, -D / 2 + 0.14);
-      const bw2 = buildWindowAssembly(2.1, 2.45, roomState.windowStyle, roomState.curtainStyle);
-      bw2.position.set(2.1, 2.15, -D / 2 + 0.14);
-      const lw = buildWindowAssembly(2.2, 2.45, roomState.windowStyle, roomState.curtainStyle);
-      lw.rotation.y = Math.PI / 2;
-      lw.position.set(-W / 2 + 0.14, 2.15, 0.2);
-      roomShellGroup.add(bw1, bw2, lw);
-      const crownBack = new THREE.Mesh(new THREE.BoxGeometry(W + 0.25, 0.18, 0.34), woodBeamMat);
-      crownBack.position.set(0, H + 0.05, -D / 2);
-      const crownLeft = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, D + 0.25), woodBeamMat);
-      crownLeft.position.set(-W / 2, H + 0.05, 0);
-      roomShellGroup.add(crownBack, crownLeft);
-      if (roomState.enclosed) {
-        addWallPanel(W, H, 0.2, 0, H / 2, D / 2, 0);
-        addWallPanel(D, H, 0.2, W / 2, H / 2, 0, Math.PI / 2);
+      const backWindows =
+        shapeId === 'square_glass' || shapeId === 'glass_conservatory'
+          ? [
+              { cx: -2.05, cy: winY, w: 2.65, h: winH + 0.35 },
+              { cx: 2.05, cy: winY, w: 2.65, h: winH + 0.35 }
+            ]
+          : [
+              { cx: -1.95, cy: winY, w: 2.05, h: winH },
+              { cx: 2.05, cy: winY, w: 2.05, h: winH }
+            ];
+      const leftWindows =
+        shapeId === 'square_glass' || shapeId === 'glass_conservatory'
+          ? [
+              { cx: -1.45, cy: winY, w: 2.35, h: winH + 0.3 },
+              { cx: 1.55, cy: winY, w: 2.35, h: winH + 0.3 }
+            ]
+          : [{ cx: 0.2, cy: winY, w: 2.15, h: winH }];
+      addWallWithCutoutWindows({
+        width: W,
+        height,
+        thickness: 0.2,
+        wallMat,
+        isGlassWall,
+        windows: backWindows,
+        x: 0,
+        yBase,
+        z: -D / 2,
+        rotY: 0,
+        windowStyle: roomState.windowStyle,
+        curtainStyle: roomState.curtainStyle
+      });
+      addWallWithCutoutWindows({
+        width: D,
+        height,
+        thickness: 0.2,
+        wallMat,
+        isGlassWall,
+        windows: leftWindows,
+        x: -W / 2,
+        yBase,
+        z: 0,
+        rotY: Math.PI / 2,
+        windowStyle: roomState.windowStyle,
+        curtainStyle: roomState.curtainStyle
+      });
+      if (enclosedRender) {
+        addWallWithCutoutWindows({
+          width: W,
+          height,
+          thickness: 0.2,
+          wallMat,
+          isGlassWall,
+          windows: [{ cx: -1.8, cy: winY, w: 2.2, h: winH }, { cx: 1.8, cy: winY, w: 2.2, h: winH }],
+          x: 0,
+          yBase,
+          z: D / 2,
+          rotY: Math.PI,
+          windowStyle: roomState.windowStyle,
+          curtainStyle: roomState.curtainStyle
+        });
+        addWallWithCutoutWindows({
+          width: D,
+          height,
+          thickness: 0.2,
+          wallMat,
+          isGlassWall,
+          windows: [{ cx: 0, cy: winY, w: 2.3, h: winH }],
+          x: W / 2,
+          yBase,
+          z: 0,
+          rotY: -Math.PI / 2,
+          windowStyle: roomState.windowStyle,
+          curtainStyle: roomState.curtainStyle
+        });
       }
     }
+    const isTopLevel = isUpperFloor || !hasTwoFloors;
+    if (isTopLevel) {
+      if (shapeId === 'attic_loft' || shapeId === 'attic_platform') {
+        const leftSlope = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.18, 4.45), shingleMat);
+        leftSlope.position.set(-1.95, yBase + height + 0.85, -1.35);
+        leftSlope.rotation.z = 0.52;
+        const leftSnow = new THREE.Mesh(createRoundedBoxGeo(4.65, 0.15, 4.35, 0.05), snowMatLocal);
+        leftSnow.position.set(-1.99, yBase + height + 1.0, -1.35);
+        leftSnow.rotation.z = 0.52;
+        const rightSlope = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.18, 4.45), shingleMat);
+        rightSlope.position.set(2.15, yBase + height + 0.85, -1.35);
+        rightSlope.rotation.z = -0.52;
+        const skylightPane = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.15, 2.05),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xdff2ff,
+            emissive: 0xffd584,
+            emissiveIntensity: 0.34,
+            transparent: true,
+            opacity: 0.36,
+            roughness: 0.08,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          })
+        );
+        skylightPane.position.set(2.18, yBase + height + 0.96, -1.25);
+        skylightPane.rotation.set(-Math.PI / 2, 0, 0);
+        skylightPane.rotation.y = 0.52;
+        skylightPane.renderOrder = 5;
+        const skyFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 2.2), woodBeamMat);
+        skyFrame.position.set(2.18, yBase + height + 0.88, -1.25);
+        skyFrame.rotation.z = -0.52;
+        const chimney = new THREE.Mesh(
+          createRoundedBoxGeo(0.95, 1.85, 0.95, 0.04),
+          new THREE.MeshStandardMaterial({ map: getSurfaceTexture('wall', 'warm_brick'), roughness: 0.85 })
+        );
+        chimney.position.set(3.25, yBase + height + 1.45, -2.55);
+        const chimCap = new THREE.Mesh(createRoundedBoxGeo(1.12, 0.2, 1.12, 0.04), snowMatLocal);
+        chimCap.position.set(3.25, yBase + height + 2.42, -2.55);
+        roomShellGroup.add(leftSlope, leftSnow, rightSlope, skyFrame, skylightPane, chimney, chimCap);
+        addGarlandStrip(roomShellGroup, new THREE.Vector3(-4.1, yBase + height, 0.85), new THREE.Vector3(0.08, yBase + height + 2.0, 0.85));
+        addGarlandStrip(roomShellGroup, new THREE.Vector3(0.08, yBase + height + 2.0, 0.85), new THREE.Vector3(4.25, yBase + height, 0.85));
+      } else if (shapeId === 'glass_conservatory' || shapeId === 'square_glass') {
+        const gMat = new THREE.MeshPhysicalMaterial({
+          color: 0xdff2ff,
+          transparent: true,
+          opacity: 0.24,
+          roughness: 0.08,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const pitchL = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.06, D), gMat);
+        pitchL.position.set(-2.05, yBase + height + 0.85, 0);
+        pitchL.rotation.z = 0.4;
+        pitchL.renderOrder = 5;
+        const pitchR = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.06, D), gMat);
+        pitchR.position.set(2.05, yBase + height + 0.85, 0);
+        pitchR.rotation.z = -0.4;
+        pitchR.renderOrder = 5;
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, D + 0.25), woodBeamMat);
+        ridge.position.set(0, yBase + height + 1.7, 0);
+        roomShellGroup.add(pitchL, pitchR, ridge);
+      } else if (enclosedRender) {
+        const ceiling = new THREE.Mesh(
+          new THREE.BoxGeometry(W + 0.4, 0.2, D + 0.4),
+          new THREE.MeshStandardMaterial({ color: 0xefe7d8, roughness: 0.88 })
+        );
+        ceiling.position.set(0, yBase + height + 0.1, 0);
+        roomShellGroup.add(ceiling);
+      }
+    }
+  }
+  function rebuildRoomShell() {
+    disposeGroupChildren(roomShellGroup);
+    applyLightingMood(roomState.lightingMood);
+    const hasTwoFloors = roomState.floors === 2;
+    const enclosedRender = Boolean(roomState.enclosed || studioMode === 'roam');
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(9.0, 0.36, 7.6),
+      new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.85 })
+    );
+    plinth.position.set(0, -0.22, 0);
+    roomShellGroup.add(plinth);
+    buildFloorGeometryLevel({
+      shapeId: roomState.floor1Shape || 'rectangle',
+      yBase: 0,
+      height: FLOOR2_Y,
+      wallMatId: roomState.floor1WallMat || 'wood_slat',
+      floorMatId: roomState.floor1FloorMat || 'diamond_parquet',
+      isUpperFloor: false,
+      hasTwoFloors,
+      enclosedRender
+    });
+    if (hasTwoFloors) {
+      buildFloorGeometryLevel({
+        shapeId: roomState.floor2Shape || 'attic_loft',
+        yBase: FLOOR2_Y,
+        height: 3.55,
+        wallMatId: roomState.floor2WallMat || 'crimson_star',
+        floorMatId: roomState.floor2FloorMat || 'dark_walnut_plank',
+        isUpperFloor: true,
+        hasTwoFloors: true,
+        enclosedRender
+      });
+      const stairGroup = new THREE.Group();
+      const treadMat = new THREE.MeshStandardMaterial({ color: 0x7b3e28, roughness: 0.56 });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x4f2b1c, roughness: 0.6 });
+      const stepN = 12;
+      for (let i = 0; i < stepN; i++) {
+        const t = i / (stepN - 1);
+        const sy = 0.22 + t * (FLOOR2_Y - 0.3);
+        const sz = 1.65 - t * 3.55;
+        const tread = new THREE.Mesh(createRoundedBoxGeo(1.18, 0.12, 0.36, 0.015), treadMat);
+        tread.position.set(-3.45, sy, sz);
+        tread.castShadow = true;
+        tread.receiveShadow = true;
+        stairGroup.add(tread);
+      }
+      const railSlope = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 4.95), railMat);
+      railSlope.position.set(-2.88, FLOOR2_Y * 0.5 + 0.65, -0.15);
+      railSlope.rotation.x = Math.atan2(FLOOR2_Y, 3.6);
+      stairGroup.add(railSlope);
+      roomShellGroup.add(stairGroup);
+    }
+    placedEntries.forEach((entry) => {
+      entry.mesh.visible = hasTwoFloors || entry.data.y < 3.0;
+    });
   }
   function applyLightingMood(moodId) {
     if (moodId === 'snow_daylight') {
@@ -33184,8 +33675,8 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       hemiLight.intensity = 1.25;
       keyLight.color.set(0xfff5e4);
       keyLight.intensity = 1.8;
-      warmFillLight.intensity = 1.3;
-      skylightBeam.intensity = 1.4;
+      fillLight1F.intensity = 1.3;
+      fillLight2F.intensity = 1.3;
     } else if (moodId === 'pink_sunset') {
       decScene.background.set(0x523154);
       decScene.fog.color.set(0x633a5e);
@@ -33195,41 +33686,41 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       hemiLight.intensity = 1.05;
       keyLight.color.set(0xffbfa0);
       keyLight.intensity = 1.6;
-      warmFillLight.intensity = 2.0;
-      skylightBeam.intensity = 1.6;
+      fillLight1F.intensity = 2.0;
+      fillLight2F.intensity = 1.7;
     } else if (moodId === 'aurora_night') {
       decScene.background.set(0x0b1a2e);
       decScene.fog.color.set(0x102438);
       skyDomeMat.color.set(0x0e2a3c);
       hemiLight.color.set(0x74d8c8);
       hemiLight.groundColor.set(0x463a42);
-      hemiLight.intensity = 0.78;
+      hemiLight.intensity = 0.82;
       keyLight.color.set(0xa4e2e8);
       keyLight.intensity = 1.05;
-      warmFillLight.intensity = 2.6;
-      skylightBeam.intensity = 2.1;
+      fillLight1F.intensity = 2.4;
+      fillLight2F.intensity = 2.1;
     } else if (moodId === 'candle_hearth') {
       decScene.background.set(0x0e111b);
       decScene.fog.color.set(0x141724);
       skyDomeMat.color.set(0x141826);
       hemiLight.color.set(0x8a92b2);
       hemiLight.groundColor.set(0x4a3122);
-      hemiLight.intensity = 0.48;
+      hemiLight.intensity = 0.52;
       keyLight.color.set(0xffb56b);
       keyLight.intensity = 0.85;
-      warmFillLight.intensity = 3.2;
-      skylightBeam.intensity = 2.4;
+      fillLight1F.intensity = 3.0;
+      fillLight2F.intensity = 2.4;
     } else {
       decScene.background.set(0x1b2944);
       decScene.fog.color.set(0x21304d);
       skyDomeMat.color.set(0x243b64);
       hemiLight.color.set(0xc9defc);
       hemiLight.groundColor.set(0x755540);
-      hemiLight.intensity = 0.96;
+      hemiLight.intensity = 0.98;
       keyLight.color.set(0xffe0b2);
       keyLight.intensity = 1.55;
-      warmFillLight.intensity = 2.45;
-      skylightBeam.intensity = 2.05;
+      fillLight1F.intensity = 2.35;
+      fillLight2F.intensity = 2.0;
     }
   }
   function createEntryFromData(itemData) {
@@ -33237,12 +33728,11 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     mesh.position.set(itemData.x, itemData.y, itemData.z);
     mesh.rotation.y = itemData.rotY || 0;
     mesh.scale.setScalar(itemData.scale || 1);
+    mesh.visible = roomState.floors === 2 || itemData.y < 3.0;
     const uid = nextUid++;
     mesh.userData.entryUid = uid;
     mesh.traverse((child) => {
-      if (child.isMesh) {
-        child.userData.entryUid = uid;
-      }
+      if (child.isMesh) child.userData.entryUid = uid;
     });
     furnitureGroup.add(mesh);
     const entry = { uid, data: itemData, mesh };
@@ -33262,25 +33752,28 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     updateInspectorUi();
   }
   function updateSelectionRing() {
-    if (!selectedEntry) {
+    if (!selectedEntry || studioMode !== 'edit') {
       selectionRing.visible = false;
       return;
     }
     selectionRing.visible = true;
-    selectionRing.position.set(selectedEntry.data.x, selectedEntry.data.y + 0.02, selectedEntry.data.z);
+    selectionRing.position.set(selectedEntry.data.x, selectedEntry.data.y + 0.025, selectedEntry.data.z);
     selectionRing.scale.setScalar(Math.max(0.75, selectedEntry.data.scale || 1));
   }
   function addFurnitureToRoom(typeId) {
     const meta = FURNITURE_CATALOG.find((c) => c.id === typeId);
     if (!meta) return;
     pushUndo();
+    const targetFloor = roomState.floors === 2 && placeFloorTarget === 2 ? 2 : 1;
+    const baseFloorY = targetFloor === 2 ? FLOOR2_Y : 0;
+    const y = Number((baseFloorY + (meta.defaultY || 0)).toFixed(2));
     const jitterAngle = (placedEntries.length % 8) * (Math.PI / 4);
-    const rad = placedEntries.length === 0 ? 0 : 0.85 + Math.floor(placedEntries.length / 8) * 0.55;
+    const rad = placedEntries.length === 0 ? 0 : 0.75 + Math.floor(placedEntries.length / 8) * 0.45;
     const itemData = {
       typeId,
-      x: Number((Math.cos(jitterAngle) * rad).toFixed(2)),
-      y: meta.defaultY || 0,
-      z: Number((Math.sin(jitterAngle) * rad + 0.35).toFixed(2)),
+      x: Number((0.4 + Math.cos(jitterAngle) * Math.min(2.2, rad)).toFixed(2)),
+      y,
+      z: Number((0.3 + Math.sin(jitterAngle) * Math.min(2.0, rad)).toFixed(2)),
       rotY: 0,
       scale: 1,
       swatchId: 'default'
@@ -33288,9 +33781,8 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     roomState.items.push(itemData);
     const entry = createEntryFromData(itemData);
     selectEntry(entry);
-    saveCurrentHouseState(true);
     onPlayChime?.();
-    onShowToast?.(`✨ 已摆放「${meta.name}」— 可直接拖拽地面移动，或在下方调节高度/旋转/配色！`, 3000);
+    onShowToast?.(`✨ 已在 ${targetFloor}F 摆放「${meta.name}」— 可直接拖拽移动，保存后还能切到第三人称视角去逛哦！`, 3200);
   }
   function rebuildSelectedMeshForSwatch(newSwatchId) {
     if (!selectedEntry) return;
@@ -33309,22 +33801,25 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     furnitureGroup.add(freshMesh);
     selectedEntry.mesh = freshMesh;
     updateInspectorUi();
-    saveCurrentHouseState(true);
     onPlayChime?.();
   }
-  function renderCatalogGrid() {
-    if (!itemGridEl) return;
-    const q = activeSearch.trim().toLowerCase();
+  function renderCatalogGrid(groupKey) {
+    const cat = groupKey === 'furniture' ? furnCat : decorCat;
+    const q = (groupKey === 'furniture' ? furnSearch : decorSearch).trim().toLowerCase();
+    const gridEl = groupKey === 'furniture' ? furnGridEl : decorGridEl;
+    if (!gridEl) return;
+    const groupCats = FURNITURE_MAIN_GROUPS[groupKey] || [];
     const filtered = FURNITURE_CATALOG.filter((item) => {
-      if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+      if (!groupCats.includes(item.category)) return false;
+      if (cat !== 'all' && item.category !== cat) return false;
       if (q && !item.name.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) return false;
       return true;
     });
     if (filtered.length === 0) {
-      itemGridEl.innerHTML = `<div class="dec-empty-tip">暂无匹配家具，试试清除搜索词或切换分类～</div>`;
+      gridEl.innerHTML = `<div class="dec-empty-tip">暂无匹配项，请尝试切换分类或清空搜索词～</div>`;
       return;
     }
-    itemGridEl.innerHTML = filtered
+    gridEl.innerHTML = filtered
       .map(
         (item) => `
       <button type="button" class="dec-item-card" data-dec-add="${item.id}" title="${item.desc}">
@@ -33334,20 +33829,53 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       )
       .join('');
   }
-  function syncMaterialChipsUi() {
-    document.querySelectorAll('[data-dec-shape]').forEach((b) => b.classList.toggle('is-active', b.dataset.decShape === roomState.shape));
-    document.querySelectorAll('[data-dec-wall]').forEach((b) => b.classList.toggle('is-active', b.dataset.decWall === roomState.wallMat));
-    document.querySelectorAll('[data-dec-floor]').forEach((b) => b.classList.toggle('is-active', b.dataset.decFloor === roomState.floorMat));
+  function renderSchemesList() {
+    if (!schemesListEl) return;
+    const { rec } = ensureHouseRecord(activeHouseId);
+    schemesListEl.innerHTML = rec.schemes
+      .map((s) => {
+        const activeCls = s.id === activeSchemeId ? 'is-active' : '';
+        const count = s.data?.items?.length || 0;
+        const floorsText = s.data?.floors === 2 ? '两层' : '一层';
+        return `
+          <div class="dec-scheme-row ${activeCls}">
+            <button type="button" class="dec-scheme-load" data-dec-load-scheme="${s.id}">
+              <span class="dec-sch-name">${s.builtin ? '🏛️ ' : '✨ '}${s.name}</span>
+              <span class="dec-sch-meta">${floorsText} · ${count} 件物品</span>
+            </button>
+            ${
+              s.builtin
+                ? `<span class="dec-sch-lock" title="永久保留原版设计">保留</span>`
+                : `<button type="button" class="dec-sch-del" data-dec-del-scheme="${s.id}" title="删除此方案">🗑️</button>`
+            }
+          </div>`;
+      })
+      .join('');
+  }
+  function syncAllConfigUi() {
+    floorCountBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.decFloorCount) === roomState.floors));
+    if (floor2ShapesBlockEl) floor2ShapesBlockEl.hidden = roomState.floors !== 2;
+    document.querySelectorAll('[data-dec-f1-shape]').forEach((b) => b.classList.toggle('is-active', b.dataset.decF1Shape === roomState.floor1Shape));
+    document.querySelectorAll('[data-dec-f2-shape]').forEach((b) => b.classList.toggle('is-active', b.dataset.decF2Shape === roomState.floor2Shape));
+    const activeWall = matFloorTarget === '2' ? roomState.floor2WallMat : roomState.floor1WallMat;
+    const activeFloor = matFloorTarget === '2' ? roomState.floor2FloorMat : roomState.floor1FloorMat;
+    document.querySelectorAll('[data-dec-wall]').forEach((b) => b.classList.toggle('is-active', b.dataset.decWall === activeWall));
+    document.querySelectorAll('[data-dec-floor]').forEach((b) => b.classList.toggle('is-active', b.dataset.decFloor === activeFloor));
     document.querySelectorAll('[data-dec-window]').forEach((b) => b.classList.toggle('is-active', b.dataset.decWindow === roomState.windowStyle));
     document.querySelectorAll('[data-dec-curtain]').forEach((b) => b.classList.toggle('is-active', b.dataset.decCurtain === roomState.curtainStyle));
     document.querySelectorAll('[data-dec-mood]').forEach((b) => b.classList.toggle('is-active', b.dataset.decMood === roomState.lightingMood));
+    matTargetBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.decMatTarget === matFloorTarget));
+    furnFloorBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.decPlaceFloor) === placeFloorTarget));
     if (btnEncloseToggle) {
       btnEncloseToggle.textContent = roomState.enclosed ? '🪟 切回剖面观赏' : '🏠 封闭四面墙体';
     }
+    btnModeEdit?.classList.toggle('active', studioMode === 'edit');
+    btnModeRoam?.classList.toggle('active', studioMode === 'roam');
+    renderSchemesList();
   }
   function updateInspectorUi() {
     if (!inspectorEl) return;
-    if (!selectedEntry) {
+    if (!selectedEntry || studioMode !== 'edit') {
       inspectorEl.hidden = true;
       return;
     }
@@ -33370,87 +33898,206 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     if (houseSelect && houseSelect.options.length === 0) {
       houseSelect.innerHTML = DECORATABLE_HOUSES.map((h) => `<option value="${h.id}">${h.name}</option>`).join('');
     }
-    if (catChipsWrap) {
-      catChipsWrap.innerHTML = FURNITURE_CATEGORIES.map(
-        (c) => `<button type="button" class="dec-cat-chip ${c.id === activeCategory ? 'is-active' : ''}" data-dec-cat="${c.id}">${c.icon} ${c.name}</button>`
+    if (furnCatChipsEl && furnCatChipsEl.children.length === 0) {
+      const fCats = FURNITURE_CATEGORIES.filter((c) => c.group === 'furniture');
+      furnCatChipsEl.innerHTML =
+        `<button type="button" class="dec-cat-chip" data-dec-fcat="all">✨ 全部家具</button>` +
+        fCats
+          .map(
+            (c) => `<button type="button" class="dec-cat-chip ${c.id === furnCat ? 'is-active' : ''}" data-dec-fcat="${c.id}">${c.icon} ${c.name}</button>`
+          )
+          .join('');
+    }
+    if (decorCatChipsEl && decorCatChipsEl.children.length === 0) {
+      const dCats = FURNITURE_CATEGORIES.filter((c) => c.group === 'decor');
+      decorCatChipsEl.innerHTML =
+        `<button type="button" class="dec-cat-chip" data-dec-dcat="all">✨ 全部装饰</button>` +
+        dCats
+          .map(
+            (c) => `<button type="button" class="dec-cat-chip ${c.id === decorCat ? 'is-active' : ''}" data-dec-dcat="${c.id}">${c.icon} ${c.name}</button>`
+          )
+          .join('');
+    }
+    if (floor1ShapesGridEl && floor1ShapesGridEl.children.length === 0) {
+      floor1ShapesGridEl.innerHTML = FLOOR1_SHAPES.map(
+        (s) => `<button type="button" class="dec-mat-chip" data-dec-f1-shape="${s.id}" title="${s.desc}">${s.icon} ${s.name}</button>`
       ).join('');
     }
-    if (shapesGridEl) {
-      shapesGridEl.innerHTML = ROOM_SHAPES.map(
-        (s) => `<button type="button" class="dec-mat-chip" data-dec-shape="${s.id}" title="${s.desc}">${s.icon} ${s.name}</button>`
+    if (floor2ShapesGridEl && floor2ShapesGridEl.children.length === 0) {
+      floor2ShapesGridEl.innerHTML = FLOOR2_SHAPES.map(
+        (s) => `<button type="button" class="dec-mat-chip" data-dec-f2-shape="${s.id}" title="${s.desc}">${s.icon} ${s.name}</button>`
       ).join('');
     }
-    if (wallsGridEl) {
+    if (wallsGridEl && wallsGridEl.children.length === 0) {
       wallsGridEl.innerHTML = WALL_MATERIALS.map(
         (w) => `<button type="button" class="dec-mat-chip" data-dec-wall="${w.id}"><span class="dec-dot" style="background:${w.color}"></span>${w.icon} ${w.name}</button>`
       ).join('');
     }
-    if (floorsGridEl) {
+    if (floorsGridEl && floorsGridEl.children.length === 0) {
       floorsGridEl.innerHTML = FLOOR_MATERIALS.map(
         (f) => `<button type="button" class="dec-mat-chip" data-dec-floor="${f.id}"><span class="dec-dot" style="background:${f.color}"></span>${f.icon} ${f.name}</button>`
       ).join('');
     }
-    if (windowsGridEl) {
+    if (windowsGridEl && windowsGridEl.children.length === 0) {
       windowsGridEl.innerHTML = WINDOW_STYLES.map(
         (w) => `<button type="button" class="dec-mat-chip" data-dec-window="${w.id}">${w.icon} ${w.name}</button>`
       ).join('');
     }
-    if (curtainsGridEl) {
+    if (curtainsGridEl && curtainsGridEl.children.length === 0) {
       curtainsGridEl.innerHTML = CURTAIN_STYLES.map(
         (c) => `<button type="button" class="dec-mat-chip" data-dec-curtain="${c.id}">${c.icon} ${c.name}</button>`
       ).join('');
     }
-    if (moodsGridEl) {
+    if (moodsGridEl && moodsGridEl.children.length === 0) {
       moodsGridEl.innerHTML = LIGHTING_MOODS.map(
         (m) => `<button type="button" class="dec-mat-chip" data-dec-mood="${m.id}">${m.icon} ${m.name}</button>`
       ).join('');
     }
-    if (templatesGridEl) {
+    if (templatesGridEl && templatesGridEl.children.length === 0) {
       templatesGridEl.innerHTML = STARTER_TEMPLATES.map(
         (t) => `<button type="button" class="dec-tpl-card" data-dec-tpl="${t.id}"><div class="dec-tpl-title">${t.icon} ${t.name}</div><div class="dec-tpl-desc">${t.desc}</div></button>`
       ).join('');
     }
-    if (insSwatchRow) {
+    if (insSwatchRow && insSwatchRow.children.length === 0) {
       insSwatchRow.innerHTML = FURNITURE_SWATCHES.map(
         (s) => `<button type="button" class="dec-swatch-dot" data-dec-swatch="${s.id}" title="${s.name}" style="background:${s.preview}"></button>`
       ).join('');
     }
-    renderCatalogGrid();
+    if (roamAvatarStrip && roamAvatarStrip.children.length === 0) {
+      roamAvatarStrip.innerHTML = ROAM_AVATAR_IDS.map((id) => {
+        const av = AVATAR_CATALOG.find((a) => a.id === id);
+        if (!av) return '';
+        return `<button type="button" class="dec-roam-av-btn ${id === roamAvatarId ? 'is-active' : ''}" data-dec-roam-av="${av.id}" title="${av.name}">${av.icon} ${av.name.slice(0, 4)}</button>`;
+      }).join('');
+    }
+    renderCatalogGrid('furniture');
+    renderCatalogGrid('decor');
   }
-  function loadHouse(houseId) {
+  function loadHouse(houseId, specificSchemeId = null) {
     activeHouseId = houseId || 'winter_roof_suite';
     if (houseSelect) houseSelect.value = activeHouseId;
-    const savedAll = loadAllSavedHouses();
-    roomState = savedAll[activeHouseId] ? JSON.parse(JSON.stringify(savedAll[activeHouseId])) : buildDefaultConfigForHouse(activeHouseId);
+    const { rec } = ensureHouseRecord(activeHouseId);
+    activeSchemeId = specificSchemeId || rec.activeSchemeId || 'default';
+    const sch = rec.schemes.find((s) => s.id === activeSchemeId) || rec.schemes[0];
+    activeSchemeId = sch.id;
+    roomState = normalizeHouseConfig(sch.data, activeHouseId);
     undoStack = [];
     rebuildRoomShell();
     rebuildAllFurniture();
-    syncMaterialChipsUi();
+    syncAllConfigUi();
     updateInspectorUi();
   }
   function setCameraView(preset) {
     viewBtns.forEach((b) => b.classList.toggle('active', b.dataset.decView === preset));
-    if (preset === 'lounge') {
-      tgtCamTarget.set(0.5, 1.0, 0.35);
+    if (preset === 'floor1') {
+      placeFloorTarget = 1;
+      tgtCamTarget.set(0.2, 1.35, 0.0);
+      tgtYaw = 0.65;
+      tgtPitch = 0.36;
+      tgtDist = 9.2;
+    } else if (preset === 'floor2') {
+      if (roomState.floors !== 2) {
+        onShowToast?.('当前房子只有一层，可在「🏠 房型楼层」一键开启两层哦～', 2600);
+        return;
+      }
+      placeFloorTarget = 2;
+      tgtCamTarget.set(0.3, FLOOR2_Y + 1.25, -0.35);
       tgtYaw = 0.62;
-      tgtPitch = 0.32;
-      tgtDist = 7.4;
-    } else if (preset === 'loft') {
-      tgtCamTarget.set(1.4, 3.1, -1.65);
-      tgtYaw = -0.58;
       tgtPitch = 0.42;
-      tgtDist = 6.2;
+      tgtDist = 9.6;
     } else {
-      tgtCamTarget.set(0.0, 1.55, -0.35);
+      tgtCamTarget.set(0.0, roomState.floors === 2 ? 2.85 : 1.55, -0.3);
       tgtYaw = 0.72;
-      tgtPitch = 0.44;
-      tgtDist = 11.4;
+      tgtPitch = 0.42;
+      tgtDist = roomState.floors === 2 ? 14.2 : 11.4;
     }
+    syncAllConfigUi();
+  }
+  function spawnRoamAvatar(avatarId) {
+    if (roamAvatar) {
+      decScene.remove(roamAvatar.group);
+    }
+    roamAvatarId = avatarId || 'fox';
+    roamAvatar = createPlayableAvatar(roamAvatarId);
+    roamAvatar.group.scale.setScalar(0.95);
+    roamAvatar.group.position.copy(roamPos);
+    roamAvatar.group.rotation.y = roamYaw;
+    decScene.add(roamAvatar.group);
+    roamAvatarStrip?.querySelectorAll('.dec-roam-av-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.decRoamAv === roamAvatarId);
+    });
+  }
+  function updateRoamFloorHud() {
+    const on2F = roamPos.y >= 2.8;
+    if (roamFloorBadge) {
+      const h = DECORATABLE_HOUSES.find((d) => d.id === activeHouseId);
+      roamFloorBadge.textContent = `${h ? h.name : '装修屋'} · ${on2F ? '二层漫游' : '一层漫游'}`;
+    }
+    if (btnRoamFloorSwitch) {
+      btnRoamFloorSwitch.hidden = roomState.floors !== 2;
+      btnRoamFloorSwitch.textContent = on2F ? '🪜 走回一楼' : '🪜 上二楼逛逛';
+    }
+  }
+  function getWalkableGroundY(x, z, curY) {
+    if (roomState.floors === 2 && x < -2.78 && x > -4.15 && z >= -2.3 && z <= 1.85) {
+      const t = THREE.MathUtils.clamp((1.75 - z) / 3.9, 0, 1);
+      return t * FLOOR2_Y;
+    }
+    if (curY >= 2.4 && roomState.floors === 2) {
+      return FLOOR2_Y;
+    }
+    if (roomState.floor1Shape === 'attic_platform' && x < 0.45 && x > -2.8 && z < -0.3 && z > -3.4) {
+      if (z > -0.5) return 0.36;
+      return 0.72;
+    }
+    return 0;
+  }
+  function enterRoamMode() {
+    saveCurrentHouseState(true);
+    studioMode = 'roam';
+    selectEntry(null);
+    if (drawerEl) drawerEl.hidden = true;
+    if (inspectorEl) inspectorEl.hidden = true;
+    if (roamHudEl) roamHudEl.hidden = false;
+    document.querySelector('.dec-top-bar')?.classList.add('is-roam-hidden');
+    document.querySelector('.dec-hint-pill')?.classList.add('is-roam-hidden');
+    rebuildRoomShell();
+    roamPos.set(0.35, 0, 1.65);
+    roamYaw = Math.PI;
+    roamLookYaw = Math.PI;
+    roamLookPitch = 0.18;
+    roamVelY = 0;
+    roamOnGround = true;
+    spawnRoamAvatar(roamAvatarId);
+    updateRoamFloorHud();
+    syncAllConfigUi();
+    onPlayChime?.();
+    onShowToast?.('🚶 已进入第三人称漫游模式！摇杆/WASD在自己装修的家里漫步，透过窗户可看屋外冬雪与松林～', 4200);
+  }
+  function exitRoamMode() {
+    if (studioMode !== 'roam') return;
+    studioMode = 'edit';
+    if (roamAvatar) {
+      decScene.remove(roamAvatar.group);
+      roamAvatar = null;
+    }
+    if (drawerEl) drawerEl.hidden = false;
+    if (roamHudEl) roamHudEl.hidden = true;
+    document.querySelector('.dec-top-bar')?.classList.remove('is-roam-hidden');
+    document.querySelector('.dec-hint-pill')?.classList.remove('is-roam-hidden');
+    rebuildRoomShell();
+    syncAllConfigUi();
+    onPlayChime?.();
   }
   function open(houseId = null) {
     if (!overlay) return;
     populateStaticUiOnce();
     openFlag = true;
+    studioMode = 'edit';
+    if (drawerEl) drawerEl.hidden = false;
+    if (roamHudEl) roamHudEl.hidden = true;
+    document.querySelector('.dec-top-bar')?.classList.remove('is-roam-hidden');
+    document.querySelector('.dec-hint-pill')?.classList.remove('is-roam-hidden');
     overlay.hidden = false;
     overlay.classList.add('is-open');
     document.body.classList.add('subworld-active');
@@ -33458,7 +34105,7 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     setCameraView('isometric');
     resize();
     onPlayChime?.();
-    onShowToast?.('🏡 已进入童话小镇全屋自由装修工坊：自由更改房型、玻璃/木质/壁纸材质与 72 款 3D 家具！', 4400);
+    onShowToast?.('🏡 全屋自由装修工坊：每套房支持一层/两层独立房型与壁纸，保存后可直接第三人称进去逛！', 4400);
   }
   function openHouseByKeyword(text) {
     if (!text) return false;
@@ -33472,6 +34119,7 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
   }
   function close() {
     if (!openFlag) return;
+    if (studioMode === 'roam') exitRoamMode();
     saveCurrentHouseState(true);
     openFlag = false;
     overlay.hidden = true;
@@ -33489,9 +34137,9 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     const stepDt = Math.min(dt, 0.05);
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < snowCount; i++) {
-      arr[i * 3 + 1] -= stepDt * (0.75 + (i % 4) * 0.18);
-      arr[i * 3] += Math.sin(elapsed * 0.8 + i) * stepDt * 0.18;
-      if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 13.5;
+      arr[i * 3 + 1] -= stepDt * (0.8 + (i % 4) * 0.2);
+      arr[i * 3] += Math.sin(elapsed * 0.8 + i) * stepDt * 0.2;
+      if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 15.5;
     }
     snowGeo.attributes.position.needsUpdate = true;
     furnitureGroup.traverse((obj) => {
@@ -33501,24 +34149,79 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       } else if (obj.userData.animTwinkle !== undefined && obj.material && obj.material.emissiveIntensity !== undefined) {
         obj.material.emissiveIntensity = 0.7 + 0.65 * Math.sin(elapsed * 2.8 + obj.userData.animTwinkle);
       } else if (obj.userData.animBreathe !== undefined) {
-        const br = 1 + Math.sin(elapsed * 2.2) * 0.04;
-        obj.scale.y = 0.68 * br;
+        obj.scale.y = 0.68 * (1 + Math.sin(elapsed * 2.2) * 0.04);
       }
     });
-    if (selectionRing.visible) {
-      selectionRing.rotation.z = elapsed * 0.85;
+    if (studioMode === 'roam' && roamAvatar) {
+      let inX = roamJoyVec.x;
+      let inZ = roamJoyVec.y;
+      if (roamKeysHeld.has('KeyA') || roamKeysHeld.has('ArrowLeft')) inX -= 1;
+      if (roamKeysHeld.has('KeyD') || roamKeysHeld.has('ArrowRight')) inX += 1;
+      if (roamKeysHeld.has('KeyW') || roamKeysHeld.has('ArrowUp')) inZ -= 1;
+      if (roamKeysHeld.has('KeyS') || roamKeysHeld.has('ArrowDown')) inZ += 1;
+      const mag = Math.hypot(inX, inZ);
+      let moveDist = 0;
+      if (mag > 0.05) {
+        const nx = inX / Math.max(1, mag);
+        const nz = inZ / Math.max(1, mag);
+        const fwdX = -Math.sin(roamLookYaw);
+        const fwdZ = -Math.cos(roamLookYaw);
+        const rgtX = Math.cos(roamLookYaw);
+        const rgtZ = -Math.sin(roamLookYaw);
+        const dirX = fwdX * -nz + rgtX * nx;
+        const dirZ = fwdZ * -nz + rgtZ * nx;
+        const speed = (roamRunning ? 4.4 : 2.6) * Math.min(1, mag);
+        const nextX = THREE.MathUtils.clamp(roamPos.x + dirX * speed * stepDt, -3.75, 3.75);
+        const nextZ = THREE.MathUtils.clamp(roamPos.z + dirZ * speed * stepDt, -3.05, 3.05);
+        moveDist = Math.hypot(nextX - roamPos.x, nextZ - roamPos.z);
+        roamPos.x = nextX;
+        roamPos.z = nextZ;
+        const targetAngle = Math.atan2(dirX, dirZ);
+        let diff = targetAngle - roamYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        roamYaw += diff * Math.min(1, stepDt * 12);
+      }
+      const groundY = getWalkableGroundY(roamPos.x, roamPos.z, roamPos.y);
+      if (!roamOnGround || roamPos.y > groundY + 0.04) {
+        roamVelY -= 13.5 * stepDt;
+        roamPos.y += roamVelY * stepDt;
+        if (roamPos.y <= groundY) {
+          roamPos.y = groundY;
+          roamVelY = 0;
+          roamOnGround = true;
+        }
+      } else {
+        roamPos.y = THREE.MathUtils.lerp(roamPos.y, groundY, Math.min(1, stepDt * 16));
+      }
+      roamAvatar.group.position.copy(roamPos);
+      roamAvatar.group.rotation.y = roamYaw;
+      roamPoseState.speedNorm = mag > 0.05 ? Math.min(1, mag) : 0;
+      roamPoseState.isRunning = roamRunning && mag > 0.1;
+      roamPoseState.onGround = roamOnGround;
+      roamPoseState.frameMoveDist = moveDist;
+      animateAvatarPose(roamAvatar, roamPoseState, stepDt, elapsed);
+      updateRoamFloorHud();
+      const focusY = roamPos.y + 0.92;
+      const desiredX = THREE.MathUtils.clamp(roamPos.x + Math.sin(roamLookYaw) * Math.cos(roamLookPitch) * 3.1, -3.92, 3.92);
+      const desiredZ = THREE.MathUtils.clamp(roamPos.z + Math.cos(roamLookYaw) * Math.cos(roamLookPitch) * 3.1, -3.22, 3.22);
+      const desiredY = THREE.MathUtils.clamp(focusY + Math.sin(roamLookPitch) * 2.5, roamPos.y + 0.65, roamPos.y + 3.25);
+      decCamera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), Math.min(1, stepDt * 12));
+      decCamera.lookAt(roamPos.x, focusY, roamPos.z);
+    } else {
+      if (selectionRing.visible) selectionRing.rotation.z = elapsed * 0.85;
+      camYaw = THREE.MathUtils.lerp(camYaw, tgtYaw, Math.min(1, stepDt * 10));
+      camPitch = THREE.MathUtils.lerp(camPitch, tgtPitch, Math.min(1, stepDt * 10));
+      camDist = THREE.MathUtils.lerp(camDist, tgtDist, Math.min(1, stepDt * 10));
+      camTarget.lerp(tgtCamTarget, Math.min(1, stepDt * 10));
+      const horiz = Math.cos(camPitch) * camDist;
+      decCamera.position.set(
+        camTarget.x + Math.sin(camYaw) * horiz,
+        camTarget.y + Math.sin(camPitch) * camDist,
+        camTarget.z + Math.cos(camYaw) * horiz
+      );
+      decCamera.lookAt(camTarget);
     }
-    camYaw = THREE.MathUtils.lerp(camYaw, tgtYaw, Math.min(1, stepDt * 10));
-    camPitch = THREE.MathUtils.lerp(camPitch, tgtPitch, Math.min(1, stepDt * 10));
-    camDist = THREE.MathUtils.lerp(camDist, tgtDist, Math.min(1, stepDt * 10));
-    camTarget.lerp(tgtCamTarget, Math.min(1, stepDt * 10));
-    const horiz = Math.cos(camPitch) * camDist;
-    decCamera.position.set(
-      camTarget.x + Math.sin(camYaw) * horiz,
-      camTarget.y + Math.sin(camPitch) * camDist,
-      camTarget.z + Math.cos(camYaw) * horiz
-    );
-    decCamera.lookAt(camTarget);
     renderer.render(decScene, decCamera);
   }
   houseSelect?.addEventListener('change', () => {
@@ -33526,10 +34229,13 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     loadHouse(houseSelect.value);
     onPlayChime?.();
   });
+  btnModeEdit?.addEventListener('click', exitRoamMode);
+  btnModeRoam?.addEventListener('click', enterRoamMode);
+  btnRoamBackEdit?.addEventListener('click', exitRoamMode);
   btnDrawerToggle?.addEventListener('click', () => {
     drawerCollapsed = !drawerCollapsed;
     drawerEl?.classList.toggle('is-collapsed', drawerCollapsed);
-    btnDrawerToggle.textContent = drawerCollapsed ? '◀ 展开装修面板' : '▶ 收起面板';
+    btnDrawerToggle.textContent = drawerCollapsed ? '◀ 展开面板' : '▶ 收起面板';
   });
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -33538,97 +34244,145 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       tabPanes.forEach((p) => p.classList.toggle('is-active', p.dataset.decPane === targetTab));
     });
   });
-  searchInput?.addEventListener('input', () => {
-    activeSearch = searchInput.value || '';
-    renderCatalogGrid();
-  });
-  catChipsWrap?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-dec-cat]');
-    if (!btn) return;
-    activeCategory = btn.dataset.decCat;
-    catChipsWrap.querySelectorAll('.dec-cat-chip').forEach((b) => b.classList.toggle('is-active', b === btn));
-    renderCatalogGrid();
-  });
-  itemGridEl?.addEventListener('click', (e) => {
-    const card = e.target.closest('[data-dec-add]');
-    if (!card) return;
-    addFurnitureToRoom(card.dataset.decAdd);
-  });
-  function bindMaterialGridClick(container, attr, stateKey, rebuildShellFlag = true) {
-    container?.addEventListener('click', (e) => {
-      const btn = e.target.closest(`[${attr}]`);
-      if (!btn) return;
-      pushUndo();
-      roomState[stateKey] = btn.getAttribute(attr);
-      if (rebuildShellFlag) rebuildRoomShell();
-      else applyLightingMood(roomState.lightingMood);
-      syncMaterialChipsUi();
-      saveCurrentHouseState(true);
-      onPlayChime?.();
+  furnFloorBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      placeFloorTarget = Number(btn.dataset.decPlaceFloor || 1);
+      syncAllConfigUi();
     });
-  }
-  shapesGridEl?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-dec-shape]');
+  });
+  furnSearchInput?.addEventListener('input', () => {
+    furnSearch = furnSearchInput.value || '';
+    renderCatalogGrid('furniture');
+  });
+  decorSearchInput?.addEventListener('input', () => {
+    decorSearch = decorSearchInput.value || '';
+    renderCatalogGrid('decor');
+  });
+  furnCatChipsEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-fcat]');
     if (!btn) return;
-    const nextShape = btn.getAttribute('data-dec-shape');
-    if (!nextShape || nextShape === roomState.shape) return;
+    furnCat = btn.dataset.decFcat;
+    furnCatChipsEl.querySelectorAll('.dec-cat-chip').forEach((b) => b.classList.toggle('is-active', b === btn));
+    renderCatalogGrid('furniture');
+  });
+  decorCatChipsEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-dcat]');
+    if (!btn) return;
+    decorCat = btn.dataset.decDcat;
+    decorCatChipsEl.querySelectorAll('.dec-cat-chip').forEach((b) => b.classList.toggle('is-active', b === btn));
+    renderCatalogGrid('decor');
+  });
+  furnGridEl?.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-dec-add]');
+    if (card) addFurnitureToRoom(card.dataset.decAdd);
+  });
+  decorGridEl?.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-dec-add]');
+    if (card) addFurnitureToRoom(card.dataset.decAdd);
+  });
+  floorCountBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const n = Number(btn.dataset.decFloorCount || 1);
+      if (n === roomState.floors) return;
+      pushUndo();
+      roomState.floors = n;
+      if (n === 1) placeFloorTarget = 1;
+      rebuildRoomShell();
+      syncAllConfigUi();
+      onPlayChime?.();
+      onShowToast?.(n === 2 ? '🏠 已开启两层结构！可单独设置一层与二层不同房型和壁纸～' : '🏠 已切换为一层结构（二层摆设将安全保留隐藏）', 3000);
+    });
+  });
+  floor1ShapesGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-f1-shape]');
+    if (!btn) return;
+    const nextShape = btn.dataset.decF1Shape;
+    if (!nextShape || nextShape === roomState.floor1Shape) return;
     pushUndo();
-    roomState.shape = nextShape;
+    roomState.floor1Shape = nextShape;
     roomState.items.forEach((it) => {
-      if (it._homeY === undefined) it._homeY = it.y || 0;
-      if (it.typeId === 'crystal_chandelier' || it.typeId === 'oil_painting') return;
-      if (nextShape === 'attic_loft') {
-        it.y = it._homeY;
-      } else if (nextShape === 'triangle_aframe') {
-        it.y = it._homeY > 1.5 ? 2.55 : 0;
-      } else if (nextShape === 'l_shape_duplex') {
-        it.y = it._homeY > 1.5 ? 2.35 : 0;
-      } else if (it.y > 0.05) {
-        it.y = 0;
+      if (it.y > 0.35 && it.y < 1.35) {
+        if (it._platY === undefined) it._platY = it.y;
+        it.y = nextShape === 'attic_platform' ? it._platY : 0;
       }
     });
     rebuildRoomShell();
     rebuildAllFurniture();
-    syncMaterialChipsUi();
+    syncAllConfigUi();
     updateInspectorUi();
-    saveCurrentHouseState(true);
     onPlayChime?.();
   });
-  bindMaterialGridClick(wallsGridEl, 'data-dec-wall', 'wallMat', true);
-  bindMaterialGridClick(floorsGridEl, 'data-dec-floor', 'floorMat', true);
-  bindMaterialGridClick(windowsGridEl, 'data-dec-window', 'windowStyle', true);
-  bindMaterialGridClick(curtainsGridEl, 'data-dec-curtain', 'curtainStyle', true);
-  bindMaterialGridClick(moodsGridEl, 'data-dec-mood', 'lightingMood', false);
-  templatesGridEl?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-dec-tpl]');
+  floor2ShapesGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-f2-shape]');
     if (!btn) return;
-    const tpl = STARTER_TEMPLATES.find((t) => t.id === btn.dataset.decTpl);
-    if (!tpl) return;
+    const nextShape = btn.dataset.decF2Shape;
+    if (!nextShape || nextShape === roomState.floor2Shape) return;
     pushUndo();
-    roomState = {
-      shape: tpl.shape,
-      wallMat: tpl.wallMat,
-      floorMat: tpl.floorMat,
-      windowStyle: tpl.windowStyle,
-      curtainStyle: tpl.curtainStyle,
-      lightingMood: tpl.lightingMood,
-      enclosed: false,
-      items: tpl.items.map((it) => ({ ...it }))
-    };
+    roomState.floor2Shape = nextShape;
     rebuildRoomShell();
-    rebuildAllFurniture();
-    syncMaterialChipsUi();
-    updateInspectorUi();
-    saveCurrentHouseState(true);
+    syncAllConfigUi();
     onPlayChime?.();
-    onShowToast?.(`✨ 已一键套用样板间「${tpl.name}」！`, 3000);
+  });
+  matTargetBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      matFloorTarget = b.dataset.decMatTarget;
+      syncAllConfigUi();
+    });
+  });
+  wallsGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-wall]');
+    if (!btn) return;
+    pushUndo();
+    const val = btn.dataset.decWall;
+    if (matFloorTarget === '1' || matFloorTarget === 'both') roomState.floor1WallMat = val;
+    if (matFloorTarget === '2' || matFloorTarget === 'both') roomState.floor2WallMat = val;
+    rebuildRoomShell();
+    syncAllConfigUi();
+    onPlayChime?.();
+  });
+  floorsGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-floor]');
+    if (!btn) return;
+    pushUndo();
+    const val = btn.dataset.decFloor;
+    if (matFloorTarget === '1' || matFloorTarget === 'both') roomState.floor1FloorMat = val;
+    if (matFloorTarget === '2' || matFloorTarget === 'both') roomState.floor2FloorMat = val;
+    rebuildRoomShell();
+    syncAllConfigUi();
+    onPlayChime?.();
+  });
+  windowsGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-window]');
+    if (!btn) return;
+    pushUndo();
+    roomState.windowStyle = btn.dataset.decWindow;
+    rebuildRoomShell();
+    syncAllConfigUi();
+    onPlayChime?.();
+  });
+  curtainsGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-curtain]');
+    if (!btn) return;
+    pushUndo();
+    roomState.curtainStyle = btn.dataset.decCurtain;
+    rebuildRoomShell();
+    syncAllConfigUi();
+    onPlayChime?.();
+  });
+  moodsGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-mood]');
+    if (!btn) return;
+    pushUndo();
+    roomState.lightingMood = btn.dataset.decMood;
+    applyLightingMood(roomState.lightingMood);
+    syncAllConfigUi();
+    onPlayChime?.();
   });
   btnEncloseToggle?.addEventListener('click', () => {
     pushUndo();
     roomState.enclosed = !roomState.enclosed;
     rebuildRoomShell();
-    syncMaterialChipsUi();
-    saveCurrentHouseState(true);
+    syncAllConfigUi();
     onPlayChime?.();
   });
   viewBtns.forEach((b) => {
@@ -33637,24 +34391,87 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
   btnUndo?.addEventListener('click', applyUndo);
   btnSave?.addEventListener('click', () => saveCurrentHouseState(false));
   btnClose?.addEventListener('click', close);
+  schemesListEl?.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-dec-del-scheme]');
+    if (delBtn) {
+      const delId = delBtn.dataset.decDelScheme;
+      const { store, rec } = ensureHouseRecord(activeHouseId);
+      const idx = rec.schemes.findIndex((s) => s.id === delId);
+      if (idx >= 0 && !rec.schemes[idx].builtin) {
+        rec.schemes.splice(idx, 1);
+        if (activeSchemeId === delId) {
+          activeSchemeId = rec.schemes[0].id;
+          rec.activeSchemeId = activeSchemeId;
+        }
+        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(store));
+        loadHouse(activeHouseId, activeSchemeId);
+        onShowToast?.('🗑️ 已删除该套方案，原版设计依然保留～', 2200);
+      }
+      return;
+    }
+    const loadBtn = e.target.closest('[data-dec-load-scheme]');
+    if (loadBtn) {
+      const targetId = loadBtn.dataset.decLoadScheme;
+      const { store, rec } = ensureHouseRecord(activeHouseId);
+      rec.activeSchemeId = targetId;
+      try {
+        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(store));
+      } catch {
+      }
+      loadHouse(activeHouseId, targetId);
+      onPlayChime?.();
+    }
+  });
+  function createNamedScheme(copyCurrent) {
+    const rawName = (schemeNameInput?.value || '').trim();
+    const { store, rec } = ensureHouseRecord(activeHouseId);
+    const schemeName = rawName || `装修方案 ${rec.schemes.length}`;
+    const newId = `sch_${Date.now()}`;
+    const data = copyCurrent ? cloneStateData(roomState) : buildDefaultConfigForHouse(activeHouseId);
+    rec.schemes.push({ id: newId, name: schemeName, builtin: false, data });
+    rec.activeSchemeId = newId;
+    activeSchemeId = newId;
+    if (schemeNameInput) schemeNameInput.value = '';
+    try {
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(store));
+    } catch {
+    }
+    loadHouse(activeHouseId, newId);
+    onPlayChime?.();
+    onShowToast?.(`✨ 已创建并保存方案「${schemeName}」！`, 2800);
+  }
+  btnSchemeNew?.addEventListener('click', () => createNamedScheme(false));
+  btnSchemeClone?.addEventListener('click', () => createNamedScheme(true));
+  templatesGridEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-tpl]');
+    if (!btn) return;
+    const tpl = STARTER_TEMPLATES.find((t) => t.id === btn.dataset.decTpl);
+    if (!tpl) return;
+    pushUndo();
+    roomState = normalizeHouseConfig(tpl, activeHouseId);
+    rebuildRoomShell();
+    rebuildAllFurniture();
+    syncAllConfigUi();
+    updateInspectorUi();
+    onPlayChime?.();
+    onShowToast?.(`✨ 已套用样板间「${tpl.name}」（记得点右上角💾保存为方案哦）`, 3200);
+  });
   btnClearItems?.addEventListener('click', () => {
     pushUndo();
     roomState.items = [];
     rebuildAllFurniture();
     updateInspectorUi();
-    saveCurrentHouseState(true);
-    onShowToast?.('🧹 已清空室内家具，可尽情重新摆设～', 2600);
+    onShowToast?.('🧹 已清空当前室内摆设', 2200);
   });
   btnResetHouse?.addEventListener('click', () => {
     pushUndo();
     roomState = buildDefaultConfigForHouse(activeHouseId);
     rebuildRoomShell();
     rebuildAllFurniture();
-    syncMaterialChipsUi();
+    syncAllConfigUi();
     updateInspectorUi();
-    saveCurrentHouseState(true);
     onPlayChime?.();
-    onShowToast?.('🔄 已恢复本屋默认精美装修！', 2600);
+    onShowToast?.('🔄 已切回本屋原版默认精致装修！', 2600);
   });
   insLevelBtns.forEach((b) => {
     b.addEventListener('click', () => {
@@ -33665,7 +34482,6 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       selectedEntry.mesh.position.y = y;
       updateSelectionRing();
       updateInspectorUi();
-      saveCurrentHouseState(true);
     });
   });
   insYSlider?.addEventListener('input', () => {
@@ -33676,7 +34492,6 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     updateSelectionRing();
     if (insYValEl) insYValEl.textContent = `${y.toFixed(2)}m`;
   });
-  insYSlider?.addEventListener('change', () => saveCurrentHouseState(true));
   insRotSlider?.addEventListener('input', () => {
     if (!selectedEntry) return;
     const deg = Number(insRotSlider.value);
@@ -33685,7 +34500,6 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     selectedEntry.mesh.rotation.y = rad;
     if (insRotValEl) insRotValEl.textContent = `${deg}°`;
   });
-  insRotSlider?.addEventListener('change', () => saveCurrentHouseState(true));
   insScaleSlider?.addEventListener('input', () => {
     if (!selectedEntry) return;
     const sc = Number(insScaleSlider.value);
@@ -33694,14 +34508,12 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     updateSelectionRing();
     if (insScaleValEl) insScaleValEl.textContent = `${sc.toFixed(2)}x`;
   });
-  insScaleSlider?.addEventListener('change', () => saveCurrentHouseState(true));
   btnInsRotLeft?.addEventListener('click', () => {
     if (!selectedEntry) return;
     pushUndo();
     selectedEntry.data.rotY = (selectedEntry.data.rotY || 0) - Math.PI / 4;
     selectedEntry.mesh.rotation.y = selectedEntry.data.rotY;
     updateInspectorUi();
-    saveCurrentHouseState(true);
   });
   btnInsRotRight?.addEventListener('click', () => {
     if (!selectedEntry) return;
@@ -33709,12 +34521,10 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     selectedEntry.data.rotY = (selectedEntry.data.rotY || 0) + Math.PI / 4;
     selectedEntry.mesh.rotation.y = selectedEntry.data.rotY;
     updateInspectorUi();
-    saveCurrentHouseState(true);
   });
   insSwatchRow?.addEventListener('click', (e) => {
     const dot = e.target.closest('[data-dec-swatch]');
-    if (!dot) return;
-    rebuildSelectedMeshForSwatch(dot.dataset.decSwatch);
+    if (dot) rebuildSelectedMeshForSwatch(dot.dataset.decSwatch);
   });
   btnInsDup?.addEventListener('click', () => {
     if (!selectedEntry) return;
@@ -33727,7 +34537,6 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     roomState.items.push(copy);
     const entry = createEntryFromData(copy);
     selectEntry(entry);
-    saveCurrentHouseState(true);
     onPlayChime?.();
   });
   btnInsDel?.addEventListener('click', () => {
@@ -33739,10 +34548,67 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     if (dIdx >= 0) roomState.items.splice(dIdx, 1);
     furnitureGroup.remove(selectedEntry.mesh);
     selectEntry(null);
-    saveCurrentHouseState(true);
     onShowToast?.('🗑️ 已移除该件家具', 1800);
   });
   btnInsDone?.addEventListener('click', () => selectEntry(null));
+  roamAvatarStrip?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dec-roam-av]');
+    if (btn) spawnRoamAvatar(btn.dataset.decRoamAv);
+  });
+  btnRoamFloorSwitch?.addEventListener('click', () => {
+    if (roomState.floors !== 2) return;
+    const on2F = roamPos.y >= 2.8;
+    roamPos.set(-3.15, on2F ? 0 : FLOOR2_Y, on2F ? 1.85 : -2.1);
+    roamVelY = 0;
+    roamOnGround = true;
+    updateRoamFloorHud();
+    onPlayChime?.();
+    onShowToast?.(on2F ? '🪜 已走回一楼大厅～' : '🪜 已登上二楼！', 2200);
+  });
+  btnRoamJump?.addEventListener('click', () => {
+    if (roamOnGround) {
+      roamVelY = 4.6;
+      roamOnGround = false;
+    }
+  });
+  btnRoamSprint?.addEventListener('click', () => {
+    roamRunning = !roamRunning;
+    btnRoamSprint.classList.toggle('is-active', roamRunning);
+    btnRoamSprint.textContent = roamRunning ? '🏃 奔跑中' : '🚶 慢走中';
+  });
+  let joyDragging = false;
+  function updateJoyFromClient(cx, cy) {
+    if (!roamJoyBase || !roamJoyKnob) return;
+    const rect = roamJoyBase.getBoundingClientRect();
+    const rx = rect.left + rect.width / 2;
+    const ry = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.4;
+    const dx = cx - rx;
+    const dy = cy - ry;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, maxR);
+    const ang = Math.atan2(dy, dx);
+    const px = Math.cos(ang) * clamped;
+    const py = Math.sin(ang) * clamped;
+    roamJoyKnob.style.transform = `translate(${px}px, ${py}px)`;
+    roamJoyVec.set(px / maxR, py / maxR);
+  }
+  roamJoyBase?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    joyDragging = true;
+    roamJoyBase.setPointerCapture?.(e.pointerId);
+    updateJoyFromClient(e.clientX, e.clientY);
+  });
+  roamJoyBase?.addEventListener('pointermove', (e) => {
+    if (joyDragging) updateJoyFromClient(e.clientX, e.clientY);
+  });
+  const endJoy = () => {
+    joyDragging = false;
+    roamJoyVec.set(0, 0);
+    if (roamJoyKnob) roamJoyKnob.style.transform = 'translate(0px, 0px)';
+  };
+  roamJoyBase?.addEventListener('pointerup', endJoy);
+  roamJoyBase?.addEventListener('pointercancel', endJoy);
   function getCanvasNdc(e) {
     return clientToNdc
       ? clientToNdc(e.clientX, e.clientY)
@@ -33750,10 +34616,16 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
   }
   function onPointerDown(e) {
     if (!openFlag) return;
-    if (e.target.closest('.dec-top-bar, .dec-drawer, .dec-inspector, .dec-hint-pill, button, select, input')) return;
+    if (e.target.closest('.dec-top-bar, .dec-drawer, .dec-inspector, .dec-hint-pill, .dec-roam-hud, button, select, input')) {
+      return;
+    }
     dragStartPt = { x: e.clientX, y: e.clientY };
     lastPtr = { x: e.clientX, y: e.clientY };
     hasSavedDragUndo = false;
+    if (studioMode === 'roam') {
+      modeDrag = 'roamLook';
+      return;
+    }
     if (e.button === 2) {
       modeDrag = 'pan';
       return;
@@ -33765,7 +34637,7 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     if (hits.length > 0) {
       const hitUid = hits[0].object.userData?.entryUid;
       const entry = placedEntries.find((p) => p.uid === hitUid);
-      if (entry) {
+      if (entry && entry.mesh.visible) {
         selectEntry(entry);
         modeDrag = 'moveItem';
         dragPlane.constant = -(entry.data.y || 0);
@@ -33784,7 +34656,10 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
     const dx = e.clientX - lastPtr.x;
     const dy = e.clientY - lastPtr.y;
     lastPtr = { x: e.clientX, y: e.clientY };
-    if (modeDrag === 'moveItem' && selectedEntry) {
+    if (modeDrag === 'roamLook') {
+      roamLookYaw -= dx * 0.0055;
+      roamLookPitch = THREE.MathUtils.clamp(roamLookPitch + dy * 0.0045, -0.25, 0.72);
+    } else if (modeDrag === 'moveItem' && selectedEntry) {
       if (!hasSavedDragUndo && Math.hypot(e.clientX - dragStartPt.x, e.clientY - dragStartPt.y) > 4) {
         pushUndo();
         hasSavedDragUndo = true;
@@ -33809,25 +34684,35 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       const rgtZ = -Math.sin(camYaw);
       tgtCamTarget.x = THREE.MathUtils.clamp(tgtCamTarget.x - rgtX * dx * 0.012, -3.5, 3.5);
       tgtCamTarget.z = THREE.MathUtils.clamp(tgtCamTarget.z - rgtZ * dx * 0.012, -3.5, 3.5);
-      tgtCamTarget.y = THREE.MathUtils.clamp(tgtCamTarget.y + dy * 0.012, 0.4, 4.2);
+      tgtCamTarget.y = THREE.MathUtils.clamp(tgtCamTarget.y + dy * 0.012, 0.4, 7.2);
     }
   }
   function onPointerUp(e) {
     if (!openFlag) return;
-    if (modeDrag === 'moveItem' && hasSavedDragUndo) {
-      saveCurrentHouseState(true);
-    } else if (modeDrag === 'orbit' && Math.hypot(e.clientX - dragStartPt.x, e.clientY - dragStartPt.y) <= 5) {
+    if (modeDrag === 'orbit' && Math.hypot(e.clientX - dragStartPt.x, e.clientY - dragStartPt.y) <= 5) {
       selectEntry(null);
     }
     modeDrag = 'none';
   }
   function onWheel(e) {
-    if (!openFlag) return;
+    if (!openFlag || studioMode === 'roam') return;
     if (e.target.closest('.dec-drawer, .dec-inspector')) return;
-    tgtDist = THREE.MathUtils.clamp(tgtDist + e.deltaY * 0.008, 4.4, 18.5);
+    tgtDist = THREE.MathUtils.clamp(tgtDist + e.deltaY * 0.008, 4.4, 21.0);
   }
   function onKeyDown(e) {
     if (!openFlag) return;
+    if (studioMode === 'roam') {
+      if (e.key === 'Escape') {
+        exitRoamMode();
+        return;
+      }
+      if (e.code === 'Space' && roamOnGround) {
+        roamVelY = 4.6;
+        roamOnGround = false;
+      }
+      roamKeysHeld.add(e.code);
+      return;
+    }
     if (e.key === 'Escape') {
       if (selectedEntry) selectEntry(null);
       else close();
@@ -33835,12 +34720,16 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       btnInsDel?.click();
     }
   }
+  function onKeyUp(e) {
+    roamKeysHeld.delete(e.code);
+  }
   overlay?.addEventListener('pointerdown', onPointerDown);
   overlay?.addEventListener('contextmenu', (e) => e.preventDefault());
   overlay?.addEventListener('wheel', onWheel, { passive: true });
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
   return {
     open,
     close,
@@ -33855,6 +34744,7 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
     }
   };
 }
@@ -42049,6 +42939,14 @@ if (btnEnterDecorator) {
     houseDecorator.open();
   });
 }
+document.getElementById('btn-af-decorate')?.addEventListener('click', () => {
+  aFrameCabin.close();
+  houseDecorator.open('aframe_chalet');
+});
+document.getElementById('btn-mn-decorate')?.addEventListener('click', () => {
+  manorInterior.close();
+  houseDecorator.open('blue_chateau');
+});
 const photoCamera = createPhotoCameraMode({
   scene,
   camera,

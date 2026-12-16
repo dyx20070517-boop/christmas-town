@@ -5,14 +5,27 @@ import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
 // ROOM ARCHITECTURAL OPTIONS (SHAPES, WALLS, FLOORS, WINDOWS, CURTAINS, SWATCHES)
 // ============================================================================
 
-export const ROOM_SHAPES = [
-  { id: 'attic_loft', name: '冬景屋顶阁楼', icon: '🏔️', desc: '树屋错层地台+阁楼床+雪顶大天窗（小红书同款巧思）' },
-  { id: 'triangle_aframe', name: '三角形 A 字屋', icon: '⛺', desc: '双坡对称三角木梁屋顶与三角观景玻璃山墙' },
-  { id: 'rectangle_suite', name: '经典长方形套间', icon: '🏠', desc: '宽敞明亮的欧式大开间，适合多区奢华陈设' },
-  { id: 'glass_conservatory', name: '全景玻璃暖房', icon: '🌿', desc: '四面通透玻璃与挑高透明坡顶，尽览雪松夜景' },
-  { id: 'l_shape_duplex', name: 'L 型复式挑高', icon: '🛋️', desc: '双层错落挑高结构，带二层露台走廊与旋转阶梯' },
-  { id: 'octagon_tower', name: '八角观景塔房', icon: '🏰', desc: '八边形童话城堡塔楼，环绕式多面大窗采光' }
+export const FLOOR2_Y = 3.85;
+
+export const FLOOR1_SHAPES = [
+  { id: 'attic_platform', name: '错层地台树屋厅', icon: '🏔️', desc: '自带原木错层地台+嵌入式矮书柜' },
+  { id: 'rectangle', name: '经典长方形宽厅', icon: '🏠', desc: '宽敞通透长方形大厅，四方开阔易摆放' },
+  { id: 'square_glass', name: '全景玻璃花房厅', icon: '🌿', desc: '三面落地大开窗，尽揽屋外雪松景致' },
+  { id: 'triangle_aframe', name: '三角形 A 字大厅', icon: '⛺', desc: '双斜坡围合温暖三角木屋一层空间' },
+  { id: 'l_shape', name: 'L 型转角大客厅', icon: '🛋️', desc: 'L 型折角大空间，餐厅客厅自然分区' },
+  { id: 'octagon', name: '八角观景大厅', icon: '🏰', desc: '八边形城堡殿堂，环绕式多扇明亮大窗' }
 ];
+
+export const FLOOR2_SHAPES = [
+  { id: 'attic_loft', name: '雪顶天窗斜阁楼', icon: '🏔️', desc: '雪坡斜顶+六格透光大天窗+绯红星纹卧室' },
+  { id: 'triangle_aframe', name: '三角形 A 字尖顶阁', icon: '⛺', desc: '大斜角木梁尖顶阁楼与三角观景玻璃窗' },
+  { id: 'glass_conservatory', name: '玻璃顶阳光星空房', icon: '🌿', desc: '透明双坡玻璃屋顶，躺在床上看雪花极光' },
+  { id: 'rectangle_suite', name: '长方形奢华二层套间', icon: '🏠', desc: '方正开阔的二层起居套房配三面观景大窗' },
+  { id: 'octagon_tower', name: '八角星空观景塔', icon: '🏰', desc: '浪漫多面城堡塔楼顶层，八面采光绝美' },
+  { id: 'terrace_balcony', name: '半开放雪景露台阁', icon: '🌸', desc: '原木栏杆观雪大露台，可摆茶桌赏雪松' }
+];
+
+export const ROOM_SHAPES = FLOOR1_SHAPES;
 
 export const WALL_MATERIALS = [
   { id: 'wood_slat', name: '暖意原木护墙', icon: '🪵', color: '#8f5f3b', glass: false },
@@ -493,32 +506,35 @@ export function createMaterialForFloor(floorId) {
 // 72 SCULPTED 3D FURNITURE & DECOR ITEMS ACROSS 8 CATEGORIES
 // ============================================================================
 
+export const FURNITURE_MAIN_GROUPS = {
+  furniture: ['tables', 'seating', 'bed_storage', 'hearth_bath'],
+  decor: ['decor', 'items', 'lighting_rug', 'pets', 'plants']
+};
+
 export const FURNITURE_CATEGORIES = [
-  { id: 'all', name: '全部 (72)', icon: '✨' },
-  { id: 'xmas', name: '圣诞冬日', icon: '🎄' },
-  { id: 'seating', name: '沙发座椅', icon: '🛋️' },
-  { id: 'bedroom', name: '床铺柜橱', icon: '🛏️' },
-  { id: 'hearth_table', name: '壁炉桌几', icon: '🔥' },
-  { id: 'kitchen_bath', name: '厨吧卫浴', icon: '🛁' },
-  { id: 'lighting_rug', name: '灯具地毯', icon: '💡' },
-  { id: 'arts_music', name: '琴画书艺', icon: '🎹' },
-  { id: 'pets_plants', name: '萌宠绿植', icon: '🐱' }
+  { id: 'tables', group: 'furniture', name: '桌子类', icon: '🪑' },
+  { id: 'seating', group: 'furniture', name: '沙发座椅', icon: '🛋️' },
+  { id: 'bed_storage', group: 'furniture', name: '床与柜橱', icon: '🛏️' },
+  { id: 'hearth_bath', group: 'furniture', name: '壁炉厨卫', icon: '🔥' },
+  { id: 'decor', group: 'decor', name: '装饰类', icon: '🎄' },
+  { id: 'items', group: 'decor', name: '物品摆件', icon: '🎁' },
+  { id: 'lighting_rug', group: 'decor', name: '灯具地毯', icon: '💡' },
+  { id: 'pets', group: 'decor', name: '宠物类', icon: '🐱' },
+  { id: 'plants', group: 'decor', name: '绿植花艺', icon: '🪴' }
 ];
 
 export const FURNITURE_CATALOG = [
-  // 1. xmas (10)
-  { id: 'xmas_tree_grand', name: '奢华圣诞主树', category: 'xmas', icon: '🎄', defaultY: 0, desc: '多层雪松挂金球彩灯树顶星' },
-  { id: 'xmas_tree_mini', name: '桌面迷你圣诞树', category: 'xmas', icon: '🌲', defaultY: 0.78, desc: '精致雪顶小杉树（可放桌台）' },
-  { id: 'gift_stack', name: '圣诞礼盒叠叠乐', category: 'xmas', icon: '🎁', defaultY: 0, desc: '红金丝带包装的多彩圣诞礼盒堆' },
-  { id: 'red_mailbox', name: '复古红漆邮筒', category: 'xmas', icon: '📮', defaultY: 0, desc: '欧式雕花立式投递圣诞邮筒' },
-  { id: 'hanging_wreath_lamp', name: '冬青花环灯笼', category: 'xmas', icon: '🏮', defaultY: 0, desc: '松枝红果环绕的落地暖光柱灯' },
-  { id: 'candy_jar', name: '拐杖糖果玻璃罐', category: 'xmas', icon: '🍬', defaultY: 0.78, desc: '装满红白拐杖糖的水晶糖罐' },
-  { id: 'nutcracker', name: '胡桃夹子士兵', category: 'xmas', icon: '💂', defaultY: 0, desc: '红金礼服童话木偶卫兵摆件' },
-  { id: 'teddy_bear', name: '奶油系毛绒泰迪熊', category: 'xmas', icon: '🧸', defaultY: 0, desc: '佩戴红丝带蝴蝶结的蓬松小熊' },
-  { id: 'snow_globe_decor', name: '微缩雪景水晶球', category: 'xmas', icon: '🔮', defaultY: 0.78, desc: '雕花底座发光下雪圣诞小屋球' },
-  { id: 'stocking_garland', name: '麋鹿针织袜摆架', category: 'xmas', icon: '🧦', defaultY: 0, desc: '挂满三只红绿毛线袜的立架' },
+  // 1. tables (桌子类 - 8)
+  { id: 'wood_coffee_table', name: '暖木长方客厅茶几', category: 'tables', icon: '☕', defaultY: 0, desc: '圆角实木茶几配热可可托盘' },
+  { id: 'marble_bistro_table', name: '巴黎大理石小圆桌', category: 'tables', icon: '🥐', defaultY: 0, desc: '黄铜底座白玉石圆桌配可颂咖啡' },
+  { id: 'plaid_desk', name: '格纹桌布复古书桌', category: 'tables', icon: '✍️', defaultY: 0, desc: '铺格纹布的笔记本小台灯写字台' },
+  { id: 'banquet_table', name: '英伦胡桃长餐桌', category: 'tables', icon: '🍷', defaultY: 0, desc: '摆满烛台瓷盘的丰盛圣诞长桌' },
+  { id: 'kitchen_island', name: '奶油大理石中岛台', category: 'tables', icon: '🍰', defaultY: 0, desc: '法式橱柜+石材台面烘焙料理岛台' },
+  { id: 'tea_trolley', name: '黄铜玻璃下午茶推车', category: 'tables', icon: '🫖', defaultY: 0, desc: '双层滚轮甜点茶具展示车' },
+  { id: 'vanity_table', name: '法式圆镜梳妆台', category: 'tables', icon: '🪞', defaultY: 0, desc: '拱形亮灯化妆镜+香水瓶+丝绒凳' },
+  { id: 'nightstand', name: '雕花实木床头柜', category: 'tables', icon: '🛎️', defaultY: 0, desc: '双抽屉铜拉手+迷你桌面花瓶' },
 
-  // 2. seating (10)
+  // 2. seating (沙发座椅 - 10)
   { id: 'plaid_sofa', name: '圣诞格子绒布沙发', category: 'seating', icon: '🛋️', defaultY: 0, desc: '温暖酒红靠垫木脚双人沙发' },
   { id: 'cloud_sofa', name: '奶油羊羔绒云朵沙发', category: 'seating', icon: '☁️', defaultY: 0, desc: '蓬松圆润的极简奶油L型沙发' },
   { id: 'chesterfield_sofa', name: '英伦切斯特皮沙发', category: 'seating', icon: '🎩', defaultY: 0, desc: '拉扣卷边扶手复古绅士沙发' },
@@ -530,42 +546,54 @@ export const FURNITURE_CATALOG = [
   { id: 'dining_chair', name: '法式藤编实木餐椅', category: 'seating', icon: '🍽️', defaultY: 0, desc: '优雅弧背配亚麻座垫的餐椅' },
   { id: 'bar_stool', name: '黄铜吧台高脚凳', category: 'seating', icon: '🍸', defaultY: 0, desc: '可搭配岛台和咖啡吧的高脚凳' },
 
-  // 3. bedroom (10)
-  { id: 'loft_plaid_bed', name: '暖冬格纹阁楼床', category: 'bedroom', icon: '🛏️', defaultY: 0, desc: '适合放在阁楼的蓬松格子棉被木床' },
-  { id: 'canopy_bed', name: '皇室纱幔四柱大床', category: 'bedroom', icon: '👑', defaultY: 0, desc: '雕花木柱垂挂轻盈帷幔双人床' },
-  { id: 'nordic_bed', name: '北欧极简原木低床', category: 'bedroom', icon: '🌾', defaultY: 0, desc: '带柔软针织毯的森系白橡木床' },
-  { id: 'bunk_bed', name: '童趣原木双层架子床', category: 'bedroom', icon: '🪜', defaultY: 0, desc: '带侧爬梯与护栏的小屋双层床' },
-  { id: 'mahogany_wardrobe', name: '红木拱门双开大衣橱', category: 'bedroom', icon: '🚪', defaultY: 0, desc: '黄铜把手加顶冠线脚雕花衣柜' },
-  { id: 'vanity_table', name: '法式圆镜梳妆台', category: 'bedroom', icon: '🪞', defaultY: 0, desc: '拱形亮灯化妆镜+香水瓶+丝绒凳' },
-  { id: 'nightstand', name: '雕花实木床头柜', category: 'bedroom', icon: '🛎️', defaultY: 0, desc: '双抽屉铜拉手+迷你桌面花瓶' },
-  { id: 'floor_mirror', name: '鎏金巴洛克全身镜', category: 'bedroom', icon: '✨', defaultY: 0, desc: '弧形金框复古落地试衣镜' },
-  { id: 'tall_bookcase', name: '顶天立地实木书架', category: 'bedroom', icon: '📚', defaultY: 0, desc: '五层满载精装彩色书卷的书柜' },
-  { id: 'vinyl_credenza', name: '中古黑胶唱片边柜', category: 'bedroom', icon: '💿', defaultY: 0, desc: '藤编柜门+黑胶唱机+唱片陈列' },
+  // 3. bed_storage (床与柜橱 - 8)
+  { id: 'loft_plaid_bed', name: '暖冬格纹阁楼床', category: 'bed_storage', icon: '🛏️', defaultY: 0, desc: '适合放在一楼或二楼的格纹棉被木床' },
+  { id: 'canopy_bed', name: '皇室纱幔四柱大床', category: 'bed_storage', icon: '👑', defaultY: 0, desc: '雕花木柱垂挂轻盈帷幔双人床' },
+  { id: 'nordic_bed', name: '北欧极简原木低床', category: 'bed_storage', icon: '🌾', defaultY: 0, desc: '带柔软针织毯的森系白橡木床' },
+  { id: 'bunk_bed', name: '童趣原木双层架子床', category: 'bed_storage', icon: '🪜', defaultY: 0, desc: '带侧爬梯与护栏的小屋双层床' },
+  { id: 'mahogany_wardrobe', name: '红木拱门双开大衣橱', category: 'bed_storage', icon: '🚪', defaultY: 0, desc: '黄铜把手加顶冠线脚雕花衣柜' },
+  { id: 'tall_bookcase', name: '顶天立地实木书架', category: 'bed_storage', icon: '📚', defaultY: 0, desc: '五层满载精装彩色书卷的书柜' },
+  { id: 'vinyl_credenza', name: '中古黑胶唱片边柜', category: 'bed_storage', icon: '💿', defaultY: 0, desc: '藤编柜门+黑胶唱机+唱片陈列' },
+  { id: 'pastry_case', name: '法式甜品玻璃陈列柜', category: 'bed_storage', icon: '🧁', defaultY: 0, desc: '多层亮灯甜品柜摆满马卡龙蛋糕' },
 
-  // 4. hearth_table (9)
-  { id: 'cream_stone_fireplace', name: '奶油石砌暖意壁炉', category: 'hearth_table', icon: '🔥', defaultY: 0, desc: '跳跃柴火+壁炉架松枝花环与蜡烛' },
-  { id: 'marble_fireplace', name: '爵士白雕花壁炉', category: 'hearth_table', icon: '🏛️', defaultY: 0, desc: '古典欧式浮雕大理石壁炉与金色装饰镜' },
-  { id: 'cast_iron_stove', name: '北欧铸铁燃木火炉', category: 'hearth_table', icon: '🪵', defaultY: 0, desc: '带烟囱管的黑铁玻璃观火炉' },
-  { id: 'wood_coffee_table', name: '暖木长方客厅茶几', category: 'hearth_table', icon: '☕', defaultY: 0, desc: '圆角实木茶几配热可可托盘' },
-  { id: 'marble_bistro_table', name: '巴黎大理石小圆桌', category: 'hearth_table', icon: '🥐', defaultY: 0, desc: '黄铜底座白玉石圆桌配可颂咖啡' },
-  { id: 'plaid_desk', name: '格纹桌布复古书桌', category: 'hearth_table', icon: '✍️', defaultY: 0, desc: '铺格纹布的笔记本小台灯写字台' },
-  { id: 'banquet_table', name: '英伦胡桃长餐桌', category: 'hearth_table', icon: '🍷', defaultY: 0, desc: '摆满烛台瓷盘的丰盛圣诞长桌' },
-  { id: 'kitchen_island', name: '奶油大理石中岛台', category: 'hearth_table', icon: '🍰', defaultY: 0, desc: '法式橱柜+石材台面烘焙料理岛台' },
-  { id: 'tea_trolley', name: '黄铜玻璃下午茶推车', category: 'hearth_table', icon: '🫖', defaultY: 0, desc: '双层滚轮甜点茶具展示车' },
+  // 4. hearth_bath (壁炉厨卫 - 8)
+  { id: 'cream_stone_fireplace', name: '奶油石砌暖意壁炉', category: 'hearth_bath', icon: '🔥', defaultY: 0, desc: '跳跃柴火+壁炉架松枝花环与蜡烛' },
+  { id: 'marble_fireplace', name: '爵士白雕花壁炉', category: 'hearth_bath', icon: '🏛️', defaultY: 0, desc: '古典欧式浮雕大理石壁炉与金色装饰镜' },
+  { id: 'cast_iron_stove', name: '北欧铸铁燃木火炉', category: 'hearth_bath', icon: '🪵', defaultY: 0, desc: '带烟囱管的黑铁玻璃观火炉' },
+  { id: 'retro_red_fridge', name: '复古圆角红色冰箱', category: 'hearth_bath', icon: '🧊', defaultY: 0, desc: 'SMEG风格亮面圆润双门小红冰箱' },
+  { id: 'espressa_bar', name: '意式咖啡吧台套组', category: 'hearth_bath', icon: '☕', defaultY: 0, desc: '镀铬红漆双头Espressa拉花咖啡机台' },
+  { id: 'clawfoot_tub', name: '英伦猫脚泡泡浴缸', category: 'hearth_bath', icon: '🛁', defaultY: 0, desc: '金色狮爪浴足+漫出蓬松泡沫与小黄鸭' },
+  { id: 'onsen_tub', name: '日式雪景桧木温泉池', category: 'hearth_bath', icon: '♨️', defaultY: 0, desc: '原木围边冒热气的室内温泉泡池' },
+  { id: 'marble_sink', name: '法式黄铜大理石洗漱台', category: 'hearth_bath', icon: '🚰', defaultY: 0, desc: '一体台上盆配金色鹅颈水龙头' },
 
-  // 5. kitchen_bath (8)
-  { id: 'retro_red_fridge', name: '复古圆角红色冰箱', category: 'kitchen_bath', icon: '🧊', defaultY: 0, desc: 'SMEG风格亮面圆润双门小红冰箱' },
-  { id: 'espressa_bar', name: '意式咖啡吧台套组', category: 'kitchen_bath', icon: '☕', defaultY: 0, desc: '镀铬红漆双头Espressa拉花咖啡机台' },
-  { id: 'pastry_case', name: '法式甜品玻璃陈列柜', category: 'kitchen_bath', icon: '🧁', defaultY: 0, desc: '多层亮灯甜品柜摆满马卡龙蛋糕' },
-  { id: 'cake_stand', name: '草莓奶油蛋糕台', category: 'kitchen_bath', icon: '🍰', defaultY: 0.78, desc: '陶瓷高脚盘上放鲜红草莓双层蛋糕' },
-  { id: 'tea_tray', name: '英式红茶热可可盘', category: 'kitchen_bath', icon: '🍵', defaultY: 0.78, desc: '银质托盘+茶壶与暖心棉花糖可可' },
-  { id: 'clawfoot_tub', name: '英伦猫脚泡泡浴缸', category: 'kitchen_bath', icon: '🛁', defaultY: 0, desc: '金色狮爪浴足+漫出蓬松泡沫与小黄鸭' },
-  { id: 'onsen_tub', name: '日式雪景桧木温泉池', category: 'kitchen_bath', icon: '♨️', defaultY: 0, desc: '原木围边冒热气的室内温泉泡池' },
-  { id: 'marble_sink', name: '法式黄铜大理石洗漱台', category: 'kitchen_bath', icon: '🚰', defaultY: 0, desc: '一体台上盆配金色鹅颈水龙头' },
+  // 5. decor (装饰类 - 8)
+  { id: 'xmas_tree_grand', name: '奢华圣诞主树', category: 'decor', icon: '🎄', defaultY: 0, desc: '多层雪松挂金球彩灯树顶星' },
+  { id: 'xmas_tree_mini', name: '桌面迷你圣诞树', category: 'decor', icon: '🌲', defaultY: 0.78, desc: '精致雪顶小杉树（可放桌台）' },
+  { id: 'hanging_wreath_lamp', name: '冬青花环灯笼', category: 'decor', icon: '🏮', defaultY: 0, desc: '松枝红果环绕的落地暖光柱灯' },
+  { id: 'nutcracker', name: '胡桃夹子士兵', category: 'decor', icon: '💂', defaultY: 0, desc: '红金礼服童话木偶卫兵摆件' },
+  { id: 'stocking_garland', name: '麋鹿针织袜摆架', category: 'decor', icon: '🧦', defaultY: 0, desc: '挂满三只红绿毛线袜的立架' },
+  { id: 'floor_mirror', name: '鎏金巴洛克全身镜', category: 'decor', icon: '✨', defaultY: 0, desc: '弧形金框复古落地试衣镜' },
+  { id: 'wall_clock', name: '欧式罗马钟摆座钟', category: 'decor', icon: '🕰️', defaultY: 0, desc: '胡桃木立式祖父大座钟' },
+  { id: 'oil_painting', name: '鎏金画框圣诞夜景画', category: 'decor', icon: '🖼️', defaultY: 1.5, desc: '浮雕金框画作（调节Y或推至墙面）' },
 
-  // 6. lighting_rug (9)
+  // 6. items (物品摆件 - 13)
+  { id: 'gift_stack', name: '圣诞礼盒叠叠乐', category: 'items', icon: '🎁', defaultY: 0, desc: '红金丝带包装的多彩圣诞礼盒堆' },
+  { id: 'red_mailbox', name: '复古红漆邮筒', category: 'items', icon: '📮', defaultY: 0, desc: '欧式雕花立式投递圣诞邮筒' },
+  { id: 'candy_jar', name: '拐杖糖果玻璃罐', category: 'items', icon: '🍬', defaultY: 0.78, desc: '装满红白拐杖糖的水晶糖罐' },
+  { id: 'teddy_bear', name: '奶油系毛绒泰迪熊', category: 'items', icon: '🧸', defaultY: 0, desc: '佩戴红丝带蝴蝶结的蓬松小熊' },
+  { id: 'snow_globe_decor', name: '微缩雪景水晶球', category: 'items', icon: '🔮', defaultY: 0.78, desc: '雕花底座发光下雪圣诞小屋球' },
+  { id: 'cake_stand', name: '草莓奶油蛋糕台', category: 'items', icon: '🍰', defaultY: 0.78, desc: '陶瓷高脚盘上放鲜红草莓双层蛋糕' },
+  { id: 'tea_tray', name: '英式红茶热可可盘', category: 'items', icon: '🍵', defaultY: 0.78, desc: '银质托盘+茶壶与暖心棉花糖可可' },
+  { id: 'upright_piano', name: '复古胡桃立式钢琴', category: 'items', icon: '🎹', defaultY: 0, desc: '黑白琴键+铜踏板+琴凳' },
+  { id: 'acoustic_guitar', name: '木吉他与落地架', category: 'items', icon: '🎸', defaultY: 0, desc: '亮面云杉木吉他斜靠在专用支架上' },
+  { id: 'gramophone', name: '复古黄铜大喇叭留声机', category: 'items', icon: '📻', defaultY: 0.78, desc: '花瓣金喇叭与黑胶唱盘' },
+  { id: 'telescope', name: '黄铜观星天文望远镜', category: 'items', icon: '🔭', defaultY: 0, desc: '三脚架立式金铜单筒观星镜（放窗边看雪！）' },
+  { id: 'art_easel', name: '木质油画架与风景画', category: 'items', icon: '🎨', defaultY: 0, desc: '雪山童话油画布+实木三脚画架' },
+  { id: 'book_stack', name: '牛皮精装书叠', category: 'items', icon: '📖', defaultY: 0.78, desc: '红蓝金烫边精装书堆（可放桌台地板）' },
+
+  // 7. lighting_rug (灯具地毯 - 9)
   { id: 'yellow_floor_lamp', name: '暖黄百褶落地灯', category: 'lighting_rug', icon: '🛋️', defaultY: 0, desc: '黄铜细杆+暖橘透光布艺灯罩' },
-  { id: 'crystal_chandelier', name: '宫廷垂坠水晶吊灯', category: 'lighting_rug', icon: '💎', defaultY: 3.1, desc: '多圈钻石棱柱吊坠（默认悬顶，可调高度）' },
+  { id: 'crystal_chandelier', name: '宫廷垂坠水晶吊灯', category: 'lighting_rug', icon: '💎', defaultY: 2.9, desc: '多圈钻石棱柱吊坠（悬顶装饰）' },
   { id: 'arched_lamp', name: '北欧钓鱼弧形落地灯', category: 'lighting_rug', icon: '🌙', defaultY: 0, desc: '大理石底座+大跨度拉丝金弯杆灯' },
   { id: 'akari_lamp', name: '和纸南瓜落地夜灯', category: 'lighting_rug', icon: '🏮', defaultY: 0, desc: '柔光宣纸折纹暖色调氛围灯' },
   { id: 'pleated_table_lamp', name: '法式百褶桌面小台灯', category: 'lighting_rug', icon: '💡', defaultY: 0.78, desc: '黄铜底座百褶布罩小夜灯（可放桌面）' },
@@ -574,25 +602,23 @@ export const FURNITURE_CATALOG = [
   { id: 'sheepskin_rug', name: '雪白长毛羊羔皮毯', category: 'lighting_rug', icon: '🐑', defaultY: 0.01, desc: '异形云朵感毛绒白色地垫' },
   { id: 'persian_rug', name: '波斯宫廷绯红大毯', category: 'lighting_rug', icon: '🏮', defaultY: 0.01, desc: '古典象牙金边雕花巴洛克波斯毯' },
 
-  // 7. arts_music (8)
-  { id: 'upright_piano', name: '复古胡桃立式钢琴', category: 'arts_music', icon: '🎹', defaultY: 0, desc: '黑白琴键+铜踏板+亮灯琴谱架+琴凳' },
-  { id: 'acoustic_guitar', name: '木吉他与落地架', category: 'arts_music', icon: '🎸', defaultY: 0, desc: '亮面云杉木吉他斜靠在专用支架上' },
-  { id: 'gramophone', name: '复古黄铜大喇叭留声机', category: 'arts_music', icon: '📻', defaultY: 0.78, desc: '花瓣金喇叭与黑胶唱盘' },
-  { id: 'telescope', name: '黄铜观星天文望远镜', category: 'arts_music', icon: '🔭', defaultY: 0, desc: '三脚架立式金铜单筒观星镜（放窗边绝美）' },
-  { id: 'art_easel', name: '木质油画架与风景画', category: 'arts_music', icon: '🎨', defaultY: 0, desc: '雪山童话油画布+实木三脚画架' },
-  { id: 'wall_clock', name: '欧式罗马钟摆座钟', category: 'arts_music', icon: '🕰️', defaultY: 0, desc: '胡桃木立式祖父大座钟（摆锤轻摇）' },
-  { id: 'oil_painting', name: '鎏金画框圣诞夜景画', category: 'arts_music', icon: '🖼️', defaultY: 1.5, desc: '浮雕金框画作（调节Y或推至墙面）' },
-  { id: 'book_stack', name: '牛皮精装书叠', category: 'arts_music', icon: '📖', defaultY: 0.78, desc: '红蓝金烫边精装书堆（可放桌台地板）' },
+  // 8. pets (宠物类 - 8)
+  { id: 'sleeping_white_cat', name: '窝成一团的小白猫', category: 'pets', icon: '🐈', defaultY: 0, desc: '红蝴蝶结软呼呼呼吸起伏的奶白猫咪' },
+  { id: 'ginger_cat', name: '好奇坐姿大橘猫', category: 'pets', icon: '🐱', defaultY: 0, desc: '竖起尾巴仰望大树的橘白胖猫' },
+  { id: 'corgi_pup', name: '微笑短腿小柯基', category: 'pets', icon: '🐕', defaultY: 0, desc: '橘白毛色摇尾巴佩戴红领巾的可爱柯基' },
+  { id: 'snow_bunny', name: '雪白垂耳圣诞小兔', category: 'pets', icon: '🐰', defaultY: 0, desc: '戴着小金铃蝴蝶结的糯米团子垂耳兔' },
+  { id: 'parrot_perch', name: '翠羽金铃小鹦鹉架', category: 'pets', icon: '🦜', defaultY: 0, desc: '站在原木T形鸟架上的彩色小鹦鹉' },
+  { id: 'goldfish_bowl', name: '琉璃水晶小金鱼缸', category: 'pets', icon: '🐠', defaultY: 0.78, desc: '透明鱼缸与水草中游动的橘红金鱼' },
+  { id: 'cat_tree', name: '剑麻毛球猫爬架', category: 'pets', icon: '🐾', defaultY: 0, desc: '三层羊羔绒猫窝带逗猫毛球绳柱' },
+  { id: 'cozy_dog_bed', name: '小狗暖绒圆窝与骨头', category: 'pets', icon: '🐶', defaultY: 0, desc: '格子布圆猫狗窝+玩具小骨头' },
 
-  // 8. pets_plants (8)
-  { id: 'sleeping_white_cat', name: '窝成一团的小白猫', category: 'pets_plants', icon: '🐈', defaultY: 0, desc: '红蝴蝶结软呼呼呼吸起伏的奶白猫咪' },
-  { id: 'ginger_cat', name: '好奇坐姿大橘猫', category: 'pets_plants', icon: '🐱', defaultY: 0, desc: '竖起尾巴仰望大树的橘白胖猫' },
-  { id: 'cat_tree', name: '剑麻毛球猫爬架', category: 'pets_plants', icon: '🐾', defaultY: 0, desc: '三层羊羔绒猫窝带逗猫毛球绳柱' },
-  { id: 'cozy_dog_bed', name: '小狗暖绒圆窝与骨头', category: 'pets_plants', icon: '🐶', defaultY: 0, desc: '格子布圆猫狗窝+玩具小骨头' },
-  { id: 'fiddle_fig', name: '大型琴叶榕绿植', category: 'pets_plants', icon: '🪴', defaultY: 0, desc: '编制草篮花盆中的舒展绿叶大盆栽' },
-  { id: 'monstera_plant', name: '森系龟背竹盆栽', category: 'pets_plants', icon: '🌿', defaultY: 0, desc: '陶瓷高脚盆+镂空心形大绿叶' },
-  { id: 'rose_vase', name: '红玫瑰圣诞花束瓶', category: 'pets_plants', icon: '🌹', defaultY: 0.78, desc: '玻璃花瓶插满红玫瑰、冬青与雪松枝' },
-  { id: 'dried_flower_vase', name: '奶油陶罐尤加利干花', category: 'pets_plants', icon: '🌾', defaultY: 0, desc: '落地粗陶罐装蓬松芦苇与干花' }
+  // 9. plants (绿植花艺 - 6)
+  { id: 'fiddle_fig', name: '大型琴叶榕绿植', category: 'plants', icon: '🪴', defaultY: 0, desc: '编制草篮花盆中的舒展绿叶大盆栽' },
+  { id: 'monstera_plant', name: '森系龟背竹盆栽', category: 'plants', icon: '🌿', defaultY: 0, desc: '陶瓷高脚盆+镂空心形大绿叶' },
+  { id: 'rose_vase', name: '红玫瑰圣诞花束瓶', category: 'plants', icon: '🌹', defaultY: 0.78, desc: '玻璃花瓶插满红玫瑰、冬青与雪松枝' },
+  { id: 'dried_flower_vase', name: '奶油陶罐尤加利干花', category: 'plants', icon: '🌾', defaultY: 0, desc: '落地粗陶罐装蓬松芦苇与干花' },
+  { id: 'poinsettia_pot', name: '鎏金盆圣诞一品红', category: 'plants', icon: '🌺', defaultY: 0, desc: '金色花盆栽种火红重瓣冬日圣诞花' },
+  { id: 'succulent_box', name: '原木多肉植物小花箱', category: 'plants', icon: '🌵', defaultY: 0.78, desc: '摆在窗台桌面刚刚好的肥厚多肉木箱' }
 ];
 
 function getSwatchColor(swatchId) {
@@ -2001,6 +2027,126 @@ export function createFurnitureMesh(typeId, swatchId = 'default') {
       break;
     }
 
+    case 'corgi_pup': {
+      const coat = tintableMat({ color: 0xd9873b, roughness: 0.88 }, sw);
+      const bellyMat = ivory;
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.28, 8, 12), coat);
+      body.rotation.x = Math.PI / 2;
+      body.position.y = 0.2;
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), bellyMat);
+      chest.position.set(0, 0.21, 0.16);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), coat);
+      head.position.set(0, 0.36, 0.22);
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), bellyMat);
+      muzzle.position.set(0, 0.33, 0.34);
+      [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), coat);
+        ear.position.set(s * 0.085, 0.5, 0.2);
+        ear.rotation.z = -s * 0.18;
+        const pawF = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.034, 0.12, 8), bellyMat);
+        pawF.position.set(s * 0.08, 0.06, 0.14);
+        const pawB = pawF.clone();
+        pawB.position.z = -0.14;
+        g.add(ear, pawF, pawB);
+      });
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 14), new THREE.MeshStandardMaterial({ color: 0xc42d34, roughness: 0.7 }));
+      scarf.rotation.x = Math.PI / 2;
+      scarf.position.set(0, 0.28, 0.18);
+      g.add(body, chest, head, muzzle, scarf);
+      break;
+    }
+
+    case 'snow_bunny': {
+      const fur = tintableMat({ color: 0xf7f4ef, roughness: 0.92 }, sw);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), fur);
+      body.scale.set(0.95, 1.08, 1.15);
+      body.position.y = 0.16;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), fur);
+      head.position.set(0, 0.32, 0.09);
+      [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.14, 6, 8), fur);
+        ear.position.set(s * 0.095, 0.28, 0.08);
+        ear.rotation.z = s * 0.32;
+        g.add(ear);
+      });
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), fur);
+      tail.position.set(0, 0.14, -0.18);
+      const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.02, 8, 12), new THREE.MeshStandardMaterial({ color: 0xd96678, roughness: 0.6 }));
+      ribbon.rotation.x = Math.PI / 2;
+      ribbon.position.set(0, 0.24, 0.08);
+      g.add(body, head, tail, ribbon);
+      break;
+    }
+
+    case 'parrot_perch': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.06, 14), woodDark);
+      base.position.y = 0.03;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 1.15, 8), woodOak);
+      pole.position.y = 0.6;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.46, 8), woodOak);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.y = 1.18;
+      const birdMat = tintableMat({ color: 0x2f9c64, roughness: 0.65 }, sw);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.14, 8, 10), birdMat);
+      body.position.set(0, 1.32, 0);
+      body.rotation.x = -0.22;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd9383c, roughness: 0.6 }));
+      head.position.set(0, 1.44, 0.04);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.05, 6), new THREE.MeshStandardMaterial({ color: 0xf0be48, roughness: 0.4 }));
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, 1.43, 0.11);
+      g.add(base, pole, bar, body, head, beak);
+      break;
+    }
+
+    case 'goldfish_bowl': {
+      const bowl = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 18, 14, 0, Math.PI * 2, 0.35, Math.PI - 0.35),
+        new THREE.MeshPhysicalMaterial({ color: 0xd9f3ff, transparent: true, opacity: 0.38, roughness: 0.06, depthWrite: false })
+      );
+      bowl.position.y = 0.19;
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 14), woodDark);
+      stand.position.y = 0.02;
+      const water = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0x8ed6f2, transparent: true, opacity: 0.48, roughness: 0.1 }));
+      water.position.y = 0.15;
+      const fish = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), tintableMat({ color: 0xf2762c, roughness: 0.35 }, sw));
+      fish.scale.set(1.5, 0.9, 0.75);
+      fish.position.set(0.03, 0.18, 0.02);
+      g.add(stand, bowl, water, fish);
+      break;
+    }
+
+    case 'poinsettia_pot': {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.3, 14), tintableMat({ color: 0xd3a44a, roughness: 0.35, metalness: 0.65 }, sw, 0.55));
+      pot.position.y = 0.15;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 6), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xc82530 : 0x265e3d, roughness: 0.7 }));
+        leaf.rotation.x = Math.PI * 0.42;
+        leaf.rotation.y = a;
+        leaf.position.set(Math.sin(a) * 0.18, i % 2 === 0 ? 0.46 : 0.36, Math.cos(a) * 0.18);
+        g.add(leaf);
+      }
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), glowMat(0xf5d468, 0.9));
+      center.position.y = 0.48;
+      g.add(pot, center);
+      break;
+    }
+
+    case 'succulent_box': {
+      const box = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.14, 0.22, 0.02), woodOak);
+      box.position.y = 0.07;
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.18), woodDark);
+      soil.position.y = 0.13;
+      [-0.13, 0, 0.13].forEach((sx, idx) => {
+        const plant = new THREE.Mesh(new THREE.DodecahedronGeometry(0.075 - idx * 0.008, 0), tintableMat({ color: idx === 1 ? 0x5c9c78 : 0x76b06b, roughness: 0.68 }, sw, 0.45));
+        plant.position.set(sx, 0.2, 0);
+        g.add(plant);
+      });
+      g.add(box, soil);
+      break;
+    }
+
     case 'dried_flower_vase':
     default: {
       const jar = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), tintableMat({ color: 0xe3d5c2, roughness: 0.84 }, sw));
@@ -2033,130 +2179,151 @@ export function createFurnitureMesh(typeId, swatchId = 'default') {
 export const STARTER_TEMPLATES = [
   {
     id: 'winter_treehouse_ref',
-    name: '冬景暖意屋顶阁楼',
+    name: '冬景暖意双层树屋阁楼',
     icon: '🏔️',
-    desc: '小红书高巧思树屋阁楼：错层地台+斜顶雪窗+暖冬圣诞树',
-    shape: 'attic_loft',
-    wallMat: 'wood_slat',
-    floorMat: 'diamond_parquet',
+    desc: '小红书高巧思双层房：1F错层地台壁炉客厅 + 2F雪顶斜阁楼天窗卧室',
+    floors: 2,
+    floor1Shape: 'attic_platform',
+    floor2Shape: 'attic_loft',
+    floor1WallMat: 'wood_slat',
+    floor1FloorMat: 'diamond_parquet',
+    floor2WallMat: 'crimson_star',
+    floor2FloorMat: 'dark_walnut_plank',
     windowStyle: 'french_wood',
     curtainStyle: 'garland',
     lightingMood: 'warm_twilight',
     items: [
-      // Attic Loft (y = 2.68, x: 0.3..3.5, z: -3.2..-0.4)
-      { typeId: 'loft_plaid_bed', x: 2.35, y: 2.68, z: -1.95, rotY: -Math.PI / 2, scale: 0.92, swatchId: 'crimson' },
-      { typeId: 'nightstand', x: 2.7, y: 2.68, z: -0.78, rotY: -Math.PI / 2, scale: 0.9, swatchId: 'default' },
-      { typeId: 'red_mailbox', x: 1.45, y: 2.68, z: -1.15, rotY: -0.4, scale: 0.62, swatchId: 'crimson' },
-      // Mid-level Raised Platform (y = 0.72, x: -3.6..0.5, z: -3.3..-0.5)
-      { typeId: 'mahogany_wardrobe', x: -0.45, y: 0.72, z: -2.6, rotY: 0, scale: 0.96, swatchId: 'default' },
-      { typeId: 'plaid_desk', x: -1.95, y: 0.72, z: -2.4, rotY: 0.12, scale: 0.9, swatchId: 'crimson' },
-      { typeId: 'dining_chair', x: -1.95, y: 0.72, z: -1.55, rotY: Math.PI, scale: 0.88, swatchId: 'cream' },
-      // Lower Living Lounge (y = 0)
-      { typeId: 'xmas_tree_grand', x: 0.25, y: 0, z: -1.45, rotY: 0.2, scale: 1.05, swatchId: 'default' },
-      { typeId: 'gift_stack', x: 0.65, y: 0, z: 0.15, rotY: 0.4, scale: 0.92, swatchId: 'default' },
-      { typeId: 'teddy_bear', x: 1.15, y: 0, z: -0.35, rotY: -0.35, scale: 0.85, swatchId: 'default' },
-      { typeId: 'sleeping_white_cat', x: 0.1, y: 0, z: 0.72, rotY: 0.6, scale: 0.95, swatchId: 'default' },
-      { typeId: 'cream_stone_fireplace', x: 2.85, y: 0, z: -0.25, rotY: -Math.PI / 2, scale: 0.98, swatchId: 'cream' },
-      { typeId: 'yellow_floor_lamp', x: 3.15, y: 0, z: 1.25, rotY: -0.5, scale: 0.98, swatchId: 'default' },
-      { typeId: 'nordic_rug', x: 1.45, y: 0.01, z: 1.45, rotY: 0, scale: 0.95, swatchId: 'default' },
-      { typeId: 'plaid_sofa', x: 2.15, y: 0, z: 1.95, rotY: -Math.PI / 2 - 0.12, scale: 0.95, swatchId: 'crimson' },
+      // Floor 2 Attic Loft (y = FLOOR2_Y = 3.85)
+      { typeId: 'loft_plaid_bed', x: 2.15, y: 3.85, z: -1.75, rotY: -Math.PI / 2, scale: 0.94, swatchId: 'crimson' },
+      { typeId: 'nightstand', x: 2.55, y: 3.85, z: -0.45, rotY: -Math.PI / 2, scale: 0.92, swatchId: 'default' },
+      { typeId: 'red_mailbox', x: 1.05, y: 3.85, z: -2.25, rotY: 0.35, scale: 0.68, swatchId: 'crimson' },
+      { typeId: 'corgi_pup', x: 0.55, y: 3.85, z: 0.65, rotY: 0.4, scale: 1.0, swatchId: 'default' },
+      { typeId: 'xmas_tree_mini', x: 2.55, y: 4.46, z: -0.45, rotY: 0, scale: 0.78, swatchId: 'default' },
+      // Floor 1 Mid-level Raised Platform (y = 0.72)
+      { typeId: 'mahogany_wardrobe', x: -0.55, y: 0.72, z: -2.6, rotY: 0, scale: 0.94, swatchId: 'default' },
+      { typeId: 'plaid_desk', x: -1.95, y: 0.72, z: -2.4, rotY: 0.12, scale: 0.88, swatchId: 'crimson' },
+      { typeId: 'dining_chair', x: -1.95, y: 0.72, z: -1.55, rotY: Math.PI, scale: 0.86, swatchId: 'cream' },
+      // Floor 1 Living Lounge (y = 0)
+      { typeId: 'xmas_tree_grand', x: 0.25, y: 0, z: -1.25, rotY: 0.2, scale: 1.04, swatchId: 'default' },
+      { typeId: 'gift_stack', x: 0.75, y: 0, z: 0.18, rotY: 0.4, scale: 0.92, swatchId: 'default' },
+      { typeId: 'teddy_bear', x: 1.25, y: 0, z: -0.35, rotY: -0.35, scale: 0.85, swatchId: 'default' },
+      { typeId: 'sleeping_white_cat', x: 0.05, y: 0, z: 0.72, rotY: 0.6, scale: 0.95, swatchId: 'default' },
+      { typeId: 'cream_stone_fireplace', x: 2.85, y: 0, z: -0.25, rotY: -Math.PI / 2, scale: 0.96, swatchId: 'cream' },
+      { typeId: 'yellow_floor_lamp', x: 3.15, y: 0, z: 1.35, rotY: -0.5, scale: 0.98, swatchId: 'default' },
+      { typeId: 'nordic_rug', x: 1.45, y: 0.01, z: 1.55, rotY: 0, scale: 0.94, swatchId: 'default' },
+      { typeId: 'plaid_sofa', x: 2.15, y: 0, z: 1.98, rotY: -Math.PI / 2 - 0.12, scale: 0.94, swatchId: 'crimson' },
       { typeId: 'wood_coffee_table', x: 0.82, y: 0, z: 1.88, rotY: 0.1, scale: 0.94, swatchId: 'default' },
-      { typeId: 'hanging_wreath_lamp', x: -1.35, y: 0, z: 0.72, rotY: 0.6, scale: 0.95, swatchId: 'default' }
+      { typeId: 'hanging_wreath_lamp', x: -1.35, y: 0, z: 0.85, rotY: 0.6, scale: 0.94, swatchId: 'default' }
     ]
   },
   {
     id: 'glass_winter_garden',
     name: '雪林全景玻璃花房',
     icon: '🌿',
-    desc: '通透玻璃墙与冰晶天光，泡浴缸赏窗外漫天冬雪',
-    shape: 'glass_conservatory',
-    wallMat: 'glass_panoramic',
-    floorMat: 'carrara_marble',
+    desc: '通透玻璃墙与玻璃顶阳光二楼，泡浴缸赏窗外漫天冬雪',
+    floors: 2,
+    floor1Shape: 'square_glass',
+    floor2Shape: 'glass_conservatory',
+    floor1WallMat: 'glass_panoramic',
+    floor1FloorMat: 'carrara_marble',
+    floor2WallMat: 'glass_panoramic',
+    floor2FloorMat: 'herringbone_oak',
     windowStyle: 'frameless_glass',
     curtainStyle: 'sheer_white',
     lightingMood: 'snow_daylight',
     items: [
-      { typeId: 'canopy_bed', x: -1.9, y: 0, z: -1.7, rotY: 0.25, scale: 0.95, swatchId: 'cream' },
+      { typeId: 'canopy_bed', x: 1.45, y: 3.85, z: -1.25, rotY: 0, scale: 0.92, swatchId: 'cream' },
+      { typeId: 'telescope', x: -0.95, y: 3.85, z: -1.9, rotY: 0.4, scale: 0.95, swatchId: 'default' },
+      { typeId: 'monstera_plant', x: 2.65, y: 3.85, z: 1.5, rotY: 0, scale: 0.95, swatchId: 'default' },
       { typeId: 'clawfoot_tub', x: 2.15, y: 0, z: -1.9, rotY: -0.45, scale: 0.98, swatchId: 'cream' },
-      { typeId: 'cloud_sofa', x: -1.75, y: 0, z: 1.35, rotY: 0.6, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'marble_bistro_table', x: 0.35, y: 0, z: 1.2, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'dining_chair', x: 1.12, y: 0, z: 1.25, rotY: -Math.PI / 2, scale: 0.95, swatchId: 'cream' },
+      { typeId: 'cloud_sofa', x: -1.25, y: 0, z: 1.35, rotY: 0.6, scale: 0.94, swatchId: 'cream' },
+      { typeId: 'marble_bistro_table', x: 0.55, y: 0, z: 1.25, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'dining_chair', x: 1.32, y: 0, z: 1.25, rotY: -Math.PI / 2, scale: 0.95, swatchId: 'cream' },
       { typeId: 'espressa_bar', x: 2.25, y: 0, z: 1.55, rotY: -Math.PI / 2, scale: 0.92, swatchId: 'iceblue' },
       { typeId: 'xmas_tree_grand', x: 0.1, y: 0, z: -2.25, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'fiddle_fig', x: -3.05, y: 0, z: -2.6, rotY: 0.4, scale: 1.0, swatchId: 'default' },
-      { typeId: 'monstera_plant', x: 3.05, y: 0, z: 2.5, rotY: -0.3, scale: 1.0, swatchId: 'default' },
+      { typeId: 'fiddle_fig', x: -2.45, y: 0, z: -2.4, rotY: 0.4, scale: 1.0, swatchId: 'default' },
       { typeId: 'sheepskin_rug', x: 2.0, y: 0.01, z: -0.75, rotY: 0.3, scale: 1.0, swatchId: 'default' },
-      { typeId: 'crystal_chandelier', x: 0, y: 3.2, z: -0.1, rotY: 0, scale: 1.05, swatchId: 'default' }
+      { typeId: 'crystal_chandelier', x: 0.2, y: 2.85, z: -0.1, rotY: 0, scale: 1.0, swatchId: 'default' }
     ]
   },
   {
     id: 'french_cream_salon',
-    name: '法式奶油宫廷沙龙',
+    name: '法式奶油双层官邸',
     icon: '🏰',
-    desc: '奶油护墙石膏线配爵士白雕花壁炉与钢琴沙龙',
-    shape: 'rectangle_suite',
-    wallMat: 'french_cream',
-    floorMat: 'herringbone_oak',
+    desc: '1F长方形壁炉钢琴沙龙 + 2F八角星空观景寝殿（上下异形）',
+    floors: 2,
+    floor1Shape: 'rectangle',
+    floor2Shape: 'octagon_tower',
+    floor1WallMat: 'french_cream',
+    floor1FloorMat: 'herringbone_oak',
+    floor2WallMat: 'dusty_rose',
+    floor2FloorMat: 'carrara_marble',
     windowStyle: 'gold_baroque',
     curtainStyle: 'crimson_velvet',
     lightingMood: 'pink_sunset',
     items: [
-      { typeId: 'marble_fireplace', x: 0, y: 0, z: -2.55, rotY: 0, scale: 1.06, swatchId: 'cream' },
-      { typeId: 'upright_piano', x: -2.65, y: 0, z: -1.9, rotY: 0.45, scale: 0.96, swatchId: 'walnut' },
-      { typeId: 'persian_rug', x: 0, y: 0.01, z: 0.6, rotY: 0, scale: 1.05, swatchId: 'default' },
-      { typeId: 'shell_loveseat', x: -1.45, y: 0, z: 0.75, rotY: 0.65, scale: 1.0, swatchId: 'blush' },
-      { typeId: 'wingback_chair', x: 1.48, y: 0, z: 0.68, rotY: -0.65, scale: 0.96, swatchId: 'crimson' },
-      { typeId: 'marble_bistro_table', x: 0, y: 0, z: 0.85, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'cake_stand', x: 0, y: 0.81, z: 0.85, rotY: 0, scale: 0.95, swatchId: 'blush' },
-      { typeId: 'vanity_table', x: 2.7, y: 0, z: -1.95, rotY: -0.5, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'xmas_tree_grand', x: -2.85, y: 0, z: 1.75, rotY: 0.35, scale: 0.98, swatchId: 'default' },
-      { typeId: 'crystal_chandelier', x: 0, y: 3.15, z: 0.2, rotY: 0, scale: 1.1, swatchId: 'gold' }
+      { typeId: 'canopy_bed', x: 0.45, y: 3.85, z: -1.4, rotY: 0, scale: 0.92, swatchId: 'blush' },
+      { typeId: 'vanity_table', x: 2.4, y: 3.85, z: -0.35, rotY: -Math.PI / 2, scale: 0.9, swatchId: 'cream' },
+      { typeId: 'snow_bunny', x: -1.25, y: 3.85, z: 0.65, rotY: 0.3, scale: 1.0, swatchId: 'default' },
+      { typeId: 'marble_fireplace', x: 0.25, y: 0, z: -2.55, rotY: 0, scale: 1.02, swatchId: 'cream' },
+      { typeId: 'upright_piano', x: -1.95, y: 0, z: -1.95, rotY: 0.35, scale: 0.92, swatchId: 'walnut' },
+      { typeId: 'persian_rug', x: 0.25, y: 0.01, z: 0.6, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'shell_loveseat', x: -1.15, y: 0, z: 0.75, rotY: 0.65, scale: 0.98, swatchId: 'blush' },
+      { typeId: 'wingback_chair', x: 1.65, y: 0, z: 0.68, rotY: -0.65, scale: 0.96, swatchId: 'crimson' },
+      { typeId: 'marble_bistro_table', x: 0.25, y: 0, z: 0.85, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'cake_stand', x: 0.25, y: 0.81, z: 0.85, rotY: 0, scale: 0.95, swatchId: 'blush' },
+      { typeId: 'xmas_tree_grand', x: 2.75, y: 0, z: -1.85, rotY: -0.35, scale: 0.96, swatchId: 'default' },
+      { typeId: 'crystal_chandelier', x: 0.25, y: 2.85, z: 0.1, rotY: 0, scale: 1.0, swatchId: 'gold' }
     ]
   },
   {
     id: 'nordic_aframe_retreat',
-    name: '北欧原木三角木屋',
+    name: '北欧方底三角阁楼屋',
     icon: '⛺',
-    desc: '经典大斜角A字木屋，铸铁壁炉加复古小红冰箱',
-    shape: 'triangle_aframe',
-    wallMat: 'wood_slat',
-    floorMat: 'dark_walnut_plank',
+    desc: '1F经典原木火炉客厅 + 2F三角形A字尖顶木屋卧室',
+    floors: 2,
+    floor1Shape: 'rectangle',
+    floor2Shape: 'triangle_aframe',
+    floor1WallMat: 'wood_slat',
+    floor1FloorMat: 'dark_walnut_plank',
+    floor2WallMat: 'wood_slat',
+    floor2FloorMat: 'wool_carpet',
     windowStyle: 'black_iron_loft',
     curtainStyle: 'garland',
     lightingMood: 'candle_hearth',
     items: [
-      { typeId: 'cast_iron_stove', x: 0, y: 0, z: -2.1, rotY: 0, scale: 1.05, swatchId: 'default' },
-      { typeId: 'nordic_bed', x: 0, y: 2.55, z: -1.75, rotY: 0, scale: 0.88, swatchId: 'cream' },
-      { typeId: 'rocking_chair', x: -1.55, y: 0, z: 0.55, rotY: 0.65, scale: 0.98, swatchId: 'cream' },
-      { typeId: 'retro_red_fridge', x: 2.3, y: 0, z: -1.2, rotY: -0.5, scale: 0.95, swatchId: 'crimson' },
-      { typeId: 'cat_tree', x: -2.25, y: 0, z: -1.2, rotY: 0.35, scale: 0.95, swatchId: 'cream' },
-      { typeId: 'ginger_cat', x: -0.65, y: 0, z: 0.45, rotY: 0.4, scale: 1.0, swatchId: 'default' },
-      { typeId: 'akari_lamp', x: 1.75, y: 0, z: 0.95, rotY: 0, scale: 1.0, swatchId: 'default' },
-      { typeId: 'xmas_tree_grand', x: 1.9, y: 0, z: -2.15, rotY: 0, scale: 0.92, swatchId: 'default' },
-      { typeId: 'nordic_rug', x: 0, y: 0.01, z: 0.75, rotY: 0, scale: 0.92, swatchId: 'default' }
+      { typeId: 'nordic_bed', x: 0.45, y: 3.85, z: -1.4, rotY: 0, scale: 0.9, swatchId: 'cream' },
+      { typeId: 'cat_tree', x: -1.45, y: 3.85, z: -1.2, rotY: 0.35, scale: 0.9, swatchId: 'cream' },
+      { typeId: 'cast_iron_stove', x: 0.2, y: 0, z: -2.25, rotY: 0, scale: 1.05, swatchId: 'default' },
+      { typeId: 'rocking_chair', x: -1.35, y: 0, z: 0.65, rotY: 0.65, scale: 0.96, swatchId: 'cream' },
+      { typeId: 'retro_red_fridge', x: 2.45, y: 0, z: -1.5, rotY: -0.5, scale: 0.95, swatchId: 'crimson' },
+      { typeId: 'ginger_cat', x: -0.45, y: 0, z: 0.45, rotY: 0.4, scale: 1.0, swatchId: 'default' },
+      { typeId: 'akari_lamp', x: 1.85, y: 0, z: 0.95, rotY: 0, scale: 1.0, swatchId: 'default' },
+      { typeId: 'xmas_tree_grand', x: 1.95, y: 0, z: -2.25, rotY: 0, scale: 0.92, swatchId: 'default' },
+      { typeId: 'nordic_rug', x: 0.2, y: 0.01, z: 0.75, rotY: 0, scale: 0.92, swatchId: 'default' }
     ]
   }
 ];
 
 export const DECORATABLE_HOUSES = [
-  { id: 'winter_roof_suite', name: '🏔️ 冬景暖意屋顶套间（推荐）', templateId: 'winter_treehouse_ref' },
-  { id: 'cozy_cabin', name: '🔥 温暖圣诞木屋主套间', shape: 'attic_loft', wallMat: 'crimson_star', floorMat: 'diamond_parquet', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
-  { id: 'gingerbread_house', name: '🍪 姜饼屋甜梦套房', shape: 'rectangle_suite', wallMat: 'dusty_rose', floorMat: 'vintage_mosaic', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
-  { id: 'grand_budapest', name: '🏨 布达佩斯大饭店总统套房', shape: 'rectangle_suite', wallMat: 'dusty_rose', floorMat: 'checkerboard', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
-  { id: 'blue_chateau', name: '🏰 法式粉蓝顶巴洛克公馆', shape: 'octagon_tower', wallMat: 'french_cream', floorMat: 'carrara_marble', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
-  { id: 'aframe_chalet', name: '⛺ 玻璃三角 A 字圣诞木屋', shape: 'triangle_aframe', wallMat: 'wood_slat', floorMat: 'dark_walnut_plank', windowStyle: 'black_iron_loft', curtainStyle: 'garland', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
-  { id: 'glasshouse_cafe', name: '🌿 森林玻璃花房咖啡屋', shape: 'glass_conservatory', wallMat: 'glass_panoramic', floorMat: 'herringbone_oak', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
-  { id: 'snowdrop_gothic', name: '⛪ 雪落哥特白砖尖塔小屋', shape: 'octagon_tower', wallMat: 'cloud_terrazzo', floorMat: 'carrara_marble', windowStyle: 'arched_cathedral', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
-  { id: 'autumn_porch', name: '🍂 暖秋柿子树门廊小屋', shape: 'l_shape_duplex', wallMat: 'warm_brick', floorMat: 'warm_terracotta', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
-  { id: 'french_pergola', name: '🌸 法式木格花架露台公馆', shape: 'glass_conservatory', wallMat: 'vintage_floral', floorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'glass_winter_garden' },
-  { id: 'magic_coffee', name: '☕ 复古深木魔法咖啡馆', shape: 'l_shape_duplex', wallMat: 'dark_walnut', floorMat: 'dark_walnut_plank', windowStyle: 'black_iron_loft', curtainStyle: 'forest_velvet', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
-  { id: 'flower_truck', name: '💐 蓝白露台花艺咖啡屋', shape: 'glass_conservatory', wallMat: 'sage_stripe', floorMat: 'vintage_mosaic', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
-  { id: 'madam_malkins', name: '👗 摩金夫人魔法裁缝屋', shape: 'octagon_tower', wallMat: 'forest_wainscot', floorMat: 'dark_walnut_plank', windowStyle: 'rose_stained', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
-  { id: 'owl_emporium', name: '🦉 咿啦猫头鹰邮递阁', shape: 'attic_loft', wallMat: 'dark_walnut', floorMat: 'diamond_parquet', windowStyle: 'arched_cathedral', curtainStyle: 'crimson_velvet', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
-  { id: 'magical_menagerie', name: '🐾 神奇动物森林小屋', shape: 'triangle_aframe', wallMat: 'forest_wainscot', floorMat: 'herringbone_oak', windowStyle: 'shoji_wood', curtainStyle: 'garland', lightingMood: 'snow_daylight', templateId: 'nordic_aframe_retreat' },
-  { id: 'glass_rotunda', name: '🤍 白色玻璃穹顶花园厅', shape: 'octagon_tower', wallMat: 'glass_panoramic', floorMat: 'carrara_marble', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
-  { id: 'bookshop_loft', name: '📚 梦想书店顶层阅览室', shape: 'l_shape_duplex', wallMat: 'dark_walnut', floorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'crimson_velvet', lightingMood: 'candle_hearth', templateId: 'winter_treehouse_ref' },
-  { id: 'bakery_loft', name: '🥐 巴黎烘焙坊楼上香颂阁', shape: 'rectangle_suite', wallMat: 'french_cream', floorMat: 'checkerboard', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
-  { id: 'clock_tower_suite', name: '🕰️ 慕尼黑钟楼星空观景台', shape: 'octagon_tower', wallMat: 'starry_navy', floorMat: 'ice_glass_floor', windowStyle: 'frosted_snow', curtainStyle: 'none', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' },
-  { id: 'seaside_villa', name: '🌊 山后观海雪林玻璃墅', shape: 'glass_conservatory', wallMat: 'glass_panoramic', floorMat: 'cream_microcement', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' }
+  { id: 'winter_roof_suite', name: '🏔️ 冬景暖意双层树屋套间（推荐）', templateId: 'winter_treehouse_ref' },
+  { id: 'cozy_cabin', name: '🔥 温暖圣诞木屋主套间', floors: 2, floor1Shape: 'attic_platform', floor2Shape: 'attic_loft', floor1WallMat: 'crimson_star', floor1FloorMat: 'diamond_parquet', floor2WallMat: 'wood_slat', floor2FloorMat: 'dark_walnut_plank', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
+  { id: 'gingerbread_house', name: '🍪 姜饼屋甜梦套房', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'terrace_balcony', floor1WallMat: 'dusty_rose', floor1FloorMat: 'vintage_mosaic', floor2WallMat: 'vintage_floral', floor2FloorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
+  { id: 'grand_budapest', name: '🏨 布达佩斯大饭店总统套房', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'octagon_tower', floor1WallMat: 'dusty_rose', floor1FloorMat: 'checkerboard', floor2WallMat: 'french_cream', floor2FloorMat: 'carrara_marble', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
+  { id: 'blue_chateau', name: '🏰 法式粉蓝顶巴洛克公馆', floors: 2, floor1Shape: 'octagon', floor2Shape: 'octagon_tower', floor1WallMat: 'french_cream', floor1FloorMat: 'carrara_marble', floor2WallMat: 'starry_navy', floor2FloorMat: 'herringbone_oak', windowStyle: 'gold_baroque', curtainStyle: 'crimson_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
+  { id: 'aframe_chalet', name: '⛺ 玻璃三角 A 字圣诞木屋', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'triangle_aframe', floor1WallMat: 'wood_slat', floor1FloorMat: 'dark_walnut_plank', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'wool_carpet', windowStyle: 'black_iron_loft', curtainStyle: 'garland', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
+  { id: 'glasshouse_cafe', name: '🌿 森林玻璃花房咖啡屋', floors: 2, floor1Shape: 'square_glass', floor2Shape: 'glass_conservatory', floor1WallMat: 'glass_panoramic', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'carrara_marble', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
+  { id: 'snowdrop_gothic', name: '⛪ 雪落哥特白砖尖塔小屋', floors: 2, floor1Shape: 'octagon', floor2Shape: 'triangle_aframe', floor1WallMat: 'cloud_terrazzo', floor1FloorMat: 'carrara_marble', floor2WallMat: 'crimson_star', floor2FloorMat: 'dark_walnut_plank', windowStyle: 'arched_cathedral', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
+  { id: 'autumn_porch', name: '🍂 暖秋柿子树门廊小屋', floors: 2, floor1Shape: 'l_shape', floor2Shape: 'terrace_balcony', floor1WallMat: 'warm_brick', floor1FloorMat: 'warm_terracotta', floor2WallMat: 'wood_slat', floor2FloorMat: 'diamond_parquet', windowStyle: 'french_wood', curtainStyle: 'garland', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
+  { id: 'french_pergola', name: '🌸 法式木格花架露台公馆', floors: 1, floor1Shape: 'square_glass', floor2Shape: 'terrace_balcony', floor1WallMat: 'vintage_floral', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'vintage_floral', floor2FloorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'glass_winter_garden' },
+  { id: 'magic_coffee', name: '☕ 复古深木魔法咖啡馆', floors: 2, floor1Shape: 'l_shape', floor2Shape: 'attic_loft', floor1WallMat: 'dark_walnut', floor1FloorMat: 'dark_walnut_plank', floor2WallMat: 'forest_wainscot', floor2FloorMat: 'diamond_parquet', windowStyle: 'black_iron_loft', curtainStyle: 'forest_velvet', lightingMood: 'candle_hearth', templateId: 'nordic_aframe_retreat' },
+  { id: 'flower_truck', name: '💐 蓝白露台花艺咖啡屋', floors: 1, floor1Shape: 'square_glass', floor2Shape: 'glass_conservatory', floor1WallMat: 'sage_stripe', floor1FloorMat: 'vintage_mosaic', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'herringbone_oak', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
+  { id: 'madam_malkins', name: '👗 摩金夫人魔法裁缝屋', floors: 2, floor1Shape: 'octagon', floor2Shape: 'rectangle_suite', floor1WallMat: 'forest_wainscot', floor1FloorMat: 'dark_walnut_plank', floor2WallMat: 'starry_navy', floor2FloorMat: 'wool_carpet', windowStyle: 'rose_stained', curtainStyle: 'forest_velvet', lightingMood: 'aurora_night', templateId: 'french_cream_salon' },
+  { id: 'owl_emporium', name: '🦉 咿啦猫头鹰邮递阁', floors: 2, floor1Shape: 'attic_platform', floor2Shape: 'octagon_tower', floor1WallMat: 'dark_walnut', floor1FloorMat: 'diamond_parquet', floor2WallMat: 'crimson_star', floor2FloorMat: 'dark_walnut_plank', windowStyle: 'arched_cathedral', curtainStyle: 'crimson_velvet', lightingMood: 'warm_twilight', templateId: 'winter_treehouse_ref' },
+  { id: 'magical_menagerie', name: '🐾 神奇动物森林小屋', floors: 1, floor1Shape: 'triangle_aframe', floor2Shape: 'triangle_aframe', floor1WallMat: 'forest_wainscot', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'wood_slat', floor2FloorMat: 'wool_carpet', windowStyle: 'shoji_wood', curtainStyle: 'garland', lightingMood: 'snow_daylight', templateId: 'nordic_aframe_retreat' },
+  { id: 'glass_rotunda', name: '🤍 白色玻璃穹顶花园厅', floors: 2, floor1Shape: 'octagon', floor2Shape: 'glass_conservatory', floor1WallMat: 'glass_panoramic', floor1FloorMat: 'carrara_marble', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'carrara_marble', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'snow_daylight', templateId: 'glass_winter_garden' },
+  { id: 'bookshop_loft', name: '📚 梦想书店顶层阅览室', floors: 2, floor1Shape: 'l_shape', floor2Shape: 'attic_loft', floor1WallMat: 'dark_walnut', floor1FloorMat: 'herringbone_oak', floor2WallMat: 'wood_slat', floor2FloorMat: 'diamond_parquet', windowStyle: 'french_wood', curtainStyle: 'crimson_velvet', lightingMood: 'candle_hearth', templateId: 'winter_treehouse_ref' },
+  { id: 'bakery_loft', name: '🥐 巴黎烘焙坊楼上香颂阁', floors: 2, floor1Shape: 'rectangle', floor2Shape: 'terrace_balcony', floor1WallMat: 'french_cream', floor1FloorMat: 'checkerboard', floor2WallMat: 'vintage_floral', floor2FloorMat: 'herringbone_oak', windowStyle: 'french_wood', curtainStyle: 'sheer_white', lightingMood: 'pink_sunset', templateId: 'french_cream_salon' },
+  { id: 'clock_tower_suite', name: '🕰️ 慕尼黑钟楼星空观景台', floors: 2, floor1Shape: 'octagon', floor2Shape: 'glass_conservatory', floor1WallMat: 'starry_navy', floor1FloorMat: 'ice_glass_floor', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'ice_glass_floor', windowStyle: 'frosted_snow', curtainStyle: 'none', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' },
+  { id: 'seaside_villa', name: '🌊 山后观海雪林玻璃墅', floors: 2, floor1Shape: 'square_glass', floor2Shape: 'terrace_balcony', floor1WallMat: 'glass_panoramic', floor1FloorMat: 'cream_microcement', floor2WallMat: 'glass_panoramic', floor2FloorMat: 'herringbone_oak', windowStyle: 'frameless_glass', curtainStyle: 'sheer_white', lightingMood: 'aurora_night', templateId: 'glass_winter_garden' }
 ];
