@@ -24,6 +24,7 @@ import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createParisianBakery } from './parisianBakery.js?v=202612170220';
 import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612170255';
 import { createManorInterior } from './manorInterior.js?v=202612170310';
+import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170415';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
@@ -216,7 +217,8 @@ const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
       !niceCreamShop.isOpen() &&
       !parisianBakery.isOpen() &&
       !aFrameCabin.isOpen() &&
-      !manorInterior.isOpen()
+      !manorInterior.isOpen() &&
+      !houseDecorator.isOpen()
     ) {
       playSoftWindBellChime();
     }
@@ -2027,6 +2029,20 @@ if (btnEnterManor) {
   });
 }
 
+const houseDecorator = createHouseDecoratorStudio({
+  clientToNdc,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
+const btnEnterDecorator = document.getElementById('btn-enter-decorator');
+if (btnEnterDecorator) {
+  btnEnterDecorator.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    houseDecorator.open();
+  });
+}
+
 // =========================================================================
 // STAR-SHAPED COLLAPSIBLE DOCK + PURE ENJOYMENT MODE + PHOTO CAMERA + LANDSCAPE
 // =========================================================================
@@ -2874,6 +2890,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !parisianBakery.isOpen() &&
     !aFrameCabin.isOpen() &&
     !manorInterior.isOpen() &&
+    !houseDecorator.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
@@ -2965,6 +2982,7 @@ renderer.domElement.addEventListener('click', (e) => {
     parisianBakery.isOpen() ||
     aFrameCabin.isOpen() ||
     manorInterior.isOpen() ||
+    houseDecorator.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
     christmasPostcards.isOpen() ||
@@ -3170,7 +3188,8 @@ function handleDoubleAction(clientX, clientY) {
     niceCreamShop.isOpen() ||
     parisianBakery.isOpen() ||
     aFrameCabin.isOpen() ||
-    manorInterior.isOpen()
+    manorInterior.isOpen() ||
+    houseDecorator.isOpen()
   ) {
     return;
   }
@@ -3264,6 +3283,10 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'electricCinema') {
     playMagicChime();
     electricCinema.open();
+    return;
+  }
+
+  if (meta.type === 'decorToast' && houseDecorator.openHouseByKeyword(meta.message || meta.label || '')) {
     return;
   }
 
@@ -3427,6 +3450,7 @@ function handleViewportResize() {
   parisianBakery.resize();
   aFrameCabin.resize();
   manorInterior.resize();
+  houseDecorator.resize();
   paddingtonBookshop.resize();
   electricCinema.resize();
   christmasPostcards.resize();
@@ -3525,6 +3549,10 @@ function animate(nowTs) {
     manorInterior.render(renderer, dt, elapsed);
     return;
   }
+  if (houseDecorator.isOpen()) {
+    houseDecorator.render(renderer, dt, elapsed);
+    return;
+  }
   if (paddingtonBookshop.isOpen()) {
     paddingtonBookshop.render(renderer, dt, elapsed);
     return;
@@ -3589,6 +3617,7 @@ function animate(nowTs) {
     !parisianBakery.isOpen() &&
     !aFrameCabin.isOpen() &&
     !manorInterior.isOpen() &&
+    !houseDecorator.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&

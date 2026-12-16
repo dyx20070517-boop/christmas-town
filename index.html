@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612170330" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612170415" />
   <script type="importmap">
     {
       "imports": {
@@ -146,6 +146,7 @@
       <button id="btn-enter-bakery" class="nav-pill" type="button" title="进入巴黎烘焙坊，体验搅拌塑形、烘焙甜品与意式拉花咖啡小游戏">🥐 面包房</button>
       <button id="btn-enter-aframe" class="nav-pill" type="button" title="进入两层复古圣诞三角木屋内部（一楼草莓蛋糕餐桌/粉沙发/红冰箱、二楼阁楼与门廊小熊）">⛺ 三角木屋</button>
       <button id="btn-enter-manor" class="nav-pill" type="button" title="进入两层英式贵族庄园，欣赏百年老壁炉并沿红毯大楼梯走上二楼摄政套房">🏰 贵族庄园</button>
+      <button id="btn-enter-decorator" class="nav-pill" type="button" title="全屋自由装修工坊：自由修改小镇每一套房子的房型、墙体玻璃/木质/壁纸/地面/窗户与 72+ 3D 家具">🏡 全屋装修</button>
       <button id="btn-enter-bookshop" class="nav-pill" type="button" title="进入梦想书店，长按书架翻开《帕丁顿熊 1–3》伦敦立体书">📚 梦想书店</button>
       <button id="btn-enter-cinema" class="nav-pill" type="button" title="进入复古 Electric 红丝绒影院，支持片库管理与双击银幕放映">🎬 复古影院</button>
       <button id="btn-ride-coaster" class="nav-pill" type="button" title="第一视角坐上小镇外圈圣诞过山车，穿行发光星光拱门隧道">🎢 坐过山车</button>
@@ -1320,6 +1321,114 @@
     <div class="mn-hint-pill">拖拽环顾四周 · WASD 自由漫步 · 点击「沿楼梯走上二楼」顺红毯步入二层 · 点击壁炉可添柴旺火</div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612170330"></script>
+  <!-- Full-House 3D Interior Decorator Studio Overlay (`全屋自由装修工坊`) -->
+  <section id="decorator-overlay" class="decorator-overlay" hidden aria-label="童话圣诞小镇全屋自由装修工坊">
+    <div class="dec-top-bar">
+      <div class="dec-brand">
+        <span>🏡 全屋装修</span>
+        <select id="dec-house-select" class="dec-house-select" aria-label="选择要装修的房子"></select>
+      </div>
+      <div class="dec-views">
+        <button type="button" class="dec-view-btn active" data-dec-view="isometric">🏠 等轴全景</button>
+        <button type="button" class="dec-view-btn" data-dec-view="lounge">🛋️ 一楼近景</button>
+        <button type="button" class="dec-view-btn" data-dec-view="loft">🛏️ 阁楼特写</button>
+        <button id="btn-dec-enclose" type="button" class="dec-btn-pill">🏠 封闭四面墙体</button>
+      </div>
+      <div class="dec-actions">
+        <button id="btn-dec-drawer-toggle" type="button" class="dec-btn-pill">▶ 收起面板</button>
+        <button id="btn-dec-undo" type="button" class="dec-btn-pill">↩️ 撤销</button>
+        <button id="btn-dec-save" type="button" class="dec-btn-pill primary">💾 保存</button>
+        <button id="btn-dec-close" type="button" class="dec-btn-pill danger">✕ 返回小镇</button>
+      </div>
+    </div>
+
+    <aside id="dec-drawer" class="dec-drawer" aria-label="装修目录与房型材质面板">
+      <div class="dec-drawer-tabs">
+        <button type="button" class="dec-tab-btn is-active" data-dec-tab="furniture">🛋️ 家具 (72)</button>
+        <button type="button" class="dec-tab-btn" data-dec-tab="shell">🏗️ 房型材质</button>
+        <button type="button" class="dec-tab-btn" data-dec-tab="templates">✨ 样板间</button>
+      </div>
+
+      <!-- Tab 1: Furniture Catalog -->
+      <div class="dec-tab-pane is-active" data-dec-pane="furniture">
+        <input id="dec-search-input" class="dec-search-input" type="search" placeholder="🔍 搜索家具/床/壁炉/浴缸/猫..." />
+        <div id="dec-cat-chips" class="dec-cat-chips"></div>
+        <div id="dec-item-grid" class="dec-item-grid"></div>
+      </div>
+
+      <!-- Tab 2: Room Shape, Walls, Floors, Windows, Curtains, Mood -->
+      <div class="dec-tab-pane" data-dec-pane="shell">
+        <div class="dec-sec-title">🏠 切换房型（支持三角顶 / 长方形 / 玻璃房 / 阁楼）</div>
+        <div id="dec-shapes-grid" class="dec-mat-grid"></div>
+
+        <div class="dec-sec-title">🧱 墙体与壁纸材质（含透明落地玻璃 / 原木 / 砖石）</div>
+        <div id="dec-walls-grid" class="dec-mat-grid"></div>
+
+        <div class="dec-sec-title">🪵 地面与瓷砖材质（含菱形拼花 / 大理石 / 冰晶玻璃）</div>
+        <div id="dec-floors-grid" class="dec-mat-grid"></div>
+
+        <div class="dec-sec-title">🪟 窗户造型与玻璃材质</div>
+        <div id="dec-windows-grid" class="dec-mat-grid"></div>
+
+        <div class="dec-sec-title">🎀 窗帘与圣诞花环装饰</div>
+        <div id="dec-curtains-grid" class="dec-mat-grid"></div>
+
+        <div class="dec-sec-title">🌤️ 室内外天色与光影氛围</div>
+        <div id="dec-moods-grid" class="dec-mat-grid"></div>
+      </div>
+
+      <!-- Tab 3: Starter Templates & Quick Actions -->
+      <div class="dec-tab-pane" data-dec-pane="templates">
+        <div class="dec-sec-title">✨ 一键套用精装冬景样板间</div>
+        <div id="dec-templates-grid" class="dec-templates-grid"></div>
+        <div class="dec-tpl-actions">
+          <button id="btn-dec-clear" type="button" class="dec-btn-pill full">🧹 清空本屋家具</button>
+          <button id="btn-dec-reset" type="button" class="dec-btn-pill full">🔄 恢复本屋默认装修</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Floating Bottom Selected Furniture Inspector -->
+    <aside id="dec-inspector" class="dec-inspector" hidden aria-label="已选家具调整面板">
+      <div class="dec-ins-row top">
+        <span id="dec-ins-title" class="dec-ins-title">🪑 家具</span>
+        <div class="dec-level-row">
+          <button type="button" class="dec-level-btn" data-dec-level-y="0">地面</button>
+          <button type="button" class="dec-level-btn" data-dec-level-y="0.72">地台</button>
+          <button type="button" class="dec-level-btn" data-dec-level-y="0.80">桌面</button>
+          <button type="button" class="dec-level-btn" data-dec-level-y="2.68">阁楼</button>
+        </div>
+        <div class="dec-ins-actions">
+          <button id="btn-dec-rot-left" type="button" class="dec-mini-btn">↺ -45°</button>
+          <button id="btn-dec-rot-right" type="button" class="dec-mini-btn">↻ +45°</button>
+          <button id="btn-dec-dup" type="button" class="dec-mini-btn">📋 复制</button>
+          <button id="btn-dec-del" type="button" class="dec-mini-btn danger">🗑️ 删除</button>
+          <button id="btn-dec-ins-done" type="button" class="dec-mini-btn">完成</button>
+        </div>
+      </div>
+      <div class="dec-ins-row sliders">
+        <label class="dec-slider-grp">
+          <span>高度 Y</span>
+          <input id="dec-ins-y" type="range" min="0" max="3.8" step="0.02" value="0" />
+          <em id="dec-ins-y-val">0.00m</em>
+        </label>
+        <label class="dec-slider-grp">
+          <span>旋转</span>
+          <input id="dec-ins-rot" type="range" min="0" max="355" step="5" value="0" />
+          <em id="dec-ins-rot-val">0°</em>
+        </label>
+        <label class="dec-slider-grp">
+          <span>大小</span>
+          <input id="dec-ins-scale" type="range" min="0.5" max="1.8" step="0.05" value="1" />
+          <em id="dec-ins-scale-val">1.00x</em>
+        </label>
+        <div id="dec-ins-swatches" class="dec-ins-swatches" aria-label="家具换色板"></div>
+      </div>
+    </aside>
+
+    <div class="dec-hint-pill">左键拖拽家具移动 · 拖拽空白 360° 旋转视角 · 滚轮缩放 · 右侧自由换房型/玻璃墙/72款3D家具（按屋自动保存）</div>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612170415"></script>
 </body>
 </html>
