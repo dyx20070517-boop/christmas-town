@@ -21,6 +21,7 @@ import { createSkiJumpGame } from './skiJumpGame.js?v=202612150110';
 import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
+import { createParisianBakery } from './parisianBakery.js?v=202612170200';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
@@ -210,7 +211,8 @@ const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
       !skiJumpGame.isOpen() &&
       !underwaterWorld.isOpen() &&
       !typewriterTown.isOpen() &&
-      !niceCreamShop.isOpen()
+      !niceCreamShop.isOpen() &&
+      !parisianBakery.isOpen()
     ) {
       playSoftWindBellChime();
     }
@@ -1980,6 +1982,19 @@ const niceCreamShop = createNiceCreamShop({
   onShowToast: showToast
 });
 
+const parisianBakery = createParisianBakery({
+  onPlayChime: (k) => (k === 'sparkle' ? playGoldenBurstSound() : playMagicChime()),
+  onShowToast: showToast
+});
+
+const btnEnterBakery = document.getElementById('btn-enter-bakery');
+if (btnEnterBakery) {
+  btnEnterBakery.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    parisianBakery.open();
+  });
+}
+
 // =========================================================================
 // STAR-SHAPED COLLAPSIBLE DOCK + PURE ENJOYMENT MODE + PHOTO CAMERA + LANDSCAPE
 // =========================================================================
@@ -2824,6 +2839,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
     !niceCreamShop.isOpen() &&
+    !parisianBakery.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
@@ -2912,6 +2928,7 @@ renderer.domElement.addEventListener('click', (e) => {
     underwaterWorld.isOpen() ||
     typewriterTown.isOpen() ||
     niceCreamShop.isOpen() ||
+    parisianBakery.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
     christmasPostcards.isOpen() ||
@@ -3073,6 +3090,10 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'niceCreamShop':
       showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店体验老爹冰淇淋店制作玩法！', 4800);
       break;
+    case 'parisianBakery':
+      playMagicChime();
+      showToast('🥐 【双击】巴黎烘焙坊建筑（或点顶栏「🥐 面包房」），进店搅拌塑形烘焙甜品并做拉花拿铁！', 4800);
+      break;
     case 'townAirship':
       showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);
       break;
@@ -3102,7 +3123,8 @@ function handleDoubleAction(clientX, clientY) {
     skiJumpGame.isOpen() ||
     underwaterWorld.isOpen() ||
     typewriterTown.isOpen() ||
-    niceCreamShop.isOpen()
+    niceCreamShop.isOpen() ||
+    parisianBakery.isOpen()
   ) {
     return;
   }
@@ -3166,6 +3188,12 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'niceCreamShop') {
     playMagicChime();
     niceCreamShop.open();
+    return;
+  }
+
+  if (meta.type === 'parisianBakery') {
+    playMagicChime();
+    parisianBakery.open();
     return;
   }
 
@@ -3338,6 +3366,7 @@ function handleViewportResize() {
   skiJumpGame.resize();
   underwaterWorld.resize();
   niceCreamShop.resize();
+  parisianBakery.resize();
   paddingtonBookshop.resize();
   electricCinema.resize();
   christmasPostcards.resize();
@@ -3424,6 +3453,10 @@ function animate(nowTs) {
     niceCreamShop.render(renderer, dt, elapsed);
     return;
   }
+  if (parisianBakery.isOpen()) {
+    parisianBakery.render(renderer, dt, elapsed);
+    return;
+  }
   if (paddingtonBookshop.isOpen()) {
     paddingtonBookshop.render(renderer, dt, elapsed);
     return;
@@ -3485,6 +3518,7 @@ function animate(nowTs) {
     !underwaterWorld.isOpen() &&
     !typewriterTown.isOpen() &&
     !niceCreamShop.isOpen() &&
+    !parisianBakery.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&

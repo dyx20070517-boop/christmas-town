@@ -397,8 +397,9 @@ export function createParisianBoulangerie(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '🥐 巴黎烘焙坊（Parisian Boulangerie）：精雕法式石柱、内凹暖光面包橱窗与复古白色小自行车！'
+    type: 'parisianBakery',
+    label: '🥐 巴黎烘焙坊（双击进店烘焙甜品与拉花咖啡！）',
+    message: '🥐 巴黎烘焙坊（Parisian Boulangerie）：【双击】进店体验 3D 烘焙工坊与意式拉花咖啡机！'
   });
 
   return { w, mesh: m };

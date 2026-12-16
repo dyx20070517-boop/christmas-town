@@ -5190,3 +5190,242 @@ body.subworld-active .builder-fab {
   color: #776c60;
   padding: 12px 4px;
 }
+
+/* ========================================================================= */
+/* PARISIAN BAKERY & ESPRESSA CAFÉ 3D MINI-GAME OVERLAY                      */
+/* ========================================================================= */
+.bakery-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+  color: #2c1e14;
+  font-family: 'Nunito', 'Noto Sans SC', system-ui, sans-serif;
+}
+
+.bakery-overlay.is-open {
+  pointer-events: auto;
+}
+
+.bk-top-bar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bk-brand {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(54, 34, 21, 0.88);
+  color: #fff2d6;
+  font-size: 13.5px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 224, 158, 0.35);
+  box-shadow: 0 8px 20px rgba(24, 14, 8, 0.35);
+}
+
+.bk-stations,
+.bk-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bk-station-btn,
+.bk-btn-pill,
+.bk-stat-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid rgba(82, 54, 34, 0.25);
+  background: rgba(255, 249, 238, 0.94);
+  color: #3a2618;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(28, 17, 10, 0.2);
+}
+
+.bk-station-btn.active {
+  background: #4e2f1b;
+  color: #ffe9b8;
+  border-color: #ffd37a;
+}
+
+.bk-btn-pill.warm {
+  background: linear-gradient(135deg, #f3cd6e, #d79634);
+  color: #2f1b0c;
+  border-color: rgba(145, 92, 20, 0.45);
+}
+
+.bk-btn-pill.danger {
+  background: #8c2329;
+  color: #fff5f5;
+  border-color: rgba(255, 195, 195, 0.4);
+}
+
+.bk-order-card {
+  position: absolute;
+  left: 16px;
+  bottom: 18px;
+  width: min(295px, 42vw);
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 249, 239, 0.94);
+  border: 1px solid rgba(112, 74, 42, 0.25);
+  box-shadow: 0 12px 28px rgba(26, 16, 10, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bk-order-cust {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #462a16;
+}
+
+.bk-order-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bk-ord-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #f0e4d1;
+  color: #5d3f28;
+}
+
+.bk-ord-pill.done {
+  background: #d8edd7;
+  color: #23592c;
+}
+
+.bk-order-reward {
+  font-size: 12px;
+  font-weight: 700;
+  color: #965d18;
+}
+
+.bk-workbench {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  width: min(460px, 54vw);
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 249, 239, 0.95);
+  border: 1px solid rgba(112, 74, 42, 0.26);
+  box-shadow: 0 14px 34px rgba(26, 16, 10, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bk-recipe-list {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.bk-recipe-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid rgba(98, 64, 38, 0.22);
+  background: #f6ecdb;
+  color: #462d1b;
+  cursor: pointer;
+}
+
+.bk-recipe-chip.active {
+  background: #4e2f1b;
+  color: #ffe9b8;
+  border-color: #d69d40;
+}
+
+.bk-workbench-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #3f2614;
+}
+
+.bk-step-hint {
+  font-size: 11.5px;
+  color: #6b4e38;
+  margin-bottom: 6px;
+}
+
+.bk-ing-row,
+.bk-btn-grid {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.bk-ing-btn {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(112, 74, 42, 0.28);
+  background: #fff;
+  color: #432b19;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bk-ing-btn.added {
+  background: #dff0dc;
+  border-color: #4e8c54;
+  color: #1f5527;
+}
+
+.bk-action-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: 1px solid rgba(112, 74, 42, 0.28);
+  background: #efe3d0;
+  color: #4a311e;
+  cursor: pointer;
+}
+
+.bk-action-btn.primary {
+  background: linear-gradient(135deg, #c76f28, #9c4716);
+  color: #fff8eb;
+  border-color: rgba(255, 224, 165, 0.45);
+}
+
+.bk-action-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.bk-progress-wrap {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: #e3d5bf;
+  overflow: hidden;
+  border: 1px solid rgba(112, 74, 42, 0.25);
+}
+
+.bk-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f3be53, #d8621c);
+  transition: width 0.08s linear;
+}
