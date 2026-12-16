@@ -484,7 +484,7 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
       const schemes = [{ id: 'default', name: '原版默认设计', builtin: true, data: defCfg }];
       let activeId = 'default';
 
-      // Auto-migrate any v1 custom design from previous version so user work is NEVER lost!
+      // Auto-migrate any v1 custom design from previous version into schemes list so user work is NEVER lost!
       try {
         const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
         if (rawV1) {
@@ -496,7 +496,6 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
               builtin: false,
               data: normalizeHouseConfig(parsedV1[houseId], houseId)
             });
-            activeId = 'migrated_v1';
           }
         }
       } catch {
@@ -925,20 +924,22 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
       sL.rotation.z = slopeAng;
       roomShellGroup.add(sL);
 
-      if (enclosedRender || isUpperFloor) {
+      if (enclosedRender) {
         const sR = new THREE.Mesh(boxGeoWithScaledUV(slopeLen, 0.18, D, 3.4), wallMat);
         sR.position.set(W / 4, yBase + ridgeH / 2, 0);
         sR.rotation.z = -slopeAng;
         roomShellGroup.add(sR);
 
-        const sSnowL = new THREE.Mesh(createRoundedBoxGeo(slopeLen + 0.3, 0.14, D + 0.3, 0.05), snowMatLocal);
-        sSnowL.position.set(-W / 4 - 0.08, yBase + ridgeH / 2 + 0.14, 0);
-        sSnowL.rotation.z = slopeAng;
         const sSnowR = new THREE.Mesh(createRoundedBoxGeo(slopeLen + 0.3, 0.14, D + 0.3, 0.05), snowMatLocal);
         sSnowR.position.set(W / 4 + 0.08, yBase + ridgeH / 2 + 0.14, 0);
         sSnowR.rotation.z = -slopeAng;
-        roomShellGroup.add(sSnowL, sSnowR);
+        roomShellGroup.add(sSnowR);
       }
+
+      const sSnowL = new THREE.Mesh(createRoundedBoxGeo(slopeLen + 0.3, 0.14, D + 0.3, 0.05), snowMatLocal);
+      sSnowL.position.set(-W / 4 - 0.08, yBase + ridgeH / 2 + 0.14, 0);
+      sSnowL.rotation.z = slopeAng;
+      roomShellGroup.add(sSnowL);
 
       // Back Triangular Wall WITH REAL WINDOW CUTOUT (left & right lower flank + gable above)
       addWallWithCutoutWindows({
@@ -1106,9 +1107,12 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
         leftSnow.position.set(-1.99, yBase + height + 1.0, -1.35);
         leftSnow.rotation.z = 0.52;
 
-        const rightSlope = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.18, 4.45), shingleMat);
-        rightSlope.position.set(2.15, yBase + height + 0.85, -1.35);
-        rightSlope.rotation.z = -0.52;
+        if (enclosedRender) {
+          const rightSlope = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.18, 4.45), shingleMat);
+          rightSlope.position.set(2.15, yBase + height + 0.85, -1.35);
+          rightSlope.rotation.z = -0.52;
+          roomShellGroup.add(rightSlope);
+        }
 
         const skylightPane = new THREE.Mesh(
           new THREE.PlaneGeometry(2.15, 2.05),
@@ -1140,7 +1144,7 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
         const chimCap = new THREE.Mesh(createRoundedBoxGeo(1.12, 0.2, 1.12, 0.04), snowMatLocal);
         chimCap.position.set(3.25, yBase + height + 2.42, -2.55);
 
-        roomShellGroup.add(leftSlope, leftSnow, rightSlope, skyFrame, skylightPane, chimney, chimCap);
+        roomShellGroup.add(leftSlope, leftSnow, skyFrame, skylightPane, chimney, chimCap);
         addGarlandStrip(roomShellGroup, new THREE.Vector3(-4.1, yBase + height, 0.85), new THREE.Vector3(0.08, yBase + height + 2.0, 0.85));
         addGarlandStrip(roomShellGroup, new THREE.Vector3(0.08, yBase + height + 2.0, 0.85), new THREE.Vector3(4.25, yBase + height, 0.85));
       } else if (shapeId === 'glass_conservatory' || shapeId === 'square_glass') {
@@ -1623,14 +1627,14 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
   // ------------------------------------------------------------------------
   function spawnRoamAvatar(avatarId) {
     if (roamAvatar) {
-      decScene.remove(roamAvatar.group);
+      decScene.remove(roamAvatar.root);
     }
     roamAvatarId = avatarId || 'fox';
     roamAvatar = createPlayableAvatar(roamAvatarId);
-    roamAvatar.group.scale.setScalar(0.95);
-    roamAvatar.group.position.copy(roamPos);
-    roamAvatar.group.rotation.y = roamYaw;
-    decScene.add(roamAvatar.group);
+    roamAvatar.root.scale.setScalar(0.95);
+    roamAvatar.root.position.copy(roamPos);
+    roamAvatar.root.rotation.y = roamYaw;
+    decScene.add(roamAvatar.root);
     roamAvatarStrip?.querySelectorAll('.dec-roam-av-btn').forEach((b) => {
       b.classList.toggle('is-active', b.dataset.decRoamAv === roamAvatarId);
     });
@@ -1695,7 +1699,7 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
     if (studioMode !== 'roam') return;
     studioMode = 'edit';
     if (roamAvatar) {
-      decScene.remove(roamAvatar.group);
+      decScene.remove(roamAvatar.root);
       roamAvatar = null;
     }
     if (drawerEl) drawerEl.hidden = false;
@@ -1827,8 +1831,8 @@ export function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToa
         roamPos.y = THREE.MathUtils.lerp(roamPos.y, groundY, Math.min(1, stepDt * 16));
       }
 
-      roamAvatar.group.position.copy(roamPos);
-      roamAvatar.group.rotation.y = roamYaw;
+      roamAvatar.root.position.copy(roamPos);
+      roamAvatar.root.rotation.y = roamYaw;
       roamPoseState.speedNorm = mag > 0.05 ? Math.min(1, mag) : 0;
       roamPoseState.isRunning = roamRunning && mag > 0.1;
       roamPoseState.onGround = roamOnGround;
