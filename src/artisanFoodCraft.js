@@ -233,9 +233,9 @@ export function createSpongeCrumbMaps() {
   }
 
   const pack = {
-    map: finishTex(cMap, { color: true, rx: 2, ry: 1 }),
-    bumpMap: finishTex(cBump, { rx: 2, ry: 1 }),
-    roughnessMap: finishTex(cRough, { rx: 2, ry: 1 })
+    map: finishTex(cMap, { color: true, rx: 4, ry: 1.8 }),
+    bumpMap: finishTex(cBump, { rx: 4, ry: 1.8 }),
+    roughnessMap: finishTex(cRough, { rx: 4, ry: 1.8 })
   };
   _texCache.set(key, pack);
   return pack;
@@ -561,8 +561,9 @@ export function createStarTipSpiralGeometry({
       const b = (i + 1) * row + j;
       const c = (i + 1) * row + (j + 1);
       const d = i * row + (j + 1);
-      indices.push(a, b, d);
-      indices.push(b, c, d);
+      // Outward-facing CCW winding so whipped cream ridges catch warm softbox light!
+      indices.push(a, d, b);
+      indices.push(b, d, c);
     }
   }
 
@@ -1018,8 +1019,10 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
       g.add(knot);
     }
   } else if (shape === 'ispahan') {
-    const botShell = new THREE.Mesh(new THREE.SphereGeometry(0.56, 36, 14, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), bakeMat);
-    botShell.scale.y = 0.40; botShell.position.y = 0.22;
+    const botShell = new THREE.Mesh(new THREE.CylinderGeometry(0.555, 0.50, 0.14, 36), bakeMat);
+    botShell.position.y = 0.15;
+    const botRound = new THREE.Mesh(new THREE.SphereGeometry(0.555, 36, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), bakeMat);
+    botRound.scale.y = 0.28; botRound.position.y = 0.10;
     const botFoot = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.026, 10, 40), bakeMat);
     botFoot.rotation.x = Math.PI / 2; botFoot.position.y = 0.21;
     // Ruffled airy porous pied foot dots
@@ -1038,7 +1041,7 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
     core.position.y = 0.33;
     const topShell = new THREE.Mesh(createOrganicPuffGeometry(0.56, 36, 18, 0.44, 0.016), bakeMat);
     topShell.position.y = 0.48;
-    g.add(botShell, botFoot, core, topShell);
+    g.add(botRound, botShell, botFoot, core, topShell);
 
     if (includeGlaze) {
       // Ring of 10 plump ruby raspberries peeking visibly between the macaron shells!
@@ -1229,33 +1232,35 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.96, 30), wafMat);
     cone.rotation.x = Math.PI;
     cone.position.y = 0.48;
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.21, 0.34, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.9, side: THREE.DoubleSide }));
-    collar.position.y = 0.36;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.165, 0.30, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.9, side: THREE.DoubleSide }));
+    collar.position.y = 0.40;
     g.add(cone, collar);
 
-    const petGeo = createCuppedPetalGeometry(0.28, 0.30, 0.08);
+    const petGeo = createCuppedPetalGeometry(0.28, 0.29, 0.075);
     const gelMat = gelatoMat.clone();
     gelMat.side = THREE.DoubleSide;
     gelMat.roughness = 0.26;
-    // Inner bud + 5 middle cupped petals + 8 flared outer petals!
+    // Inner creamy base dome sealing the waffle cone + blooming rose ABOVE the rim (zero clip!)
+    const baseDome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 14), gelMat);
+    baseDome.scale.y = 0.52; baseDome.position.y = 0.94;
     const bud = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), gelMat);
-    bud.scale.y = 1.25; bud.position.y = 0.98;
-    g.add(bud);
+    bud.scale.y = 1.25; bud.position.y = 1.12;
+    g.add(baseDome, bud);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       const p = new THREE.Mesh(petGeo, gelMat);
-      p.position.set(Math.cos(a) * 0.16, 0.90, Math.sin(a) * 0.16);
+      p.position.set(Math.cos(a) * 0.15, 0.99, Math.sin(a) * 0.15);
       p.rotation.y = -a + Math.PI / 2;
-      p.rotation.x = 0.28;
+      p.rotation.x = 0.26;
       g.add(p);
     }
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.3;
       const p = new THREE.Mesh(petGeo, gelMat);
-      p.scale.setScalar(1.16);
-      p.position.set(Math.cos(a) * 0.28, 0.85, Math.sin(a) * 0.28);
+      p.scale.setScalar(1.12);
+      p.position.set(Math.cos(a) * 0.26, 0.97, Math.sin(a) * 0.26);
       p.rotation.y = -a + Math.PI / 2;
-      p.rotation.x = 0.56;
+      p.rotation.x = 0.52;
       g.add(p);
     }
   } else {

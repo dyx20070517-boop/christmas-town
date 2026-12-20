@@ -12,7 +12,7 @@ import {
   getContainerTopY,
   buildArtisanRecipeMesh,
   buildArtisanOrnamentMesh
-} from './artisanFoodCraft.js?v=202612210800';
+} from './artisanFoodCraft.js?v=202612210830';
 
 const CREATIONS_KEY = 'christmas_town_artisan_creations_v1';
 
