@@ -12,7 +12,7 @@ import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612202100';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080135';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612210500';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
 import { createCoasterBuilder } from './coasterBuilder.js?v=202612210000';
@@ -23,6 +23,7 @@ import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createParisianBakery } from './parisianBakery.js?v=202612170220';
+import { createArtisanPatisserieStudio } from './artisanPatisserieStudio.js?v=202612210500';
 import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612170255';
 import { createManorInterior } from './manorInterior.js?v=202612210330';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
@@ -217,6 +218,7 @@ const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
       !typewriterTown.isOpen() &&
       !niceCreamShop.isOpen() &&
       !parisianBakery.isOpen() &&
+      !artisanStudio.isOpen() &&
       !aFrameCabin.isOpen() &&
       !manorInterior.isOpen() &&
       !houseDecorator.isOpen()
@@ -2014,6 +2016,23 @@ if (btnEnterBakery) {
   });
 }
 
+const artisanStudio = createArtisanPatisserieStudio({
+  clientToNdc,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast,
+  onOpenDecorator: (kw) => {
+    houseDecorator.openHouseByKeyword(kw || '布达佩斯大饭店');
+  }
+});
+
+const btnEnterArtisan = document.getElementById('btn-enter-artisan');
+if (btnEnterArtisan) {
+  btnEnterArtisan.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    artisanStudio.open('patisserie');
+  });
+}
+
 const aFrameCabin = createAFrameCabinInterior({
   clientToNdc,
   onPlayChime: playMagicChime,
@@ -3006,6 +3025,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !niceCreamShop.isOpen() &&
     !parisianBakery.isOpen() &&
     !aFrameCabin.isOpen() &&
+    !artisanStudio.isOpen() &&
     !manorInterior.isOpen() &&
     !houseDecorator.isOpen() &&
     !paddingtonBookshop.isOpen() &&
@@ -3106,6 +3126,7 @@ renderer.domElement.addEventListener('click', (e) => {
     aFrameCabin.isOpen() ||
     manorInterior.isOpen() ||
     houseDecorator.isOpen() ||
+    artisanStudio.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
     christmasPostcards.isOpen() ||
@@ -3271,6 +3292,10 @@ renderer.domElement.addEventListener('click', (e) => {
       playMagicChime();
       showToast('🥐 【双击】巴黎烘焙坊建筑（或点顶栏「🥐 面包房」），进店搅拌塑形烘焙甜品并做拉花拿铁！', 4800);
       break;
+    case 'artisanCulinary':
+      playMagicChime();
+      showToast(meta.message || '🍰 【双击】进店体验名店甜品/下午茶/咖啡/冰淇淋 3D 真实制作工坊！', 4800);
+      break;
     case 'aFrameCabin':
       playMagicChime();
       showToast('⛺ 【双击】圣诞三角木屋（或点顶栏「⛺ 三角木屋」），进入两层复古微缩木屋内部！', 4800);
@@ -3320,7 +3345,8 @@ function handleDoubleAction(clientX, clientY) {
     parisianBakery.isOpen() ||
     aFrameCabin.isOpen() ||
     manorInterior.isOpen() ||
-    houseDecorator.isOpen()
+    houseDecorator.isOpen() ||
+    artisanStudio.isOpen()
   ) {
     return;
   }
@@ -3390,6 +3416,12 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'parisianBakery') {
     playMagicChime();
     parisianBakery.open();
+    return;
+  }
+
+  if (meta.type === 'artisanCulinary') {
+    playMagicChime();
+    artisanStudio.open(meta.venue || 'patisserie', meta.houseKeyword || null);
     return;
   }
 
@@ -3588,6 +3620,7 @@ function handleViewportResize() {
   parisianBakery.resize();
   aFrameCabin.resize();
   manorInterior.resize();
+  artisanStudio.resize();
   houseDecorator.resize();
   paddingtonBookshop.resize();
   electricCinema.resize();
@@ -3679,6 +3712,10 @@ function animate(nowTs) {
     parisianBakery.render(renderer, dt, elapsed);
     return;
   }
+  if (artisanStudio.isOpen()) {
+    artisanStudio.render(renderer, dt, elapsed);
+    return;
+  }
   if (aFrameCabin.isOpen()) {
     aFrameCabin.render(renderer, dt, elapsed);
     return;
@@ -3754,6 +3791,7 @@ function animate(nowTs) {
     !niceCreamShop.isOpen() &&
     !parisianBakery.isOpen() &&
     !aFrameCabin.isOpen() &&
+    !artisanStudio.isOpen() &&
     !manorInterior.isOpen() &&
     !houseDecorator.isOpen() &&
     !paddingtonBookshop.isOpen() &&

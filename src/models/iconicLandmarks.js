@@ -295,8 +295,11 @@ export function createGrandBudapestHotel(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '🏨 布达佩斯大饭店（Grand Budapest Hotel）：倒角樱花粉立面、真内凹拱窗阵列与对称双穹顶尖塔！'
+    type: 'artisanCulinary',
+    venue: 'patisserie',
+    houseKeyword: '布达佩斯大饭店',
+    label: '🎀 布达佩斯大饭店 · Mendl’s 甜品工坊（双击体验搅拌奶油、透视烤箱变色与逐件裱花！）',
+    message: '🏨 布达佩斯大饭店（Mendl’s 甜品殿堂）：【双击】进入 3D 甜品工坊，亲手制作《修女泡芙塔》《伊斯法罕》与《圣多诺黑》！'
   });
 
   return { w, mesh: m };
@@ -1088,8 +1091,11 @@ export function createGlassDomeGardenPavilion(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '⛲ 白色玻璃穹顶花园凉亭：大理石立柱、镂空玻璃穹顶、红砖旋转阶梯与蔚蓝庭院喷泉！'
+    type: 'artisanCulinary',
+    venue: 'teasalon',
+    houseKeyword: '白色玻璃穹顶花园凉亭',
+    label: '🫖 玻璃穹顶花园茶亭 · Fortnum & Mason 下午茶工坊（双击亲手烘焙司康与蛋糕！）',
+    message: '⛲ 白色玻璃穹顶花园凉亭：【双击】进入英式下午茶沙龙，实时观察司康/蛋糕烘烤上色并逐件摆盘！'
   });
 
   return { w, mesh: m };
@@ -1188,8 +1194,11 @@ export function createFrenchPergolaTerrace(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '🌿 法式木格花架露台咖啡庭院：老橡木花架、垂瀑白丁香、古典石柱与暖灯茶座！'
+    type: 'artisanCulinary',
+    venue: 'teasalon',
+    houseKeyword: '法式木格花架露台',
+    label: '🫖 法式花架露台茶座 · 英式下午茶工坊（双击烘焙司康、维多利亚蛋糕与可露丽！）',
+    message: '🌿 法式木格花架露台咖啡庭院：【双击】体验英式皇家下午茶 3D 真实烘焙工坊！'
   });
 
   return { w, mesh: m };
@@ -1282,8 +1291,11 @@ export function createMinModGlasshouseCafe(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '🌱 森林玻璃花房咖啡屋（Min Mod）：顶层墨绿铁艺玻璃温室、山坡石阶与绿荫大树！'
+    type: 'artisanCulinary',
+    venue: 'coffee',
+    houseKeyword: '森林玻璃花房咖啡屋',
+    label: '☕ 森林玻璃花房 · Blue Bottle / % Arabica 咖啡吧（双击萃取浓缩与打发云朵奶盖！）',
+    message: '🌱 森林玻璃花房咖啡屋：【双击】进入精品咖啡吧，体验浓缩萃取、电动打发彩色奶盖与装饰！'
   });
 
   return { w, mesh: m };
@@ -1445,8 +1457,11 @@ export function createMagicCoffeeShop(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '☕ 魔法咖啡馆（MAGIC COFFEE）：深胡桃木复古门面、红白法式双门与暖光落地玻璃咖啡窗！'
+    type: 'artisanCulinary',
+    venue: 'coffee',
+    houseKeyword: '魔法咖啡馆',
+    label: '☕ 魔法咖啡馆 · 精品现萃咖啡吧（双击体验现萃、选色打发奶盖与逐件摆饰！）',
+    message: '☕ 魔法咖啡馆（MAGIC COFFEE）：【双击】进入精品咖啡吧亲手制作云朵拿铁与圣诞雪顶摩卡！'
   });
 
   return { w, mesh: m };
@@ -1620,8 +1635,11 @@ export function createBlueRoofFrenchChateau(haloTexture) {
   }
 
   tagInteractive(m, {
-    type: 'decorToast',
-    message: '🏰 法式粉蓝顶巴洛克宫廷公馆：天蓝瓦片曼萨德屋顶、雕花金门廊与八角穹顶塔楼！'
+    type: 'artisanCulinary',
+    venue: 'gelato',
+    houseKeyword: '巴洛克宫廷公馆',
+    label: '🍦 粉蓝顶公馆 · Amorino 意式玫瑰花瓣冰淇淋坊（双击亲手一瓣一瓣抹花瓣甜筒！）',
+    message: '🏰 法式粉蓝顶巴洛克宫廷公馆：【双击】进入意式冰淇淋坊，亲手一瓣一瓣抹出多色玫瑰甜筒！'
   });
 
   return { w, mesh: m };

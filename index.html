@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612210330" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612210500" />
   <script type="importmap">
     {
       "imports": {
@@ -144,6 +144,7 @@
       <button class="nav-pill" data-world="cabin">🔥 温暖小屋</button>
       <button id="btn-enter-nicecream" class="nav-pill" type="button" title="进入 NICE CREAM 蓝调圣诞冰淇淋店体验老爹冰淇淋制作">🍦 冰淇淋店</button>
       <button id="btn-enter-bakery" class="nav-pill" type="button" title="进入巴黎烘焙坊，体验搅拌塑形、烘焙甜品与意式拉花咖啡小游戏">🥐 面包房</button>
+      <button id="btn-enter-artisan" class="nav-pill" type="button" title="名店甜品/英式下午茶/精品咖啡/意式花瓣冰淇淋 3D 真实制作工坊（电动搅拌器、透视烤箱上色、逐件摆放装饰）">🍰 名店工坊</button>
       <button id="btn-enter-aframe" class="nav-pill" type="button" title="进入两层复古圣诞三角木屋内部（一楼草莓蛋糕餐桌/粉沙发/红冰箱、二楼阁楼与门廊小熊）">⛺ 三角木屋</button>
       <button id="btn-enter-manor" class="nav-pill" type="button" title="进入两层英式贵族庄园，欣赏百年老壁炉并沿红毯大楼梯走上二楼摄政套房">🏰 贵族庄园</button>
       <button id="btn-goto-manor-garden" class="nav-pill" type="button" title="飞往巴洛克庄园喷泉两侧，种植并采摘草莓与玫瑰做甜点">🍓 庄园花圃</button>
@@ -1634,6 +1635,43 @@
     <div class="dec-hint-pill">编辑模式支持拖拽移动/一二层异形房型/方案另存；点击顶部「🚶 第三人称去逛」即可亲自走进自己装修的家！</div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612210330"></script>
+  <!-- 4-Venue World-Famous 3D Artisan Patisserie / Afternoon Tea / Café / Gelato Studio -->
+  <section id="artisan-overlay" class="artisan-overlay" hidden aria-label="名店甜品下午茶咖啡冰淇淋真实制作工坊">
+    <div class="art-top-bar">
+      <div class="art-brand">
+        <span id="art-venue-title">Mendl's & 巴黎 Pierre Hermé / Ladurée 甜品殿堂</span>
+      </div>
+      <div class="art-venues">
+        <button type="button" class="art-venue-btn active" data-art-venue="patisserie">🎀 巴黎甜品</button>
+        <button type="button" class="art-venue-btn" data-art-venue="teasalon">🫖 英式下午茶</button>
+        <button type="button" class="art-venue-btn" data-art-venue="coffee">☕ 精品咖啡</button>
+        <button type="button" class="art-venue-btn" data-art-venue="gelato">🍦 意式花瓣冰</button>
+      </div>
+      <div class="art-top-actions">
+        <button id="btn-art-decorate-house" type="button" class="art-btn-pill">🎨 自由装修此屋</button>
+        <button id="btn-art-close" type="button" class="art-btn-pill danger">✕ 返回小镇</button>
+      </div>
+    </div>
+
+    <div class="art-stage-bar">
+      <button type="button" class="art-stage-pill active" data-art-stage="mix">1. 选色搅拌奶油</button>
+      <button type="button" class="art-stage-pill" data-art-stage="bake">2. 透视烘烤 / 萃取</button>
+      <button type="button" class="art-stage-pill" data-art-stage="decorate">3. 逐件摆放装饰</button>
+      <button type="button" class="art-stage-pill" data-art-stage="showcase">4. 成品展示 (<span id="art-collection-count">0</span>)</button>
+    </div>
+
+    <aside id="art-panel" class="art-panel">
+      <div class="art-section-label">本店招牌食谱</div>
+      <div id="art-recipes" class="art-recipes"></div>
+
+      <div class="art-section-label" style="margin-top:8px;">奶油 / 冰淇淋 / 裱花颜色</div>
+      <div id="art-cream-swatches" class="art-swatches"></div>
+
+      <div class="art-divider"></div>
+      <div id="art-stage-body" class="art-stage-body"></div>
+    </aside>
+  </section>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612210500"></script>
 </body>
 </html>
