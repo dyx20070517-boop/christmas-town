@@ -82,6 +82,7 @@ export function createCoasterBuilder({
   const btnReset = document.getElementById('cst-reset');
   const modeBtns = Array.from(document.querySelectorAll('.cst-mode-btn'));
   const mtnBtns = Array.from(document.querySelectorAll('.cst-mtn-btn'));
+  const presetBtns = Array.from(document.querySelectorAll('.cst-preset-btn'));
   const sliderTunnel = document.getElementById('cst-tunnel-radius');
   const valTunnel = document.getElementById('cst-tunnel-radius-val');
   const sliderSpacing = document.getElementById('cst-support-spacing');
@@ -154,6 +155,9 @@ export function createCoasterBuilder({
     mtnBtns.forEach((b) => {
       b.classList.toggle('active', b.dataset.cstMtn === cfg.mountainMode);
     });
+    presetBtns.forEach((b) => {
+      b.classList.toggle('active', b.dataset.cstPreset === cfg.preset);
+    });
     modeBtns.forEach((b) => {
       b.classList.toggle('active', b.dataset.cstMode === mode);
     });
@@ -189,8 +193,9 @@ export function createCoasterBuilder({
     }
 
     if (statusEl) {
+      const pName = cfg.preset === 'crimsonComet' ? '绯红彗星3D' : '抱抱龙冲天赛车';
       const mtnLabel = cfg.mountainMode === 'tunnel' ? `穿山打洞(${tel.tunnelCount}段)` : '越过山顶';
-      statusEl.textContent = `节点 ${cfg.nodes.length} · 全长 ${tel.trackLengthM}m · 柱距 ${cfg.supportSpacingM.toFixed(1)}m · ${mtnLabel}`;
+      statusEl.textContent = `${pName} · 节点${cfg.nodes.length} · 全长${tel.trackLengthM}m · ${mtnLabel}`;
     }
     rebuildMarkers();
   }
@@ -446,6 +451,26 @@ export function createCoasterBuilder({
       setMode(m === mode && m !== 'view' ? 'view' : m);
     });
   });
+  presetBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      const pk = b.dataset.cstPreset;
+      if (christmasCoaster.getPreset() === pk) return;
+      pushUndo();
+      christmasCoaster.setPreset(pk, { dispatch: true });
+      selectedNodeIdx = 0;
+      syncUIFromConfig();
+      const topBtn = document.getElementById('btn-coaster-preset');
+      if (topBtn) {
+        topBtn.textContent = pk === 'crimsonComet' ? '🔁 切换：抱抱龙冲天赛车' : '🔁 切换：绯红彗星3D';
+      }
+      showToast?.(
+        pk === 'crimsonComet'
+          ? '☄️ 已切换为《绯红彗星 · 极速3D过山车》（红钢轨 + 白立柱 + 360°大回环 + 彩虹霓虹隧道）！'
+          : '🦕 已切换为《抱抱龙冲天赛车（大人版）· 圣诞联名版》（橙宽轨 + 紫大回环 + 太空火箭穹顶 + GO弹射拱门）！',
+        3400
+      );
+    });
+  });
   mtnBtns.forEach((b) => {
     b.addEventListener('click', () => {
       const mtn = b.dataset.cstMtn;
@@ -661,6 +686,7 @@ export function createCoasterBuilder({
     handlePointerMove,
     handlePointerUp,
     saveNow: () => christmasCoaster.saveConfigNow(),
-    getMode: () => mode
+    getMode: () => mode,
+    refreshUI: () => syncUIFromConfig()
   };
 }

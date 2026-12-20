@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612202300" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612210000" />
   <script type="importmap">
     {
       "imports": {
@@ -149,7 +149,8 @@
       <button id="btn-enter-decorator" class="nav-pill" type="button" title="全屋自由装修工坊：自由修改小镇每一套房子的房型、墙体玻璃/木质/壁纸/地面/窗户与 72+ 3D 家具">🏡 全屋装修</button>
       <button id="btn-enter-bookshop" class="nav-pill" type="button" title="进入梦想书店，长按书架翻开《帕丁顿熊 1–3》伦敦立体书">📚 梦想书店</button>
       <button id="btn-enter-cinema" class="nav-pill" type="button" title="进入复古 Electric 红丝绒影院，支持片库管理与双击银幕放映">🎬 复古影院</button>
-      <button id="btn-ride-coaster" class="nav-pill" type="button" title="第一视角坐上小镇外圈圣诞过山车，穿行发光星光拱门隧道">🎢 坐过山车</button>
+      <button id="btn-ride-coaster" class="nav-pill" type="button" title="第一视角坐上双主题圣诞过山车，体验360°垂直大回环与穿山隧道">🎢 坐过山车</button>
+      <button id="btn-coaster-preset" class="nav-pill" type="button" title="一键在「抱抱龙冲天赛车（圣诞版）」与「绯红彗星 · 极速3D过山车」间切换">🔁 切换：绯红彗星3D</button>
       <button id="btn-board-airship" class="nav-pill" type="button" title="第一视角坐上小镇上空飞艇，用摇杆操控飞行轨迹俯瞰全镇与教堂">🎈 坐飞艇</button>
       <button class="nav-pill" data-world="carolStage">📖 故事舞台</button>
       <button class="nav-pill" data-world="snowGlobe">🔮 水晶球世界</button>
@@ -470,7 +471,13 @@
       </div>
     </div>
     <div class="builder-panel-body">
-      <div id="cst-status" class="cst-status-pill">节点 0 · 全长 0m · 柱距 12.5m</div>
+      <div id="cst-status" class="cst-status-pill">抱抱龙冲天赛车 · 节点 0 · 全长 0m</div>
+
+      <div class="bld-section-label">双主题过山车一键切换</div>
+      <div class="cst-grid-2" style="margin-bottom:8px;">
+        <button type="button" class="bld-action-btn cst-preset-btn active" data-cst-preset="rexRacer">🦕 抱抱龙冲天赛车</button>
+        <button type="button" class="bld-action-btn cst-preset-btn" data-cst-preset="crimsonComet">☄️ 绯红彗星3D</button>
+      </div>
 
       <div class="bld-section-label">操作模式（再点已选可自由转视角）</div>
       <div class="cst-grid-2">
@@ -1185,6 +1192,7 @@
     <div class="coaster-top-bar">
       <div class="coaster-badge">🎢 圣诞过山车 · 第一视角乘坐（拖拽画面可自由转头俯瞰下方小镇与小车）</div>
       <div class="coaster-actions">
+        <button id="btn-coaster-fpv-switch" type="button" class="coaster-btn">🔁 切换过山车</button>
         <button id="btn-coaster-speed" type="button" class="coaster-btn">⚡ 速度：1.0x</button>
         <button id="btn-coaster-exit" type="button" class="coaster-btn danger">✕ 下车返回小镇</button>
       </div>
@@ -1593,6 +1601,6 @@
     <div class="dec-hint-pill">编辑模式支持拖拽移动/一二层异形房型/方案另存；点击顶部「🚶 第三人称去逛」即可亲自走进自己装修的家！</div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612202300"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612210000"></script>
 </body>
 </html>

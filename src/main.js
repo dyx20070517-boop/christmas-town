@@ -6,7 +6,7 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612202300';
+import { createTownDecor } from './models/townDecor.js?v=202612210000';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202100';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
@@ -15,7 +15,7 @@ import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080135';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
-import { createCoasterBuilder } from './coasterBuilder.js?v=202612202300';
+import { createCoasterBuilder } from './coasterBuilder.js?v=202612210000';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612140110';
 import { createUmbrellaSnowOverlay } from './umbrellaSnowOverlay.js?v=202612142250';
 import { createSkiJumpGame } from './skiJumpGame.js?v=202612150110';
@@ -2320,12 +2320,15 @@ let coasterDraggingLook = false;
 let coasterLastPtr = { x: 0, y: 0 };
 const coasterHud = document.getElementById('coaster-fpv-hud');
 const btnRideCoaster = document.getElementById('btn-ride-coaster');
+const btnCoasterPreset = document.getElementById('btn-coaster-preset');
+const btnCoasterFpvSwitch = document.getElementById('btn-coaster-fpv-switch');
 const btnCoasterSpeed = document.getElementById('btn-coaster-speed');
 const btnCoasterExit = document.getElementById('btn-coaster-exit');
 const coasterSavedPos = new THREE.Vector3();
 const coasterSavedTarget = new THREE.Vector3();
 const _coasterFpPos = new THREE.Vector3();
 const _coasterFpLook = new THREE.Vector3();
+const _coasterFpUp = new THREE.Vector3(0, 1, 0);
 const coasterSpeeds = [1.0, 1.5, 2.0, 0.65];
 let coasterSpeedIdx = 0;
 
@@ -2345,10 +2348,36 @@ function enterCoasterFpv() {
   showToast('🎢 已坐上圣诞过山车第一视角！拖拽画面可左右转头或低头俯瞰下方圣诞小镇～', 4400);
 }
 
+function syncCoasterPresetLabel() {
+  const cur = townDecor.christmasCoaster?.getPreset?.() || 'rexRacer';
+  if (btnCoasterPreset) {
+    btnCoasterPreset.textContent = cur === 'crimsonComet' ? '🔁 切换：抱抱龙冲天赛车' : '🔁 切换：绯红彗星3D';
+  }
+}
+
+function handleToggleCoasterPreset() {
+  const next = townDecor.christmasCoaster?.togglePreset?.();
+  if (!next) return;
+  syncCoasterPresetLabel();
+  coasterBuilder?.refreshUI?.();
+  playMagicChime();
+  showToast(
+    next === 'crimsonComet'
+      ? '☄️ 已切换至《绯红彗星 · 极速3D过山车》（红钢轨 + 白立柱 + 360°大回环 + 彩虹霓虹隧道）！'
+      : '🦕 已切换至《抱抱龙冲天赛车（大人版）· 圣诞联名版》（橙宽轨 + 紫大回环 + 太空火箭穹顶 + GO弹射拱门）！',
+    3600
+  );
+}
+
+if (btnCoasterPreset) btnCoasterPreset.addEventListener('click', handleToggleCoasterPreset);
+if (btnCoasterFpvSwitch) btnCoasterFpvSwitch.addEventListener('click', handleToggleCoasterPreset);
+syncCoasterPresetLabel();
+
 function exitCoasterFpv() {
   if (!coasterFpvActive) return;
   coasterFpvActive = false;
   coasterDraggingLook = false;
+  camera.up.set(0, 1, 0);
   townDecor.christmasCoaster?.setStage(0);
   document.body.classList.remove('pure-view-mode');
   if (coasterHud) coasterHud.classList.add('hidden');
@@ -3697,8 +3726,9 @@ function animate(nowTs) {
       camera.lookAt(controls.target);
     }
   } else if (coasterFpvActive) {
-    if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook, coasterLookYaw, coasterLookPitch)) {
+    if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook, coasterLookYaw, coasterLookPitch, _coasterFpUp)) {
       camera.position.lerp(_coasterFpPos, Math.min(1, dt * 16));
+      camera.up.lerp(_coasterFpUp, Math.min(1, dt * 12)).normalize();
       controls.target.lerp(_coasterFpLook, Math.min(1, dt * 16));
       camera.lookAt(controls.target);
     }

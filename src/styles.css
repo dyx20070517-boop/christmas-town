@@ -1314,6 +1314,13 @@ canvas {
   border-color: #b3e5fc !important;
 }
 
+.cst-preset-btn.active {
+  background: linear-gradient(135deg, #ff7043, #c62828) !important;
+  color: #fff !important;
+  font-weight: 700;
+  border-color: #ffccbc !important;
+}
+
 .builder-panel {
   max-height: 78vh;
   overflow-y: auto !important;

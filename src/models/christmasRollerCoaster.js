@@ -3,100 +3,144 @@ import { tagInteractive } from './helpers.js';
 
 const STORAGE_KEY = 'christmas_town_custom_coaster_v1';
 
-function buildMiniRider(kind) {
+function buildRefinedRider(kind, accentHex) {
   const g = new THREE.Group();
-  const colors = {
-    paddington: { body: 0x164182, head: 0x8e5d3b, hat: 0xb9262f },
-    fox: { body: 0xe26a2c, head: 0xe26a2c, hat: 0x8a101c },
-    rabbit: { body: 0xfff6f2, head: 0xfff6f2, hat: 0xffb3c8 },
-    squirrel: { body: 0xc8642c, head: 0xc8642c, hat: 0x245e3c },
-    gingerbread: { body: 0xba6e38, head: 0xba6e38, hat: 0xc4202a },
-    polarBear: { body: 0xf4f8fc, head: 0xf4f8fc, hat: 0xc4202a },
-    penguin: { body: 0x1c2838, head: 0x1c2838, hat: 0xe0323a }
-  }[kind] || { body: 0x8e5d3b, head: 0x8e5d3b, hat: 0xc4202a };
+  const palette = {
+    santa:       { body: 0xc82230, head: 0xfadcc2, trim: 0xfaf6f0 },
+    gingerbread: { body: 0xb96c36, head: 0xb96c36, trim: 0xfff3e0 },
+    elf:         { body: 0x1e6b3a, head: 0xfadcc2, trim: 0xe63946 },
+    paddington:  { body: 0x184486, head: 0x8d5b38, trim: 0xc62828 },
+    polar:       { body: 0xf2f6fa, head: 0xf2f6fa, trim: 0xc82230 }
+  }[kind] || { body: accentHex, head: 0xfadcc2, trim: 0xffffff };
 
-  const bodyMat = new THREE.MeshStandardMaterial({ color: colors.body, emissive: colors.body, emissiveIntensity: 0.14, roughness: 0.72 });
-  const headMat = new THREE.MeshStandardMaterial({ color: colors.head, emissive: colors.head, emissiveIntensity: 0.10, roughness: 0.80 });
-  const hatMat = new THREE.MeshStandardMaterial({ color: colors.hat, roughness: 0.68 });
-  const creamMat = new THREE.MeshStandardMaterial({ color: 0xf7e8d0, roughness: 0.80 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: palette.body, roughness: 0.62 });
+  const headMat = new THREE.MeshStandardMaterial({ color: palette.head, roughness: 0.68 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: palette.trim, roughness: 0.72 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x151210, roughness: 0.2 });
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.29, 0.52, 12), bodyMat);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.26, 6, 10), bodyMat);
   torso.position.y = 0.26;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), headMat);
-  head.position.y = 0.66;
-  const muz = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), creamMat);
-  muz.scale.set(1.15, 0.85, 0.9);
-  muz.position.set(0, 0.62, 0.20);
-  [-0.088, 0.088].forEach((ex) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), eyeMat);
-    eye.position.set(ex, 0.70, 0.215);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.045, 6, 12), trimMat);
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 0.44;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), headMat);
+  head.position.y = 0.60;
+
+  [-0.06, 0.06].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), eyeMat);
+    eye.position.set(ex, 0.62, 0.16);
     g.add(eye);
   });
 
-  if (kind === 'paddington') {
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.038, 16), hatMat);
-    brim.position.set(0, 0.86, -0.01);
-    brim.rotation.x = -0.12;
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.23, 14), hatMat);
-    crown.position.set(0, 0.98, -0.02);
-    crown.rotation.x = -0.12;
-    g.add(brim, crown);
-  } else if (kind === 'rabbit') {
-    [-0.082, 0.082].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.24, 6, 8), headMat);
-      ear.position.set(ex, 0.99, 0);
-      ear.rotation.z = ex > 0 ? -0.16 : 0.16;
-      g.add(ear);
-    });
+  if (kind === 'gingerbread') {
+    const btn1 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.4 }));
+    btn1.position.set(0, 0.32, 0.16);
+    const btn2 = btn1.clone();
+    btn2.position.set(0, 0.22, 0.16);
+    g.add(btn1, btn2);
   } else {
-    [-0.17, 0.17].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), headMat);
-      ear.position.set(ex, 0.85, 0);
-      g.add(ear);
-    });
+    const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.036, 6, 12), new THREE.MeshStandardMaterial({ color: 0xf8f6f2, roughness: 0.85 }));
+    hatBrim.rotation.x = Math.PI / 2;
+    hatBrim.position.y = 0.72;
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.26, 10), trimMat);
+    hatCone.position.set(0, 0.84, -0.02);
+    hatCone.rotation.x = -0.18;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }));
+    pom.position.set(0, 0.96, -0.06);
+    g.add(hatBrim, hatCone, pom);
   }
 
-  [-0.31, 0.31].forEach((ax) => {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.074, 0.26, 6, 8), bodyMat);
-    arm.position.set(ax, 0.50, 0.05);
-    arm.rotation.z = ax < 0 ? 0.65 : -0.65;
-    arm.rotation.x = -0.35;
+  // Cheerful hands resting on or raised above restraint
+  [-0.20, 0.20].forEach((ax) => {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.22, 5, 8), bodyMat);
+    arm.position.set(ax, 0.42, 0.12);
+    arm.rotation.x = -0.95;
+    arm.rotation.z = ax < 0 ? 0.25 : -0.25;
     g.add(arm);
   });
 
-  g.add(torso, head, muz);
+  g.add(torso, scarf, head);
   return g;
 }
 
-function createStationSignTexture() {
+function createStationSignTexture(titleTop = 'NORTH POLE EXPRESS', titleBottom = '★ 圣诞观光过山车站 ★', bgHex = '#8f1620', borderHex = '#ffde82') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 128;
   const ctx = c.getContext('2d');
-
-  const g = ctx.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0.0, '#78101a');
-  g.addColorStop(0.5, '#a81c28');
-  g.addColorStop(1.0, '#5a0c14');
-  ctx.fillStyle = g;
+  ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, 512, 128);
-
-  ctx.strokeStyle = '#ffde82';
+  ctx.strokeStyle = borderHex;
   ctx.lineWidth = 8;
   ctx.strokeRect(8, 8, 496, 112);
   ctx.lineWidth = 2;
   ctx.strokeRect(18, 18, 476, 92);
-
-  ctx.fillStyle = '#fff0b8';
+  ctx.fillStyle = '#fff1be';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 34px Georgia, serif';
-  ctx.fillText('NORTH POLE EXPRESS', 256, 48);
+  ctx.fillText(titleTop, 256, 48);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 28px "Microsoft YaHei", sans-serif';
-  ctx.fillText('★ 圣诞观光过山车站 ★', 256, 90);
+  ctx.fillText(titleBottom, 256, 90);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
+function createGoArchTexture(primary = '#ffcf24', stripe = '#1d2228') {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = stripe;
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = primary;
+  for (let x = -32; x < 288; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 14, 0);
+    ctx.lineTo(x + 28, 32);
+    ctx.lineTo(x + 14, 64);
+    ctx.lineTo(x, 64);
+    ctx.lineTo(x + 14, 32);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = '#101418';
+  ctx.fillRect(92, 6, 72, 52);
+  ctx.fillStyle = primary;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 38px Arial, sans-serif';
+  ctx.fillText('GO', 128, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCheckeredBannerTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  const sq = 16;
+  for (let y = 0; y < 96; y += sq) {
+    for (let x = 0; x < 256; x += sq) {
+      ctx.fillStyle = ((x / sq + y / sq) % 2 === 0) ? '#ffffff' : '#181818';
+      ctx.fillRect(x, y, sq, sq);
+    }
+  }
+  ctx.fillStyle = 'rgba(255, 112, 34, 0.90)';
+  ctx.fillRect(18, 22, 220, 52);
+  ctx.strokeStyle = '#fff5d0';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 22, 220, 52);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 26px Georgia, serif';
+  ctx.fillText("REX'S RACER", 128, 48);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -114,7 +158,6 @@ function createStationClockTexture() {
   ctx.strokeStyle = '#d4a640';
   ctx.lineWidth = 8;
   ctx.stroke();
-
   ctx.strokeStyle = '#2d1c10';
   ctx.lineWidth = 3;
   for (let i = 0; i < 12; i++) {
@@ -131,7 +174,6 @@ function createStationClockTexture() {
   ctx.moveTo(64, 64);
   ctx.lineTo(88, 72);
   ctx.stroke();
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -164,7 +206,7 @@ function createStainedWindowTexture() {
   return tex;
 }
 
-function createFiveStarGeo(outerR = 0.36, innerR = 0.16, depth = 0.08) {
+function createFiveStarGeo(outerR = 0.34, innerR = 0.15, depth = 0.08) {
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const a = Math.PI / 2 + (i * Math.PI) / 5;
@@ -180,8 +222,33 @@ function createFiveStarGeo(outerR = 0.36, innerR = 0.16, depth = 0.08) {
   return g;
 }
 
-function buildDefaultCoasterConfig() {
+// Generate teardrop 360° vertical clothoid loop points (ZERO self-intersection via lateral shift!)
+function makeVerticalLoopNodes(cx, baseY, cz, fwdX, fwdZ, rForward, rHeight, lateralShift, steps = 12, tag = 'loop') {
+  const fwd = new THREE.Vector2(fwdX, fwdZ).normalize();
+  const side = new THREE.Vector2(-fwd.y, fwd.x);
+  const out = [];
+  for (let i = 1; i < steps; i++) {
+    const th = (i / steps) * Math.PI * 2;
+    const f = Math.sin(th) * rForward * (0.86 + 0.14 * Math.cos(th));
+    const h = (1 - Math.cos(th)) * 0.5 * rHeight;
+    const lat = ((i / steps) - 0.5) * lateralShift;
+    out.push({
+      x: Number((cx + fwd.x * f + side.x * lat).toFixed(2)),
+      y: Number((baseY + h).toFixed(2)),
+      z: Number((cz + fwd.y * f + side.y * lat).toFixed(2)),
+      bankDeg: 0,
+      yawDeg: 0,
+      pitchDeg: 0,
+      zone: tag
+    });
+  }
+  return out;
+}
+
+function buildRexRacerConfig() {
+  const loopNodes = makeVerticalLoopNodes(46, 5.2, -60, 0, -1, 10.5, 27.5, -4.6, 12, 'loop');
   return {
+    preset: 'rexRacer',
     closed: true,
     supportSpacingM: 12.5,
     mountainMode: 'tunnel',
@@ -189,37 +256,61 @@ function buildDefaultCoasterConfig() {
     stationIdx: 0,
     nodes: [
       { x: 24, y: 4.4, z: 26, bankDeg: 0, yawDeg: 96, pitchDeg: 0, isStation: true },
-      { x: 46, y: 13.5, z: 10, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 52, y: 23.5, z: -14, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 48, y: 29.5, z: -34, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 56, y: 16.0, z: -58, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 46, y: 11.2, z: -82, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 22, y: 20.5, z: -95, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -2, y: 11.5, z: -97, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -28, y: 21.5, z: -94, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -48, y: 12.0, z: -82, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -58, y: 15.0, z: -56, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -54, y: 9.2, z: -26, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -53, y: 7.6, z: -4, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -44, y: 8.8, z: 18, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -22, y: 15.2, z: 32, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 0, y: 7.5, z: 34, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 20, y: 15.8, z: 32, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 40, y: 10.5, z: 16, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 42, y: 19.5, z: -12, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 26, y: 13.0, z: -40, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 0, y: 18.2, z: -46, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -28, y: 12.2, z: -44, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -42, y: 15.6, z: -20, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -38, y: 8.2, z: 8, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: -22, y: 6.2, z: 24, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
-      { x: 2, y: 5.2, z: 27, bankDeg: 0, yawDeg: 0, pitchDeg: 0 }
+      { x: 48, y: 5.2, z: 20, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 54, y: 5.0, z: 2, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 48, y: 4.9, z: -18, bankDeg: 0, yawDeg: 0, pitchDeg: 0, zone: 'launch' },
+      { x: 48, y: 5.0, z: -42, bankDeg: 0, yawDeg: 0, pitchDeg: 0, zone: 'launch' },
+      ...loopNodes,
+      { x: 38, y: 12.0, z: -86, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 14, y: 19.5, z: -96, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -16, y: 10.8, z: -97, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -42, y: 18.8, z: -90, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -56, y: 11.2, z: -68, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -56, y: 15.2, z: -38, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -52, y: 7.4, z: -12, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -46, y: 13.0, z: 12, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -28, y: 6.4, z: 28, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -4, y: 5.0, z: 29, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 12, y: 4.4, z: 27, bankDeg: 0, yawDeg: 0, pitchDeg: 0 }
+    ]
+  };
+}
+
+function buildCrimsonCometConfig() {
+  const loopNodes = makeVerticalLoopNodes(48, 5.6, -64, 0, -1, 10.8, 28.0, -4.6, 12, 'loop');
+  return {
+    preset: 'crimsonComet',
+    closed: true,
+    supportSpacingM: 12.5,
+    mountainMode: 'tunnel',
+    tunnelRadius: 4.6,
+    stationIdx: 0,
+    nodes: [
+      { x: 24, y: 4.4, z: 26, bankDeg: 0, yawDeg: 96, pitchDeg: 0, isStation: true },
+      { x: 46, y: 14.5, z: 12, bankDeg: 0, yawDeg: 0, pitchDeg: 0, zone: 'lift' },
+      { x: 54, y: 28.5, z: -8, bankDeg: 0, yawDeg: 0, pitchDeg: 0, zone: 'lift' },
+      { x: 52, y: 37.0, z: -28, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 54, y: 18.0, z: -44, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 50, y: 5.6, z: -54, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      ...loopNodes,
+      { x: 36, y: 13.0, z: -86, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 10, y: 20.5, z: -96, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -18, y: 11.5, z: -97, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -44, y: 18.5, z: -88, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -56, y: 12.8, z: -60, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -54, y: 7.8, z: -32, bankDeg: 0, yawDeg: 0, pitchDeg: 0, zone: 'neon' },
+      { x: -54, y: 7.2, z: -10, bankDeg: 0, yawDeg: 0, pitchDeg: 0, zone: 'neon' },
+      { x: -50, y: 7.8, z: 12, bankDeg: 0, yawDeg: 0, pitchDeg: 0, zone: 'neon' },
+      { x: -30, y: 12.2, z: 30, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: -8, y: 5.8, z: 32, bankDeg: 0, yawDeg: 0, pitchDeg: 0 },
+      { x: 12, y: 4.4, z: 27, bankDeg: 0, yawDeg: 0, pitchDeg: 0 }
     ]
   };
 }
 
 function cloneConfig(cfg) {
   return {
+    preset: cfg.preset === 'crimsonComet' ? 'crimsonComet' : 'rexRacer',
     closed: Boolean(cfg.closed),
     supportSpacingM: THREE.MathUtils.clamp(Number(cfg.supportSpacingM) || 12.5, 6.0, 24.0),
     mountainMode: cfg.mountainMode === 'over' ? 'over' : 'tunnel',
@@ -227,150 +318,87 @@ function cloneConfig(cfg) {
     stationIdx: typeof cfg.stationIdx === 'number' ? cfg.stationIdx : -1,
     nodes: (cfg.nodes || []).map((n) => ({
       x: Number(n.x) || 0,
-      y: THREE.MathUtils.clamp(Number(n.y) || 4.4, 1.8, 46.0),
+      y: THREE.MathUtils.clamp(Number(n.y) || 4.4, 1.8, 48.0),
       z: Number(n.z) || 0,
       bankDeg: THREE.MathUtils.clamp(Number(n.bankDeg) || 0, -65, 65),
       yawDeg: Number(n.yawDeg) || 0,
       pitchDeg: THREE.MathUtils.clamp(Number(n.pitchDeg) || 0, -65, 65),
-      isStation: Boolean(n.isStation)
+      isStation: Boolean(n.isStation),
+      zone: n.zone || ''
     }))
   };
 }
 
 /**
- * Fully Customizable Wide 2-Lap Mountain-Threading Christmas Roller Coaster (`🎢 圣诞观光过山车`)
- *  - High-visibility luminous solid 4-car crimson-gold train (`emissive` self-lit + headlights + gold filigree)
- *  - Luxury zero-clipping Victorian Christmas Station Pavilion (`4.76m` clear channel) with ground-extending piers
- *  - Dynamic spline rebuild engine supporting chain-placed nodes, per-node Height / Bank / Yaw / Pitch,
- *    auto-merged Station placement, auto-spaced support pillars (`supportSpacingM`), and
- *    automatic Mountain Over-Peak vs Real Carved Pass-Through Tunnel Portals & Liners!
+ * Dual-Theme Switchable Signature Roller Coaster System:
+ *  - Preset A (`rexRacer`): 抱抱龙冲天赛车（大人版）· 圣诞联名版
+ *      Tangerine Hot-Wheels wide flange track, lavender-purple supports & 360° vertical loop,
+ *      colossal Red Space Crane Christmas Rocket Dome, sequential "GO" LSM launch arches & Rex entrance arch!
+ *  - Preset B (`crimsonComet`): 绯红彗星 · 极速3D过山车
+ *      Glossy crimson tubular steel spine-truss track, crisp white pillars, soaring 37m lift hill,
+ *      massive crimson 360° vertical loop & glowing Rainbow Neon Arch Tunnel!
+ *  Both feature:
+ *  - Inversion-safe Parallel-Transport (Bishop) framing for silky 360° vertical loops
+ *  - Authentic sculpted 5-car Intamin/Mack-style modern launch coaster train with festive wreaths/gingerbread accents
+ *  - Luxury zero-clipping Victorian Station Pavilion (`4.76m` clear slot) + full custom builder & mountain auto-tunneling!
  */
 export function createChristmasRollerCoaster(haloTexture) {
   const group = new THREE.Group();
   const trackRoot = new THREE.Group();
+  const themePropsRoot = new THREE.Group();
   const trainRoot = new THREE.Group();
-  group.add(trackRoot, trainRoot);
+  group.add(trackRoot, themePropsRoot, trainRoot);
 
-  // Shared High-Visibility Materials
-  const crimsonTrackMat = new THREE.MeshStandardMaterial({
-    color: 0xcc202b,
-    emissive: 0x38080c,
-    emissiveIntensity: 0.25,
-    roughness: 0.28,
-    metalness: 0.52
-  });
-  const darkSteelMat = new THREE.MeshStandardMaterial({
-    color: 0x4b1820,
-    roughness: 0.42,
-    metalness: 0.60
-  });
-  const chromeRailMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f7ff,
-    emissive: 0x222c3d,
-    emissiveIntensity: 0.22,
-    roughness: 0.14,
-    metalness: 0.92
-  });
-  const goldTrimMat = new THREE.MeshStandardMaterial({
-    color: 0xffd76c,
-    emissive: 0x8a5a0c,
-    emissiveIntensity: 0.78,
-    roughness: 0.20,
-    metalness: 0.88
-  });
-  const carHullMat = new THREE.MeshStandardMaterial({
-    color: 0xdc2232,
-    emissive: 0x520b14,
-    emissiveIntensity: 0.48,
-    roughness: 0.28,
-    metalness: 0.35
-  });
-  const creamCarMat = new THREE.MeshStandardMaterial({
-    color: 0xfff4df,
-    emissive: 0x6e522e,
-    emissiveIntensity: 0.36,
-    roughness: 0.45
-  });
-  const concreteMat = new THREE.MeshStandardMaterial({
-    color: 0xc2c8d2,
-    roughness: 0.86
-  });
-  const snowCapMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f8ff,
-    emissive: 0x263248,
-    emissiveIntensity: 0.16,
-    roughness: 0.56
-  });
-  const timberMat = new THREE.MeshStandardMaterial({
-    color: 0x734427,
-    emissive: 0x201006,
-    emissiveIntensity: 0.16,
-    roughness: 0.76
-  });
-  const slateMat = new THREE.MeshStandardMaterial({
-    color: 0x2f4158,
-    roughness: 0.58,
-    metalness: 0.18
-  });
-  const stonePortalMat = new THREE.MeshStandardMaterial({
-    color: 0x6e7684,
-    roughness: 0.82
-  });
-  const tunnelLinerMat = new THREE.MeshStandardMaterial({
-    color: 0x232834,
-    roughness: 0.90,
-    side: THREE.BackSide
-  });
-  const warmBulbMat = new THREE.MeshStandardMaterial({
-    color: 0xfff5cf,
-    emissive: 0xffd166,
-    emissiveIntensity: 1.9,
-    roughness: 0.20
-  });
-  const underGlowMat = new THREE.MeshStandardMaterial({
-    color: 0xffe48c,
-    emissive: 0xffca48,
-    emissiveIntensity: 1.55,
-    roughness: 0.26
-  });
+  // Shared Dynamic Materials (swapped cleanly between themes!)
+  const mainTrackMat = new THREE.MeshStandardMaterial({ color: 0xff7426, emissive: 0x3a1404, emissiveIntensity: 0.25, roughness: 0.28, metalness: 0.35 });
+  const loopTrackMat = new THREE.MeshStandardMaterial({ color: 0x7e74d6, emissive: 0x1a1540, emissiveIntensity: 0.22, roughness: 0.26, metalness: 0.58 });
+  const supportMat = new THREE.MeshStandardMaterial({ color: 0x8b7bd8, roughness: 0.42, metalness: 0.42 });
+  const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x3a3242, roughness: 0.42, metalness: 0.62 });
+  const chromeRailMat = new THREE.MeshStandardMaterial({ color: 0xf4f7ff, emissive: 0x222c3d, emissiveIntensity: 0.22, roughness: 0.14, metalness: 0.92 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xffd76c, emissive: 0x8a5a0c, emissiveIntensity: 0.72, roughness: 0.20, metalness: 0.88 });
+  const carHullMat = new THREE.MeshStandardMaterial({ color: 0x4cd946, emissive: 0x124212, emissiveIntensity: 0.36, roughness: 0.22, metalness: 0.42 });
+  const carAccentMat = new THREE.MeshStandardMaterial({ color: 0x1a9ad6, emissive: 0x0a344c, emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.48 });
+  const carSeatMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.68 });
+  const restraintMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ec, roughness: 0.26, metalness: 0.78 });
+  const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc8ced8, roughness: 0.85 });
+  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0x243044, emissiveIntensity: 0.14, roughness: 0.55 });
+  const timberMat = new THREE.MeshStandardMaterial({ color: 0x734427, roughness: 0.76 });
+  const slateMat = new THREE.MeshStandardMaterial({ color: 0x2f4158, roughness: 0.58, metalness: 0.18 });
+  const stonePortalMat = new THREE.MeshStandardMaterial({ color: 0x6e7684, roughness: 0.82 });
+  const tunnelLinerMat = new THREE.MeshStandardMaterial({ color: 0x161a24, roughness: 0.92, side: THREE.BackSide });
+  const warmBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff5cf, emissive: 0xffd166, emissiveIntensity: 1.9, roughness: 0.20 });
+  const ledHeadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0c8, emissiveIntensity: 2.2, roughness: 0.15 });
   const pineMat = new THREE.MeshStandardMaterial({ color: 0x164c2c, roughness: 0.82 });
-  const redBaubleMat = new THREE.MeshStandardMaterial({
-    color: 0xe6293d,
-    emissive: 0x4f0710,
-    emissiveIntensity: 0.42,
-    roughness: 0.22,
-    metalness: 0.42
-  });
-  const champStarMat = new THREE.MeshStandardMaterial({
-    color: 0xfff8df,
-    emissive: 0xffdf8d,
-    emissiveIntensity: 1.55,
-    roughness: 0.22
-  });
+  const redBaubleMat = new THREE.MeshStandardMaterial({ color: 0xe6293d, emissive: 0x4f0710, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.45 });
 
-  const signTex = createStationSignTexture();
-  const signMat = new THREE.MeshStandardMaterial({
-    map: signTex,
-    emissive: 0x6e2a14,
-    emissiveMap: signTex,
-    emissiveIntensity: 0.58,
-    roughness: 0.34
-  });
+  const signTexRex = createStationSignTexture("REX'S RACER · CHRISTMAS", '★ 抱抱龙冲天赛车（圣诞版）★', '#d95b16', '#ffe066');
+  const signTexComet = createStationSignTexture('CRIMSON COMET · 3D', '★ 绯红彗星 · 极速过山车 ★', '#8f1620', '#ffd878');
+  const stationSignMat = new THREE.MeshStandardMaterial({ map: signTexRex, emissive: 0x5c2410, emissiveMap: signTexRex, emissiveIntensity: 0.52, roughness: 0.34 });
   const clockTex = createStationClockTexture();
-  const clockMat = new THREE.MeshStandardMaterial({
-    map: clockTex,
-    emissive: 0xffe2a0,
-    emissiveIntensity: 0.40,
-    roughness: 0.28
-  });
+  const clockMat = new THREE.MeshStandardMaterial({ map: clockTex, emissive: 0xffe2a0, emissiveIntensity: 0.38, roughness: 0.28 });
   const stainedWinTex = createStainedWindowTexture();
-  const stainedWinMat = new THREE.MeshStandardMaterial({
-    map: stainedWinTex,
-    emissive: 0xffc668,
-    emissiveMap: stainedWinTex,
-    emissiveIntensity: 1.25,
-    roughness: 0.24
-  });
+  const stainedWinMat = new THREE.MeshStandardMaterial({ map: stainedWinTex, emissive: 0xffc668, emissiveMap: stainedWinTex, emissiveIntensity: 1.2, roughness: 0.24 });
+  const goYellowTex = createGoArchTexture('#ffcf24', '#1d2228');
+  const goGreenTex = createGoArchTexture('#4ef058', '#152018');
+  const bannerTex = createCheckeredBannerTexture();
+
+  function syncThemePalette(preset) {
+    if (preset === 'crimsonComet') {
+      mainTrackMat.color.setHex(0xc81c28); mainTrackMat.emissive.setHex(0x3a070c); mainTrackMat.metalness = 0.56;
+      loopTrackMat.color.setHex(0xc81c28); loopTrackMat.emissive.setHex(0x3a070c);
+      supportMat.color.setHex(0xf2f5fa); supportMat.metalness = 0.25;
+      carHullMat.color.setHex(0x1f283a); carHullMat.emissive.setHex(0x0c1426);
+      carAccentMat.color.setHex(0xe8be4a); carAccentMat.emissive.setHex(0x6e520e);
+      stationSignMat.map = signTexComet; stationSignMat.emissiveMap = signTexComet; stationSignMat.needsUpdate = true;
+    } else {
+      mainTrackMat.color.setHex(0xff7426); mainTrackMat.emissive.setHex(0x3c1504); mainTrackMat.metalness = 0.32;
+      loopTrackMat.color.setHex(0x7e74d6); loopTrackMat.emissive.setHex(0x1e1848);
+      supportMat.color.setHex(0x8e7ee0); supportMat.metalness = 0.42;
+      carHullMat.color.setHex(0x4ed948); carHullMat.emissive.setHex(0x144612);
+      carAccentMat.color.setHex(0x1aa4de); carAccentMat.emissive.setHex(0x0c3d58);
+      stationSignMat.map = signTexRex; stationSignMat.emissiveMap = signTexRex; stationSignMat.needsUpdate = true;
+    }
+  }
 
   const RAIL_HALF = 1.48;
   const worldUp = new THREE.Vector3(0, 1, 0);
@@ -388,20 +416,19 @@ export function createChristmasRollerCoaster(haloTexture) {
   function buildStationModel(isGhost = false, stationWorldY = 4.4) {
     const sg = new THREE.Group();
     const stLen = 15.2;
-    const slotHalfW = 2.38; // 4.76m clear channel vs 2.82m train width (ZERO clipping!)
+    const slotHalfW = 2.38; // 4.76m clear channel vs 2.96m rails / 2.66m cars -> ZERO clipping!
     const platW = 2.55;
     const deckY = -0.22;
     const halfLen = stLen * 0.5;
 
-    const mDeck = isGhost ? new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.42, wireframe: false }) : timberMat;
+    const mDeck = isGhost ? new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.42 }) : timberMat;
     const mTrim = isGhost ? new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.55 }) : goldTrimMat;
-    const mCrim = isGhost ? new THREE.MeshBasicMaterial({ color: 0xef5350, transparent: true, opacity: 0.48 }) : crimsonTrackMat;
+    const mMain = isGhost ? new THREE.MeshBasicMaterial({ color: 0xef5350, transparent: true, opacity: 0.48 }) : mainTrackMat;
     const mRoof = isGhost ? new THREE.MeshBasicMaterial({ color: 0x64b5f6, transparent: true, opacity: 0.40 }) : slateMat;
     const mSnow = isGhost ? new THREE.MeshBasicMaterial({ color: 0xe3f2fd, transparent: true, opacity: 0.48 }) : snowCapMat;
     const mWin = isGhost ? new THREE.MeshBasicMaterial({ color: 0xfff59d, transparent: true, opacity: 0.45 }) : stainedWinMat;
     const mSteel = isGhost ? new THREE.MeshBasicMaterial({ color: 0x90a4ae, transparent: true, opacity: 0.35 }) : darkSteelMat;
 
-    // Subtle track slot guide rails inside ghost so alignment is crystal clear!
     if (isGhost) {
       [-RAIL_HALF, RAIL_HALF].forEach((rx) => {
         const gr = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, stLen + 2.4), mTrim);
@@ -413,22 +440,17 @@ export function createChristmasRollerCoaster(haloTexture) {
     [-1, 1].forEach((side) => {
       const platX = side * (slotHalfW + platW * 0.5);
       const outerX = side * (slotHalfW + platW - 0.16);
-
-      // Thick elevated boarding deck
       const deck = new THREE.Mesh(new THREE.BoxGeometry(platW, 0.36, stLen), mDeck);
       deck.position.set(platX, deckY, 0);
       deck.receiveShadow = !isGhost;
-      deck.castShadow = !isGhost;
       sg.add(deck);
 
-      // Golden platform edge safety strip + turned outer balustrade
       const curb = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.12, stLen), mTrim);
       curb.position.set(side * (slotHalfW + 0.12), deckY + 0.23, 0);
       const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, stLen), mTrim);
       railTop.position.set(outerX, deckY + 1.05, 0);
       sg.add(curb, railTop);
 
-      // Low Victorian crimson wainscoting & arched glazed ticket-booth windows
       if (!isGhost) {
         for (let bz = -6.2; bz <= 6.2; bz += 1.04) {
           const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.80, 8), mTrim);
@@ -436,27 +458,25 @@ export function createChristmasRollerCoaster(haloTexture) {
           sg.add(bal);
         }
         [-3.6, 3.6].forEach((wz) => {
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.5, 4.2), mCrim);
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.5, 4.2), mMain);
           wall.position.set(outerX, deckY + 1.95, wz);
           const win = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.25, 2.8), mWin);
           win.position.set(outerX, deckY + 2.28, wz);
-          const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 3.1), creamCarMat);
+          const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 3.1), snowCapMat);
           winFrame.position.set(outerX, deckY + 1.12, wz);
           sg.add(wall, win, winFrame);
         });
       }
 
-      // Ground-extending heavy piers + Victorian canopy columns
       [-6.8, 0, 6.8].forEach((cz) => {
         const pierH = Math.max(2.0, stationWorldY + 1.6);
         const pier = new THREE.Mesh(new THREE.BoxGeometry(0.46, pierH, 0.46), mSteel);
         pier.position.set(platX + side * 0.55, deckY - pierH * 0.5, cz);
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.25, 4.9, 10), mCrim);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.25, 4.9, 10), mMain);
         col.position.set(outerX - side * 0.15, deckY + 2.62, cz);
         const cap = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.22, 0.50), mTrim);
         cap.position.set(outerX - side * 0.15, deckY + 5.10, cz);
         sg.add(pier, col, cap);
-
         if (!isGhost) {
           const lan = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), warmBulbMat);
           lan.position.set(side * (slotHalfW + 0.48), deckY + 4.18, cz);
@@ -467,7 +487,6 @@ export function createChristmasRollerCoaster(haloTexture) {
       });
     });
 
-    // Town-facing wooden entrance stairs descending gracefully toward ground (`side = -1`)
     if (!isGhost) {
       const stairCount = Math.max(4, Math.min(12, Math.round(stationWorldY / 0.46)));
       for (let s = 0; s < stairCount; s++) {
@@ -478,7 +497,6 @@ export function createChristmasRollerCoaster(haloTexture) {
       }
     }
 
-    // Grand Pitched Snow-Draped Slate Canopy Roof
     const roofHalfSpan = slotHalfW + platW + 0.55;
     const roofRise = 2.15;
     const roofPitch = Math.atan2(roofRise, roofHalfSpan);
@@ -497,31 +515,21 @@ export function createChristmasRollerCoaster(haloTexture) {
     ridgeCap.position.set(0, deckY + 5.26 + roofRise, 0);
     sg.add(ridgeCap);
 
-    // Ornate Portal Archways + Festive Evergreen Wreaths at BOTH entry & exit portals!
     if (!isGhost) {
       [-halfLen, halfLen].forEach((pz) => {
-        const header = new THREE.Mesh(new THREE.BoxGeometry(slotHalfW * 2 + 1.2, 0.55, 0.40), creamCarMat);
+        const header = new THREE.Mesh(new THREE.BoxGeometry(slotHalfW * 2 + 1.2, 0.55, 0.40), snowCapMat);
         header.position.set(0, deckY + 5.05, pz);
         const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.16, 8, 18), pineMat);
         wreath.position.set(0, deckY + 5.02, pz + (pz > 0 ? 0.26 : -0.26));
         const bow = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), redBaubleMat);
         bow.position.set(0, deckY + 4.35, pz + (pz > 0 ? 0.30 : -0.30));
         sg.add(header, wreath, bow);
-
-        // Warm fairy bulb garland spanning portal header
-        for (let bx = -2.2; bx <= 2.2; bx += 0.88) {
-          const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), warmBulbMat);
-          b.position.set(bx, deckY + 4.72, pz + (pz > 0 ? 0.24 : -0.24));
-          sg.add(b);
-        }
       });
-
-      // Double-sided Station Signboard & Golden Clock
-      const frontSign = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.48, 0.26), signMat);
+      const frontSign = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.48, 0.26), stationSignMat);
       frontSign.position.set(0, deckY + 6.08, halfLen + 0.22);
-      const backSign = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.48, 0.26), signMat);
+      const backSign = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.48, 0.26), stationSignMat);
       backSign.position.set(0, deckY + 6.08, -halfLen - 0.22);
-      const sideSign = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.44, 0.24), signMat);
+      const sideSign = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.44, 0.24), stationSignMat);
       sideSign.rotation.y = -Math.PI / 2;
       sideSign.position.set(-(slotHalfW + platW - 0.08), deckY + 5.65, 0);
       const clockDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.24, 20), clockMat);
@@ -529,126 +537,147 @@ export function createChristmasRollerCoaster(haloTexture) {
       clockDisc.position.set(-(slotHalfW + platW - 0.02), deckY + 7.05, 0);
       sg.add(frontSign, backSign, sideSign, clockDisc);
     }
-
     return sg;
   }
 
   // =========================================================================
-  // HIGH-VISIBILITY SOLID 4-CAR ARTICULATED SLEIGH-COASTER TRAIN
+  // REAL MODERN SCULPTED 5-CAR INTAMIN/MACK-STYLE LAUNCH COASTER TRAIN
   // =========================================================================
   const cars = [];
   const animalRiders = [];
   let ridersActive = true;
   let rideStage = 1;
-  const leadStarGeo = createFiveStarGeo(0.50, 0.22, 0.10);
-  const wheelGeo = new THREE.CylinderGeometry(0.30, 0.30, 0.20, 14);
+  const starGeo = createFiveStarGeo(0.32, 0.14, 0.06);
+  const wheelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.16, 12);
 
-  function buildCoasterCar(carIdx) {
+  function buildModernCar(carIdx) {
     const isLead = carIdx === 0;
+    const isTail = carIdx === 4;
     const car = new THREE.Group();
 
-    // Bold high-visibility solid body (`2.82m wide x 3.45m long`)
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.30, 3.50), darkSteelMat);
-    chassis.position.set(0, 0.28, 0);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.94, 3.44), carHullMat);
-    body.position.set(0, 0.84, 0);
-    const innerCabin = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.68, 2.74), creamCarMat);
-    innerCabin.position.set(0, 0.96, -0.10);
-    car.add(chassis, body, innerCabin);
+    // Articulated Steel Bogie Chassis + Triple Wheel Sets (Road + Side-Friction + Up-Stop!)
+    const spineChassis = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.20, 2.75), darkSteelMat);
+    spineChassis.position.set(0, 0.18, 0);
+    car.add(spineChassis);
 
-    // Glowing golden undercarriage strip & side lantern trim bars so train pops day & night!
-    const glowBar = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.10, 2.95), underGlowMat);
-    glowBar.position.set(0, 0.15, 0);
-    car.add(glowBar);
-
-    [-1.42, 1.42].forEach((sx) => {
-      const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 3.48), goldTrimMat);
-      topTrim.position.set(sx, 1.32, 0);
-      const midTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.44), goldTrimMat);
-      midTrim.position.set(sx, 0.68, 0);
-      const sideGlow = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.65), warmBulbMat);
-      sideGlow.position.set(sx + (sx > 0 ? 0.05 : -0.05), 0.98, 0);
-      car.add(topTrim, midTrim, sideGlow);
-
-      [-1.16, 1.16].forEach((wz) => {
-        const w = new THREE.Mesh(wheelGeo, chromeRailMat);
-        w.rotation.z = Math.PI / 2;
-        w.position.set(sx * 1.04, 0.14, wz);
-        car.add(w);
+    [-1, 1].forEach((side) => {
+      const railAx = side * RAIL_HALF;
+      [-0.86, 0.86].forEach((wz) => {
+        const roadW = new THREE.Mesh(wheelGeo, carSeatMat);
+        roadW.rotation.z = Math.PI / 2;
+        roadW.position.set(railAx, 0.22, wz);
+        const upW = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 10), restraintMat);
+        upW.rotation.z = Math.PI / 2;
+        upW.position.set(railAx, -0.18, wz);
+        const bogieArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.36), darkSteelMat);
+        bogieArm.position.set(railAx, 0.04, wz);
+        car.add(roadW, upW, bogieArm);
       });
     });
 
-    // High Cream Backrest & Chrome Safety Lap Bar
-    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.04, 0.26), creamCarMat);
-    seatBack.position.set(0, 1.42, -1.12);
-    const lapBar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.36, 10), chromeRailMat);
-    lapBar.rotation.z = Math.PI / 2;
-    lapBar.position.set(0, 1.38, 0.26);
-    car.add(seatBack, lapBar);
+    // Sleek Sculpted Fiberglass Side Pods & Floor Pan
+    const floorPan = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.18, 2.65), carHullMat);
+    floorPan.position.set(0, 0.36, 0);
+    car.add(floorPan);
+    [-1.12, 1.12].forEach((sx) => {
+      const pod = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 2.08, 6, 12), carHullMat);
+      pod.rotation.x = Math.PI / 2;
+      pod.scale.set(0.82, 1.0, 1.18);
+      pod.position.set(sx, 0.62, 0);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 2.38), carAccentMat);
+      stripe.position.set(sx + (sx > 0 ? 0.16 : -0.16), 0.68, 0);
+      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 2.20), ledHeadMat);
+      ledStrip.position.set(sx + (sx > 0 ? 0.18 : -0.18), 0.48, 0);
+      car.add(pod, stripe, ledStrip);
+    });
+
+    // Contoured 2-Across Bucket Seats + Ergonomic U-Shaped Restraint Bars
+    [-0.50, 0.50].forEach((seatX) => {
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 0.72), carSeatMat);
+      cushion.position.set(seatX, 0.54, -0.18);
+      const backrest = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.56, 6, 10), carSeatMat);
+      backrest.scale.set(1.08, 1.0, 0.36);
+      backrest.position.set(seatX, 0.96, -0.62);
+      backrest.rotation.x = -0.16;
+      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.18), carAccentMat);
+      headrest.position.set(seatX, 1.38, -0.72);
+      // Ergonomic U-Bar Lap/Shoulder Restraint visible in FPV!
+      const uBar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.048, 8, 16, Math.PI), restraintMat);
+      uBar.position.set(seatX, 0.92, 0.16);
+      uBar.rotation.x = 0.58;
+      car.add(cushion, backrest, headrest, uBar);
+    });
 
     if (isLead) {
-      const hood = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.36, 1.40, 1.48, 22, 1, false, 0, Math.PI),
-        carHullMat
-      );
-      hood.rotation.z = Math.PI / 2;
-      hood.rotation.y = Math.PI / 2;
-      hood.position.set(0, 0.62, 1.62);
-      car.add(hood);
+      // Aerodynamic Hypercar-Inspired Sculpted Nose Cone
+      const noseBase = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.44, 1.55), carAccentMat);
+      noseBase.position.set(0, 0.52, 1.48);
+      const noseCowl = new THREE.Mesh(new THREE.SphereGeometry(1.18, 18, 12), carHullMat);
+      noseCowl.scale.set(1.02, 0.46, 1.36);
+      noseCowl.position.set(0, 0.66, 1.38);
+      const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.10, 0.45), chromeRailMat);
+      splitter.position.set(0, 0.30, 2.38);
+      const windBrow = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.14, 0.65), carAccentMat);
+      windBrow.position.set(0, 0.96, 1.05);
+      windBrow.rotation.x = 0.36;
 
-      const hoodRim = new THREE.Mesh(new THREE.TorusGeometry(1.34, 0.095, 10, 26, Math.PI), goldTrimMat);
-      hoodRim.position.set(0, 0.98, 1.46);
-      hoodRim.rotation.x = -0.24;
-      car.add(hoodRim);
-
-      // Festive evergreen wreath & red bow mounted on front nose cowl
-      const noseWreath = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.11, 8, 16), pineMat);
-      noseWreath.position.set(0, 0.88, 2.28);
-      noseWreath.rotation.x = -0.18;
-      const noseStar = new THREE.Mesh(leadStarGeo, goldTrimMat);
-      noseStar.position.set(0, 1.48, 1.92);
-      noseStar.rotation.x = -0.32;
-      car.add(noseWreath, noseStar);
-
-      [-0.90, 0.90].forEach((hx) => {
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), warmBulbMat);
-        lamp.position.set(hx, 0.90, 2.22);
-        car.add(lamp);
+      // Twin Integrated LED DRL Headlight Blades
+      [-0.78, 0.78].forEach((hx) => {
+        const drl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.24), ledHeadMat);
+        drl.position.set(hx, 0.64, 2.36);
+        drl.rotation.y = hx > 0 ? -0.32 : 0.32;
+        car.add(drl);
         if (haloTexture) {
-          const hSp = new THREE.Sprite(
-            new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe29a, transparent: true, opacity: 0.72, depthWrite: false })
+          const sp = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: haloTexture, color: 0xfff0c2, transparent: true, opacity: 0.68, depthWrite: false })
           );
-          hSp.scale.set(2.8, 2.8, 1);
-          hSp.position.set(hx, 0.90, 2.40);
-          car.add(hSp);
+          sp.scale.set(2.4, 2.4, 1);
+          sp.position.set(hx, 0.64, 2.55);
+          car.add(sp);
         }
       });
+
+      // Tasteful Festive Evergreen Wreath & Golden Star Crest on Nose
+      const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.075, 8, 16), pineMat);
+      wreath.position.set(0, 0.80, 2.22);
+      wreath.rotation.x = -0.38;
+      const bow = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), redBaubleMat);
+      bow.position.set(0, 0.56, 2.35);
+      const star = new THREE.Mesh(starGeo, goldTrimMat);
+      star.position.set(0, 1.08, 1.24);
+      star.rotation.x = -0.35;
+
+      car.add(noseBase, noseCowl, splitter, windBrow, wreath, bow, star);
     }
 
-    const riderHolder = new THREE.Group();
-    if (carIdx === 0) {
-      const r0 = buildMiniRider('paddington');
-      r0.position.set(0, 0.94, -0.44);
-      riderHolder.add(r0);
-    } else if (carIdx === 1) {
-      const r1 = buildMiniRider('fox');
-      r1.position.set(-0.58, 0.94, -0.44);
-      const r2 = buildMiniRider('rabbit');
-      r2.position.set(0.58, 0.94, -0.44);
-      riderHolder.add(r1, r2);
-    } else if (carIdx === 2) {
-      const r3 = buildMiniRider('squirrel');
-      r3.position.set(-0.58, 0.94, -0.44);
-      const r4 = buildMiniRider('gingerbread');
-      r4.position.set(0.58, 0.94, -0.44);
-      riderHolder.add(r3, r4);
-    } else {
-      const r5 = buildMiniRider('polarBear');
-      r5.position.set(-0.58, 0.94, -0.44);
-      const r6 = buildMiniRider('penguin');
-      r6.position.set(0.58, 0.94, -0.44);
-      riderHolder.add(r5, r6);
+    if (isTail) {
+      // Sleek Rear Aerodynamic Spoiler Wing
+      [-0.95, 0.95].forEach((wx) => {
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.72, 0.45), carAccentMat);
+        pylon.position.set(wx, 1.08, -1.16);
+        car.add(pylon);
+      });
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.12, 0.58), carHullMat);
+      wing.position.set(0, 1.44, -1.24);
+      wing.rotation.x = -0.22;
+      car.add(wing);
     }
+
+    // Seat cheerful refined festive riders!
+    const riderKinds = [
+      ['santa', 'gingerbread'],
+      ['elf', 'polar'],
+      ['paddington', 'gingerbread'],
+      ['santa', 'elf'],
+      ['polar', 'gingerbread']
+    ][carIdx] || ['santa', 'gingerbread'];
+
+    const riderHolder = new THREE.Group();
+    const rL = buildRefinedRider(riderKinds[0], 0xd92638);
+    rL.position.set(-0.50, 0.60, -0.22);
+    const rR = buildRefinedRider(riderKinds[1], 0x248232);
+    rR.position.set(0.50, 0.60, -0.22);
+    riderHolder.add(rL, rR);
     riderHolder.visible = ridersActive;
     car.add(riderHolder);
     animalRiders.push(riderHolder);
@@ -656,41 +685,138 @@ export function createChristmasRollerCoaster(haloTexture) {
     return car;
   }
 
-  const CAR_COUNT = 4;
+  const CAR_COUNT = 5;
   for (let c = 0; c < CAR_COUNT; c++) {
-    const car = buildCoasterCar(c);
+    const car = buildModernCar(c);
     trainRoot.add(car);
     cars.push(car);
   }
 
   // =========================================================================
-  // DYNAMIC CONFIG, TRACK REBUILDER & MOUNTAIN OVER/AUTO-TUNNEL CARVER
+  // SIGNATURE SET-PIECES (`rexRacer` Rocket Dome + GO Arches + Entrance Arch)
+  // =========================================================================
+  function buildRexSetPieces() {
+    // 1. Colossal Red Space Crane Christmas Rocket Dome (x=62, z=-34)
+    const rocket = new THREE.Group();
+    rocket.position.set(62, 0.0, -34);
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xcf2e24, roughness: 0.34, metalness: 0.30 });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xdff6ff,
+      emissive: 0x3b6e88,
+      emissiveIntensity: 0.28,
+      transparent: true,
+      opacity: 0.34,
+      roughness: 0.08,
+      metalness: 0.25
+    });
+
+    const baseHull = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 7.2, 8.8, 24), redMat);
+    baseHull.position.y = 4.4;
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(5.65, 0.38, 10, 28), goldTrimMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 8.8;
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 5.6, 13.5, 24, 1, false), glassMat);
+    dome.position.y = 15.5;
+    const noseCone = new THREE.Mesh(new THREE.ConeGeometry(4.4, 6.2, 24), redMat);
+    noseCone.position.y = 25.3;
+    const noseBand = new THREE.Mesh(new THREE.TorusGeometry(4.42, 0.28, 8, 24), goldTrimMat);
+    noseBand.rotation.x = Math.PI / 2;
+    noseBand.position.y = 22.3;
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 3.0, 10), goldTrimMat);
+    spire.position.y = 29.2;
+    rocket.add(baseHull, collar, dome, noseCone, noseBand, spire);
+
+    // 3 Swept Red Rocket Fins
+    for (let f = 0; f < 3; f++) {
+      const ang = (f / 3) * Math.PI * 2 + 0.4;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.95, 9.6, 5.2), redMat);
+      fin.position.set(Math.cos(ang) * 7.6, 4.4, Math.sin(ang) * 7.6);
+      fin.rotation.y = -ang + Math.PI / 2;
+      fin.rotation.x = 0.22;
+      rocket.add(fin);
+    }
+
+    // Inner Vertical Red Lattice Tower + Festive Floating Christmas Ornaments & Gingerbread Charm!
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 13.2, 6, 4, true), new THREE.MeshStandardMaterial({ color: 0xe63946, wireframe: true }));
+    tower.position.y = 15.4;
+    rocket.add(tower);
+    const baubleColors = [0xff4d6d, 0xffd166, 0x4ef088, 0x48cae4, 0xc77dff];
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 6;
+      const r = 1.6 + (k % 3) * 1.0;
+      const b = new THREE.Mesh(
+        new THREE.SphereGeometry(0.75 + (k % 2) * 0.28, 10, 8),
+        new THREE.MeshStandardMaterial({ color: baubleColors[k % baubleColors.length], emissive: baubleColors[k % baubleColors.length], emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.4 })
+      );
+      b.position.set(Math.cos(a) * r, 10.2 + (k / 24) * 9.5, Math.sin(a) * r);
+      rocket.add(b);
+    }
+    themePropsRoot.add(rocket);
+
+    // 2. Sequential "GO" LSM Booster Launch Arches along x=48, z=-22, -31, -40
+    [
+      { z: -22, tex: goGreenTex },
+      { z: -31, tex: goYellowTex },
+      { z: -40, tex: goGreenTex }
+    ].forEach((cfg) => {
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(3.65, 0.56, 8, 22, Math.PI),
+        new THREE.MeshStandardMaterial({ map: cfg.tex, emissive: 0x382800, emissiveMap: cfg.tex, emissiveIntensity: 0.55, roughness: 0.32 })
+      );
+      arch.position.set(48, 5.2, cfg.z);
+      themePropsRoot.add(arch);
+    });
+
+    // 3. Orange Inverted-U Checkered Entrance Arch (`REX'S RACER`) beside Station
+    const ent = new THREE.Group();
+    ent.position.set(18.5, 0.1, 35.5);
+    const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff6d24, roughness: 0.36 });
+    const archU = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.58, 10, 20, Math.PI), orangeMat);
+    archU.position.y = 3.2;
+    [-3.6, 3.6].forEach((ex) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 3.4, 12), orangeMat);
+      leg.position.set(ex, 1.7, 0);
+      ent.add(leg);
+    });
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 2.1),
+      new THREE.MeshStandardMaterial({ map: bannerTex, side: THREE.DoubleSide, emissive: 0x381808, emissiveMap: bannerTex, emissiveIntensity: 0.42 })
+    );
+    banner.position.set(0, 6.2, 0.4);
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.18, 8, 16), pineMat);
+    wreath.position.set(0, 4.4, 0.5);
+    ent.add(archU, banner, wreath);
+    themePropsRoot.add(ent);
+  }
+
+  // =========================================================================
+  // DYNAMIC CONFIG, PARALLEL-TRANSPORT FRAMES & MOUNTAIN OVER/AUTO-TUNNEL
   // =========================================================================
   let mountainMeshes = [];
   let activeConfig = loadInitialConfig();
   let curve = null;
   let totalTrackLength = 1;
   let carSpacingU = 0.01;
-  let controlBankDegs = [];
+  let ptFrames = null; // { pos, tan, right, up, count }
   let stationNodePos = new THREE.Vector3(24, 4.4, 26);
   let stationU = 0.0;
   let stationEnabled = true;
-  let hasLiftHill = false;
   let activeTunnelCount = 0;
+  let controlBankDegs = [];
 
   // Physics & Dispatch State
-  let progressU = 0.015;
+  let progressU = 0.018;
   let trainState = 'running';
-  let speedMps = 14.5;
+  let speedMps = 18.0;
   let cycleElapsed = 0;
   let stationDwell = 0;
   let speedMultiplier = 1.0;
 
-  const GRAVITY = 48.0;
-  const DRAG = 0.022;
-  const MIN_SPEED_MPS = 12.0;
-  const MAX_SPEED_MPS = 58.0;
-  const LIFT_SPEED_MPS = 14.5;
+  const GRAVITY = 52.0;
+  const DRAG = 0.018;
+  const MIN_SPEED_MPS = 15.0;
+  const MAX_SPEED_MPS = 64.0;
+  const LIFT_SPEED_MPS = 16.0;
   const DISPATCH_PERIOD_S = 30.0;
   const MIN_STATION_WAIT_S = 4.5;
 
@@ -699,12 +825,12 @@ export function createChristmasRollerCoaster(haloTexture) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.nodes)) {
+        if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length >= 2 && parsed.preset) {
           return cloneConfig(parsed);
         }
       }
     } catch (_) {}
-    return buildDefaultCoasterConfig();
+    return buildRexRacerConfig();
   }
 
   function saveConfigNow() {
@@ -717,10 +843,7 @@ export function createChristmasRollerCoaster(haloTexture) {
   }
 
   function clearGroup(grp) {
-    while (grp.children.length > 0) {
-      const child = grp.children[0];
-      grp.remove(child);
-    }
+    while (grp.children.length > 0) grp.remove(grp.children[0]);
   }
 
   function ensureMountainOrigIndices() {
@@ -743,8 +866,7 @@ export function createChristmasRollerCoaster(haloTexture) {
     if (!mountainMeshes.length) return null;
     downRay.set(new THREE.Vector3(x, 120, z), downDir);
     const hits = downRay.intersectObjects(mountainMeshes, false);
-    if (!hits.length) return null;
-    return hits[0].point.y;
+    return hits.length ? hits[0].point.y : null;
   }
 
   function carveMountainTunnels(undergroundPts, radius) {
@@ -753,12 +875,9 @@ export function createChristmasRollerCoaster(haloTexture) {
     const vPos = new THREE.Vector3();
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const pt of undergroundPts) {
-      if (pt.x < minX) minX = pt.x;
-      if (pt.x > maxX) maxX = pt.x;
-      if (pt.y < minY) minY = pt.y;
-      if (pt.y > maxY) maxY = pt.y;
-      if (pt.z < minZ) minZ = pt.z;
-      if (pt.z > maxZ) maxZ = pt.z;
+      if (pt.x < minX) minX = pt.x; if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y; if (pt.y > maxY) maxY = pt.y;
+      if (pt.z < minZ) minZ = pt.z; if (pt.z > maxZ) maxZ = pt.z;
     }
     minX -= radius + 2; maxX += radius + 2;
     minY -= radius + 2; maxY += radius + 2;
@@ -772,26 +891,17 @@ export function createChristmasRollerCoaster(haloTexture) {
       const orig = geo.userData.coasterOrigIndex;
       const cutVert = new Uint8Array(posAttr.count);
       let anyCut = false;
-
       for (let i = 0; i < posAttr.count; i++) {
         vPos.fromBufferAttribute(posAttr, i).applyMatrix4(m.matrixWorld);
-        if (vPos.x < minX || vPos.x > maxX || vPos.z < minZ || vPos.z > maxZ || vPos.y < minY || vPos.y > maxY) {
-          continue;
-        }
+        if (vPos.x < minX || vPos.x > maxX || vPos.z < minZ || vPos.z > maxZ || vPos.y < minY || vPos.y > maxY) continue;
         for (let k = 0; k < undergroundPts.length; k++) {
           const tp = undergroundPts[k];
-          const dx = vPos.x - tp.x;
-          const dz = vPos.z - tp.z;
-          const dy = vPos.y - tp.y;
-          // Carve slightly taller cylindrical bore for clean headroom!
+          const dx = vPos.x - tp.x, dz = vPos.z - tp.z, dy = vPos.y - tp.y;
           if (dx * dx + dz * dz < rSq && Math.abs(dy) < radius * 1.45) {
-            cutVert[i] = 1;
-            anyCut = true;
-            break;
+            cutVert[i] = 1; anyCut = true; break;
           }
         }
       }
-
       if (anyCut) {
         const kept = [];
         for (let t = 0; t < orig.length; t += 3) {
@@ -809,21 +919,16 @@ export function createChristmasRollerCoaster(haloTexture) {
     rotMat.makeBasis(right, up, tan);
     pg.quaternion.setFromRotationMatrix(rotMat);
     pg.position.copy(pos);
-
-    const arch = new THREE.Mesh(
-      new THREE.TorusGeometry(radius * 0.90, 0.56, 10, 22, Math.PI * 1.15),
-      stonePortalMat
-    );
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.90, 0.56, 10, 22, Math.PI * 1.15), stonePortalMat);
     arch.rotation.z = -Math.PI * 0.075;
     arch.position.y = 0.25;
-    pg.add(arch);
-
     const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.92), concreteMat);
     keystone.position.set(0, radius * 0.92 + 0.25, 0);
     const snowCrown = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.65, 0.34, 1.05), snowCapMat);
     snowCrown.position.set(0, radius * 0.92 + 0.80, 0);
-    pg.add(keystone, snowCrown);
-
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.16, 8, 16), pineMat);
+    wreath.position.set(0, radius * 0.92 + 0.25, 0.52);
+    pg.add(arch, keystone, snowCrown, wreath);
     [-1, 1].forEach((side) => {
       const pier = new THREE.Mesh(new THREE.BoxGeometry(1.15, radius * 1.15, 1.2), stonePortalMat);
       pier.position.set(side * radius * 0.88, 0.05, 0);
@@ -844,20 +949,71 @@ export function createChristmasRollerCoaster(haloTexture) {
     return THREE.MathUtils.degToRad(THREE.MathUtils.lerp(controlBankDegs[i0], controlBankDegs[i1], frac));
   }
 
+  // Inversion-Safe Parallel-Transport (Bishop) Frame Table for silky 360° vertical loops!
+  function buildParallelTransportFrames(count) {
+    const pos = [];
+    const tan = [];
+    const right = [];
+    const up = [];
+    const qStep = new THREE.Quaternion();
+
+    for (let i = 0; i < count; i++) {
+      const u = i / (activeConfig.closed ? count : Math.max(1, count - 1));
+      pos.push(curve.getPointAt(u));
+      tan.push(curve.getTangentAt(u).normalize());
+    }
+
+    let u0 = new THREE.Vector3(0, 1, 0);
+    if (Math.abs(tan[0].dot(u0)) > 0.92) u0.set(1, 0, 0);
+    const r0 = new THREE.Vector3().crossVectors(tan[0], u0).normalize();
+    u0.crossVectors(r0, tan[0]).normalize();
+    right.push(r0.clone());
+    up.push(u0.clone());
+
+    for (let i = 1; i < count; i++) {
+      qStep.setFromUnitVectors(tan[i - 1], tan[i]);
+      const ui = up[i - 1].clone().applyQuaternion(qStep).normalize();
+      const ri = new THREE.Vector3().crossVectors(tan[i], ui).normalize();
+      ui.crossVectors(ri, tan[i]).normalize();
+      right.push(ri);
+      up.push(ui);
+    }
+
+    // Smoothly distribute residual twist on closed loops so start & end meet seamlessly
+    if (activeConfig.closed && count > 4) {
+      qStep.setFromUnitVectors(tan[count - 1], tan[0]);
+      const endUp = up[count - 1].clone().applyQuaternion(qStep).normalize();
+      const dot = THREE.MathUtils.clamp(endUp.dot(up[0]), -1, 1);
+      let twistErr = Math.acos(dot);
+      if (new THREE.Vector3().crossVectors(endUp, up[0]).dot(tan[0]) < 0) twistErr = -twistErr;
+      if (Math.abs(twistErr) > 0.002) {
+        for (let i = 0; i < count; i++) {
+          const corr = twistErr * (i / count);
+          right[i].applyAxisAngle(tan[i], corr);
+          up[i].applyAxisAngle(tan[i], corr);
+        }
+      }
+    }
+
+    return { pos, tan, right, up, count };
+  }
+
   function sampleFrame(u, outPos, outTan, outRight, outUp, forceLevel = false) {
-    if (!curve) {
-      outPos.set(0, 4.4, 0);
-      outTan.set(0, 0, 1);
-      outRight.set(1, 0, 0);
-      outUp.set(0, 1, 0);
+    if (!curve || !ptFrames) {
+      outPos.set(0, 4.4, 0); outTan.set(0, 0, 1); outRight.set(1, 0, 0); outUp.set(0, 1, 0);
       return;
     }
     const cu = activeConfig.closed ? THREE.MathUtils.euclideanModulo(u, 1) : THREE.MathUtils.clamp(u, 0, 1);
-    curve.getPointAt(cu, outPos);
-    curve.getTangentAt(cu, outTan).normalize();
-    outRight.crossVectors(outTan, worldUp);
-    if (outRight.lengthSq() < 1e-4) outRight.set(1, 0, 0);
-    outRight.normalize();
+    const n = ptFrames.count;
+    const f = cu * (activeConfig.closed ? n : Math.max(1, n - 1));
+    const i0 = Math.floor(f) % n;
+    const i1 = activeConfig.closed ? (i0 + 1) % n : Math.min(n - 1, i0 + 1);
+    const frac = f - Math.floor(f);
+
+    outPos.lerpVectors(ptFrames.pos[i0], ptFrames.pos[i1], frac);
+    outTan.lerpVectors(ptFrames.tan[i0], ptFrames.tan[i1], frac).normalize();
+    outUp.lerpVectors(ptFrames.up[i0], ptFrames.up[i1], frac);
+    outRight.crossVectors(outTan, outUp).normalize();
     outUp.crossVectors(outRight, outTan).normalize();
 
     const nearStation = stationEnabled && (
@@ -865,25 +1021,32 @@ export function createChristmasRollerCoaster(haloTexture) {
       (activeConfig.closed && Math.abs(cu - stationU) > 0.975)
     );
     if (!forceLevel && !nearStation) {
-      const cuNext = activeConfig.closed ? THREE.MathUtils.euclideanModulo(cu + 0.006, 1) : Math.min(1, cu + 0.006);
-      const nextTan = curve.getTangentAt(cuNext).normalize();
-      const turnCurvature = nextTan.clone().sub(outTan).dot(outRight);
-      const naturalBank = THREE.MathUtils.clamp(-turnCurvature * 2.5, -0.44, 0.44);
       const userBank = interpolateBankRad(cu);
-      const bankAngle = THREE.MathUtils.clamp(naturalBank + userBank, -1.12, 1.12);
-      if (Math.abs(bankAngle) > 0.005) {
-        outRight.applyAxisAngle(outTan, bankAngle);
-        outUp.applyAxisAngle(outTan, bankAngle);
+      let naturalBank = 0;
+      if (outUp.y > 0.45) {
+        const cuNext = activeConfig.closed ? THREE.MathUtils.euclideanModulo(cu + 0.006, 1) : Math.min(1, cu + 0.006);
+        const nextTan = curve.getTangentAt(cuNext).normalize();
+        const turnCurv = nextTan.sub(outTan).dot(outRight);
+        naturalBank = THREE.MathUtils.clamp(-turnCurv * 2.2, -0.38, 0.38);
+      }
+      const totalBank = THREE.MathUtils.clamp(naturalBank + userBank, -1.12, 1.12);
+      if (Math.abs(totalBank) > 0.004) {
+        outRight.applyAxisAngle(outTan, totalBank);
+        outUp.applyAxisAngle(outTan, totalBank);
       }
     }
   }
 
   function rebuildTrack(nextConfig = activeConfig) {
     activeConfig = cloneConfig(nextConfig);
+    syncThemePalette(activeConfig.preset);
     clearGroup(trackRoot);
+    clearGroup(themePropsRoot);
     ensureMountainOrigIndices();
     restoreMountainIndices();
     activeTunnelCount = 0;
+
+    if (activeConfig.preset === 'rexRacer') buildRexSetPieces();
 
     const nodes = activeConfig.nodes;
     const stIdx = activeConfig.stationIdx >= 0 && activeConfig.stationIdx < nodes.length
@@ -892,38 +1055,23 @@ export function createChristmasRollerCoaster(haloTexture) {
     stationEnabled = stIdx >= 0 && stIdx < nodes.length;
     activeConfig.stationIdx = stationEnabled ? stIdx : -1;
 
-    // Always render the Grand Victorian Station Pavilion when a station node exists!
-    let stNode = null;
     if (stationEnabled) {
-      stNode = nodes[stIdx];
+      const stNode = nodes[stIdx];
       stationNodePos.set(stNode.x, stNode.y, stNode.z);
-      const stYawRad = THREE.MathUtils.degToRad(stNode.yawDeg || 0);
       const stMesh = buildStationModel(false, stNode.y);
       stMesh.position.set(stNode.x, stNode.y, stNode.z);
-      stMesh.rotation.y = stYawRad;
+      stMesh.rotation.y = THREE.MathUtils.degToRad(stNode.yawDeg || 0);
       trackRoot.add(stMesh);
     }
 
     if (nodes.length < 2) {
-      curve = null;
-      totalTrackLength = 1;
-      trainRoot.visible = false;
-      // Show solitary preview pillar if only 1 node exists
-      if (nodes.length === 1 && !stationEnabled) {
-        const n = nodes[0];
-        const h = Math.max(1.2, n.y + 1.2);
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.40, h, 10), crimsonTrackMat);
-        col.position.set(n.x, -1.2 + h * 0.5, n.z);
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), goldTrimMat);
-        cap.position.set(n.x, n.y, n.z);
-        trackRoot.add(col, cap);
-      }
+      curve = null; ptFrames = null; totalTrackLength = 1; trainRoot.visible = false;
       return;
     }
 
-    // Assemble spline guide points honoring Station Auto-Merge + Node Yaw/Pitch!
     const controlPts = [];
     controlBankDegs = [];
+    const controlZones = [];
     let stPtIndex = 0;
 
     for (let i = 0; i < nodes.length; i++) {
@@ -931,84 +1079,59 @@ export function createChristmasRollerCoaster(haloTexture) {
       const pt = new THREE.Vector3(n.x, n.y, n.z);
       const yawRad = THREE.MathUtils.degToRad(n.yawDeg || 0);
       const pitchRad = THREE.MathUtils.degToRad(n.pitchDeg || 0);
-
       if (i === stIdx) {
-        // Straight level lead-in/lead-out guides so surrounding track merges cleanly through the station slot!
         const stDir = new THREE.Vector3(Math.sin(yawRad), 0, Math.cos(yawRad));
-        controlPts.push(pt.clone().addScaledVector(stDir, -7.8));
-        controlBankDegs.push(0);
+        controlPts.push(pt.clone().addScaledVector(stDir, -7.8)); controlBankDegs.push(0); controlZones.push('');
         stPtIndex = controlPts.length;
-        controlPts.push(pt.clone());
-        controlBankDegs.push(0);
-        controlPts.push(pt.clone().addScaledVector(stDir, 7.8));
-        controlBankDegs.push(0);
+        controlPts.push(pt.clone()); controlBankDegs.push(0); controlZones.push('');
+        controlPts.push(pt.clone().addScaledVector(stDir, 7.8)); controlBankDegs.push(0); controlZones.push('');
       } else if (Math.abs(n.pitchDeg || 0) > 1.5 || Math.abs(n.yawDeg || 0) > 1.5) {
-        const dir = new THREE.Vector3(
-          Math.sin(yawRad) * Math.cos(pitchRad),
-          Math.sin(pitchRad),
-          Math.cos(yawRad) * Math.cos(pitchRad)
-        ).normalize();
-        controlPts.push(pt.clone().addScaledVector(dir, -2.4));
-        controlBankDegs.push(n.bankDeg || 0);
-        controlPts.push(pt.clone());
-        controlBankDegs.push(n.bankDeg || 0);
-        controlPts.push(pt.clone().addScaledVector(dir, 2.4));
-        controlBankDegs.push(n.bankDeg || 0);
+        const dir = new THREE.Vector3(Math.sin(yawRad) * Math.cos(pitchRad), Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad)).normalize();
+        controlPts.push(pt.clone().addScaledVector(dir, -2.4)); controlBankDegs.push(n.bankDeg || 0); controlZones.push(n.zone || '');
+        controlPts.push(pt.clone()); controlBankDegs.push(n.bankDeg || 0); controlZones.push(n.zone || '');
+        controlPts.push(pt.clone().addScaledVector(dir, 2.4)); controlBankDegs.push(n.bankDeg || 0); controlZones.push(n.zone || '');
       } else {
-        controlPts.push(pt.clone());
-        controlBankDegs.push(n.bankDeg || 0);
+        controlPts.push(pt.clone()); controlBankDegs.push(n.bankDeg || 0); controlZones.push(n.zone || '');
       }
     }
 
-    // Apply `'over'` peak lifting cleanly to control points if requested!
     if (activeConfig.mountainMode === 'over' && mountainMeshes.length > 0) {
       for (let i = 0; i < controlPts.length; i++) {
-        const cp = controlPts[i];
-        const surfY = queryMountainSurfaceY(cp.x, cp.z);
-        if (surfY !== null && cp.y < surfY + 3.4) {
-          cp.y = surfY + 3.4;
-        }
+        if (controlZones[i] === 'loop') continue;
+        const surfY = queryMountainSurfaceY(controlPts[i].x, controlPts[i].z);
+        if (surfY !== null && controlPts[i].y < surfY + 3.4) controlPts[i].y = surfY + 3.4;
       }
     }
 
     curve = new THREE.CatmullRomCurve3(controlPts, activeConfig.closed, 'catmullrom', 0.45);
     totalTrackLength = Math.max(10, curve.getLength());
-    carSpacingU = 4.05 / totalTrackLength;
+    carSpacingU = 3.15 / totalTrackLength;
     stationU = stationEnabled ? stPtIndex / Math.max(1, controlPts.length) : 0;
 
-    // Sample frames & check Mountain Tunnel intersections
-    const SAMPLES = Math.max(140, Math.min(460, Math.round(totalTrackLength * 0.65)));
-    const p = new THREE.Vector3();
-    const t = new THREE.Vector3();
-    const r = new THREE.Vector3();
-    const uVec = new THREE.Vector3();
+    const SAMPLES = Math.max(180, Math.min(480, Math.round(totalTrackLength * 0.85)));
+    ptFrames = buildParallelTransportFrames(SAMPLES);
 
-    const leftRailPts = [];
-    const rightRailPts = [];
-    const spinePts = [];
-    const leftTrussPts = [];
-    const rightTrussPts = [];
-    const liftPts = [];
+    const p = new THREE.Vector3(), t = new THREE.Vector3(), r = new THREE.Vector3(), uVec = new THREE.Vector3();
+    const leftRailPts = [], rightRailPts = [], spinePts = [], leftFlangePts = [], rightFlangePts = [];
     const samplePositions = [];
     const inTunnel = new Uint8Array(SAMPLES);
     const undergroundPts = [];
     const tunnelRadius = activeConfig.tunnelRadius;
+    const isRex = activeConfig.preset === 'rexRacer';
 
     for (let i = 0; i < SAMPLES; i++) {
       const u = i / (activeConfig.closed ? SAMPLES : SAMPLES - 1);
       sampleFrame(u, p, t, r, uVec);
       samplePositions.push(p.clone());
       spinePts.push(p.clone().addScaledVector(uVec, -0.58));
-      leftTrussPts.push(p.clone().addScaledVector(r, -0.62).addScaledVector(uVec, -0.52));
-      rightTrussPts.push(p.clone().addScaledVector(r, 0.62).addScaledVector(uVec, -0.52));
       leftRailPts.push(p.clone().addScaledVector(r, -RAIL_HALF));
       rightRailPts.push(p.clone().addScaledVector(r, RAIL_HALF));
-
-      if (activeConfig.closed && u > 0.02 && u < 0.14 && t.y > 0.04) {
-        liftPts.push(p.clone().addScaledVector(uVec, -0.10));
+      if (isRex) {
+        // Broad orange Hot-Wheels-style raised side guardrails!
+        leftFlangePts.push(p.clone().addScaledVector(r, -(RAIL_HALF + 0.34)).addScaledVector(uVec, 0.14));
+        rightFlangePts.push(p.clone().addScaledVector(r, RAIL_HALF + 0.34).addScaledVector(uVec, 0.14));
       }
-
-      if (activeConfig.mountainMode === 'tunnel' && mountainMeshes.length > 0) {
+      if (activeConfig.mountainMode === 'tunnel' && mountainMeshes.length > 0 && p.z < -72) {
         const surfY = queryMountainSurfaceY(p.x, p.z);
         if (surfY !== null && p.y < surfY + tunnelRadius * 0.42) {
           inTunnel[i] = 1;
@@ -1017,45 +1140,38 @@ export function createChristmasRollerCoaster(haloTexture) {
       }
     }
 
-    hasLiftHill = liftPts.length > 4;
-
-    // 1. Wide Twin Chrome Running Rails + Crimson Box Spine + Twin Truss
-    const tubeSegs = Math.min(380, SAMPLES);
-    const spineMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spinePts, activeConfig.closed), tubeSegs, 0.36, 10, activeConfig.closed),
-      crimsonTrackMat
+    // 1. Track Spine & Twin Rails (orange flange track for Rex / glossy crimson tubular for Comet!)
+    const tubeSegs = Math.min(400, SAMPLES);
+    trackRoot.add(
+      new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spinePts, activeConfig.closed), tubeSegs, 0.36, 10, activeConfig.closed), mainTrackMat),
+      new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftRailPts, activeConfig.closed), tubeSegs, isRex ? 0.16 : 0.19, 8, activeConfig.closed), isRex ? chromeRailMat : mainTrackMat),
+      new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightRailPts, activeConfig.closed), tubeSegs, isRex ? 0.16 : 0.19, 8, activeConfig.closed), isRex ? chromeRailMat : mainTrackMat)
     );
-    const leftRailMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftRailPts, activeConfig.closed), tubeSegs, 0.185, 10, activeConfig.closed),
-      chromeRailMat
-    );
-    const rightRailMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightRailPts, activeConfig.closed), tubeSegs, 0.185, 10, activeConfig.closed),
-      chromeRailMat
-    );
-    const leftTrussMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftTrussPts, activeConfig.closed), Math.round(tubeSegs * 0.7), 0.11, 6, activeConfig.closed),
-      darkSteelMat
-    );
-    const rightTrussMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightTrussPts, activeConfig.closed), Math.round(tubeSegs * 0.7), 0.11, 6, activeConfig.closed),
-      darkSteelMat
-    );
-    spineMesh.castShadow = true;
-    trackRoot.add(spineMesh, leftRailMesh, rightRailMesh, leftTrussMesh, rightTrussMesh);
-
-    if (hasLiftHill) {
-      const liftRail = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(liftPts, false), 48, 0.12, 6, false),
-        goldTrimMat
+    if (isRex && leftFlangePts.length > 4) {
+      trackRoot.add(
+        new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftFlangePts, activeConfig.closed), tubeSegs, 0.18, 6, activeConfig.closed), mainTrackMat),
+        new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightFlangePts, activeConfig.closed), tubeSegs, 0.18, 6, activeConfig.closed), mainTrackMat)
       );
-      trackRoot.add(liftRail);
     }
 
-    // 2. Wide Crimson Ladder Crossties (`InstancedMesh`)
-    const tieCount = Math.max(20, Math.min(340, Math.round(totalTrackLength / 2.2)));
+    // Highlight Vertical Loop arc in Lavender-Purple for Rex's Racer!
+    if (isRex) {
+      const loopSegPts = [];
+      for (let i = 0; i < SAMPLES; i++) {
+        const pt = samplePositions[i];
+        if (pt.x > 36 && pt.z < -48 && pt.z > -76 && pt.y > 4.5) loopSegPts.push(pt.clone().addScaledVector(ptFrames.up[i], -0.60));
+      }
+      if (loopSegPts.length > 8) {
+        trackRoot.add(
+          new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loopSegPts, false), 90, 0.44, 10, false), loopTrackMat)
+        );
+      }
+    }
+
+    // 2. Wide Crossties (`InstancedMesh`)
+    const tieCount = Math.max(20, Math.min(360, Math.round(totalTrackLength / 2.2)));
     const tieGeo = new THREE.BoxGeometry(RAIL_HALF * 2.38, 0.20, 0.28);
-    const tiesInst = new THREE.InstancedMesh(tieGeo, crimsonTrackMat, tieCount);
+    const tiesInst = new THREE.InstancedMesh(tieGeo, mainTrackMat, tieCount);
     for (let i = 0; i < tieCount; i++) {
       const u = i / (activeConfig.closed ? tieCount : Math.max(1, tieCount - 1));
       sampleFrame(u, p, t, r, uVec);
@@ -1067,98 +1183,55 @@ export function createChristmasRollerCoaster(haloTexture) {
     tiesInst.instanceMatrix.needsUpdate = true;
     trackRoot.add(tiesInst);
 
-    // 3. Auto-Spaced Support Pillars (`supportSpacingM`) skipping station & mountain tunnels!
+    // 3. Auto-Spaced Support Pillars (`supportSpacingM`)
     const spacingM = THREE.MathUtils.clamp(activeConfig.supportSpacingM || 12.5, 6.0, 24.0);
     const rawSupCount = Math.max(2, Math.round(totalTrackLength / spacingM));
-    const supMatrices = [];
-    const footMatrices = [];
-    const footSnowMatrices = [];
-    const strutGeo = new THREE.CylinderGeometry(0.18, 0.22, 1, 8);
-
+    const supMatrices = [], footMatrices = [], footSnowMatrices = [];
     for (let i = 0; i < rawSupCount; i++) {
       const u = i / (activeConfig.closed ? rawSupCount : Math.max(1, rawSupCount - 1));
       sampleFrame(u, p, t, r, uVec);
       if (stationEnabled && p.distanceTo(stationNodePos) < 9.2) continue;
+      if (uVec.y < -0.25) continue; // skip inverted top-of-loop crown!
       const sIdx = Math.min(SAMPLES - 1, Math.floor(u * SAMPLES));
       if (inTunnel[sIdx]) continue;
-
       const groundY = -1.5;
       const topY = p.y - 0.62;
       const h = Math.max(1.2, topY - groundY);
       dummyMat.compose(new THREE.Vector3(p.x, groundY + h * 0.5, p.z), qIdentity, sVec.set(1, h, 1));
       supMatrices.push(dummyMat.clone());
-
       dummyMat.compose(new THREE.Vector3(p.x, 0.08, p.z), qIdentity, sVec.set(1, 1, 1));
       footMatrices.push(dummyMat.clone());
       dummyMat.compose(new THREE.Vector3(p.x, 0.36, p.z), qIdentity, sVec.set(1, 1, 1));
       footSnowMatrices.push(dummyMat.clone());
-
-      if (p.y > 14.0 && i % 2 === 0) {
-        const basePt = new THREE.Vector3(p.x + r.x * 4.2, groundY, p.z + r.z * 4.2);
-        const topPt = new THREE.Vector3(p.x, topY, p.z);
-        const dir = topPt.clone().sub(basePt);
-        const len = dir.length();
-        const strut = new THREE.Mesh(strutGeo, darkSteelMat);
-        strut.position.copy(basePt).addScaledVector(dir, 0.5);
-        strut.scale.set(1, len, 1);
-        strut.quaternion.setFromUnitVectors(tmpAxis, dir.normalize());
-        trackRoot.add(strut);
-      }
     }
-
     if (supMatrices.length > 0) {
-      const supInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.30, 0.40, 1, 10), crimsonTrackMat, supMatrices.length);
+      const supInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.42, 1, 10), supportMat, supMatrices.length);
       const footInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.88, 1.05, 0.50, 10), concreteMat, footMatrices.length);
       const footSnowInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.92, 0.96, 0.16, 10), snowCapMat, footSnowMatrices.length);
       supMatrices.forEach((m, idx) => supInst.setMatrixAt(idx, m));
       footMatrices.forEach((m, idx) => footInst.setMatrixAt(idx, m));
       footSnowMatrices.forEach((m, idx) => footSnowInst.setMatrixAt(idx, m));
-      supInst.instanceMatrix.needsUpdate = true;
-      footInst.instanceMatrix.needsUpdate = true;
-      footSnowInst.instanceMatrix.needsUpdate = true;
+      supInst.instanceMatrix.needsUpdate = true; footInst.instanceMatrix.needsUpdate = true; footSnowInst.instanceMatrix.needsUpdate = true;
       trackRoot.add(supInst, footInst, footSnowInst);
     }
 
-    // 4. Automatic Mountain Tunnel Carving + Stone Arch Portals + Ribbed Illuminated Liners!
+    // 4. Mountain Auto-Tunneling + Stone Arch Portals
     if (activeConfig.mountainMode === 'tunnel' && undergroundPts.length > 0) {
       carveMountainTunnels(undergroundPts, tunnelRadius);
-
       let spanStart = -1;
       for (let i = 0; i <= SAMPLES; i++) {
         const inside = i < SAMPLES && inTunnel[i] === 1;
-        if (inside && spanStart < 0) {
-          spanStart = i;
-        } else if (!inside && spanStart >= 0) {
+        if (inside && spanStart < 0) spanStart = i;
+        else if (!inside && spanStart >= 0) {
           const spanEnd = i - 1;
           if (spanEnd - spanStart >= 3) {
             activeTunnelCount++;
             const segPts = [];
             for (let k = spanStart; k <= spanEnd; k++) segPts.push(samplePositions[k]);
-            const linerCurve = new THREE.CatmullRomCurve3(segPts, false);
-            const liner = new THREE.Mesh(
-              new THREE.TubeGeometry(linerCurve, Math.max(12, segPts.length * 2), tunnelRadius * 0.88, 14, false),
-              tunnelLinerMat
-            );
-            trackRoot.add(liner);
-
-            // Spawn illuminated wall sconces inside tunnel
-            const sconceStep = Math.max(4, Math.floor(segPts.length / 4));
-            for (let k = sconceStep; k < segPts.length - 1; k += sconceStep) {
-              const u = (spanStart + k) / SAMPLES;
-              sampleFrame(u, p, t, r, uVec);
-              [-1, 1].forEach((side) => {
-                const sc = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), warmBulbMat);
-                sc.position.copy(p).addScaledVector(r, side * tunnelRadius * 0.72).addScaledVector(uVec, 1.3);
-                trackRoot.add(sc);
-              });
-            }
-
-            // Entry & Exit Alpine Stone Arch Tunnel Portals
-            const uEntry = spanStart / SAMPLES;
-            const uExit = spanEnd / SAMPLES;
-            sampleFrame(uEntry, p, t, r, uVec);
+            trackRoot.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(segPts, false), Math.max(12, segPts.length * 2), tunnelRadius * 0.88, 14, false), tunnelLinerMat));
+            sampleFrame(spanStart / SAMPLES, p, t, r, uVec);
             spawnTunnelPortal(p, t, r, uVec, tunnelRadius);
-            sampleFrame(uExit, p, t, r, uVec);
+            sampleFrame(spanEnd / SAMPLES, p, t, r, uVec);
             spawnTunnelPortal(p, t.clone().negate(), r.clone().negate(), uVec, tunnelRadius);
           }
           spanStart = -1;
@@ -1166,48 +1239,53 @@ export function createChristmasRollerCoaster(haloTexture) {
       }
     }
 
-    // 5. Giant Glowing Evergreen Garland Star Arch Tunnel along West Scenic Section (`x < -44`)
+    // 5. Scenic West Tunnel (`crimsonComet` Rainbow Neon Tunnel / `rexRacer` Evergreen Garland Star Tunnel!)
     const westUs = [];
     for (let i = 0; i < SAMPLES; i++) {
-      if (!inTunnel[i]) {
-        const pt = samplePositions[i];
-        if (pt.x < -44 && pt.z > -28 && pt.z < 20) westUs.push(i / SAMPLES);
+      if (!inTunnel[i] && samplePositions[i].x < -44 && samplePositions[i].z > -34 && samplePositions[i].z < 18) {
+        westUs.push(i / SAMPLES);
       }
     }
-    if (westUs.length >= 4) {
-      const archStarGeo = createFiveStarGeo(0.38, 0.16, 0.07);
-      const bulbGeo = new THREE.SphereGeometry(0.125, 8, 6);
-      const baubleGeo = new THREE.SphereGeometry(0.16, 8, 6);
-      const ARCH_COUNT = Math.min(14, Math.max(4, Math.floor(westUs.length / 2)));
-      for (let a = 0; a < ARCH_COUNT; a++) {
-        const idx = Math.floor((a / Math.max(1, ARCH_COUNT - 1)) * (westUs.length - 1));
-        sampleFrame(westUs[idx], p, t, r, uVec);
-        const ring = new THREE.Group();
-        const archR = 3.85;
-        const torus = new THREE.Mesh(new THREE.TorusGeometry(archR, 0.30, 8, 24, Math.PI * 1.18), pineMat);
-        torus.rotation.z = -Math.PI * 0.09;
-        ring.add(torus);
-        for (let k = 0; k < 15; k++) {
-          const ang = -Math.PI * 0.06 + (k / 14) * Math.PI * 1.12;
-          const bulb = new THREE.Mesh(bulbGeo, warmBulbMat);
-          bulb.position.set(Math.cos(ang) * (archR - 0.18), Math.sin(ang) * (archR - 0.18), k % 2 === 0 ? 0.22 : -0.22);
-          ring.add(bulb);
-          if (k % 3 === 1) {
-            const bauble = new THREE.Mesh(baubleGeo, redBaubleMat);
-            bauble.position.set(Math.cos(ang) * (archR + 0.24), Math.sin(ang) * (archR + 0.24), 0);
-            ring.add(bauble);
-          }
-          if (k === 2 || k === 7 || k === 12) {
-            const star = new THREE.Mesh(archStarGeo, champStarMat);
-            star.position.set(Math.cos(ang) * (archR - 0.38), Math.sin(ang) * (archR - 0.38), 0);
-            star.rotation.z = ang - Math.PI / 2;
-            ring.add(star);
-          }
+    if (westUs.length >= 6) {
+      if (activeConfig.preset === 'crimsonComet') {
+        const segPts = westUs.map((wu) => curve.getPointAt(wu));
+        trackRoot.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(segPts, false), 42, 4.15, 16, false), tunnelLinerMat));
+        const neonCols = [0xffea00, 0x39ff14, 0x00f5ff, 0x3b82f6, 0x9b5de5, 0xff2a85, 0xff4500];
+        const RING_COUNT = 14;
+        for (let a = 0; a < RING_COUNT; a++) {
+          const idx = Math.floor((a / (RING_COUNT - 1)) * (westUs.length - 1));
+          sampleFrame(westUs[idx], p, t, r, uVec);
+          const col = neonCols[a % neonCols.length];
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(3.65, 0.22, 8, 24, Math.PI * 1.18),
+            new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.85, roughness: 0.2 })
+          );
+          ring.rotation.z = -Math.PI * 0.09;
+          rotMat.makeBasis(r, uVec, t);
+          ring.quaternion.setFromRotationMatrix(rotMat);
+          ring.position.copy(p).addScaledVector(uVec, 0.85);
+          trackRoot.add(ring);
         }
-        rotMat.makeBasis(r, uVec, t);
-        ring.quaternion.setFromRotationMatrix(rotMat);
-        ring.position.copy(p).addScaledVector(uVec, 1.05);
-        trackRoot.add(ring);
+      } else {
+        const ARCH_COUNT = Math.min(12, Math.max(4, Math.floor(westUs.length / 2)));
+        for (let a = 0; a < ARCH_COUNT; a++) {
+          const idx = Math.floor((a / Math.max(1, ARCH_COUNT - 1)) * (westUs.length - 1));
+          sampleFrame(westUs[idx], p, t, r, uVec);
+          const ring = new THREE.Group();
+          const torus = new THREE.Mesh(new THREE.TorusGeometry(3.85, 0.30, 8, 22, Math.PI * 1.18), pineMat);
+          torus.rotation.z = -Math.PI * 0.09;
+          ring.add(torus);
+          for (let k = 0; k < 12; k++) {
+            const ang = -Math.PI * 0.06 + (k / 11) * Math.PI * 1.12;
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), warmBulbMat);
+            bulb.position.set(Math.cos(ang) * 3.65, Math.sin(ang) * 3.65, 0.2);
+            ring.add(bulb);
+          }
+          rotMat.makeBasis(r, uVec, t);
+          ring.quaternion.setFromRotationMatrix(rotMat);
+          ring.position.copy(p).addScaledVector(uVec, 1.05);
+          trackRoot.add(ring);
+        }
       }
     }
 
@@ -1215,23 +1293,15 @@ export function createChristmasRollerCoaster(haloTexture) {
     progressU = THREE.MathUtils.clamp(progressU, 0, 0.99);
   }
 
-  // Initial build (wait for `setMountainMeshes` to trigger tunnel carving!)
   rebuildTrack(activeConfig);
 
   tagInteractive(group, {
     type: 'christmasCoaster',
-    label: '🎢 圣诞观光过山车（可自定义轨道与站台！双击乘车，点右下角🎢开启编辑器）'
+    label: '🎢 双主题圣诞过山车（抱抱龙冲天赛车 ⇄ 绯红彗星3D！双击切视角/乘车）'
   });
 
-  const p = new THREE.Vector3();
-  const t = new THREE.Vector3();
-  const r = new THREE.Vector3();
-  const uVec = new THREE.Vector3();
-  const fpvPos = new THREE.Vector3();
-  const fpvTan = new THREE.Vector3();
-  const fpvRight = new THREE.Vector3();
-  const fpvUp = new THREE.Vector3();
-  const lookDir = new THREE.Vector3();
+  const p = new THREE.Vector3(), t = new THREE.Vector3(), r = new THREE.Vector3(), uVec = new THREE.Vector3();
+  const fpvPos = new THREE.Vector3(), fpvTan = new THREE.Vector3(), fpvRight = new THREE.Vector3(), fpvUp = new THREE.Vector3(), lookDir = new THREE.Vector3();
 
   function setAnimalsSeated(enabled) {
     ridersActive = Boolean(enabled);
@@ -1242,30 +1312,22 @@ export function createChristmasRollerCoaster(haloTexture) {
 
   function dispatchNow() {
     if (trainState === 'station_wait') {
-      trainState = 'running';
-      stationDwell = 0;
-      cycleElapsed = 0;
-      speedMps = 10.5;
+      trainState = 'running'; stationDwell = 0; cycleElapsed = 0; speedMps = 14.0;
       progressU = activeConfig.closed ? THREE.MathUtils.euclideanModulo(stationU + 0.003, 1) : 0.003;
     }
   }
 
   function cycleStage() {
     rideStage = (rideStage + 1) % 3;
-    if (rideStage === 1) setAnimalsSeated(true);
-    else setAnimalsSeated(ridersActive);
+    setAnimalsSeated(rideStage === 1 ? true : ridersActive);
     if (rideStage >= 1) dispatchNow();
     return rideStage;
   }
 
   function setStage(s) {
     rideStage = s;
-    if (s >= 1) {
-      setAnimalsSeated(true);
-      dispatchNow();
-    } else {
-      setAnimalsSeated(ridersActive);
-    }
+    setAnimalsSeated(s >= 1 ? true : ridersActive);
+    if (s >= 1) dispatchNow();
   }
 
   function update(dt, elapsed = 0) {
@@ -1274,19 +1336,18 @@ export function createChristmasRollerCoaster(haloTexture) {
     cycleElapsed += stepDt;
 
     if (trainState === 'station_wait') {
-      stationDwell += stepDt;
-      speedMps = 0;
-      progressU = stationU;
-      if (cycleElapsed >= DISPATCH_PERIOD_S && stationDwell >= MIN_STATION_WAIT_S) {
-        dispatchNow();
-      }
+      stationDwell += stepDt; speedMps = 0; progressU = stationU;
+      if (cycleElapsed >= DISPATCH_PERIOD_S && stationDwell >= MIN_STATION_WAIT_S) dispatchNow();
     } else {
       sampleFrame(progressU, p, t, r, uVec);
-      if (hasLiftHill && progressU >= 0.02 && progressU <= 0.145 && t.y > 0.03) {
-        speedMps += (LIFT_SPEED_MPS - speedMps) * Math.min(1, stepDt * 3.2);
+      if (activeConfig.preset === 'rexRacer' && p.x > 42 && p.z < -12 && p.z > -48 && p.y < 10.0) {
+        // Explosive LSM Launch boost on Rex's "GO" straightaway to rocket cleanly over the 360° vertical loop!
+        speedMps += (56.0 - speedMps) * Math.min(1, stepDt * 3.8);
+      } else if (activeConfig.preset === 'crimsonComet' && p.x > 40 && p.z > -28 && t.y > 0.05) {
+        speedMps += (LIFT_SPEED_MPS - speedMps) * Math.min(1, stepDt * 3.0);
       } else if (activeConfig.closed && progressU >= 0.945) {
-        const targetBrake = progressU > 0.982 ? 5.5 : 10.5;
-        speedMps += (targetBrake - speedMps) * Math.min(1, stepDt * 4.5);
+        const targetBrake = progressU > 0.982 ? 6.0 : 12.0;
+        speedMps += (targetBrake - speedMps) * Math.min(1, stepDt * 4.2);
       } else {
         const slopeAccel = -GRAVITY * t.y - DRAG * speedMps;
         speedMps = THREE.MathUtils.clamp(speedMps + slopeAccel * stepDt, MIN_SPEED_MPS, MAX_SPEED_MPS);
@@ -1295,17 +1356,9 @@ export function createChristmasRollerCoaster(haloTexture) {
       const du = (speedMps * speedMultiplier / totalTrackLength) * stepDt;
       const nextU = progressU + du;
       if (activeConfig.closed) {
-        if (progressU < stationU + 0.01 && nextU >= stationU + 1.0) {
-          progressU = stationU;
-          trainState = 'station_wait';
-          stationDwell = 0;
-          speedMps = 0;
-        } else if (nextU >= 1.0) {
+        if (nextU >= 1.0) {
           if (stationEnabled && stationU <= 0.04) {
-            progressU = stationU;
-            trainState = 'station_wait';
-            stationDwell = 0;
-            speedMps = 0;
+            progressU = stationU; trainState = 'station_wait'; stationDwell = 0; speedMps = 0;
           } else {
             progressU = nextU - 1.0;
           }
@@ -1329,47 +1382,41 @@ export function createChristmasRollerCoaster(haloTexture) {
 
     if (ridersActive) {
       animalRiders.forEach((rh, idx) => {
-        rh.position.y = Math.sin(elapsed * 5.2 + idx * 1.1) * 0.045;
-        rh.rotation.z = Math.sin(elapsed * 3.4 + idx * 0.9) * 0.06;
+        rh.position.y = Math.sin(elapsed * 5.2 + idx * 1.1) * 0.04;
       });
     }
   }
 
-  function getFirstPersonCameraPose(outPos, outLook, lookYaw = 0, lookPitch = 0) {
+  function getFirstPersonCameraPose(outPos, outLook, lookYaw = 0, lookPitch = 0, outUp = null) {
     if (!curve) return false;
     sampleFrame(progressU, fpvPos, fpvTan, fpvRight, fpvUp);
-    outPos.copy(fpvPos).addScaledVector(fpvUp, 2.25).addScaledVector(fpvTan, -0.45);
-    lookDir.copy(fpvTan).addScaledVector(fpvUp, -0.14).normalize();
+    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.85).addScaledVector(fpvTan, -0.15);
+    if (outUp) outUp.copy(fpvUp);
+    lookDir.copy(fpvTan).addScaledVector(fpvUp, -0.06).normalize();
     lookDir.applyAxisAngle(fpvUp, lookYaw);
     const pitchAxis = new THREE.Vector3().crossVectors(lookDir, fpvUp).normalize();
     lookDir.applyAxisAngle(pitchAxis, THREE.MathUtils.clamp(lookPitch, -0.92, 0.55));
-    outLook.copy(outPos).addScaledVector(lookDir, 14.0);
+    outLook.copy(outPos).addScaledVector(lookDir, 15.0);
     return true;
   }
 
-  function setMountainMeshes(meshes) {
-    mountainMeshes = Array.isArray(meshes) ? meshes.filter(Boolean) : [];
-    rebuildTrack(activeConfig);
-  }
-
-  function applyConfig(cfg, { save = true, dispatch = false } = {}) {
-    rebuildTrack(cfg);
-    if (dispatch && curve) {
-      trainState = 'running';
-      stationDwell = 0;
-      cycleElapsed = 0;
-      progressU = activeConfig.closed ? THREE.MathUtils.euclideanModulo(stationU + 0.015, 1) : 0.02;
-      speedMps = 14.5;
+  function setPreset(presetKey, { dispatch = true } = {}) {
+    const key = presetKey === 'crimsonComet' ? 'crimsonComet' : 'rexRacer';
+    const next = key === 'crimsonComet' ? buildCrimsonCometConfig() : buildRexRacerConfig();
+    next.supportSpacingM = activeConfig.supportSpacingM;
+    next.mountainMode = activeConfig.mountainMode;
+    next.tunnelRadius = activeConfig.tunnelRadius;
+    rebuildTrack(next);
+    if (dispatch) {
+      trainState = 'running'; stationDwell = 0; cycleElapsed = 0; progressU = 0.018; speedMps = 18.0;
     }
-    if (save) saveConfigNow();
-    return cloneConfig(activeConfig);
+    saveConfigNow();
+    return key;
   }
 
-  function resetToDefault() {
-    const def = buildDefaultCoasterConfig();
-    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-    applyConfig(def, { save: true, dispatch: true });
-    return def;
+  function togglePreset() {
+    const next = activeConfig.preset === 'rexRacer' ? 'crimsonComet' : 'rexRacer';
+    return setPreset(next, { dispatch: true });
   }
 
   return {
@@ -1382,16 +1429,25 @@ export function createChristmasRollerCoaster(haloTexture) {
     getFirstPersonCameraPose,
     setSpeedMultiplier: (m) => { speedMultiplier = THREE.MathUtils.clamp(m || 1.0, 0.5, 2.2); },
     getSpeedMultiplier: () => speedMultiplier,
-    setMountainMeshes,
+    setMountainMeshes: (meshes) => { mountainMeshes = Array.isArray(meshes) ? meshes.filter(Boolean) : []; rebuildTrack(activeConfig); },
     getConfig: () => cloneConfig(activeConfig),
-    getDefaultConfig: () => buildDefaultCoasterConfig(),
-    applyConfig,
-    resetToDefault,
+    getDefaultConfig: () => activeConfig.preset === 'crimsonComet' ? buildCrimsonCometConfig() : buildRexRacerConfig(),
+    applyConfig: (cfg, { save = true, dispatch = false } = {}) => {
+      rebuildTrack(cfg);
+      if (dispatch && curve) { trainState = 'running'; stationDwell = 0; cycleElapsed = 0; progressU = 0.018; speedMps = 18.0; }
+      if (save) saveConfigNow();
+      return cloneConfig(activeConfig);
+    },
+    resetToDefault: () => setPreset(activeConfig.preset, { dispatch: true }),
+    setPreset,
+    togglePreset,
+    getPreset: () => activeConfig.preset,
     saveConfigNow,
     getSupportSpacing: () => activeConfig.supportSpacingM,
     getCurveSampleFrame: (u, oP, oT, oR, oU) => sampleFrame(u, oP, oT, oR, oU),
     buildStationGhostMesh: () => buildStationModel(true, 4.4),
     getTelemetry: () => ({
+      preset: activeConfig.preset,
       state: trainState,
       speedMps: Number(speedMps.toFixed(2)),
       progressU: Number(progressU.toFixed(4)),
