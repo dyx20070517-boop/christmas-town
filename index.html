@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612211100" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612211230" />
   <script type="importmap">
     {
       "imports": {
@@ -1396,23 +1396,25 @@
   </section>
 
   <!-- Two-Story British Aristocratic Manor Interior Overlay -->
-  <section id="manor-overlay" class="manor-overlay" hidden aria-label="英式贵族庄园两层室内">
+  <section id="manor-overlay" class="manor-overlay" hidden aria-label="童话公主宫殿两层室内">
     <div class="mn-top-bar">
-      <div class="mn-brand">🏰 英式贵族庄园 · 百年老壁炉与两层阁厅</div>
+      <div class="mn-brand">🏰 童话公主宫殿 · T形双翼城堡大厅与星空泳池露台</div>
       <div class="mn-views">
-        <button type="button" class="mn-view-btn active" data-mn-view="hall">🔥 一楼壁炉厅</button>
-        <button id="btn-mn-patisserie" type="button" class="mn-btn-pill patisserie">🍰 一楼甜点台</button>
-        <button id="btn-mn-walk-stairs" type="button" class="mn-btn-pill stair">🪜 沿楼梯走上二楼</button>
-        <button type="button" class="mn-view-btn" data-mn-view="upper">👑 二楼寝殿书房</button>
-        <button type="button" class="mn-view-btn" data-mn-view="overview">🏛️ 双层全景</button>
+        <button type="button" class="mn-view-btn active" data-mn-view="overview">🏛️ 城堡全景</button>
+        <button type="button" class="mn-view-btn" data-mn-view="ballroom">💃 舞会大厅</button>
+        <button id="btn-mn-patisserie" type="button" class="mn-btn-pill patisserie">🍰 下午茶厅</button>
+        <button id="btn-mn-walk-stairs" type="button" class="mn-btn-pill stair">🪜 T形楼梯上楼</button>
+        <button type="button" class="mn-view-btn" data-mn-view="master">👑 二楼主卧</button>
+        <button type="button" class="mn-view-btn" data-mn-view="guest">🛏️ 二楼次卧</button>
+        <button type="button" class="mn-view-btn" data-mn-view="terrace">🏊 露台泳池</button>
       </div>
       <div class="mn-actions">
-        <button id="btn-mn-lights" type="button" class="mn-btn-pill">🌤️ 英伦阴雨微光</button>
+        <button id="btn-mn-lights" type="button" class="mn-btn-pill">🌤️ 烛光舞会</button>
         <button id="btn-mn-decorate" type="button" class="mn-btn-pill">🎨 自由装修此屋</button>
         <button id="btn-mn-close" type="button" class="mn-btn-pill danger">✕ 返回小镇</button>
       </div>
     </div>
-    <div class="mn-hint-pill">拖拽环顾四周 · WASD 自由漫步 · 点击「沿楼梯走上二楼」顺红毯步入二层 · 点击壁炉可添柴旺火 · 点击长桌做甜点</div>
+    <div class="mn-hint-pill">拖拽环顾四周 · WASD 自由漫步 · 点击「T形楼梯上楼」步入二层主卧/次卧/星空泳池露台 · 点击长桌做下午茶甜点</div>
     <!-- Royal 1st-Floor Dessert Crafting Drawer (`🍰 皇家甜点台`) -->
     <aside id="mn-dessert-panel" class="mn-dessert-panel" hidden aria-label="庄园一楼皇家甜点工坊">
       <div class="mn-ds-header">
@@ -1672,6 +1674,6 @@
     </aside>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612211100"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612211230"></script>
 </body>
 </html>
