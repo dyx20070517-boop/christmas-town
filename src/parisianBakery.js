@@ -8,7 +8,7 @@ import {
   buildRealStrawberryMesh,
   buildRealMacaronMesh,
   buildLayeredShortcakeSliceMesh
-} from './artisanFoodCraft.js?v=202612211700';
+} from './artisanFoodCraft.js?v=202612211900';
 
 /**
  * Parisian Boulangerie & Espresso Bar 3D Simulator ("Kebab Chefs! Bakery DLC" Inspired)

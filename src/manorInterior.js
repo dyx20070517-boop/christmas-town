@@ -19,7 +19,7 @@ import {
   buildRealStrawberryMesh,
   buildRealRoseMesh,
   buildRealMacaronMesh
-} from './artisanFoodCraft.js?v=202612211700';
+} from './artisanFoodCraft.js?v=202612211900';
 import {
   createPalacePMREMEnv,
   createGlowDotTexture,
@@ -38,9 +38,12 @@ import {
   buildPoolFloatie,
   buildAnimatedParasol,
   buildMullionedCasementWindow,
-  buildWindowExteriorVista
-} from './manorPalaceCraft.js?v=202612211700';
-import { buildManorBasement } from './manorBasement.js?v=202612211700';
+  buildWindowExteriorVista,
+  buildWarmPalaceFireplace,
+  buildConcertHarp,
+  playHarpGlissando
+} from './manorPalaceCraft.js?v=202612211900';
+import { buildManorBasement } from './manorBasement.js?v=202612211900';
 
 // =========================================================================
 // COMPLEMENTARY PALACE TEXTURES
@@ -201,6 +204,8 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const btnPatisserie = document.getElementById('btn-mn-patisserie');
   const btnWalkStairs = document.getElementById('btn-mn-walk-stairs');
   const btnLights = document.getElementById('btn-mn-lights');
+  const btnDayCycle = document.getElementById('btn-mn-daycycle');
+  const btnFpv = document.getElementById('btn-mn-fpv');
   const btnDecorate = document.getElementById('btn-mn-decorate');
   const btnClose = document.getElementById('btn-mn-close');
 
@@ -217,6 +222,16 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const btnPourWine = document.getElementById('btn-mn-pour-wine');
   const btnCutCheese = document.getElementById('btn-mn-cut-cheese');
   const btnUp1F = document.getElementById('btn-mn-up-1f');
+  const steakCutSel = document.getElementById('mn-steak-cut');
+  const steakDishBtns = Array.from(document.querySelectorAll('.mn-dish-btn'));
+  const cheeseBtns = Array.from(document.querySelectorAll('.mn-cheese-btn'));
+  const foodCard = document.getElementById('mn-food-card');
+  const fcTitle = document.getElementById('mn-fc-title');
+  const fcSub = document.getElementById('mn-fc-sub');
+  const fcOrigin = document.getElementById('mn-fc-origin');
+  const fcIng = document.getElementById('mn-fc-ing');
+  const fcTip = document.getElementById('mn-fc-tip');
+  const btnFcClose = document.getElementById('btn-mn-fc-close');
 
   const dessertPanel = document.getElementById('mn-dessert-panel');
   const btnDsClose = document.getElementById('btn-mn-ds-close');
@@ -534,19 +549,28 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   loungeSofa.position.set(7.6, 0, -3.2); loungeSofa.rotation.y = -1.1;
   mnScene.add(loungeSofa);
 
-  const fireplaceGroup = new THREE.Group(); fireplaceGroup.position.set(10.55, 0, -2.4); fireplaceGroup.rotation.y = -Math.PI / 2;
-  const fHearth = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 0.9), whiteMarbleMat); fHearth.position.set(0, 0.08, 0.2);
-  const fMantel = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.05, 0.56), whiteMarbleMat); fMantel.position.y = 1.12;
-  const fShelf = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.72), goldMat); fShelf.position.set(0, 2.18, 0.08);
-  const fBox = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.45, 0.28), ironMat); fBox.position.set(0, 0.85, 0.18);
-  const fireFlames = [];
-  for (let i = 0; i < 4; i++) {
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.62, 7), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffae38 : 0xff6e20 }));
-    fl.position.set(-0.42 + i * 0.28, 0.52, 0.24); fireFlames.push(fl); fireplaceGroup.add(fl);
-  }
-  fireplaceGroup.add(fHearth, fMantel, fShelf, fBox);
-  tagInteractive(fireplaceGroup, { type: 'manorFireplace', message: '🔥 添了一把玫瑰木柴火，壁炉暖光瞬间照亮整个舞会大厅！' });
+  // Upgraded Carved Marble Warm Palace Fireplace + Golden Baroque Concert Harp!
+  const palaceFireplace = buildWarmPalaceFireplace(whiteMarbleMat, goldMat, ironMat, glowDotTex);
+  const fireplaceGroup = palaceFireplace.group;
+  fireplaceGroup.position.set(10.55, 0, -2.4); fireplaceGroup.rotation.y = -Math.PI / 2;
+  tagInteractive(fireplaceGroup, { type: 'manorFireplace', message: '🔥 添了一把玫瑰木柴火，壁炉烈焰与火星温暖照亮整个舞会大厅！' });
   mnScene.add(fireplaceGroup);
+
+  const harp = buildConcertHarp(goldMat, ivoryMat);
+  harp.group.position.set(5.4, 0, -5.5); harp.group.rotation.y = -0.52;
+  tagInteractive(harp.group, { type: 'concertHarp', message: '🎼 拨动皇家黄金竖琴，流淌出如梦似幻的竖琴琶音！' });
+  mnScene.add(harp.group);
+
+  // Rear-left Stone Arched Entrance Portal leading straight down stairs into the Basement!
+  const bsPortal = new THREE.Group(); bsPortal.position.set(-8.6, 0, -8.5);
+  const pArch = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 10, 24, Math.PI), goldMat); pArch.position.y = 1.95;
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.0, 0.34), whiteMarbleMat); pL.position.set(-1.18, 1.0, 0);
+  const pR = pL.clone(); pR.position.x = 1.18;
+  const pVoid = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 3.05), new THREE.MeshBasicMaterial({ color: 0x261a14 })); pVoid.position.set(0, 1.52, -0.10);
+  const pLamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd888 })); pLamp.position.set(0, 3.32, 0.25);
+  bsPortal.add(pArch, pL, pR, pVoid, pLamp);
+  tagInteractive(bsPortal, { type: 'basementPortal', message: '🪜 沿着石阶步入地下室牛排坊、皇家酒窖与奶酪窖！' });
+  mnScene.add(bsPortal);
 
   // =========================================================================
   // 4. 1F LEFT WING: ROYAL AFTERNOON TEA SALON (Damask Runner + 8 Desserts)
@@ -829,45 +853,84 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   // =========================================================================
   let timeMode = 'day'; // 'day' | 'sunset' | 'night'
   let curFloor = 1;
-  function applyTimeMode() {
+  let dayCycleOn = false;
+  let dayProgress = 0.36; // 0..1 continuous 24h cycle (0.36 = bright day)
+  let firstPersonWalk = false;
+  let bsStairWalking = false;
+  let bsStairDir = 1;
+  let bsStairT = 0;
+
+  function applyDayState(p) {
     if (curFloor === -1) {
       mnScene.background.setHex(0x1f1916); mnScene.fog.color.setHex(0x28201c); mnScene.fog.density = 0.016;
       hemiLight.color.setHex(0xffe0be); hemiLight.intensity = 0.72;
       keySunLight.intensity = 0.15;
-    } else if (timeMode === 'day') {
-      mnScene.background.setHex(0x8ec2f0); mnScene.fog.color.setHex(0xcbe2fa); mnScene.fog.density = 0.0045;
-      hemiLight.color.setHex(0xfffaf4); hemiLight.intensity = 1.28;
-      keySunLight.color.setHex(0xfff8ea); keySunLight.intensity = 1.65;
-      centerChandLight.intensity = 3.2; poolGlowLight.intensity = 1.4;
-      roseBackMat.color.setHex(0xfff6dc); stainedPoolMat.opacity = 0.66;
-      roseBeamMats.forEach((m, i) => { m.opacity = i === 1 ? 0.18 : 0.14; });
-      winSunBeams.forEach((b) => { b.material.color.setHex(0xfff0c8); b.material.opacity = 0.15; b.rotation.z = -0.62; });
-      winFloorLights.forEach((f) => { f.material.color.setHex(0xfff4d0); f.material.opacity = 0.24; });
-      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
-      if (btnLights) btnLights.textContent = '☀️ 晴朗白昼';
-    } else if (timeMode === 'sunset') {
-      mnScene.background.setHex(0xd48ca8); mnScene.fog.color.setHex(0xe8a8b2); mnScene.fog.density = 0.0065;
-      hemiLight.color.setHex(0xffe0d8); hemiLight.intensity = 0.92;
-      keySunLight.color.setHex(0xffb478); keySunLight.intensity = 1.45;
-      centerChandLight.intensity = 4.2; poolGlowLight.intensity = 2.6;
-      roseBackMat.color.setHex(0xffb88c); stainedPoolMat.opacity = 0.76;
-      roseBeamMats.forEach((m, i) => { m.opacity = i === 0 ? 0.22 : 0.18; });
-      winSunBeams.forEach((b) => { b.material.color.setHex(0xffa468); b.material.opacity = 0.22; b.rotation.z = -0.82; });
-      winFloorLights.forEach((f) => { f.material.color.setHex(0xffb878); f.material.opacity = 0.34; });
-      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
-      if (btnLights) btnLights.textContent = '🌇 粉金晚霞';
-    } else {
-      mnScene.background.setHex(0x161430); mnScene.fog.color.setHex(0x1e1838); mnScene.fog.density = 0.0085;
-      hemiLight.color.setHex(0xbec8f4); hemiLight.intensity = 0.46;
-      keySunLight.color.setHex(0xa8b8ff); keySunLight.intensity = 0.42;
-      centerChandLight.intensity = 5.4; poolGlowLight.intensity = 4.4;
-      roseBackMat.color.setHex(0x7c86d8); stainedPoolMat.opacity = 0.34;
-      roseBeamMats.forEach((m) => { m.opacity = 0.05; });
-      winSunBeams.forEach((b) => { b.material.color.setHex(0x7ca2ff); b.material.opacity = 0.06; b.rotation.z = -0.52; });
-      winFloorLights.forEach((f) => { f.material.color.setHex(0x88b0ff); f.material.opacity = 0.10; });
-      starPts.visible = true; moonDisc.visible = true; dayClouds.visible = false;
-      if (btnLights) btnLights.textContent = '🌙 星空夜宴';
+      return;
     }
+    const cDawn = new THREE.Color(0xf4b0a2), cDay = new THREE.Color(0x8ec2f0), cSet = new THREE.Color(0xd888a4), cNight = new THREE.Color(0x161430);
+    const fDawn = new THREE.Color(0xf6ccc0), fDay = new THREE.Color(0xcbe2fa), fSet = new THREE.Color(0xe8a8b2), fNight = new THREE.Color(0x1e1838);
+    if (p < 0.22) {
+      const t = p / 0.22;
+      mnScene.background.copy(cNight).lerp(cDawn, t); mnScene.fog.color.copy(fNight).lerp(fDawn, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(0.48, 1.05, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(0.45, 1.35, t);
+      keySunLight.color.setHex(0xffd2b0); roseBackMat.color.setHex(0xffe4c4);
+      stainedPoolMat.opacity = THREE.MathUtils.lerp(0.32, 0.76, t);
+      centerChandLight.intensity = THREE.MathUtils.lerp(5.2, 3.6, t);
+      poolGlowLight.intensity = THREE.MathUtils.lerp(4.2, 1.8, t);
+      starPts.visible = t < 0.45; moonDisc.visible = t < 0.45; dayClouds.visible = t > 0.35;
+      timeMode = t > 0.5 ? 'day' : 'night';
+    } else if (p < 0.52) {
+      const t = (p - 0.22) / 0.30;
+      mnScene.background.copy(cDawn).lerp(cDay, t); mnScene.fog.color.copy(fDawn).lerp(fDay, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(1.05, 1.28, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(1.35, 1.65, t);
+      keySunLight.color.setHex(0xfff8ea); roseBackMat.color.setHex(0xfff6dc);
+      stainedPoolMat.opacity = 0.78;
+      centerChandLight.intensity = 3.2; poolGlowLight.intensity = 1.4;
+      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
+      timeMode = 'day';
+    } else if (p < 0.74) {
+      const t = (p - 0.52) / 0.22;
+      mnScene.background.copy(cDay).lerp(cSet, t); mnScene.fog.color.copy(fDay).lerp(fSet, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(1.28, 0.88, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(1.65, 1.38, t);
+      keySunLight.color.setHex(0xffb478); roseBackMat.color.setHex(0xffb88c);
+      stainedPoolMat.opacity = 0.84;
+      centerChandLight.intensity = THREE.MathUtils.lerp(3.2, 4.4, t);
+      poolGlowLight.intensity = THREE.MathUtils.lerp(1.4, 2.8, t);
+      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
+      timeMode = 'sunset';
+    } else {
+      const t = (p - 0.74) / 0.26;
+      mnScene.background.copy(cSet).lerp(cNight, t); mnScene.fog.color.copy(fSet).lerp(fNight, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(0.88, 0.46, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(1.38, 0.42, t);
+      keySunLight.color.setHex(0xa8b8ff); roseBackMat.color.setHex(0x7c86d8);
+      stainedPoolMat.opacity = THREE.MathUtils.lerp(0.84, 0.34, t);
+      centerChandLight.intensity = THREE.MathUtils.lerp(4.4, 5.4, t);
+      poolGlowLight.intensity = THREE.MathUtils.lerp(2.8, 4.4, t);
+      starPts.visible = t > 0.35; moonDisc.visible = t > 0.35; dayClouds.visible = t < 0.4;
+      timeMode = 'night';
+    }
+    // Dynamic drifting sun-arc stained-glass projection across marble floor & stairs!
+    const sunArc = (p - 0.38) * Math.PI * 1.4;
+    const shiftX = Math.sin(sunArc) * 2.15;
+    const stretch = 1.0 + Math.abs(Math.sin(sunArc)) * 0.42;
+    stainedPoolFloor.position.set(shiftX, 0.026, -0.35 + Math.cos(sunArc) * 0.65);
+    stainedPoolFloor.scale.set(1.0, stretch, 1.0);
+    stainedPoolStairs.position.set(shiftX * 0.35, 2.392, -7.15);
+    roseBeamGroup.rotation.z = Math.sin(sunArc) * 0.22;
+
+    const beamOpa = p > 0.78 || p < 0.12 ? 0.06 : (p > 0.52 ? 0.24 : 0.17);
+    const beamHex = p > 0.78 || p < 0.12 ? 0x7ca2ff : (p > 0.52 || p < 0.24 ? 0xffa86a : 0xffe6a8);
+    winSunBeams.forEach((b) => { b.material.color.setHex(beamHex); b.material.opacity = beamOpa; b.rotation.z = -0.62 - Math.sin(sunArc) * 0.26; });
+    winFloorLights.forEach((f) => { f.material.color.setHex(beamHex); f.material.opacity = beamOpa * 1.25; f.position.x = -8.1 + Math.abs(Math.sin(sunArc)) * 1.35; });
+    if (btnLights) btnLights.textContent = timeMode === 'day' ? '☀️ 晴朗白昼' : timeMode === 'sunset' ? '🌇 粉金晚霞' : '🌙 星空夜宴';
+  }
+  function applyTimeMode() {
+    dayProgress = timeMode === 'day' ? 0.36 : timeMode === 'sunset' ? 0.66 : 0.88;
+    applyDayState(dayProgress);
   }
   applyTimeMode();
 
@@ -902,6 +965,24 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   let longPressTimer = null, longPressFired = false, lastTapTime = 0, lastTapType = '', lastTapId = null;
   const keysHeld = new Set();
   const raycaster = new THREE.Raycaster(), pointerNdc = new THREE.Vector2();
+
+  const BASEMENT_STAIR_PATH = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-8.6, 1.65, -4.6),
+    new THREE.Vector3(-8.6, 1.25, -7.2),
+    new THREE.Vector3(-9.4, -1.25, -5.8),
+    new THREE.Vector3(-9.4, -3.95, -1.4),
+    new THREE.Vector3(-6.2, -3.95, 2.2)
+  ]);
+
+  function showFoodCard(data) {
+    if (!foodCard || !data) return;
+    if (fcTitle) fcTitle.textContent = data.title || '美食档案';
+    if (fcSub) fcSub.textContent = data.subtitle || '';
+    if (fcOrigin) fcOrigin.textContent = data.origin || '';
+    if (fcIng) fcIng.textContent = data.ingredients || '';
+    if (fcTip) fcTip.textContent = data.tip || '';
+    foodCard.hidden = false;
+  }
 
   function renderDessertPanel() {
     if (!dessertPanel) return;
@@ -1095,16 +1176,33 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
         winSunBeams[idx].material.opacity = boostOpa * (1 + w.curOpen * 0.55);
       }
     });
-    windowVista.updateTheme(timeMode, elapsed);
+    windowVista.updateDayProgress(dayProgress, elapsed);
+    if (dayCycleOn && curFloor !== -1) {
+      dayProgress = (dayProgress + stepDt / 36.0) % 1.0;
+      applyDayState(dayProgress);
+    }
     basement.update(elapsed, stepDt);
+    harp.update(elapsed, stepDt);
 
-    // 4. Hearth Flicker & Stair Walk / WASD
+    // 4. Upgraded Warm Palace Fireplace (10 Layered Billowing Flames + Rising Embers) & Stair Walk / WASD
     if (fireBoostTimer > 0) fireBoostTimer = Math.max(0, fireBoostTimer - stepDt);
-    const boost = fireBoostTimer > 0 ? 1.45 : 1.0;
-    fireFlames.forEach((fl, idx) => fl.scale.set(1, (1 + Math.sin(elapsed * (9 + idx) + idx) * 0.24) * boost, 1));
-    hearthLight.intensity = 3.4 * boost + Math.sin(elapsed * 11) * 0.4;
+    const boost = fireBoostTimer > 0 ? 1.48 : 1.0;
+    palaceFireplace.update(elapsed, boost);
+    hearthLight.intensity = 3.8 * boost + Math.sin(elapsed * 11) * 0.45;
 
-    if (stairWalking) {
+    if (bsStairWalking) {
+      bsStairT = THREE.MathUtils.clamp(bsStairT + bsStairDir * stepDt * 0.34, 0, 1);
+      const pt = BASEMENT_STAIR_PATH.getPoint(bsStairT);
+      const ahead = BASEMENT_STAIR_PATH.getPoint(THREE.MathUtils.clamp(bsStairT + bsStairDir * 0.05, 0, 1));
+      tgtPos.set(pt.x, pt.y + Math.abs(Math.sin(bsStairT * Math.PI * 16)) * 0.035, pt.z);
+      const dx = ahead.x - pt.x, dz = ahead.z - pt.z;
+      if (Math.hypot(dx, dz) > 0.001) { tgtYaw = Math.atan2(-dx, -dz); tgtPitch = bsStairDir > 0 ? -0.18 : 0.08; }
+      if ((bsStairDir > 0 && bsStairT >= 1) || (bsStairDir < 0 && bsStairT <= 0)) {
+        bsStairWalking = false; curFloor = bsStairDir > 0 ? -1 : 1;
+        activeView = bsStairDir > 0 ? 'basement_kitchen' : 'overview';
+        applyDayState(dayProgress); updateUiButtons(); onPlayChime?.();
+      }
+    } else if (stairWalking) {
       stairT = THREE.MathUtils.clamp(stairT + stairDir * stepDt * 0.28, 0, 1);
       const pt = STAIR_PATH.getPoint(stairT);
       const ahead = STAIR_PATH.getPoint(THREE.MathUtils.clamp(stairT + stairDir * 0.05, 0, 1));
@@ -1112,7 +1210,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
       const dx = ahead.x - pt.x, dz = ahead.z - pt.z;
       if (Math.hypot(dx, dz) > 0.001) { tgtYaw = Math.atan2(-dx, -dz); tgtPitch = stairDir > 0 ? 0.08 : -0.14; }
       if ((stairDir > 0 && stairT >= 1) || (stairDir < 0 && stairT <= 0)) { stairWalking = false; curFloor = stairDir > 0 ? 2 : 1; tgtPitch = -0.05; updateUiButtons(); onPlayChime?.(); }
-    } else if (keysHeld.size > 0 && !floatieFpActive && activeView !== 'overview') {
+    } else if (keysHeld.size > 0 && !floatieFpActive) {
       const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw), rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
       let mx = 0, mz = 0;
       if (keysHeld.has('KeyW') || keysHeld.has('ArrowUp')) { mx += fwdX; mz += fwdZ; }
@@ -1121,8 +1219,21 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
       if (keysHeld.has('KeyD') || keysHeld.has('ArrowRight')) { mx += rgtX; mz += rgtZ; }
       const mLen = Math.hypot(mx, mz);
       if (mLen > 0) {
-        tgtPos.x = THREE.MathUtils.clamp(tgtPos.x + (mx / mLen) * stepDt * 3.8, -10.2, 10.2);
-        tgtPos.z = THREE.MathUtils.clamp(tgtPos.z + (mz / mLen) * stepDt * 3.8, -8.2, curFloor === 2 ? 16.8 : 8.2);
+        tgtPos.x = THREE.MathUtils.clamp(tgtPos.x + (mx / mLen) * stepDt * 4.4, -10.2, 10.2);
+        tgtPos.z = THREE.MathUtils.clamp(tgtPos.z + (mz / mLen) * stepDt * 4.4, -8.3, curFloor === 2 ? 16.8 : (curFloor === -1 ? 6.4 : 8.2));
+        // Automatic 1st-person stair elevation across BOTH T-staircase (1F<->2F) & Basement Stairwell (1F<->B1)!
+        if (firstPersonWalk || curFloor !== -1) {
+          if (curFloor >= 1 && Math.abs(tgtPos.x) < 1.8 && tgtPos.z < -2.0 && tgtPos.z > -8.2) {
+            const st = THREE.MathUtils.clamp((-2.0 - tgtPos.z) / 5.2, 0, 1);
+            tgtPos.y = THREE.MathUtils.lerp(1.65, 4.00, st);
+          } else if (curFloor === 1 && tgtPos.x < -7.5 && tgtPos.x > -9.8 && tgtPos.z < -7.4) {
+            bsStairWalking = true; bsStairDir = 1; bsStairT = 0;
+            onShowToast?.('🪜 正在沿石阶步入地下室牛排坊、皇家酒窖与奶酪窖…', 3200);
+          } else if (curFloor === -1 && tgtPos.x < -8.2 && tgtPos.z < -5.8) {
+            bsStairWalking = true; bsStairDir = -1; bsStairT = 1;
+            onShowToast?.('🪜 正在沿石阶返回一楼舞会大厅…', 3000);
+          }
+        }
       }
     }
 
@@ -1145,8 +1256,38 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   btnSearSteak?.addEventListener('click', () => { onShowToast?.(basement.advanceSteakStage(), 3200); });
   btnBaseDessert?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(`🍮 已现做：${basement.addBasementDessert()}！`, 3200); });
   btnPourWine?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.pourWine(), 3200); });
-  btnCutCheese?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.cutCheese(), 3200); });
-  btnUp1F?.addEventListener('click', () => { setPreset('overview'); onPlayChime?.(); });
+  btnCutCheese?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.cutCheese('comte'), 3200); });
+  btnUp1F?.addEventListener('click', () => {
+    bsStairWalking = true; bsStairDir = -1; bsStairT = 1;
+    onShowToast?.('🪜 正在沿地下室石阶返回一楼大厅…', 3000); onPlayChime?.();
+  });
+  steakCutSel?.addEventListener('change', () => { onShowToast?.(basement.setSteakCut(steakCutSel.value), 2600); onPlayChime?.(); });
+  steakDishBtns.forEach((b) => b.addEventListener('click', () => {
+    steakDishBtns.forEach((x) => x.classList.toggle('active', x === b));
+    const card = basement.craftSteakDish(b.dataset.steakDish);
+    showFoodCard(card); onPlayChime?.();
+  }));
+  cheeseBtns.forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.cheeseId;
+    const card = basement.craftCheeseDish(id);
+    showFoodCard(card); onPlayChime?.();
+  }));
+  btnFcClose?.addEventListener('click', () => { if (foodCard) foodCard.hidden = true; });
+  btnDayCycle?.addEventListener('click', () => {
+    dayCycleOn = !dayCycleOn;
+    btnDayCycle.textContent = dayCycleOn ? '⏸ 暂停一天' : '🌅 模拟一天';
+    onShowToast?.(dayCycleOn ? '🌅 已开启 24 小时昼夜光照模拟：观察花窗彩色投影与窗外天色缓缓流转！' : '⏸ 已暂停昼夜模拟，可自由拖拽欣赏当前光影～', 3600);
+    onPlayChime?.();
+  });
+  btnFpv?.addEventListener('click', () => {
+    firstPersonWalk = !firstPersonWalk;
+    btnFpv.classList.toggle('active', firstPersonWalk);
+    if (firstPersonWalk) {
+      tgtPos.y = curFloor === 2 ? 6.28 : curFloor === -1 ? -3.95 : 1.65;
+      onShowToast?.('🚶 第一人称漫游已开启！使用 W/A/S/D 行走（走向后左拱门石阶可下地下室，走向红毯楼梯可上二楼）！', 4200);
+    }
+    onPlayChime?.();
+  });
 
   btnPatisserie?.addEventListener('click', () => setPatisserieOpen(!patisserieOpen));
   btnDsClose?.addEventListener('click', () => setPatisserieOpen(false));
@@ -1169,6 +1310,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     onPlayChime?.(); updateUiButtons();
   });
   btnLights?.addEventListener('click', () => {
+    dayCycleOn = false; if (btnDayCycle) btnDayCycle.textContent = '🌅 模拟一天';
     timeMode = timeMode === 'day' ? 'sunset' : timeMode === 'sunset' ? 'night' : 'day';
     applyTimeMode(); onPlayChime?.();
   });
@@ -1179,7 +1321,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     const ndc = clientToNdc ? clientToNdc(clientX, clientY) : { x: (clientX / window.innerWidth) * 2 - 1, y: -(clientY / window.innerHeight) * 2 + 1 };
     pointerNdc.set(ndc.x, ndc.y); raycaster.setFromCamera(pointerNdc, mnCamera);
     const hits = raycaster.intersectObjects([
-      medallion, piano.group, floatieHolder, parasol.group, fireplaceGroup, canopyBed, banquetGroup,
+      medallion, piano.group, harp.group, bsPortal, floatieHolder, parasol.group, fireplaceGroup, canopyBed, banquetGroup,
       ...palaceWindows.map((w) => w.group),
       ...basement.interactRoots
     ], true);
@@ -1192,11 +1334,16 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     draggingLook = true; longPressFired = false;
     ptrDownPos = { x: e.clientX, y: e.clientY }; lastPtr = { x: e.clientX, y: e.clientY };
     const hit = hitInteract(e.clientX, e.clientY);
-    if (hit && (hit.type === 'danceFloor' || hit.type === 'grandPiano')) {
+    if (hit && (hit.type === 'danceFloor' || hit.type === 'grandPiano' || hit.type === 'basementCheeseItem')) {
       longPressTimer = window.setTimeout(() => {
         longPressFired = true; longPressTimer = null;
         if (hit.type === 'danceFloor') toggleAnimalBallroom();
         else if (hit.type === 'grandPiano') toggleGrandPiano();
+        else if (hit.type === 'basementCheeseItem') {
+          const card = basement.craftCheeseDish(hit.cheeseId);
+          showFoodCard(card); onPlayChime?.();
+          onShowToast?.(`👨‍🍳 长按完成！已用该奶酪现做「${card.title}」～`, 3400);
+        }
       }, 450);
     }
   }
@@ -1231,15 +1378,32 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
       }
       lastTapTime = 0; return;
     }
+    if (meta.type === 'basementCheeseItem') {
+      if (now - lastTapTime < 420 && lastTapType === 'basementCheeseItem' && lastTapId === meta.cheeseId) {
+        onPlayChime?.(); onShowToast?.(basement.cutCheese(meta.cheeseId), 2800);
+        lastTapTime = 0; return;
+      }
+      lastTapTime = now; lastTapType = 'basementCheeseItem'; lastTapId = meta.cheeseId;
+      showFoodCard(basement.getCheeseInfo(meta.cheeseId)); onPlayChime?.();
+      return;
+    }
+    if (meta.type === 'basementDishItem') {
+      showFoodCard(basement.getDishCard(meta.dishKey)); onPlayChime?.();
+      return;
+    }
     lastTapTime = now; lastTapType = meta.type; lastTapId = meta.winIdx ?? null;
     onPlayChime?.();
     if (meta.type === 'manorFireplace') fireBoostTimer = 2.4;
+    if (meta.type === 'concertHarp') { harp.triggerSparkle(); playHarpGlissando(); }
+    if (meta.type === 'basementPortal') {
+      bsStairWalking = true; bsStairDir = 1; bsStairT = 0;
+      onShowToast?.('🪜 正在沿石阶步入地下室牛排坊、皇家酒窖与奶酪窖…', 3200); return;
+    }
     if (meta.type === 'manorBanquet') setPatisserieOpen(true);
     if (meta.type === 'parasol') { parasolTargetOpen = parasolTargetOpen > 0.5 ? 0.05 : 1.0; updateUiButtons(); }
     if (meta.type === 'basementSteak') { onShowToast?.(basement.advanceSteakStage(), 3200); return; }
     if (meta.type === 'basementDessert') { onShowToast?.(`🍮 已现做：${basement.addBasementDessert()}！`, 3200); return; }
     if (meta.type === 'basementWine') { onShowToast?.(basement.pourWine(), 3200); return; }
-    if (meta.type === 'basementCheese') { onShowToast?.(basement.cutCheese(), 3200); return; }
     onShowToast?.(meta.message, 3200);
   }
   function onKeyDown(e) {

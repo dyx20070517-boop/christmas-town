@@ -6834,8 +6834,80 @@ function createSeasideWorld(haloTexture) {
     label: '⛷️ 跳台滑雪竞技场（双击雪山或跳台立刻进入「跳台滑雪」小游戏！）'
   });
   group.add(skiArena);
+  const pierGroup = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xb68456, roughness: 0.78 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.56 });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.36, 18.0), woodMat); deck.position.set(-2, 0.38, -96); pierGroup.add(deck);
+  [-6.2, 2.2].forEach((px) => [-90, -96, -102].forEach((pz) => {
+    const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 2.4, 8), woodMat); pile.position.set(px, -0.6, pz);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe49c })); lantern.position.set(px, 1.55, pz);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.1, 8), creamMat); post.position.set(px, 0.98, pz);
+    pierGroup.add(pile, post, lantern);
+  }));
+  const stallCols = [0xff6b8b, 0x3ec6e0, 0xffbe55];
+  [-4.4, -2.0, 0.4].forEach((sx, si) => {
+    const st = new THREE.Group(); st.position.set(sx, 0.56, -93.5);
+    const counter = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.85, 1.1, 0.04, 1), creamMat); counter.position.y = 0.42;
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.16, 1.45), new THREE.MeshStandardMaterial({ color: stallCols[si], roughness: 0.52 })); awning.position.set(0, 1.85, 0.1); awning.rotation.x = 0.2;
+    [-0.82, 0.82].forEach((lx) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.8, 6), woodMat); p.position.set(lx, 0.9, -0.42); st.add(p); });
+    st.add(counter, awning); pierGroup.add(st);
+  });
+  [-4.2, 0.2].forEach((ux, ui) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), creamMat); pole.position.set(ux, 1.55, -101.5);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.55, 8), new THREE.MeshStandardMaterial({ color: ui === 0 ? 0xff6b8b : 0x36b8e0, roughness: 0.6 })); cap.position.set(ux, 2.75, -101.5);
+    pierGroup.add(pole, cap);
+  });
+  const lhGroup = new THREE.Group(); lhGroup.position.set(36, 0.4, -95);
+  for (let i = 0; i < 4; i++) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(1.6 - i * 0.18, 1.78 - i * 0.18, 2.4, 14), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xd8323e : 0xfffaf4, roughness: 0.56 }));
+    seg.position.y = 1.2 + i * 2.4; lhGroup.add(seg);
+  }
+  const lhLantern = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.6, 12), new THREE.MeshBasicMaterial({ color: 0xfff4b8 })); lhLantern.position.y = 10.4;
+  const lhRoof = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.4, 12), new THREE.MeshStandardMaterial({ color: 0x1c283e, roughness: 0.45 })); lhRoof.position.y = 11.8;
+  const lhBeam = new THREE.Mesh(new THREE.ConeGeometry(2.6, 16, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+  lhBeam.rotation.z = Math.PI / 2; lhBeam.position.set(8, 10.4, 0);
+  const lhPivot = new THREE.Group(); lhPivot.add(lhBeam);
+  lhGroup.add(lhLantern, lhRoof, lhPivot);
+  pierGroup.add(lhGroup);
+  group.add(pierGroup);
+  const cruiseShip = new THREE.Group(); cruiseShip.position.set(2.5, -0.35, -118); cruiseShip.rotation.y = 0.22;
+  const hullWhite = new THREE.MeshPhysicalMaterial({ color: 0xfffdf8, roughness: 0.22, clearcoat: 0.65 });
+  const hullNavy = new THREE.MeshStandardMaterial({ color: 0x16345c, roughness: 0.42 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6e6a, roughness: 0.42 });
+  const goldTrim = new THREE.MeshStandardMaterial({ color: 0xf2c860, metalness: 0.72, roughness: 0.28 });
+  const glassWin = new THREE.MeshBasicMaterial({ color: 0xffe49c });
+  const lowerHull = new THREE.Mesh(createRoundedBoxGeo(22.0, 2.2, 6.2, 0.35, 2), hullNavy); lowerHull.position.y = 1.0;
+  const mainHull = new THREE.Mesh(createRoundedBoxGeo(24.5, 2.6, 6.6, 0.4, 2), hullWhite); mainHull.position.y = 3.0;
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(3.4, 6.5, 4), hullWhite); bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.scale.set(1.0, 1.0, 0.68); bow.position.set(14.5, 2.8, 0);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.26, 6.72), goldTrim); stripe.position.y = 2.05;
+  const deck1 = new THREE.Mesh(createRoundedBoxGeo(19.0, 2.0, 5.8, 0.22, 2), hullWhite); deck1.position.set(-0.5, 5.2, 0);
+  const deck2 = new THREE.Mesh(createRoundedBoxGeo(15.2, 1.8, 5.0, 0.22, 2), hullWhite); deck2.position.set(-0.8, 7.0, 0);
+  const bridge = new THREE.Mesh(createRoundedBoxGeo(4.2, 1.5, 5.8, 0.2, 2), hullWhite); bridge.position.set(5.2, 8.2, 0);
+  [-2.6, -5.8].forEach((fx) => {
+    const fn = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.88, 2.8, 12), coralMat); fn.position.set(fx, 9.2, 0);
+    const fnTop = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.70, 0.62, 12), hullNavy); fnTop.position.set(fx, 10.6, 0);
+    cruiseShip.add(fn, fnTop);
+  });
+  [-3.32, 3.32].forEach((wz) => {
+    for (let w = 0; w < 9; w++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.58, 0.08), glassWin); p.position.set(-8.0 + w * 2.0, 3.2, wz); cruiseShip.add(p);
+      if (w < 7) { const p2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, 0.08), glassWin); p2.position.set(-6.5 + w * 2.0, 5.3, wz * 0.88); cruiseShip.add(p2); }
+    }
+  });
+  const miniSlide = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.22, 8, 18), new THREE.MeshStandardMaterial({ color: 0x2cd4ea, roughness: 0.25 }));
+  miniSlide.position.set(2.2, 8.2, 1.8); miniSlide.rotation.x = 0.6;
+  cruiseShip.add(lowerHull, mainHull, bow, stripe, deck1, deck2, bridge, miniSlide);
+  tagEditable(cruiseShip, '🛳️ 星海梦幻号豪华游轮');
+  tagInteractive(cruiseShip, {
+    type: 'cruiseShip',
+    label: '🛳️ 双击登上「星海梦幻号豪华游轮」— 体验海上水滑梯、漂浮圆圈、甜品酒吧、泳装店与海底日出观景舱！'
+  });
+  group.add(cruiseShip);
   function update(dt, elapsed) {
     updateSkiArena(elapsed);
+    lhPivot.rotation.y = elapsed * 0.85;
+    cruiseShip.position.y = -0.35 + Math.sin(elapsed * 0.72) * 0.16;
+    cruiseShip.rotation.z = Math.sin(elapsed * 0.55) * 0.018;
     waveTex.offset.x = (elapsed * 0.018) % 1;
     waveTex.offset.y = (elapsed * 0.032) % 1;
     const wCycle = 11.0;
@@ -36724,21 +36796,14 @@ function createSoftSunbeamTexture() {
   return tex;
 }
 function createStainedGlassLightPoolTexture() {
-  const key = 'sgPoolV2';
+  const key = 'sgPoolOpticalV3';
   if (_cache.has(key)) return _cache.get(key);
   const c = makeCanvas(512, 512);
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
-  const outerG = ctx.createRadialGradient(cx, cy, 40, cx, cy, 248);
-  outerG.addColorStop(0, 'rgba(255,212,96,0.72)');
-  outerG.addColorStop(0.36, 'rgba(232,68,128,0.58)');
-  outerG.addColorStop(0.68, 'rgba(72,126,238,0.48)');
-  outerG.addColorStop(0.88, 'rgba(154,72,226,0.24)');
-  outerG.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = outerG;
-  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
-  const sliceCols = ['#e6306c', '#ffbc24', '#2878ea', '#9a42e2', '#2ec4b6', '#f2608a'];
+  const sliceCols = ['#ff2e6d', '#ffbf18', '#2280ff', '#9c3cff', '#1fd1bd', '#ff6496'];
+  ctx.save();
   for (let i = 0; i < 12; i++) {
     const a0 = (i / 12) * Math.PI * 2;
     const a1 = ((i + 1) / 12) * Math.PI * 2;
@@ -36748,27 +36813,37 @@ function createStainedGlassLightPoolTexture() {
     ctx.arc(cx, cy, 224, a0, a1);
     ctx.closePath();
     ctx.fillStyle = sliceCols[i % sliceCols.length];
-    ctx.globalAlpha = 0.68;
+    ctx.shadowColor = sliceCols[i % sliceCols.length];
+    ctx.shadowBlur = 12;
+    ctx.globalAlpha = 0.72;
     ctx.fill();
-    ctx.globalAlpha = 0.85;
-    ctx.strokeStyle = 'rgba(42,28,58,0.55)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
     ctx.beginPath();
     ctx.arc(cx + Math.cos(mid) * 144, cy + Math.sin(mid) * 144, 34, 0, Math.PI * 2);
     ctx.fillStyle = sliceCols[(i + 2) % sliceCols.length];
-    ctx.globalAlpha = 0.82;
+    ctx.shadowColor = sliceCols[(i + 2) % sliceCols.length];
+    ctx.shadowBlur = 10;
+    ctx.globalAlpha = 0.88;
     ctx.fill();
-    ctx.stroke();
   }
-  ctx.globalAlpha = 0.92;
   ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffe072'; ctx.fill();
-  ctx.strokeStyle = 'rgba(42,28,58,0.58)'; ctx.lineWidth = 5; ctx.stroke();
-  ctx.globalCompositeOperation = 'destination-in';
-  const mask = ctx.createRadialGradient(cx, cy, 110, cx, cy, 248);
+  ctx.fillStyle = '#ffe066'; ctx.shadowColor = '#ffd242'; ctx.shadowBlur = 14;
+  ctx.globalAlpha = 0.94; ctx.fill();
+  ctx.restore();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.strokeStyle = 'rgba(0,0,0,1)';
+  ctx.lineWidth = 10;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const mid = a + Math.PI / 12;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 238, cy + Math.sin(a) * 238); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + Math.cos(mid) * 144, cy + Math.sin(mid) * 144, 36, 0, Math.PI * 2); ctx.lineWidth = 8; ctx.stroke();
+    ctx.lineWidth = 10;
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, 59, 0, Math.PI * 2); ctx.lineWidth = 10; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 224, 0, Math.PI * 2); ctx.lineWidth = 12; ctx.stroke();
+  const mask = ctx.createRadialGradient(cx, cy, 125, cx, cy, 250);
   mask.addColorStop(0, 'rgba(255,255,255,1)');
-  mask.addColorStop(0.75, 'rgba(255,255,255,0.88)');
+  mask.addColorStop(0.78, 'rgba(255,255,255,0.92)');
   mask.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = mask;
   ctx.fillRect(0, 0, 512, 512);
@@ -37388,10 +37463,178 @@ function buildWindowExteriorVista({ glowDotTex }) {
         lanternBulbMats.forEach((m) => m.color.setHex(0xffe488));
       }
       clouds.position.z = Math.sin(elapsed * 0.08) * 3.0;
+    },
+    updateDayProgress(p, elapsed) {
+      const cDawn = new THREE.Color(0xf6b0a0), cNoon = new THREE.Color(0x84c4f6), cSet = new THREE.Color(0xe6849c), cNight = new THREE.Color(0x141838);
+      const mDawn = new THREE.Color(0xe8c4cc), mNoon = new THREE.Color(0xd8e8f8), mSet = new THREE.Color(0xd496a8), mNight = new THREE.Color(0x2a345c);
+      if (p < 0.22) {
+        const t = p / 0.22;
+        skyMat.color.copy(cNight).lerp(cDawn, t); mtnMat.color.copy(mNight).lerp(mDawn, t);
+        clouds.visible = t > 0.35; nightGroup.visible = t < 0.65;
+      } else if (p < 0.52) {
+        const t = (p - 0.22) / 0.30;
+        skyMat.color.copy(cDawn).lerp(cNoon, t); mtnMat.color.copy(mDawn).lerp(mNoon, t);
+        clouds.visible = true; nightGroup.visible = false;
+      } else if (p < 0.74) {
+        const t = (p - 0.52) / 0.22;
+        skyMat.color.copy(cNoon).lerp(cSet, t); mtnMat.color.copy(mNoon).lerp(mSet, t);
+        clouds.visible = true; nightGroup.visible = false;
+      } else {
+        const t = (p - 0.74) / 0.26;
+        skyMat.color.copy(cSet).lerp(cNight, t); mtnMat.color.copy(mSet).lerp(mNight, t);
+        clouds.visible = t < 0.45; nightGroup.visible = t > 0.3;
+      }
+      const lit = p > 0.58 || p < 0.16;
+      lanternBulbMats.forEach((m) => m.color.setHex(lit ? 0xffe488 : 0xefe6cc));
+      clouds.position.z = Math.sin(elapsed * 0.08) * 3.0;
     }
   };
 }
-  return { createScrollworkWallpaperMaps, createTuftedLeatherMaps, createPorcelainTileMaps, createPalacePMREMEnv, createGlowDotTexture, createMusicNoteTexture, createPalacePaintingTexture, createSoftSunbeamTexture, createStainedGlassLightPoolTexture, createFlutedRomanColumnGeo, buildRomanCorinthianColumn, buildMarieThereseChandelier, buildTuftedLeatherSofa, buildConcertGrandPiano, createGrandPianoPlayer, buildCuteBallroomAnimals, buildPoolFloatie, buildAnimatedParasol, buildMullionedCasementWindow, buildWindowExteriorVista };
+function buildWarmPalaceFireplace(whiteMarbleMat, goldMat, ironMat, glowDotTex) {
+  const g = new THREE.Group();
+  const hearth = new THREE.Mesh(createRoundedBoxGeo(3.6, 0.18, 1.05, 0.03, 2), whiteMarbleMat); hearth.position.set(0, 0.09, 0.22);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.15, 0.62), whiteMarbleMat); body.position.set(0, 1.16, -0.02);
+  [-1.25, 1.25].forEach((px) => {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.02, 0.72), whiteMarbleMat); pil.position.set(px, 1.10, 0.04);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.16, 0.78), goldMat); cap.position.set(px, 2.08, 0.04);
+    g.add(pil, cap);
+  });
+  const frieze = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 0.12), goldMat); frieze.position.set(0, 1.98, 0.32);
+  const shelf = new THREE.Mesh(createRoundedBoxGeo(3.7, 0.16, 0.86, 0.03, 2), whiteMarbleMat); shelf.position.set(0, 2.26, 0.08);
+  const shelfGold = new THREE.Mesh(new THREE.BoxGeometry(3.76, 0.05, 0.89), goldMat); shelfGold.position.set(0, 2.34, 0.08);
+  const fireBack = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.48, 0.32), ironMat); fireBack.position.set(0, 0.90, 0.18);
+  const archRim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.055, 8, 24, Math.PI), goldMat); archRim.position.set(0, 0.94, 0.34);
+  const coals = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 0.42), new THREE.MeshBasicMaterial({ color: 0xff5a18 })); coals.position.set(0, 0.24, 0.28);
+  const logMat = new THREE.MeshStandardMaterial({ color: 0x3b261c, roughness: 0.94 });
+  [[-0.22, 0.34, 0.30, 0.18], [0.22, 0.34, 0.30, -0.18], [0.0, 0.44, 0.26, 0.08], [0.04, 0.30, 0.36, -0.35]].forEach(([lx, ly, lz, rz]) => {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 1.05, 10), logMat);
+    log.rotation.z = Math.PI / 2 + rz; log.position.set(lx, ly, lz); g.add(log);
+  });
+  [-0.58, 0.58].forEach((ax) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.56, 8), goldMat); post.position.set(ax, 0.44, 0.50);
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), goldMat); fin.position.set(ax, 0.74, 0.50);
+    g.add(post, fin);
+  });
+  const flames = [];
+  const fCols = [0xfff2a8, 0xffbe38, 0xff7b20, 0xe84418];
+  for (let i = 0; i < 10; i++) {
+    const fx = -0.50 + (i / 9) * 1.0;
+    const h = i % 3 === 1 ? 0.88 : 0.62 + (i % 2) * 0.18;
+    const fm = new THREE.MeshBasicMaterial({ color: fCols[i % fCols.length], transparent: true, opacity: i % 2 === 0 ? 0.88 : 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.14 + (i % 2) * 0.05, h, 8), fm);
+    fl.position.set(fx, 0.38 + h * 0.45, 0.30 + (i % 2) * 0.05);
+    flames.push({ mesh: fl, baseH: h, phase: i * 1.1 });
+    g.add(fl);
+  }
+  const embCount = 24;
+  const embArr = new Float32Array(embCount * 3);
+  const embGeo = new THREE.BufferGeometry(); embGeo.setAttribute('position', new THREE.BufferAttribute(embArr, 3));
+  const embPts = new THREE.Points(embGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xffa838, size: 0.16, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  embPts.position.set(0, 0.45, 0.32);
+  g.add(hearth, body, frieze, shelf, shelfGold, fireBack, archRim, coals, embPts);
+  return {
+    group: g,
+    update(elapsed, boost = 1.0) {
+      flames.forEach((f) => {
+        const s = (0.85 + Math.sin(elapsed * 10 + f.phase) * 0.24 + Math.cos(elapsed * 16 + f.phase * 2) * 0.1) * boost;
+        f.mesh.scale.set(0.95 + Math.sin(elapsed * 7 + f.phase) * 0.1, s, 1);
+        f.mesh.rotation.z = Math.sin(elapsed * 6 + f.phase) * 0.14;
+      });
+      const ea = embGeo.attributes.position.array;
+      for (let i = 0; i < embCount; i++) {
+        const tau = (elapsed * 0.8 + i * 0.17) % 1.0;
+        ea[i * 3] = Math.sin(i * 3.1 + elapsed * 2.2) * 0.56;
+        ea[i * 3 + 1] = tau * 1.25;
+        ea[i * 3 + 2] = Math.cos(i * 2.3 + elapsed * 1.6) * 0.12;
+      }
+      embGeo.attributes.position.needsUpdate = true;
+    }
+  };
+}
+function buildConcertHarp(goldMat, ivoryMat) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.16, 20), goldMat); base.position.y = 0.08;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), goldMat); foot.scale.set(1.2, 0.6, 1.2);
+    foot.position.set(Math.cos(a) * 0.34, 0.04, Math.sin(a) * 0.34); g.add(foot);
+  }
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.068, 1.88, 14), goldMat); pillar.position.set(-0.28, 1.02, 0);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), goldMat); crown.scale.set(1, 1.4, 1); crown.position.set(-0.28, 1.98, 0);
+  const sBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.48, 0.24), ivoryMat);
+  sBox.position.set(0.16, 0.78, 0); sBox.rotation.z = -0.34;
+  const sTrim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.50, 0.26), goldMat);
+  sTrim.position.set(0.22, 0.78, 0); sTrim.rotation.z = -0.34;
+  const neckCurve = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(-0.28, 1.92, 0),
+    new THREE.Vector3(0.02, 2.02, 0),
+    new THREE.Vector3(0.22, 1.62, 0),
+    new THREE.Vector3(0.42, 1.48, 0)
+  );
+  const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 22, 0.042, 10, false), goldMat);
+  const strWhite = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+  const strRed = new THREE.MeshBasicMaterial({ color: 0xd93848 });
+  const strBlue = new THREE.MeshBasicMaterial({ color: 0x2b68c8 });
+  for (let i = 0; i < 18; i++) {
+    const t = i / 17;
+    const topPt = neckCurve.getPoint(0.06 + t * 0.88);
+    const botY = 0.22 + t * 1.12;
+    const botX = -0.18 + t * 0.56;
+    const len = Math.max(0.14, Math.hypot(topPt.x - botX, topPt.y - botY));
+    const mat = i % 7 === 0 ? strRed : i % 7 === 3 ? strBlue : strWhite;
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, len, 5), mat);
+    st.position.set((topPt.x + botX) * 0.5, (topPt.y + botY) * 0.5, 0);
+    st.rotation.z = -Math.atan2(topPt.x - botX, topPt.y - botY);
+    g.add(st);
+  }
+  const spArr = new Float32Array(12 * 3);
+  const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spArr, 3));
+  const spPts = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xffe484, size: 0.14, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  g.add(base, pillar, crown, sBox, sTrim, neck, spPts);
+  let sparkT = 0;
+  return {
+    group: g,
+    triggerSparkle() { sparkT = 1.6; },
+    update(elapsed, dt) {
+      if (sparkT > 0) {
+        sparkT = Math.max(0, sparkT - dt);
+        spPts.material.opacity = Math.min(1, sparkT * 0.9);
+        const a = spGeo.attributes.position.array;
+        for (let i = 0; i < 12; i++) {
+          a[i * 3] = Math.sin(i * 1.7 + elapsed * 4) * 0.42;
+          a[i * 3 + 1] = 0.6 + ((elapsed * 1.2 + i * 0.12) % 1.4);
+          a[i * 3 + 2] = Math.cos(i * 2.1 + elapsed * 3) * 0.28;
+        }
+        spGeo.attributes.position.needsUpdate = true;
+      } else {
+        spPts.material.opacity = 0;
+      }
+    }
+  };
+}
+function playHarpGlissando() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    if (ctx.state === 'suspended') ctx.resume();
+    const notes = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 88];
+    const now = ctx.currentTime;
+    notes.forEach((m, i) => {
+      const t0 = now + i * 0.065;
+      const f = 440 * Math.pow(2, (m - 69) / 12);
+      const osc = ctx.createOscillator();
+      const gn = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t0);
+      gn.gain.setValueAtTime(0.0001, t0);
+      gn.gain.linearRampToValueAtTime(0.085, t0 + 0.015);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.35);
+      osc.connect(gn); gn.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 1.4);
+    });
+  } catch (_) {}
+}
+  return { createScrollworkWallpaperMaps, createTuftedLeatherMaps, createPorcelainTileMaps, createPalacePMREMEnv, createGlowDotTexture, createMusicNoteTexture, createPalacePaintingTexture, createSoftSunbeamTexture, createStainedGlassLightPoolTexture, createFlutedRomanColumnGeo, buildRomanCorinthianColumn, buildMarieThereseChandelier, buildTuftedLeatherSofa, buildConcertGrandPiano, createGrandPianoPlayer, buildCuteBallroomAnimals, buildPoolFloatie, buildAnimatedParasol, buildMullionedCasementWindow, buildWindowExteriorVista, buildWarmPalaceFireplace, buildConcertHarp, playHarpGlissando };
 })();
 const __mod_42 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
@@ -37404,6 +37647,90 @@ const {
   buildRealStrawberryMesh,
   buildRealRoseMesh
 } = __mod_37;
+const CHEESE_CATALOG = {
+  roquefort: {
+    id: 'roquefort',
+    name: '洛克福蓝纹奶酪',
+    en: 'Roquefort AOP',
+    dishName: '蓝纹奶酪焦糖梨核桃塔丁',
+    subtitle: '法国南部石灰岩洞穴羊奶熟成 · 蓝绿大理石纹理',
+    origin: '相传在公元11世纪，法国阿韦龙省洛克福村的牧羊少年追逐心上人，把羊奶凝乳与黑麦面包遗忘在天然石灰岩溶洞中。数月后归来，洞穴内的青霉菌赋予了奶酪独一无二的蓝绿菌脉与浓郁辛香，遂成“奶酪之皇”。',
+    ingredients: '绵羊奶凝乳 · 洛克福青霉菌 · 焦糖威廉香梨 · 烘烤核桃仁 · 野花蜂蜜 · 乡村酸面包',
+    tip: '适合搭配甜酒（如苏玳贵腐）或焦糖水果，咸辛与果甜形成绝妙层次。'
+  },
+  mozzarella: {
+    id: 'mozzarella',
+    name: '水牛莫扎里拉奶酪',
+    en: 'Mozzarella di Bufala',
+    dishName: '意式那不勒斯玛格丽特披萨',
+    subtitle: '意大利坎帕尼亚新鲜拉丝水牛奶酪 · 奶香清甜',
+    origin: '莫扎里拉源于16世纪意大利南部水牛牧场，“Mozzare”在意大利语意为“手工拉断”。1889年那不勒斯名厨拉斐尔用红番茄、白莫扎里拉与绿罗勒拼出意大利国旗三色，献给玛格丽特王后，经典披萨就此诞生。',
+    ingredients: '坎帕尼亚鲜水牛莫扎里拉 · 圣马扎诺番茄酱 · 新鲜甜罗勒叶 · 初榨橄榄油 · 手工低温发酵面底',
+    tip: '高温短时烘烤后能拉出诱人奶丝，也是意式番茄卡普雷塞沙拉的灵魂。'
+  },
+  comte: {
+    id: 'comte',
+    name: '24月阿尔卑斯孔泰奶酪',
+    en: 'Comté 24 Mois',
+    dishName: '阿尔卑斯萨瓦热奶酪火锅',
+    subtitle: '法国汝拉高原铜锅熟成 · 坚果烤榛子香气',
+    origin: '阿尔卑斯与汝拉山区的牧民为度过漫长雪季，在夏季把数百升生牛奶汇入大铜锅制成重达40公斤的硬质巨轮。到了寒冬，全家人将陈年孔泰与格鲁耶尔加入干白葡萄酒熔于陶锅，诞生了温暖的奶酪火锅（Fondue）。',
+    ingredients: '24月孔泰奶酪 · 格鲁耶尔奶酪 · 萨瓦干白葡萄酒 · 樱桃白兰地 · 大蒜擦锅 · 酥脆法棍块',
+    tip: '自带烤榛子、焦糖黄油与干杏仁复合风味，越陈越香醇。'
+  },
+  gouda: {
+    id: 'gouda',
+    name: '熟成红波高达奶酪',
+    en: 'Aged Red Gouda',
+    dishName: '焦糖洋葱高达熔岩烤吐司',
+    subtitle: '荷兰红蜡封存 · 馥郁太妃糖与微晶脆感',
+    origin: '源自荷兰南荷兰省高达市自12世纪延续至今的传统奶酪集市。农民将鲜牛奶凝块以温水洗净压实，外裹标志性鲜红蜂蜡隔绝空气长年熟成，使奶酪发展出独特的焦糖太妃香气与氨基酸脆晶。',
+    ingredients: '红蜡熟成高达 · 慢炒黄油焦糖洋葱 · 欧式厚切酸种吐司 · 新鲜百里香 · 现磨黑胡椒',
+    tip: '极易丝滑融化，搭配洋葱甜香与脆皮吐司是最地道的荷兰暖冬小食。'
+  },
+  brie: {
+    id: 'brie',
+    name: '莫城布里奶酪',
+    en: 'Brie de Meaux',
+    dishName: '迷迭香蜂蜜无花果焗布里',
+    subtitle: '法国白霉软心“奶酪之王” · 奶油蘑菇尾韵',
+    origin: '产自巴黎近郊法兰西岛的布里曾是查理曼大帝与法国王室的心头好。1815年维也纳和会上，各国使节一致票选莫城布里为“奶酪之王”（Le Roi des Fromages），它外皮覆有天鹅绒白霉，内芯如温热黄油般丝滑。',
+    ingredients: '莫城布里白霉轮 · 野生百花蜂蜜 · 新鲜紫无花果 · 烤碧根果碎 · 迷迭香嫩枝',
+    tip: '整轮低温烘烤至内部微融后切开，淋上蜂蜜与坚果用苏打饼干蘸食最惊艳。'
+  }
+};
+const STEAK_CUTS = {
+  ribeye: { key: 'ribeye', label: '🥩 澳洲M9雪花肉眼', color: '#a82632', marble: 0.72 },
+  wagyu: { key: 'wagyu', label: '🥩 日本A5和牛西冷', color: '#d85c6a', marble: 0.96 },
+  filet: { key: 'filet', label: '🥩 法式菲力嫩里脊', color: '#9c1c28', marble: 0.34 },
+  tbone: { key: 'tbone', label: '🥩 佛罗伦萨T骨牛排', color: '#8f242c', marble: 0.56 }
+};
+const STEAK_DISHES = {
+  sear: {
+    key: 'sear',
+    name: '炭烤迷迭香黄油牛排',
+    origin: '源自欧洲宫廷炭火炙烤与法式香草黄油淋浇（Arrosé）技法，19世纪在巴黎高档牛排馆臻于成熟。高温炭火锁住肌红蛋白肉汁，再以起泡黄油、大蒜与迷迭香不断浇淋赋予坚果焦香。',
+    ingredients: '精选熟成牛排 · 发酵无盐黄油 · 新鲜迷迭香 · 压碎带皮大蒜 · 海盐片 · 黑胡椒碎 · 炭烤芦笋 · 红酒浓缩汁'
+  },
+  wellington: {
+    key: 'wellington',
+    name: '英式惠灵顿牛排',
+    origin: '相传为纪念1815年滑铁卢战役凯旋的第一代惠灵顿公爵而创制。主厨将煎封过的整条菲力里脊包裹蘑菇酱与帕尔玛火腿，再封入酥皮烘烤成金黄网纹，切开时外酥里嫩、粉红多汁，是英式宴席压轴名菜。',
+    ingredients: '法式菲力牛排 · 帕尔玛火腿 · 黑松露口蘑酱（Duxelles）· 第戎芥末 · 法式千层酥皮 · 蛋黄刷液'
+  },
+  bourguignon: {
+    key: 'bourguignon',
+    name: '法式红酒炖牛肉',
+    origin: '勃艮第地区历史悠久的农家炖菜，后经名厨埃斯科菲耶与茱莉亚·查尔德发扬光大，成为法国国菜之一。用整瓶黑皮诺红酒与牛骨高汤在铸铁锅中慢炖数小时，肉质酥烂醇香，红宝石色泽浓郁。',
+    ingredients: '精选牛腩/牛肋排 · 勃艮第黑皮诺红酒 · 珍珠小洋葱 · 焦香培根粒 · 嫩胡萝卜 · 褐蘑菇 · 百里香香叶束'
+  },
+  carpaccio: {
+    key: 'carpaccio',
+    name: '意式松露生牛肉薄片',
+    origin: '1950年威尼斯哈利酒吧（Harry’s Bar）为一位只能进食生肉的伯爵夫人即兴创制。因红宝石般的牛肉薄片与文艺复兴画家维托雷·卡帕乔的鲜红色画风神似，故以画家之名命名为 Carpaccio。',
+    ingredients: '极鲜冷冻菲力薄片 · 野生芝麻菜 · 现刨帕玛森奶酪卷 · 柠檬初榨橄榄油 · 黑松露油 · 刺山柑与海盐'
+  }
+};
 const _bsCache = new Map();
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -37438,26 +37765,19 @@ function createStoneVaultMaps(rx = 5, ry = 2) {
   for (let r = 0; r < rows; r++) {
     const off = (r % 2) * (cw * 0.5);
     for (let c = -1; c <= cols; c++) {
-      const bx = c * cw + off + 4;
-      const by = r * rh + 4;
-      const bw = cw - 8, bh = rh - 8;
+      const bx = c * cw + off + 4, by = r * rh + 4, bw = cw - 8, bh = rh - 8;
       const shade = 128 + Math.floor((rnd() - 0.5) * 34);
       const warm = 12 + Math.floor(rnd() * 14);
-      xm.fillStyle = `rgb(${shade + warm},${shade + 2},${shade - 10})`;
-      xm.fillRect(bx, by, bw, bh);
+      xm.fillStyle = `rgb(${shade + warm},${shade + 2},${shade - 10})`; xm.fillRect(bx, by, bw, bh);
       const bv = 175 + Math.floor(rnd() * 55);
-      xb.fillStyle = `rgb(${bv},${bv},${bv})`;
-      xb.fillRect(bx, by, bw, bh);
-      for (let g = 0; g < 18; g++) {
+      xb.fillStyle = `rgb(${bv},${bv},${bv})`; xb.fillRect(bx, by, bw, bh);
+      for (let g = 0; g < 14; g++) {
         xm.fillStyle = `rgba(60,46,36,${0.08 + rnd() * 0.14})`;
         xm.fillRect(bx + rnd() * bw, by + rnd() * bh, 4 + rnd() * 10, 3 + rnd() * 5);
       }
     }
   }
-  const pack = {
-    map: finishTex(cm, { color: true, rx, ry }),
-    bumpMap: finishTex(cb, { rx, ry })
-  };
+  const pack = { map: finishTex(cm, { color: true, rx, ry }), bumpMap: finishTex(cb, { rx, ry }) };
   _bsCache.set(key, pack);
   return pack;
 }
@@ -37473,22 +37793,12 @@ function createFlagstoneFloorMaps(rx = 7, ry = 5) {
   const step = 128;
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      const s = 92 + Math.floor(rnd() * 34);
-      const w = 10 + Math.floor(rnd() * 12);
-      xm.fillStyle = `rgb(${s + w},${s + 2},${s - 6})`;
-      xm.fillRect(x * step + 4, y * step + 4, step - 8, step - 8);
-      xb.fillStyle = '#d4d4d4';
-      xb.fillRect(x * step + 5, y * step + 5, step - 10, step - 10);
-      for (let i = 0; i < 20; i++) {
-        xm.fillStyle = `rgba(38,28,22,${0.08 + rnd() * 0.12})`;
-        xm.fillRect(x * step + 8 + rnd() * (step - 20), y * step + 8 + rnd() * (step - 20), 6 + rnd() * 14, 4 + rnd() * 8);
-      }
+      const s = 92 + Math.floor(rnd() * 34), w = 10 + Math.floor(rnd() * 12);
+      xm.fillStyle = `rgb(${s + w},${s + 2},${s - 6})`; xm.fillRect(x * step + 4, y * step + 4, step - 8, step - 8);
+      xb.fillStyle = '#d4d4d4'; xb.fillRect(x * step + 5, y * step + 5, step - 10, step - 10);
     }
   }
-  const pack = {
-    map: finishTex(cm, { color: true, rx, ry }),
-    bumpMap: finishTex(cb, { rx, ry })
-  };
+  const pack = { map: finishTex(cm, { color: true, rx, ry }), bumpMap: finishTex(cb, { rx, ry }) };
   _bsCache.set(key, pack);
   return pack;
 }
@@ -37502,36 +37812,30 @@ function createOakBarrelMaps() {
   xm.fillStyle = '#7c4c28'; xm.fillRect(0, 0, S, S);
   xb.fillStyle = '#bcbcbc'; xb.fillRect(0, 0, S, S);
   for (let i = 0; i < 16; i++) {
-    const x = i * 16;
-    const tone = Math.floor((rnd() - 0.5) * 24);
+    const x = i * 16, tone = Math.floor((rnd() - 0.5) * 24);
     xm.fillStyle = `rgb(${128 + tone},${80 + Math.floor(tone * 0.6)},${42 + Math.floor(tone * 0.4)})`;
     xm.fillRect(x + 1, 0, 14, S);
     xm.fillStyle = 'rgba(42,22,10,0.55)'; xm.fillRect(x, 0, 1.5, S);
     xb.fillStyle = '#383838'; xb.fillRect(x, 0, 2, S);
-    for (let g = 0; g < 6; g++) {
-      xm.strokeStyle = 'rgba(58,30,14,0.28)'; xm.lineWidth = 1;
-      xm.beginPath(); xm.moveTo(x + 3 + rnd() * 10, 0); xm.lineTo(x + 3 + rnd() * 10, S); xm.stroke();
-    }
   }
-  const pack = {
-    map: finishTex(cm, { color: true }),
-    bumpMap: finishTex(cb)
-  };
+  const pack = { map: finishTex(cm, { color: true }), bumpMap: finishTex(cb) };
   _bsCache.set(key, pack);
   return pack;
 }
-function createSteakMaps(stage = 0) {
-  const key = `steak:${stage}`;
+function createSteakMaps(stage = 0, cutKey = 'ribeye') {
+  const key = `steak:${stage}:${cutKey}`;
   if (_bsCache.has(key)) return _bsCache.get(key);
+  const cut = STEAK_CUTS[cutKey] || STEAK_CUTS.ribeye;
   const S = 256;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-  const rnd = makeRng(900 + stage * 37);
+  const rnd = makeRng(900 + stage * 37 + cutKey.length * 13);
   if (stage === 0) {
-    ctx.fillStyle = '#a82632'; ctx.fillRect(0, 0, S, S);
-    ctx.strokeStyle = 'rgba(255,238,228,0.68)';
-    for (let i = 0; i < 24; i++) {
-      ctx.lineWidth = 2 + rnd() * 4;
+    ctx.fillStyle = cut.color; ctx.fillRect(0, 0, S, S);
+    ctx.strokeStyle = `rgba(255,244,238,${Math.min(0.95, cut.marble * 0.9)})`;
+    const lines = Math.round(14 + cut.marble * 28);
+    for (let i = 0; i < lines; i++) {
+      ctx.lineWidth = 2 + rnd() * (2 + cut.marble * 4);
       ctx.beginPath();
       const x0 = rnd() * S, y0 = rnd() * S;
       ctx.moveTo(x0, y0);
@@ -37550,18 +37854,10 @@ function createSteakMaps(stage = 0) {
       ctx.strokeStyle = 'rgba(24,10,4,0.78)'; ctx.lineWidth = 10;
       ctx.beginPath(); ctx.moveTo(-20, i * 28); ctx.lineTo(S + 20, i * 28 + 38); ctx.stroke();
     }
-    for (let i = 0; i < 18; i++) {
-      ctx.fillStyle = 'rgba(218,162,72,0.22)';
-      ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 12 + rnd() * 16, 0, Math.PI * 2); ctx.fill();
-    }
   } else {
     ctx.fillStyle = '#542916'; ctx.fillRect(0, 0, S, S);
-    ctx.fillStyle = '#d4586a'; ctx.fillRect(36, 0, 184, S);
-    ctx.fillStyle = '#e8828e'; ctx.fillRect(72, 0, 112, S);
-    for (let i = 0; i < 12; i++) {
-      ctx.strokeStyle = 'rgba(255,220,218,0.26)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(42, i * 22); ctx.lineTo(214, i * 22 + 8); ctx.stroke();
-    }
+    ctx.fillStyle = '#df6272'; ctx.fillRect(36, 0, 184, S);
+    ctx.fillStyle = '#ef8896'; ctx.fillRect(72, 0, 112, S);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -37577,33 +37873,23 @@ function createCheeseRindMaps(style = 'comte') {
   const rnd = makeRng(style.length * 419 + style.charCodeAt(0));
   if (style === 'gouda') {
     ctx.fillStyle = '#b42228'; ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 60; i++) {
-      ctx.fillStyle = `rgba(255,140,120,${0.08 + rnd() * 0.08})`;
-      ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 6 + rnd() * 18, 0, Math.PI * 2); ctx.fill();
-    }
+    for (let i = 0; i < 55; i++) { ctx.fillStyle = `rgba(255,140,120,${0.08 + rnd() * 0.08})`; ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 6 + rnd() * 18, 0, Math.PI * 2); ctx.fill(); }
   } else if (style === 'brie') {
     ctx.fillStyle = '#f8f4ea'; ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 85; i++) {
-      ctx.fillStyle = `rgba(218,208,186,${0.18 + rnd() * 0.24})`;
-      ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 4 + rnd() * 12, 0, Math.PI * 2); ctx.fill();
-    }
-  } else if (style === 'blue') {
+    for (let i = 0; i < 80; i++) { ctx.fillStyle = `rgba(218,208,186,${0.18 + rnd() * 0.24})`; ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 4 + rnd() * 12, 0, Math.PI * 2); ctx.fill(); }
+  } else if (style === 'roquefort' || style === 'blue') {
     ctx.fillStyle = '#ede6d2'; ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 55; i++) {
-      ctx.strokeStyle = `rgba(46,78,108,${0.48 + rnd() * 0.35})`;
-      ctx.lineWidth = 2 + rnd() * 4;
-      ctx.beginPath();
-      const x = rnd() * S, y = rnd() * S;
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + (rnd() - 0.5) * 44, y + (rnd() - 0.5) * 44, x + (rnd() - 0.5) * 58, y + (rnd() - 0.5) * 48);
-      ctx.stroke();
+    for (let i = 0; i < 65; i++) {
+      ctx.strokeStyle = `rgba(38,78,108,${0.52 + rnd() * 0.35})`; ctx.lineWidth = 2 + rnd() * 4;
+      ctx.beginPath(); const x = rnd() * S, y = rnd() * S; ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + (rnd() - 0.5) * 44, y + (rnd() - 0.5) * 44, x + (rnd() - 0.5) * 58, y + (rnd() - 0.5) * 48); ctx.stroke();
     }
+  } else if (style === 'mozzarella') {
+    ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 40; i++) { ctx.fillStyle = 'rgba(240,236,228,0.45)'; ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 8 + rnd() * 16, 0, Math.PI * 2); ctx.fill(); }
   } else {
     ctx.fillStyle = '#cfa04e'; ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 70; i++) {
-      ctx.fillStyle = `rgba(148,96,34,${0.14 + rnd() * 0.16})`;
-      ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 5 + rnd() * 14, 0, Math.PI * 2); ctx.fill();
-    }
+    for (let i = 0; i < 65; i++) { ctx.fillStyle = `rgba(148,96,34,${0.14 + rnd() * 0.16})`; ctx.beginPath(); ctx.arc(rnd() * S, rnd() * S, 5 + rnd() * 14, 0, Math.PI * 2); ctx.fill(); }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -37628,35 +37914,32 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x26242a, map: brushedIron.map, roughness: 0.56, metalness: 0.72 });
   const marbleTopMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f4f0, roughness: 0.16, clearcoat: 0.55 });
   const wineRubyMat = new THREE.MeshPhysicalMaterial({ color: 0xa61634, emissive: 0x480818, emissiveIntensity: 0.45, transparent: true, opacity: 0.90, roughness: 0.06, clearcoat: 1.0 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(21.6, 14.4), floorMat);
-  floor.rotation.x = -Math.PI / 2;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(21.6, 14.4), floorMat); floor.rotation.x = -Math.PI / 2;
   const backW = new THREE.Mesh(new THREE.BoxGeometry(21.6, 4.6, 0.35), stoneMat); backW.position.set(0, 2.3, -7.2);
   const frontW = new THREE.Mesh(new THREE.BoxGeometry(21.6, 4.6, 0.35), stoneMat); frontW.position.set(0, 2.3, 7.2);
   const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.6, 14.4), stoneMat); leftW.position.set(-10.8, 2.3, 0);
   const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.6, 14.4), stoneMat); rightW.position.set(10.8, 2.3, 0);
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(21.6, 14.4), stoneMat);
-  ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 4.6;
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(21.6, 14.4), stoneMat); ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 4.6;
   group.add(floor, backW, frontW, leftW, rightW, ceiling);
   [-1.6, 4.9].forEach((ax) => {
     [-6.6, 6.6].forEach((pz) => {
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.5, 0.95), stoneTrimMat);
-      pier.position.set(ax, 2.25, pz); group.add(pier);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.75, 4.5, 0.95), stoneTrimMat); pier.position.set(ax, 2.25, pz); group.add(pier);
     });
     const arch = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.36, 10, 32, Math.PI), stoneTrimMat);
-    arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.50, 1); arch.position.set(ax, 1.45, 0);
-    group.add(arch);
+    arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.50, 1); arch.position.set(ax, 1.45, 0); group.add(arch);
   });
   [-4.2, 0.0, 4.2].forEach((rz) => {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.24, 0.30), darkOakMat);
-    beam.position.set(0, 4.46, rz); group.add(beam);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.24, 0.30), darkOakMat); beam.position.set(0, 4.46, rz); group.add(beam);
   });
-  for (let i = 0; i < 6; i++) {
-    const st = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.28 * (i + 1), 0.38), stoneTrimMat);
-    st.position.set(-9.4, 0.14 * (i + 1), -3.2 - i * 0.42);
-    group.add(st);
+  for (let i = 0; i < 12; i++) {
+    const h = (i + 1) * (4.6 / 12);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(1.75, h, 0.38), stoneTrimMat);
+    st.position.set(-9.4, h * 0.5, -2.0 - i * 0.38); group.add(st);
   }
-  const kitchenLight = new THREE.PointLight(0xffa458, 4.2, 15, 1.15); kitchenLight.position.set(-5.8, 3.6, -1.2);
-  const hearthGlow = new THREE.PointLight(0xff6b22, 3.6, 8, 1.25); hearthGlow.position.set(-8.2, 1.5, -3.6);
+  const railSt = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(-8.55, 1.15, -2.0), new THREE.Vector3(-8.55, 4.5, -6.2)), 10, 0.036, 8, false), ironMat);
+  group.add(railSt);
+  const kitchenLight = new THREE.PointLight(0xffa458, 4.4, 15, 1.15); kitchenLight.position.set(-5.8, 3.6, -1.2);
+  const hearthGlow = new THREE.PointLight(0xff6b22, 3.6, 8, 1.25); hearthGlow.position.set(-7.6, 1.5, -4.0);
   const wineLight = new THREE.PointLight(0xffbe68, 3.8, 14, 1.15); wineLight.position.set(1.8, 3.5, -1.2);
   const cheeseLight = new THREE.PointLight(0xfff0cc, 3.8, 14, 1.15); cheeseLight.position.set(7.6, 3.5, -1.0);
   group.add(kitchenLight, hearthGlow, wineLight, cheeseLight);
@@ -37670,15 +37953,13 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
       bulb.position.set(lx + Math.cos(a) * 0.46, 3.72, lz + Math.sin(a) * 0.46); group.add(bulb);
     }
   });
-  const hearthGroup = new THREE.Group(); hearthGroup.position.set(-7.6, 0, -4.4);
+  const hearthGroup = new THREE.Group(); hearthGroup.position.set(-7.4, 0, -4.4);
   const hBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.92, 1.75), stoneMat); hBase.position.y = 0.46;
   const hTrim = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.10, 1.88), stoneTrimMat); hTrim.position.y = 0.95;
   const hBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.85, 0.36), stoneMat); hBack.position.set(0, 1.9, -0.72);
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.75, 1.45, 4), copperMat);
-  hood.rotation.y = Math.PI / 4; hood.scale.set(1.38, 1, 0.72); hood.position.set(0, 3.35, -0.05);
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.75, 1.45, 4), copperMat); hood.rotation.y = Math.PI / 4; hood.scale.set(1.38, 1, 0.72); hood.position.set(0, 3.35, -0.05);
   const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 0.65), copperMat); chimney.position.set(0, 4.15, -0.15);
-  const coalBed = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 0.95), new THREE.MeshStandardMaterial({ color: 0x1c1412, emissive: 0xff4c12, emissiveIntensity: 0.72, roughness: 0.95 }));
-  coalBed.position.set(0, 1.02, 0.08);
+  const coalBed = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 0.95), new THREE.MeshStandardMaterial({ color: 0x1c1412, emissive: 0xff4c12, emissiveIntensity: 0.72, roughness: 0.95 })); coalBed.position.set(0, 1.02, 0.08);
   const coals = [];
   for (let i = 0; i < 16; i++) {
     const emb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08 + (i % 3) * 0.025, 0), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff9830 : 0xff4a10 }));
@@ -37689,73 +37970,118 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.98, 6), ironMat);
     bar.rotation.x = Math.PI / 2; bar.position.set(-1.0 + g * 0.20, 1.18, 0.08); hearthGroup.add(bar);
   }
-  const skillet = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.42, 0.10, 24), ironMat);
-  skillet.position.set(0, 1.24, 0.10);
+  const skillet = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.42, 0.10, 24), ironMat); skillet.position.set(0, 1.24, 0.10);
   const skHandle = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.04, 0.56), ironMat); skHandle.position.set(0, 1.26, 0.64);
   const steakShape = new THREE.Shape();
-  steakShape.moveTo(-0.26, -0.14);
-  steakShape.bezierCurveTo(-0.34, 0.12, -0.14, 0.24, 0.08, 0.18);
-  steakShape.bezierCurveTo(0.28, 0.16, 0.34, -0.02, 0.22, -0.18);
-  steakShape.bezierCurveTo(0.08, -0.28, -0.16, -0.26, -0.26, -0.14);
-  const steakGeo = new THREE.ExtrudeGeometry(steakShape, { depth: 0.095, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelSegments: 2 });
-  steakGeo.rotateX(-Math.PI / 2);
-  const steakMat = new THREE.MeshStandardMaterial({ map: createSteakMaps(0), roughness: 0.44 });
+  steakShape.moveTo(-0.26, -0.14); steakShape.bezierCurveTo(-0.34, 0.12, -0.14, 0.24, 0.08, 0.18);
+  steakShape.bezierCurveTo(0.28, 0.16, 0.34, -0.02, 0.22, -0.18); steakShape.bezierCurveTo(0.08, -0.28, -0.16, -0.26, -0.26, -0.14);
+  const steakGeo = new THREE.ExtrudeGeometry(steakShape, { depth: 0.095, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelSegments: 2 }); steakGeo.rotateX(-Math.PI / 2);
+  let activeCut = 'ribeye';
+  let steakStage = 0;
+  const steakMat = new THREE.MeshStandardMaterial({ map: createSteakMaps(0, activeCut), roughness: 0.44 });
   const steakMesh = new THREE.Mesh(steakGeo, steakMat); steakMesh.position.set(0, 1.29, 0.10);
-  const butterPat = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.072, 0.032, 12), new THREE.MeshStandardMaterial({ color: 0xffe484, roughness: 0.25 }));
-  butterPat.position.set(0.02, 1.41, 0.09); butterPat.visible = false;
-  const rosemary = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0x3b6a38, roughness: 0.72 }));
-  rosemary.rotation.set(0.2, 0.4, Math.PI / 2); rosemary.position.set(-0.08, 1.405, 0.14); rosemary.visible = false;
+  const butterPat = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.072, 0.032, 12), new THREE.MeshStandardMaterial({ color: 0xffe484, roughness: 0.25 })); butterPat.position.set(0.02, 1.41, 0.09); butterPat.visible = false;
+  const rosemary = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0x3b6a38, roughness: 0.72 })); rosemary.rotation.set(0.2, 0.4, Math.PI / 2); rosemary.position.set(-0.08, 1.405, 0.14); rosemary.visible = false;
   const steamCount = 24;
   const steamArr = new Float32Array(steamCount * 3);
   const steamGeo = new THREE.BufferGeometry(); steamGeo.setAttribute('position', new THREE.BufferAttribute(steamArr, 3));
-  const steamPts = new THREE.Points(steamGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xfff4e8, size: 0.28, transparent: true, opacity: 0.45, depthWrite: false }));
-  steamPts.position.set(0, 1.42, 0.10);
+  const steamPts = new THREE.Points(steamGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xfff4e8, size: 0.28, transparent: true, opacity: 0.45, depthWrite: false })); steamPts.position.set(0, 1.42, 0.10);
   hearthGroup.add(hBase, hTrim, hBack, hood, chimney, coalBed, skillet, skHandle, steakMesh, butterPat, rosemary, steamPts);
-  tagInteractive(hearthGroup, { type: 'basementSteak', message: '🔥 已翻转铸铁锅中的雪花肉眼牛排！' });
+  tagInteractive(hearthGroup, { type: 'basementSteak', message: '🔥 已翻转铸铁锅中的雪花牛排！' });
   group.add(hearthGroup);
-  const rackBar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 3.2, 10), ironMat);
-  rackBar.rotation.z = Math.PI / 2; rackBar.position.set(-4.8, 3.25, -1.6); group.add(rackBar);
-  [-6.2, -3.4].forEach((rx) => {
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.35, 8), ironMat);
-    rod.position.set(rx, 3.92, -1.6); group.add(rod);
-  });
+  const rackBar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 3.2, 10), ironMat); rackBar.rotation.z = Math.PI / 2; rackBar.position.set(-4.8, 3.25, -1.6); group.add(rackBar);
+  [-6.2, -3.4].forEach((rx) => { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.35, 8), ironMat); rod.position.set(rx, 3.92, -1.6); group.add(rod); });
   for (let p = 0; p < 5; p++) {
     const px = -6.0 + p * 0.60;
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18 + (p % 2) * 0.05, 0.17 + (p % 2) * 0.04, p % 2 === 0 ? 0.18 : 0.08, 18), copperMat);
     pot.rotation.x = Math.PI / 2; pot.position.set(px, 2.86, -1.6);
-    const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.34, 0.02), ironMat); hnd.position.set(px, 3.12, -1.6);
-    group.add(pot, hnd);
+    const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.34, 0.02), ironMat); hnd.position.set(px, 3.12, -1.6); group.add(pot, hnd);
   }
   const islandGroup = new THREE.Group(); islandGroup.position.set(-4.8, 0, 1.0);
-  const islBase = new THREE.Mesh(createRoundedBoxGeo(3.6, 0.88, 1.55, 0.03, 2), darkOakMat); islBase.position.y = 0.44;
-  const islTop = new THREE.Mesh(createRoundedBoxGeo(3.76, 0.10, 1.72, 0.03, 2), marbleTopMat); islTop.position.y = 0.94;
-  const islRail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.4, 8), goldMat); islRail.rotation.z = Math.PI / 2; islRail.position.set(0, 0.72, 0.84);
-  const platedSteak = new THREE.Group(); platedSteak.position.set(-1.12, 1.00, 0.0);
-  const sPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.30, 0.035, 28), ivoryMat); sPlate.position.y = 0.018;
-  const sRim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 8, 28), goldMat); sRim.rotation.x = Math.PI / 2; sRim.position.y = 0.034;
-  const jus = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshPhysicalMaterial({ color: 0x3b120e, roughness: 0.12, clearcoat: 0.95 }));
-  jus.rotation.x = -Math.PI / 2; jus.position.y = 0.039;
-  const sliceMat = new THREE.MeshStandardMaterial({ color: 0xd95e6c, map: createSteakMaps(3), roughness: 0.38 });
-  const crustEdgeMat = new THREE.MeshStandardMaterial({ color: 0x562b16, roughness: 0.62 });
-  for (let sl = 0; sl < 5; sl++) {
-    const piece = new THREE.Mesh(createRoundedBoxGeo(0.082, 0.048, 0.26, 0.01, 1), [crustEdgeMat, crustEdgeMat, sliceMat, crustEdgeMat, sliceMat, crustEdgeMat]);
-    piece.position.set(-0.18 + sl * 0.092, 0.072, -0.02); piece.rotation.set(0.32, 0.14, 0.08);
-    platedSteak.add(piece);
-  }
-  for (let a = 0; a < 3; a++) {
-    const asp = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0x4b8a3a, roughness: 0.65 }));
-    asp.rotation.z = Math.PI / 2; asp.position.set(0.02, 0.056, 0.16 + a * 0.042);
-    platedSteak.add(asp);
-  }
-  platedSteak.add(sPlate, sRim, jus);
-  platedSteak.visible = false;
-  const mixBowl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), copperMat);
-  mixBowl.material = copperMat.clone(); mixBowl.material.side = THREE.DoubleSide;
-  mixBowl.position.set(1.38, 1.18, -0.35);
+  const islBase = new THREE.Mesh(createRoundedBoxGeo(3.8, 0.88, 1.62, 0.03, 2), darkOakMat); islBase.position.y = 0.44;
+  const islTop = new THREE.Mesh(createRoundedBoxGeo(3.96, 0.10, 1.78, 0.03, 2), marbleTopMat); islTop.position.y = 0.94;
+  const islRail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.5, 8), goldMat); islRail.rotation.z = Math.PI / 2; islRail.position.set(0, 0.72, 0.88);
+  const platedDishHolder = new THREE.Group(); platedDishHolder.position.set(-1.12, 1.00, 0.0);
   const bsDessertHolder = new THREE.Group();
-  islandGroup.add(islBase, islTop, islRail, platedSteak, mixBowl, bsDessertHolder);
-  tagInteractive(islandGroup, { type: 'basementDessert', message: '🍮 已在地下甜品台现做一份新鲜烘焙甜品！' });
+  const mixBowl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), copperMat.clone());
+  mixBowl.material.side = THREE.DoubleSide; mixBowl.position.set(1.42, 1.18, -0.35);
+  islandGroup.add(islBase, islTop, islRail, platedDishHolder, bsDessertHolder, mixBowl);
   group.add(islandGroup);
+  function buildSteakDishMesh(dishKey) {
+    const dg = new THREE.Group();
+    const sPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.034, 28), ivoryMat); sPlate.position.y = 0.017;
+    const sRim = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.012, 8, 28), goldMat); sRim.rotation.x = Math.PI / 2; sRim.position.y = 0.034;
+    dg.add(sPlate, sRim);
+    if (dishKey === 'wellington') {
+      const pastryMat = new THREE.MeshStandardMaterial({ color: 0xdca048, roughness: 0.56 });
+      const duxMat = new THREE.MeshStandardMaterial({ color: 0x3b2820, roughness: 0.88 });
+      const filetMat = new THREE.MeshStandardMaterial({ color: 0xd8465a, roughness: 0.36 });
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.52, 18), pastryMat); log.rotation.z = Math.PI / 2; log.position.set(0, 0.21, 0);
+      const dux = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 16), duxMat); dux.rotation.z = Math.PI / 2; dux.position.set(0.26, 0.21, 0);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.055, 16), filetMat); core.rotation.z = Math.PI / 2; core.position.set(0.268, 0.21, 0);
+      for (let i = -2; i <= 2; i++) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.204, 0.012, 6, 18), goldMat); band.rotation.y = Math.PI / 2 + 0.3; band.position.set(i * 0.09, 0.21, 0); dg.add(band);
+      }
+      dg.add(log, dux, core);
+    } else if (dishKey === 'bourguignon') {
+      const cocMat = new THREE.MeshPhysicalMaterial({ color: 0xa61e2e, roughness: 0.22, clearcoat: 0.88 });
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.22, 24), cocMat); pot.position.y = 0.14;
+      const stew = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 22), new THREE.MeshPhysicalMaterial({ color: 0x4c141c, roughness: 0.12, clearcoat: 0.95 })); stew.position.y = 0.24;
+      dg.add(pot, stew);
+      [[-0.10, -0.06], [0.08, 0.05], [0.0, -0.10], [-0.06, 0.10]].forEach(([bx, bz]) => {
+        const beef = new THREE.Mesh(createRoundedBoxGeo(0.09, 0.07, 0.09, 0.02, 1), new THREE.MeshStandardMaterial({ color: 0x62261e, roughness: 0.4 })); beef.position.set(bx, 0.27, bz); dg.add(beef);
+      });
+      [[0.13, -0.08], [-0.14, 0.04]].forEach(([cx, cz]) => {
+        const onion = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf6eed8 })); onion.position.set(cx, 0.265, cz); dg.add(onion);
+      });
+      const carrot = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0xe87c24 })); carrot.position.set(0.02, 0.27, 0.0); dg.add(carrot);
+    } else if (dishKey === 'carpaccio') {
+      const rawMat = new THREE.MeshPhysicalMaterial({ color: 0xc22238, roughness: 0.22, clearcoat: 0.65 });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 14), rawMat);
+        p.position.set(Math.cos(a) * 0.16, 0.042, Math.sin(a) * 0.16); dg.add(p);
+      }
+      const greenMat = new THREE.MeshStandardMaterial({ color: 0x3b7a38, roughness: 0.72 });
+      for (let i = 0; i < 5; i++) {
+        const lf = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), greenMat); lf.scale.set(1.6, 0.25, 0.7);
+        lf.position.set((i - 2) * 0.045, 0.065, Math.sin(i) * 0.06); lf.rotation.y = i * 0.8; dg.add(lf);
+      }
+      for (let i = 0; i < 4; i++) {
+        const sh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.012, 0.035), new THREE.MeshStandardMaterial({ color: 0xf4e8c4 }));
+        sh.position.set((i - 1.5) * 0.07, 0.082, (i % 2 - 0.5) * 0.08); sh.rotation.set(0.25, i, 0.18); dg.add(sh);
+      }
+    } else {
+      const jus = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshPhysicalMaterial({ color: 0x3b120e, roughness: 0.12, clearcoat: 0.95 }));
+      jus.rotation.x = -Math.PI / 2; jus.position.y = 0.039; dg.add(jus);
+      const sliceMat = new THREE.MeshStandardMaterial({ color: 0xe66272, map: createSteakMaps(3, activeCut), roughness: 0.34 });
+      const crustMat = new THREE.MeshStandardMaterial({ color: 0x562b16, roughness: 0.62 });
+      for (let sl = 0; sl < 5; sl++) {
+        const piece = new THREE.Mesh(createRoundedBoxGeo(0.085, 0.048, 0.28, 0.01, 1), [crustMat, crustMat, sliceMat, crustMat, sliceMat, crustMat]);
+        piece.position.set(-0.18 + sl * 0.095, 0.082, -0.02); piece.rotation.set(0.55, 0.14, 0.12); dg.add(piece);
+      }
+      for (let a = 0; a < 3; a++) {
+        const asp = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0x4b8a3a, roughness: 0.65 }));
+        asp.rotation.z = Math.PI / 2; asp.position.set(0.02, 0.056, 0.18 + a * 0.042); dg.add(asp);
+      }
+    }
+    tagInteractive(dg, { type: 'basementDishItem', dishKey: `steak_${dishKey}` });
+    return dg;
+  }
+  function craftSteakDish(dishKey) {
+    while (platedDishHolder.children.length > 0) platedDishHolder.remove(platedDishHolder.children[0]);
+    platedDishHolder.add(buildSteakDishMesh(dishKey));
+    playSizzle();
+    const info = STEAK_DISHES[dishKey] || STEAK_DISHES.sear;
+    return {
+      title: `🥩 ${info.name}`,
+      subtitle: `肉品选用：${(STEAK_CUTS[activeCut] || STEAK_CUTS.ribeye).label}`,
+      origin: info.origin,
+      ingredients: info.ingredients,
+      tip: '点击餐盘上的菜品可随时重新打开这道名菜的历史起源与用料卡片！'
+    };
+  }
+  craftSteakDish('sear');
   const cBump = createCreamMicroBumpMap();
   const rosGeo = createStarTipSpiralGeometry({ turns: 1.8, flutes: 8, baseR: 0.036, height: 0.042, tubeR: 0.014, tipCurl: 0.008, pathSegs: 28, radialSegs: 12 });
   function buildBasementDessertMesh(kind) {
@@ -37765,97 +38091,63 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
     dg.add(plate, pr);
     if (kind === 0) {
       const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.09, 22), ivoryMat); dish.position.y = 0.068;
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.016, 22), new THREE.MeshPhysicalMaterial({ color: 0xc26e1a, roughness: 0.12, clearcoat: 1.0 }));
-      top.position.y = 0.115;
-      const ros = new THREE.Mesh(rosGeo, new THREE.MeshPhysicalMaterial({ color: 0xfffaf2, bumpMap: cBump, bumpScale: 0.008, roughness: 0.28 }));
-      ros.position.set(0.05, 0.122, 0.03);
-      const sb = buildRealStrawberryMesh(0.42); sb.position.set(-0.04, 0.132, -0.02);
-      dg.add(dish, top, ros, sb);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.016, 22), new THREE.MeshPhysicalMaterial({ color: 0xc26e1a, roughness: 0.12, clearcoat: 1.0 })); top.position.y = 0.115;
+      const ros = new THREE.Mesh(rosGeo, new THREE.MeshPhysicalMaterial({ color: 0xfffaf2, bumpMap: cBump, bumpScale: 0.008, roughness: 0.28 })); ros.position.set(0.05, 0.122, 0.03);
+      const sb = buildRealStrawberryMesh(0.42); sb.position.set(-0.04, 0.132, -0.02); dg.add(dish, top, ros, sb);
     } else if (kind === 1) {
-      const cake = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.135, 0.125, 22), new THREE.MeshStandardMaterial({ color: 0x3b2218, roughness: 0.85 }));
-      cake.position.y = 0.088;
-      const lava = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 10), new THREE.MeshPhysicalMaterial({ color: 0x240f08, roughness: 0.10, clearcoat: 1.0 }));
-      lava.scale.set(1.0, 0.25, 1.0); lava.position.set(0.04, 0.148, 0.04);
+      const cake = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.135, 0.125, 22), new THREE.MeshStandardMaterial({ color: 0x3b2218, roughness: 0.85 })); cake.position.y = 0.088;
+      const lava = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 10), new THREE.MeshPhysicalMaterial({ color: 0x240f08, roughness: 0.10, clearcoat: 1.0 })); lava.scale.set(1.0, 0.25, 1.0); lava.position.set(0.04, 0.148, 0.04);
       const flow = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.09, 0.016, 16), lava.material); flow.position.set(0.12, 0.036, 0.06);
-      const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), new THREE.MeshStandardMaterial({ color: 0xfff5e0, roughness: 0.42 }));
-      scoop.position.set(-0.10, 0.082, 0.08);
-      const sb = buildRealStrawberryMesh(0.38); sb.position.set(0, 0.162, 0);
-      dg.add(cake, lava, flow, scoop, sb);
+      const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), new THREE.MeshStandardMaterial({ color: 0xfff5e0, roughness: 0.42 })); scoop.position.set(-0.10, 0.082, 0.08);
+      const sb = buildRealStrawberryMesh(0.38); sb.position.set(0, 0.162, 0); dg.add(cake, lava, flow, scoop, sb);
     } else {
       const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.13, 0.10, 22), copperMat); ram.position.y = 0.072;
-      const rise = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.138, 0.125, 22), new THREE.MeshStandardMaterial({ color: 0xdfa65c, roughness: 0.78 }));
-      rise.position.y = 0.155;
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.132, 18, 10), new THREE.MeshStandardMaterial({ color: 0xe6b672, roughness: 0.80 }));
-      cap.scale.y = 0.35; cap.position.y = 0.212;
-      const rose = buildRealRoseMesh(0.42); rose.position.set(0, 0.245, 0);
-      dg.add(ram, rise, cap, rose);
+      const rise = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.138, 0.125, 22), new THREE.MeshStandardMaterial({ color: 0xdfa65c, roughness: 0.78 })); rise.position.y = 0.155;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.132, 18, 10), new THREE.MeshStandardMaterial({ color: 0xe6b672, roughness: 0.80 })); cap.scale.y = 0.35; cap.position.y = 0.212;
+      const rose = buildRealRoseMesh(0.42); rose.position.set(0, 0.245, 0); dg.add(ram, rise, cap, rose);
     }
     dg.scale.setScalar(1.18);
     return dg;
   }
   let bsDessertCount = 0;
   function addBasementDessert() {
-    const slotX = [-0.28, 0.34, 0.92][bsDessertCount % 3];
+    const slotX = [-0.22, 0.38, 0.96][bsDessertCount % 3];
     const kind = bsDessertCount % 3;
-    if (bsDessertCount >= 3) {
-      const idx = bsDessertCount % 3;
-      if (bsDessertHolder.children[idx]) bsDessertHolder.remove(bsDessertHolder.children[idx]);
-    }
-    const mesh = buildBasementDessertMesh(kind);
-    mesh.position.set(slotX, 1.00, 0.12);
-    bsDessertHolder.add(mesh);
+    if (bsDessertCount >= 3 && bsDessertHolder.children[kind]) bsDessertHolder.remove(bsDessertHolder.children[kind]);
+    const mesh = buildBasementDessertMesh(kind); mesh.position.set(slotX, 1.00, 0.12); bsDessertHolder.add(mesh);
     bsDessertCount++;
     return ['焦糖布蕾 Crème Brûlée', '熔岩巧克力蛋糕 Lava Cake', '玫瑰莓果舒芙蕾 Soufflé'][kind];
   }
   addBasementDessert();
   const wineGroup = new THREE.Group(); wineGroup.position.set(1.8, 0, 0);
-  const rackBack = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 0.18), darkOakMat); rackBack.position.set(0, 1.9, -6.78);
-  wineGroup.add(rackBack);
+  const rackBack = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 0.18), darkOakMat); rackBack.position.set(0, 1.9, -6.78); wineGroup.add(rackBack);
   for (let sh = 0; sh < 5; sh++) {
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.08, 0.62), warmOakMat);
-    plank.position.set(0, 0.68 + sh * 0.68, -6.48); wineGroup.add(plank);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.08, 0.62), warmOakMat); plank.position.set(0, 0.68 + sh * 0.68, -6.48); wineGroup.add(plank);
   }
   const emeraldGlass = new THREE.MeshPhysicalMaterial({ color: 0x164428, roughness: 0.08, clearcoat: 1.0, metalness: 0.1 });
   const amberGlass = new THREE.MeshPhysicalMaterial({ color: 0x623a12, roughness: 0.08, clearcoat: 1.0, metalness: 0.1 });
-  for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 10; col++) {
-      const bx = -2.35 + col * 0.52;
-      const by = 0.80 + row * 0.68;
-      const bMat = (row + col) % 3 === 0 ? amberGlass : emeraldGlass;
-      const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.34, 10), bMat);
-      bot.rotation.x = Math.PI / 2; bot.position.set(bx, by, -6.44);
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.055, 0.14, 8), bMat);
-      neck.rotation.x = Math.PI / 2; neck.position.set(bx, by, -6.22);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.05, 8), col % 2 === 0 ? goldMat : new THREE.MeshStandardMaterial({ color: 0x8a1828, roughness: 0.45 }));
-      cap.rotation.x = Math.PI / 2; cap.position.set(bx, by, -6.14);
-      wineGroup.add(bot, neck, cap);
-    }
+  for (let row = 0; row < 5; row++) for (let col = 0; col < 10; col++) {
+    const bx = -2.35 + col * 0.52, by = 0.80 + row * 0.68;
+    const bMat = (row + col) % 3 === 0 ? amberGlass : emeraldGlass;
+    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.34, 10), bMat); bot.rotation.x = Math.PI / 2; bot.position.set(bx, by, -6.44);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.055, 0.14, 8), bMat); neck.rotation.x = Math.PI / 2; neck.position.set(bx, by, -6.22);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.05, 8), col % 2 === 0 ? goldMat : new THREE.MeshStandardMaterial({ color: 0x8a1828, roughness: 0.45 })); cap.rotation.x = Math.PI / 2; cap.position.set(bx, by, -6.14);
+    wineGroup.add(bot, neck, cap);
   }
-  const barrelProf = [
-    new THREE.Vector2(0.0, -0.55), new THREE.Vector2(0.36, -0.55),
-    new THREE.Vector2(0.45, -0.25), new THREE.Vector2(0.48, 0.0),
-    new THREE.Vector2(0.45, 0.25), new THREE.Vector2(0.36, 0.55), new THREE.Vector2(0.0, 0.55)
-  ];
-  const barrelGeo = new THREE.LatheGeometry(barrelProf, 22);
-  barrelGeo.rotateX(Math.PI / 2);
+  const barrelProf = [new THREE.Vector2(0, -0.55), new THREE.Vector2(0.36, -0.55), new THREE.Vector2(0.45, -0.25), new THREE.Vector2(0.48, 0), new THREE.Vector2(0.45, 0.25), new THREE.Vector2(0.36, 0.55), new THREE.Vector2(0, 0.55)];
+  const barrelGeo = new THREE.LatheGeometry(barrelProf, 22); barrelGeo.rotateX(Math.PI / 2);
   [[-1.65, 0.60], [-0.55, 0.60], [0.55, 0.60], [1.65, 0.60], [-1.10, 1.50], [0.0, 1.50], [1.10, 1.50]].forEach(([bx, by]) => {
     const br = new THREE.Mesh(barrelGeo, barrelMat); br.position.set(bx, by, -4.9);
     [-0.42, -0.18, 0.18, 0.42].forEach((hz) => {
       const hr = Math.abs(hz) > 0.3 ? 0.415 : 0.468;
-      const hoop = new THREE.Mesh(new THREE.TorusGeometry(hr, 0.020, 6, 22), ironMat);
-      hoop.position.set(bx, by, -4.9 + hz); wineGroup.add(hoop);
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(hr, 0.020, 6, 22), ironMat); hoop.position.set(bx, by, -4.9 + hz); wineGroup.add(hoop);
     });
-    const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.16, 8), goldMat);
-    tap.rotation.x = Math.PI / 2; tap.position.set(bx, by - 0.16, -4.30);
-    wineGroup.add(br, tap);
+    const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.16, 8), goldMat); tap.rotation.x = Math.PI / 2; tap.position.set(bx, by - 0.16, -4.30); wineGroup.add(br, tap);
   });
   const wTable = new THREE.Group(); wTable.position.set(0, 0, 1.2);
   const wTop = new THREE.Mesh(createRoundedBoxGeo(2.2, 0.12, 1.35, 0.03, 2), warmOakMat); wTop.position.y = 0.88;
   const wPed = new THREE.Mesh(barrelGeo, barrelMat); wPed.rotation.x = Math.PI / 2; wPed.scale.set(0.95, 0.72, 0.95); wPed.position.y = 0.44;
-  const decGeo = new THREE.LatheGeometry([
-    new THREE.Vector2(0, 0), new THREE.Vector2(0.16, 0), new THREE.Vector2(0.18, 0.08),
-    new THREE.Vector2(0.055, 0.24), new THREE.Vector2(0.042, 0.36), new THREE.Vector2(0.072, 0.42)
-  ], 22);
+  const decGeo = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.16, 0), new THREE.Vector2(0.18, 0.08), new THREE.Vector2(0.055, 0.24), new THREE.Vector2(0.042, 0.36), new THREE.Vector2(0.072, 0.42)], 22);
   const decanter = new THREE.Mesh(decGeo, crystalMat); decanter.position.set(0, 0.94, -0.05);
   const decWine = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.155, 0.11, 20), wineRubyMat); decWine.position.set(0, 1.00, -0.05);
   const glassFills = [];
@@ -37863,26 +38155,25 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.014, 16), crystalMat); foot.position.set(gx, 0.95, 0.14);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.14, 8), crystalMat); stem.position.set(gx, 1.02, 0.14);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.045, 0.14, 16, 1, true), crystalMat); bowl.position.set(gx, 1.15, 0.14);
-    const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.040, 0.095, 16), wineRubyMat); fill.position.set(gx, 1.12, 0.14); fill.scale.y = 0.22;
-    glassFills.push(fill);
-    wTable.add(foot, stem, bowl, fill);
+    const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.040, 0.095, 16), wineRubyMat); fill.position.set(gx, 1.12, 0.14); fill.scale.y = 0.25;
+    glassFills.push(fill); wTable.add(foot, stem, bowl, fill);
   });
   wTable.add(wTop, wPed, decanter, decWine);
   tagInteractive(wTable, { type: 'basementWine', message: '🍷 已开启珍藏年份波尔多醒酒倒杯，香气馥郁！' });
-  wineGroup.add(wTable);
-  group.add(wineGroup);
+  wineGroup.add(wTable); group.add(wineGroup);
   const cheeseGroup = new THREE.Group(); cheeseGroup.position.set(7.6, 0, 0);
   const comteMat = new THREE.MeshStandardMaterial({ map: createCheeseRindMaps('comte'), roughness: 0.72 });
   const goudaMat = new THREE.MeshStandardMaterial({ map: createCheeseRindMaps('gouda'), roughness: 0.34 });
   const brieMat = new THREE.MeshStandardMaterial({ map: createCheeseRindMaps('brie'), roughness: 0.85 });
-  const blueMat = new THREE.MeshStandardMaterial({ map: createCheeseRindMaps('blue'), roughness: 0.82 });
+  const blueMat = new THREE.MeshStandardMaterial({ map: createCheeseRindMaps('roquefort'), roughness: 0.82 });
+  const mozzMat = new THREE.MeshStandardMaterial({ map: createCheeseRindMaps('mozzarella'), roughness: 0.42 });
   const pasteMat = new THREE.MeshStandardMaterial({ color: 0xf7e19c, roughness: 0.56 });
   for (let sh = 0; sh < 4; sh++) {
     const sy = 0.78 + sh * 0.78;
     const plankE = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.07, 8.2), warmOakMat); plankE.position.set(2.45, sy, -1.0); cheeseGroup.add(plankE);
     const plankN = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.07, 0.86), warmOakMat); plankN.position.set(0.2, sy, -6.2); cheeseGroup.add(plankN);
     for (let i = 0; i < 5; i++) {
-      const mat = [comteMat, goudaMat, brieMat, blueMat][(sh + i) % 4];
+      const mat = [comteMat, goudaMat, brieMat, blueMat, mozzMat][(sh + i) % 5];
       const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, mat === brieMat ? 0.14 : 0.24, 20), mat);
       wh.position.set(2.42, sy + 0.15, -3.6 + i * 1.42); cheeseGroup.add(wh);
     }
@@ -37890,99 +38181,163 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
       const mat = [comteMat, blueMat, goudaMat, brieMat][(sh + i) % 4];
       const wx = -1.35 + i * 1.02;
       if (i === 0) {
-        const cwShape = new THREE.Shape();
-        cwShape.moveTo(0, 0);
-        cwShape.absarc(0, 0, 0.32, 0, Math.PI * 1.62, false);
-        cwShape.lineTo(0, 0);
-        const cwGeo = new THREE.ExtrudeGeometry(cwShape, { depth: 0.22, bevelEnabled: false });
-        cwGeo.rotateX(-Math.PI / 2);
-        const wh = new THREE.Mesh(cwGeo, [pasteMat, mat]);
-        wh.position.set(wx, sy + 0.04, -6.18); cheeseGroup.add(wh);
+        const cwShape = new THREE.Shape(); cwShape.moveTo(0, 0); cwShape.absarc(0, 0, 0.32, 0, Math.PI * 1.62, false); cwShape.lineTo(0, 0);
+        const cwGeo = new THREE.ExtrudeGeometry(cwShape, { depth: 0.22, bevelEnabled: false }); cwGeo.rotateX(-Math.PI / 2);
+        const wh = new THREE.Mesh(cwGeo, [pasteMat, mat]); wh.position.set(wx, sy + 0.04, -6.18); cheeseGroup.add(wh);
       } else {
-        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20), mat);
-        wh.position.set(wx, sy + 0.15, -6.18); cheeseGroup.add(wh);
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20), mat); wh.position.set(wx, sy + 0.15, -6.18); cheeseGroup.add(wh);
       }
     }
   }
   const cTable = new THREE.Group(); cTable.position.set(-0.2, 0, 1.2);
-  const cTop = new THREE.Mesh(createRoundedBoxGeo(2.35, 0.14, 1.38, 0.03, 2), warmOakMat); cTop.position.y = 0.88;
-  [[-0.95, -0.50], [0.95, -0.50], [-0.95, 0.50], [0.95, 0.50]].forEach(([lx, lz]) => {
+  const cTop = new THREE.Mesh(createRoundedBoxGeo(2.8, 0.14, 1.56, 0.03, 2), warmOakMat); cTop.position.y = 0.88;
+  [[-1.18, -0.56], [1.18, -0.56], [-1.18, 0.56], [1.18, 0.56]].forEach(([lx, lz]) => {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.84, 0.14), darkOakMat); leg.position.set(lx, 0.42, lz); cTable.add(leg);
   });
-  const board = new THREE.Mesh(createRoundedBoxGeo(1.18, 0.045, 0.82, 0.02, 1), darkOakMat); board.position.set(-0.12, 0.975, 0.0);
-  const wShape = new THREE.Shape(); wShape.moveTo(0, 0); wShape.lineTo(0.46, -0.18); wShape.lineTo(0.46, 0.18); wShape.closePath();
-  const wedgeGeo = new THREE.ExtrudeGeometry(wShape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 });
-  wedgeGeo.rotateX(-Math.PI / 2);
-  const wedge = new THREE.Mesh(wedgeGeo, pasteMat); wedge.position.set(-0.56, 1.00, -0.08);
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xdab254, roughness: 0.65 });
-  [[-0.28, 1.12, -0.02], [-0.18, 1.07, 0.04], [-0.22, 1.18, -0.08]].forEach(([ex, ey, ez]) => {
-    const hole = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), eyeMat); hole.position.set(ex, ey, ez); cTable.add(hole);
+  const board = new THREE.Mesh(createRoundedBoxGeo(2.35, 0.045, 0.92, 0.02, 1), darkOakMat); board.position.set(0, 0.975, -0.18);
+  const cheeseMeshes = {};
+  const cheeseSliceOffsets = {};
+  const cheeseSpecs = [
+    ['roquefort', -0.92, blueMat, 0.18, 0.16],
+    ['mozzarella', -0.46, mozzMat, 0.16, 0.14],
+    ['comte', 0.0, comteMat, 0.20, 0.18],
+    ['gouda', 0.48, goudaMat, 0.18, 0.15],
+    ['brie', 0.94, brieMat, 0.19, 0.11]
+  ];
+  cheeseSpecs.forEach(([id, cx, mat, rad, h]) => {
+    const cg = new THREE.Group(); cg.position.set(cx, 1.00, -0.22);
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, h, 18), mat); wheel.position.y = h * 0.5;
+    const cutPiece = new THREE.Mesh(createRoundedBoxGeo(0.14, h * 0.8, 0.10, 0.01, 1), id === 'roquefort' ? blueMat : id === 'mozzarella' ? mozzMat : pasteMat);
+    cutPiece.position.set(0, h * 0.42, rad + 0.05); cutPiece.visible = false;
+    cg.add(wheel, cutPiece);
+    tagInteractive(cg, { type: 'basementCheeseItem', cheeseId: id });
+    cTable.add(cg);
+    cheeseMeshes[id] = { group: cg, cutPiece };
+    cheeseSliceOffsets[id] = 0;
   });
-  const cutSlice = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.055, 0.16, 0.01, 1), pasteMat);
-  cutSlice.position.set(-0.08, 1.028, 0.22);
-  const grapeMatP = new THREE.MeshPhysicalMaterial({ color: 0x5c246e, roughness: 0.18, clearcoat: 0.8 });
-  const grapeMatG = new THREE.MeshPhysicalMaterial({ color: 0x8cc248, roughness: 0.18, clearcoat: 0.8 });
-  for (let i = 0; i < 12; i++) {
-    const g1 = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), i % 3 === 0 ? grapeMatG : grapeMatP);
-    g1.position.set(0.24 + (i % 4) * 0.065, 1.035 + Math.floor(i / 8) * 0.04, -0.18 + Math.floor((i % 8) / 4) * 0.068);
-    cTable.add(g1);
+  const cheeseDishHolder = new THREE.Group(); cheeseDishHolder.position.set(0.0, 0.96, 0.44);
+  const honeyJar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.15, 16), new THREE.MeshPhysicalMaterial({ color: 0xf4a622, roughness: 0.12, clearcoat: 1.0, transparent: true, opacity: 0.88 }));
+  honeyJar.position.set(-1.12, 1.03, 0.42);
+  cTable.add(cTop, board, cheeseDishHolder, honeyJar);
+  cheeseGroup.add(cTable); group.add(cheeseGroup);
+  function buildCheeseDishMesh(cheeseId) {
+    const dg = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 0.028, 26), ivoryMat); plate.position.y = 0.014;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.01, 8, 26), goldMat); rim.rotation.x = Math.PI / 2; rim.position.y = 0.028;
+    dg.add(plate, rim);
+    if (cheeseId === 'mozzarella') {
+      const crust = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.042, 8, 26), new THREE.MeshStandardMaterial({ color: 0xdca052, roughness: 0.82 })); crust.rotation.x = Math.PI / 2; crust.position.y = 0.048;
+      const sauce = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 24), new THREE.MeshStandardMaterial({ color: 0xc62a28, roughness: 0.55 })); sauce.position.y = 0.042;
+      dg.add(crust, sauce);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), mozzMat); m.scale.y = 0.35; m.position.set(Math.cos(a) * 0.12, 0.056, Math.sin(a) * 0.12); dg.add(m);
+        if (i % 2 === 0) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2f7d32 })); b.scale.set(1.3, 0.2, 0.7); b.position.set(Math.cos(a + 0.4) * 0.08, 0.068, Math.sin(a + 0.4) * 0.08); dg.add(b); }
+      }
+    } else if (cheeseId === 'comte') {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.16, 20), copperMat); pot.position.y = 0.12;
+      const cheese = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.02, 20), new THREE.MeshStandardMaterial({ color: 0xf7da7c, roughness: 0.28 })); cheese.position.y = 0.195;
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.22, 8), darkOakMat); handle.rotation.z = Math.PI / 2; handle.position.set(0.26, 0.15, 0);
+      const skewer = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.30, 6), goldMat); skewer.rotation.z = 0.5; skewer.position.set(-0.08, 0.25, 0.04);
+      dg.add(pot, cheese, handle, skewer);
+    } else if (cheeseId === 'brie') {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 0.10, 22), brieMat); wheel.position.y = 0.08;
+      const honey = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.014, 18), new THREE.MeshPhysicalMaterial({ color: 0xf0a224, roughness: 0.12, clearcoat: 1.0 })); honey.position.y = 0.132;
+      [[-0.06, -0.04], [0.06, 0.05]].forEach(([fx, fz]) => { const fig = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), new THREE.MeshStandardMaterial({ color: 0x6c2448 })); fig.position.set(fx, 0.15, fz); dg.add(fig); });
+      dg.add(wheel, honey);
+    } else if (cheeseId === 'gouda') {
+      const toast = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.055, 0.24, 0.015, 1), new THREE.MeshStandardMaterial({ color: 0xce9650, roughness: 0.85 })); toast.position.y = 0.06;
+      const melt = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.032, 0.20, 0.015, 1), new THREE.MeshPhysicalMaterial({ color: 0xf4a828, roughness: 0.24, clearcoat: 0.72 })); melt.position.y = 0.095;
+      dg.add(toast, melt);
+    } else {
+      const bread = new THREE.Mesh(createRoundedBoxGeo(0.34, 0.048, 0.22, 0.015, 1), new THREE.MeshStandardMaterial({ color: 0xa67446, roughness: 0.88 })); bread.position.y = 0.055;
+      const crumb = new THREE.Mesh(createRoundedBoxGeo(0.20, 0.05, 0.14, 0.02, 1), blueMat); crumb.position.set(-0.04, 0.095, 0);
+      const pear = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0xdca444 })); pear.scale.set(1.2, 0.5, 0.8); pear.position.set(0.08, 0.095, 0.02);
+      dg.add(bread, crumb, pear);
+    }
+    tagInteractive(dg, { type: 'basementDishItem', dishKey: `cheese_${cheeseId}` });
+    return dg;
   }
-  for (let b = 0; b < 4; b++) {
-    const slice = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.032, 14), new THREE.MeshStandardMaterial({ color: 0xdfb274, roughness: 0.86 }));
-    slice.rotation.z = 1.25; slice.position.set(0.68 + b * 0.06, 1.04, 0.18); cTable.add(slice);
-  }
-  const honeyJar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 16), new THREE.MeshPhysicalMaterial({ color: 0xf4a622, roughness: 0.12, clearcoat: 1.0, transparent: true, opacity: 0.88 }));
-  honeyJar.position.set(-0.76, 1.03, 0.34);
-  const cleaverBlade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.012, 0.10), new THREE.MeshStandardMaterial({ color: 0xd8dfe8, roughness: 0.22, metalness: 0.90 }));
-  cleaverBlade.position.set(0.24, 1.005, 0.28); cleaverBlade.rotation.y = -0.35;
-  const cleaverHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.14, 8), darkOakMat);
-  cleaverHandle.rotation.z = Math.PI / 2; cleaverHandle.rotation.y = -0.35; cleaverHandle.position.set(0.40, 1.01, 0.22);
-  cTable.add(cTop, board, wedge, cutSlice, honeyJar, cleaverBlade, cleaverHandle);
-  tagInteractive(cTable, { type: 'basementCheese', message: '🧀 已切下一片熟成高山埃曼塔奶酪，搭配蜂蜜与葡萄！' });
-  cheeseGroup.add(cTable);
-  group.add(cheeseGroup);
-  let steakStage = 0;
-  let wineTargetFill = 0.22, wineCurFill = 0.22;
-  let cheeseCutT = 0;
   function playSizzle() {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       const ctx = new AC();
-      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.45), ctx.sampleRate);
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.42), ctx.sampleRate);
       const d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.22));
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.2));
       const src = ctx.createBufferSource(); src.buffer = buf;
       const flt = ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 3200;
       const gn = ctx.createGain(); gn.gain.value = 0.08;
       src.connect(flt); flt.connect(gn); gn.connect(ctx.destination); src.start();
     } catch (_) {}
   }
+  function setSteakCut(cutKey) {
+    activeCut = STEAK_CUTS[cutKey] ? cutKey : 'ribeye';
+    steakMat.map = createSteakMaps(steakStage, activeCut);
+    steakMat.needsUpdate = true;
+    return `🥩 已切换牛排部位：${STEAK_CUTS[activeCut].label}`;
+  }
   function advanceSteakStage() {
     steakStage = (steakStage + 1) % 4;
-    steakMat.map = createSteakMaps(steakStage);
-    steakMat.needsUpdate = true;
-    butterPat.visible = steakStage >= 2;
-    rosemary.visible = steakStage >= 1;
-    platedSteak.visible = steakStage === 3;
-    playSizzle();
-    return ['🥩 生鲜雪花肉眼牛排已入铸铁锅！', '🔥 单面煎至焦香金黄，加入迷迭香提味！', '🧈 淋上融化香草黄油，形成美拉德炭烤格纹！', '🍽️ 五分熟牛排已切片装盘，配红酒汁与芦笋！'][steakStage];
+    steakMat.map = createSteakMaps(steakStage, activeCut); steakMat.needsUpdate = true;
+    butterPat.visible = steakStage >= 2; rosemary.visible = steakStage >= 1;
+    if (steakStage === 3) craftSteakDish('sear');
+    else playSizzle();
+    return ['🥩 生鲜牛排已入铸铁锅！', '🔥 单面煎至焦香金黄，加入迷迭香！', '🧈 淋上融化香草黄油，美拉德炭烤格纹成型！', '🍽️ 五分熟牛排已装盘，可点击餐盘查看名菜典故！'][steakStage];
   }
+  let wineTargetFill = 0.25, wineCurFill = 0.25;
   function pourWine() {
     wineTargetFill = wineTargetFill >= 0.9 ? 0.25 : 0.95;
     return wineTargetFill > 0.5 ? '🍷 已为您斟满两杯醇厚红宝石波尔多！' : '🍷 已清空醒酒杯，准备品鉴下一款年份佳酿～';
   }
-  function cutCheese() {
-    cheeseCutT = cheeseCutT > 0.5 ? 0 : 1;
-    return cheeseCutT > 0.5 ? '🧀 已切下新鲜熟成埃曼塔奶酪片！' : '🧀 已将奶酪片归位继续低温熟成～';
+  function getCheeseInfo(cheeseId = 'comte') {
+    const c = CHEESE_CATALOG[cheeseId] || CHEESE_CATALOG.comte;
+    return { title: `🧀 ${c.name} (${c.en})`, subtitle: c.subtitle, origin: c.origin, ingredients: `推荐特色料理：${c.dishName} ｜ ${c.ingredients}`, tip: `操作提示：单击看介绍 · 双击切开 · 长按制作「${c.dishName}」` };
+  }
+  function cutCheese(cheeseId = 'comte') {
+    const id = CHEESE_CATALOG[cheeseId] ? cheeseId : 'comte';
+    const entry = cheeseMeshes[id];
+    if (entry) {
+      cheeseSliceOffsets[id] = cheeseSliceOffsets[id] > 0.5 ? 0 : 1;
+      entry.cutPiece.visible = cheeseSliceOffsets[id] > 0.5;
+    }
+    return `🔪 已切开「${CHEESE_CATALOG[id].name}」，散发诱人奶香！`;
+  }
+  function craftCheeseDish(cheeseId = 'comte') {
+    const id = CHEESE_CATALOG[cheeseId] ? cheeseId : 'comte';
+    while (cheeseDishHolder.children.length > 0) cheeseDishHolder.remove(cheeseDishHolder.children[0]);
+    cheeseDishHolder.add(buildCheeseDishMesh(id));
+    const c = CHEESE_CATALOG[id];
+    return { title: `🍽️ ${c.dishName}`, subtitle: `主料：${c.name} (${c.en})`, origin: c.origin, ingredients: c.ingredients, tip: c.tip };
+  }
+  craftCheeseDish('mozzarella');
+  function getDishCard(dishKey) {
+    if (!dishKey) return getCheeseInfo('comte');
+    if (dishKey.startsWith('steak_')) {
+      const k = dishKey.slice(6);
+      const info = STEAK_DISHES[k] || STEAK_DISHES.sear;
+      return { title: `🥩 ${info.name}`, subtitle: `主料：${(STEAK_CUTS[activeCut] || STEAK_CUTS.ribeye).label}`, origin: info.origin, ingredients: info.ingredients, tip: '点击上方部位或菜品按钮可制作不同世界名菜！' };
+    }
+    if (dishKey.startsWith('cheese_')) {
+      const id = dishKey.slice(7);
+      const c = CHEESE_CATALOG[id] || CHEESE_CATALOG.comte;
+      return { title: `🍽️ ${c.dishName}`, subtitle: `核心奶酪：${c.name} (${c.en})`, origin: c.origin, ingredients: c.ingredients, tip: c.tip };
+    }
+    return getCheeseInfo('comte');
   }
   return {
     group,
     lights: [kitchenLight, hearthGlow, wineLight, cheeseLight],
     interactRoots: [hearthGroup, islandGroup, wTable, cTable],
     advanceSteakStage,
+    setSteakCut,
+    craftSteakDish,
     addBasementDessert,
     pourWine,
+    getCheeseInfo,
     cutCheese,
+    craftCheeseDish,
+    getDishCard,
     update(elapsed, stepDt) {
       coals.forEach((c, idx) => c.scale.setScalar(0.88 + Math.sin(elapsed * (6 + idx) + idx) * 0.16));
       hearthGlow.intensity = 3.2 + Math.sin(elapsed * 9) * 0.45;
@@ -37997,12 +38352,10 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
       steamPts.material.opacity = steakStage === 0 ? 0.18 : 0.48;
       wineCurFill += (wineTargetFill - wineCurFill) * Math.min(1, stepDt * 3.5);
       glassFills.forEach((gf) => { gf.scale.y = wineCurFill; gf.position.y = 1.072 + wineCurFill * 0.048; });
-      cutSlice.position.z = 0.16 + cheeseCutT * 0.16;
-      cutSlice.rotation.y = cheeseCutT * 0.28;
     }
   };
 }
-  return { buildManorBasement };
+  return { buildManorBasement, CHEESE_CATALOG, STEAK_CUTS, STEAK_DISHES };
 })();
 const __mod_40 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
@@ -38044,7 +38397,10 @@ const {
   buildPoolFloatie,
   buildAnimatedParasol,
   buildMullionedCasementWindow,
-  buildWindowExteriorVista
+  buildWindowExteriorVista,
+  buildWarmPalaceFireplace,
+  buildConcertHarp,
+  playHarpGlissando
 } = __mod_41;
 const { buildManorBasement } = __mod_42;
 function createDanceMedallionTexture() {
@@ -38192,6 +38548,8 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   const btnPatisserie = document.getElementById('btn-mn-patisserie');
   const btnWalkStairs = document.getElementById('btn-mn-walk-stairs');
   const btnLights = document.getElementById('btn-mn-lights');
+  const btnDayCycle = document.getElementById('btn-mn-daycycle');
+  const btnFpv = document.getElementById('btn-mn-fpv');
   const btnDecorate = document.getElementById('btn-mn-decorate');
   const btnClose = document.getElementById('btn-mn-close');
   const extraBar = document.getElementById('mn-extra-bar');
@@ -38206,6 +38564,16 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   const btnPourWine = document.getElementById('btn-mn-pour-wine');
   const btnCutCheese = document.getElementById('btn-mn-cut-cheese');
   const btnUp1F = document.getElementById('btn-mn-up-1f');
+  const steakCutSel = document.getElementById('mn-steak-cut');
+  const steakDishBtns = Array.from(document.querySelectorAll('.mn-dish-btn'));
+  const cheeseBtns = Array.from(document.querySelectorAll('.mn-cheese-btn'));
+  const foodCard = document.getElementById('mn-food-card');
+  const fcTitle = document.getElementById('mn-fc-title');
+  const fcSub = document.getElementById('mn-fc-sub');
+  const fcOrigin = document.getElementById('mn-fc-origin');
+  const fcIng = document.getElementById('mn-fc-ing');
+  const fcTip = document.getElementById('mn-fc-tip');
+  const btnFcClose = document.getElementById('btn-mn-fc-close');
   const dessertPanel = document.getElementById('mn-dessert-panel');
   const btnDsClose = document.getElementById('btn-mn-ds-close');
   const dsInvEl = document.getElementById('mn-ds-inventory');
@@ -38470,19 +38838,24 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   const loungeSofa = buildTuftedLeatherSofa(blushLeatherMat, goldMat);
   loungeSofa.position.set(7.6, 0, -3.2); loungeSofa.rotation.y = -1.1;
   mnScene.add(loungeSofa);
-  const fireplaceGroup = new THREE.Group(); fireplaceGroup.position.set(10.55, 0, -2.4); fireplaceGroup.rotation.y = -Math.PI / 2;
-  const fHearth = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 0.9), whiteMarbleMat); fHearth.position.set(0, 0.08, 0.2);
-  const fMantel = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.05, 0.56), whiteMarbleMat); fMantel.position.y = 1.12;
-  const fShelf = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.72), goldMat); fShelf.position.set(0, 2.18, 0.08);
-  const fBox = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.45, 0.28), ironMat); fBox.position.set(0, 0.85, 0.18);
-  const fireFlames = [];
-  for (let i = 0; i < 4; i++) {
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.62, 7), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffae38 : 0xff6e20 }));
-    fl.position.set(-0.42 + i * 0.28, 0.52, 0.24); fireFlames.push(fl); fireplaceGroup.add(fl);
-  }
-  fireplaceGroup.add(fHearth, fMantel, fShelf, fBox);
-  tagInteractive(fireplaceGroup, { type: 'manorFireplace', message: '🔥 添了一把玫瑰木柴火，壁炉暖光瞬间照亮整个舞会大厅！' });
+  const palaceFireplace = buildWarmPalaceFireplace(whiteMarbleMat, goldMat, ironMat, glowDotTex);
+  const fireplaceGroup = palaceFireplace.group;
+  fireplaceGroup.position.set(10.55, 0, -2.4); fireplaceGroup.rotation.y = -Math.PI / 2;
+  tagInteractive(fireplaceGroup, { type: 'manorFireplace', message: '🔥 添了一把玫瑰木柴火，壁炉烈焰与火星温暖照亮整个舞会大厅！' });
   mnScene.add(fireplaceGroup);
+  const harp = buildConcertHarp(goldMat, ivoryMat);
+  harp.group.position.set(5.4, 0, -5.5); harp.group.rotation.y = -0.52;
+  tagInteractive(harp.group, { type: 'concertHarp', message: '🎼 拨动皇家黄金竖琴，流淌出如梦似幻的竖琴琶音！' });
+  mnScene.add(harp.group);
+  const bsPortal = new THREE.Group(); bsPortal.position.set(-8.6, 0, -8.5);
+  const pArch = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 10, 24, Math.PI), goldMat); pArch.position.y = 1.95;
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.0, 0.34), whiteMarbleMat); pL.position.set(-1.18, 1.0, 0);
+  const pR = pL.clone(); pR.position.x = 1.18;
+  const pVoid = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 3.05), new THREE.MeshBasicMaterial({ color: 0x261a14 })); pVoid.position.set(0, 1.52, -0.10);
+  const pLamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd888 })); pLamp.position.set(0, 3.32, 0.25);
+  bsPortal.add(pArch, pL, pR, pVoid, pLamp);
+  tagInteractive(bsPortal, { type: 'basementPortal', message: '🪜 沿着石阶步入地下室牛排坊、皇家酒窖与奶酪窖！' });
+  mnScene.add(bsPortal);
   const banquetGroup = new THREE.Group(); banquetGroup.position.set(-7.0, 0, 1.2);
   const bCloth = new THREE.Mesh(createRoundedBoxGeo(1.78, 0.78, 3.12, 0.04, 2), ivoryMat); bCloth.position.y = 0.35; // top = 0.78
   const runnerTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.016, 3.22), princessRunnerMat); runnerTop.position.y = 0.796;
@@ -38734,45 +39107,81 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   let parasolTargetOpen = 1.0, parasolCurOpen = 1.0;
   let timeMode = 'day'; // 'day' | 'sunset' | 'night'
   let curFloor = 1;
-  function applyTimeMode() {
+  let dayCycleOn = false;
+  let dayProgress = 0.36; // 0..1 continuous 24h cycle (0.36 = bright day)
+  let firstPersonWalk = false;
+  let bsStairWalking = false;
+  let bsStairDir = 1;
+  let bsStairT = 0;
+  function applyDayState(p) {
     if (curFloor === -1) {
       mnScene.background.setHex(0x1f1916); mnScene.fog.color.setHex(0x28201c); mnScene.fog.density = 0.016;
       hemiLight.color.setHex(0xffe0be); hemiLight.intensity = 0.72;
       keySunLight.intensity = 0.15;
-    } else if (timeMode === 'day') {
-      mnScene.background.setHex(0x8ec2f0); mnScene.fog.color.setHex(0xcbe2fa); mnScene.fog.density = 0.0045;
-      hemiLight.color.setHex(0xfffaf4); hemiLight.intensity = 1.28;
-      keySunLight.color.setHex(0xfff8ea); keySunLight.intensity = 1.65;
-      centerChandLight.intensity = 3.2; poolGlowLight.intensity = 1.4;
-      roseBackMat.color.setHex(0xfff6dc); stainedPoolMat.opacity = 0.66;
-      roseBeamMats.forEach((m, i) => { m.opacity = i === 1 ? 0.18 : 0.14; });
-      winSunBeams.forEach((b) => { b.material.color.setHex(0xfff0c8); b.material.opacity = 0.15; b.rotation.z = -0.62; });
-      winFloorLights.forEach((f) => { f.material.color.setHex(0xfff4d0); f.material.opacity = 0.24; });
-      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
-      if (btnLights) btnLights.textContent = '☀️ 晴朗白昼';
-    } else if (timeMode === 'sunset') {
-      mnScene.background.setHex(0xd48ca8); mnScene.fog.color.setHex(0xe8a8b2); mnScene.fog.density = 0.0065;
-      hemiLight.color.setHex(0xffe0d8); hemiLight.intensity = 0.92;
-      keySunLight.color.setHex(0xffb478); keySunLight.intensity = 1.45;
-      centerChandLight.intensity = 4.2; poolGlowLight.intensity = 2.6;
-      roseBackMat.color.setHex(0xffb88c); stainedPoolMat.opacity = 0.76;
-      roseBeamMats.forEach((m, i) => { m.opacity = i === 0 ? 0.22 : 0.18; });
-      winSunBeams.forEach((b) => { b.material.color.setHex(0xffa468); b.material.opacity = 0.22; b.rotation.z = -0.82; });
-      winFloorLights.forEach((f) => { f.material.color.setHex(0xffb878); f.material.opacity = 0.34; });
-      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
-      if (btnLights) btnLights.textContent = '🌇 粉金晚霞';
-    } else {
-      mnScene.background.setHex(0x161430); mnScene.fog.color.setHex(0x1e1838); mnScene.fog.density = 0.0085;
-      hemiLight.color.setHex(0xbec8f4); hemiLight.intensity = 0.46;
-      keySunLight.color.setHex(0xa8b8ff); keySunLight.intensity = 0.42;
-      centerChandLight.intensity = 5.4; poolGlowLight.intensity = 4.4;
-      roseBackMat.color.setHex(0x7c86d8); stainedPoolMat.opacity = 0.34;
-      roseBeamMats.forEach((m) => { m.opacity = 0.05; });
-      winSunBeams.forEach((b) => { b.material.color.setHex(0x7ca2ff); b.material.opacity = 0.06; b.rotation.z = -0.52; });
-      winFloorLights.forEach((f) => { f.material.color.setHex(0x88b0ff); f.material.opacity = 0.10; });
-      starPts.visible = true; moonDisc.visible = true; dayClouds.visible = false;
-      if (btnLights) btnLights.textContent = '🌙 星空夜宴';
+      return;
     }
+    const cDawn = new THREE.Color(0xf4b0a2), cDay = new THREE.Color(0x8ec2f0), cSet = new THREE.Color(0xd888a4), cNight = new THREE.Color(0x161430);
+    const fDawn = new THREE.Color(0xf6ccc0), fDay = new THREE.Color(0xcbe2fa), fSet = new THREE.Color(0xe8a8b2), fNight = new THREE.Color(0x1e1838);
+    if (p < 0.22) {
+      const t = p / 0.22;
+      mnScene.background.copy(cNight).lerp(cDawn, t); mnScene.fog.color.copy(fNight).lerp(fDawn, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(0.48, 1.05, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(0.45, 1.35, t);
+      keySunLight.color.setHex(0xffd2b0); roseBackMat.color.setHex(0xffe4c4);
+      stainedPoolMat.opacity = THREE.MathUtils.lerp(0.32, 0.76, t);
+      centerChandLight.intensity = THREE.MathUtils.lerp(5.2, 3.6, t);
+      poolGlowLight.intensity = THREE.MathUtils.lerp(4.2, 1.8, t);
+      starPts.visible = t < 0.45; moonDisc.visible = t < 0.45; dayClouds.visible = t > 0.35;
+      timeMode = t > 0.5 ? 'day' : 'night';
+    } else if (p < 0.52) {
+      const t = (p - 0.22) / 0.30;
+      mnScene.background.copy(cDawn).lerp(cDay, t); mnScene.fog.color.copy(fDawn).lerp(fDay, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(1.05, 1.28, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(1.35, 1.65, t);
+      keySunLight.color.setHex(0xfff8ea); roseBackMat.color.setHex(0xfff6dc);
+      stainedPoolMat.opacity = 0.78;
+      centerChandLight.intensity = 3.2; poolGlowLight.intensity = 1.4;
+      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
+      timeMode = 'day';
+    } else if (p < 0.74) {
+      const t = (p - 0.52) / 0.22;
+      mnScene.background.copy(cDay).lerp(cSet, t); mnScene.fog.color.copy(fDay).lerp(fSet, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(1.28, 0.88, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(1.65, 1.38, t);
+      keySunLight.color.setHex(0xffb478); roseBackMat.color.setHex(0xffb88c);
+      stainedPoolMat.opacity = 0.84;
+      centerChandLight.intensity = THREE.MathUtils.lerp(3.2, 4.4, t);
+      poolGlowLight.intensity = THREE.MathUtils.lerp(1.4, 2.8, t);
+      starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
+      timeMode = 'sunset';
+    } else {
+      const t = (p - 0.74) / 0.26;
+      mnScene.background.copy(cSet).lerp(cNight, t); mnScene.fog.color.copy(fSet).lerp(fNight, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(0.88, 0.46, t);
+      keySunLight.intensity = THREE.MathUtils.lerp(1.38, 0.42, t);
+      keySunLight.color.setHex(0xa8b8ff); roseBackMat.color.setHex(0x7c86d8);
+      stainedPoolMat.opacity = THREE.MathUtils.lerp(0.84, 0.34, t);
+      centerChandLight.intensity = THREE.MathUtils.lerp(4.4, 5.4, t);
+      poolGlowLight.intensity = THREE.MathUtils.lerp(2.8, 4.4, t);
+      starPts.visible = t > 0.35; moonDisc.visible = t > 0.35; dayClouds.visible = t < 0.4;
+      timeMode = 'night';
+    }
+    const sunArc = (p - 0.38) * Math.PI * 1.4;
+    const shiftX = Math.sin(sunArc) * 2.15;
+    const stretch = 1.0 + Math.abs(Math.sin(sunArc)) * 0.42;
+    stainedPoolFloor.position.set(shiftX, 0.026, -0.35 + Math.cos(sunArc) * 0.65);
+    stainedPoolFloor.scale.set(1.0, stretch, 1.0);
+    stainedPoolStairs.position.set(shiftX * 0.35, 2.392, -7.15);
+    roseBeamGroup.rotation.z = Math.sin(sunArc) * 0.22;
+    const beamOpa = p > 0.78 || p < 0.12 ? 0.06 : (p > 0.52 ? 0.24 : 0.17);
+    const beamHex = p > 0.78 || p < 0.12 ? 0x7ca2ff : (p > 0.52 || p < 0.24 ? 0xffa86a : 0xffe6a8);
+    winSunBeams.forEach((b) => { b.material.color.setHex(beamHex); b.material.opacity = beamOpa; b.rotation.z = -0.62 - Math.sin(sunArc) * 0.26; });
+    winFloorLights.forEach((f) => { f.material.color.setHex(beamHex); f.material.opacity = beamOpa * 1.25; f.position.x = -8.1 + Math.abs(Math.sin(sunArc)) * 1.35; });
+    if (btnLights) btnLights.textContent = timeMode === 'day' ? '☀️ 晴朗白昼' : timeMode === 'sunset' ? '🌇 粉金晚霞' : '🌙 星空夜宴';
+  }
+  function applyTimeMode() {
+    dayProgress = timeMode === 'day' ? 0.36 : timeMode === 'sunset' ? 0.66 : 0.88;
+    applyDayState(dayProgress);
   }
   applyTimeMode();
   const STAIR_PATH = new THREE.CatmullRomCurve3([
@@ -38802,6 +39211,22 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   let longPressTimer = null, longPressFired = false, lastTapTime = 0, lastTapType = '', lastTapId = null;
   const keysHeld = new Set();
   const raycaster = new THREE.Raycaster(), pointerNdc = new THREE.Vector2();
+  const BASEMENT_STAIR_PATH = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-8.6, 1.65, -4.6),
+    new THREE.Vector3(-8.6, 1.25, -7.2),
+    new THREE.Vector3(-9.4, -1.25, -5.8),
+    new THREE.Vector3(-9.4, -3.95, -1.4),
+    new THREE.Vector3(-6.2, -3.95, 2.2)
+  ]);
+  function showFoodCard(data) {
+    if (!foodCard || !data) return;
+    if (fcTitle) fcTitle.textContent = data.title || '美食档案';
+    if (fcSub) fcSub.textContent = data.subtitle || '';
+    if (fcOrigin) fcOrigin.textContent = data.origin || '';
+    if (fcIng) fcIng.textContent = data.ingredients || '';
+    if (fcTip) fcTip.textContent = data.tip || '';
+    foodCard.hidden = false;
+  }
   function renderDessertPanel() {
     if (!dessertPanel) return;
     const st = loadManorGardenState();
@@ -38975,13 +39400,30 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
         winSunBeams[idx].material.opacity = boostOpa * (1 + w.curOpen * 0.55);
       }
     });
-    windowVista.updateTheme(timeMode, elapsed);
+    windowVista.updateDayProgress(dayProgress, elapsed);
+    if (dayCycleOn && curFloor !== -1) {
+      dayProgress = (dayProgress + stepDt / 36.0) % 1.0;
+      applyDayState(dayProgress);
+    }
     basement.update(elapsed, stepDt);
+    harp.update(elapsed, stepDt);
     if (fireBoostTimer > 0) fireBoostTimer = Math.max(0, fireBoostTimer - stepDt);
-    const boost = fireBoostTimer > 0 ? 1.45 : 1.0;
-    fireFlames.forEach((fl, idx) => fl.scale.set(1, (1 + Math.sin(elapsed * (9 + idx) + idx) * 0.24) * boost, 1));
-    hearthLight.intensity = 3.4 * boost + Math.sin(elapsed * 11) * 0.4;
-    if (stairWalking) {
+    const boost = fireBoostTimer > 0 ? 1.48 : 1.0;
+    palaceFireplace.update(elapsed, boost);
+    hearthLight.intensity = 3.8 * boost + Math.sin(elapsed * 11) * 0.45;
+    if (bsStairWalking) {
+      bsStairT = THREE.MathUtils.clamp(bsStairT + bsStairDir * stepDt * 0.34, 0, 1);
+      const pt = BASEMENT_STAIR_PATH.getPoint(bsStairT);
+      const ahead = BASEMENT_STAIR_PATH.getPoint(THREE.MathUtils.clamp(bsStairT + bsStairDir * 0.05, 0, 1));
+      tgtPos.set(pt.x, pt.y + Math.abs(Math.sin(bsStairT * Math.PI * 16)) * 0.035, pt.z);
+      const dx = ahead.x - pt.x, dz = ahead.z - pt.z;
+      if (Math.hypot(dx, dz) > 0.001) { tgtYaw = Math.atan2(-dx, -dz); tgtPitch = bsStairDir > 0 ? -0.18 : 0.08; }
+      if ((bsStairDir > 0 && bsStairT >= 1) || (bsStairDir < 0 && bsStairT <= 0)) {
+        bsStairWalking = false; curFloor = bsStairDir > 0 ? -1 : 1;
+        activeView = bsStairDir > 0 ? 'basement_kitchen' : 'overview';
+        applyDayState(dayProgress); updateUiButtons(); onPlayChime?.();
+      }
+    } else if (stairWalking) {
       stairT = THREE.MathUtils.clamp(stairT + stairDir * stepDt * 0.28, 0, 1);
       const pt = STAIR_PATH.getPoint(stairT);
       const ahead = STAIR_PATH.getPoint(THREE.MathUtils.clamp(stairT + stairDir * 0.05, 0, 1));
@@ -38989,7 +39431,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
       const dx = ahead.x - pt.x, dz = ahead.z - pt.z;
       if (Math.hypot(dx, dz) > 0.001) { tgtYaw = Math.atan2(-dx, -dz); tgtPitch = stairDir > 0 ? 0.08 : -0.14; }
       if ((stairDir > 0 && stairT >= 1) || (stairDir < 0 && stairT <= 0)) { stairWalking = false; curFloor = stairDir > 0 ? 2 : 1; tgtPitch = -0.05; updateUiButtons(); onPlayChime?.(); }
-    } else if (keysHeld.size > 0 && !floatieFpActive && activeView !== 'overview') {
+    } else if (keysHeld.size > 0 && !floatieFpActive) {
       const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw), rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
       let mx = 0, mz = 0;
       if (keysHeld.has('KeyW') || keysHeld.has('ArrowUp')) { mx += fwdX; mz += fwdZ; }
@@ -38998,8 +39440,20 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
       if (keysHeld.has('KeyD') || keysHeld.has('ArrowRight')) { mx += rgtX; mz += rgtZ; }
       const mLen = Math.hypot(mx, mz);
       if (mLen > 0) {
-        tgtPos.x = THREE.MathUtils.clamp(tgtPos.x + (mx / mLen) * stepDt * 3.8, -10.2, 10.2);
-        tgtPos.z = THREE.MathUtils.clamp(tgtPos.z + (mz / mLen) * stepDt * 3.8, -8.2, curFloor === 2 ? 16.8 : 8.2);
+        tgtPos.x = THREE.MathUtils.clamp(tgtPos.x + (mx / mLen) * stepDt * 4.4, -10.2, 10.2);
+        tgtPos.z = THREE.MathUtils.clamp(tgtPos.z + (mz / mLen) * stepDt * 4.4, -8.3, curFloor === 2 ? 16.8 : (curFloor === -1 ? 6.4 : 8.2));
+        if (firstPersonWalk || curFloor !== -1) {
+          if (curFloor >= 1 && Math.abs(tgtPos.x) < 1.8 && tgtPos.z < -2.0 && tgtPos.z > -8.2) {
+            const st = THREE.MathUtils.clamp((-2.0 - tgtPos.z) / 5.2, 0, 1);
+            tgtPos.y = THREE.MathUtils.lerp(1.65, 4.00, st);
+          } else if (curFloor === 1 && tgtPos.x < -7.5 && tgtPos.x > -9.8 && tgtPos.z < -7.4) {
+            bsStairWalking = true; bsStairDir = 1; bsStairT = 0;
+            onShowToast?.('🪜 正在沿石阶步入地下室牛排坊、皇家酒窖与奶酪窖…', 3200);
+          } else if (curFloor === -1 && tgtPos.x < -8.2 && tgtPos.z < -5.8) {
+            bsStairWalking = true; bsStairDir = -1; bsStairT = 1;
+            onShowToast?.('🪜 正在沿石阶返回一楼舞会大厅…', 3000);
+          }
+        }
       }
     }
     camPos.lerp(tgtPos, Math.min(1, stepDt * 8.5));
@@ -39018,8 +39472,38 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   btnSearSteak?.addEventListener('click', () => { onShowToast?.(basement.advanceSteakStage(), 3200); });
   btnBaseDessert?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(`🍮 已现做：${basement.addBasementDessert()}！`, 3200); });
   btnPourWine?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.pourWine(), 3200); });
-  btnCutCheese?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.cutCheese(), 3200); });
-  btnUp1F?.addEventListener('click', () => { setPreset('overview'); onPlayChime?.(); });
+  btnCutCheese?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.cutCheese('comte'), 3200); });
+  btnUp1F?.addEventListener('click', () => {
+    bsStairWalking = true; bsStairDir = -1; bsStairT = 1;
+    onShowToast?.('🪜 正在沿地下室石阶返回一楼大厅…', 3000); onPlayChime?.();
+  });
+  steakCutSel?.addEventListener('change', () => { onShowToast?.(basement.setSteakCut(steakCutSel.value), 2600); onPlayChime?.(); });
+  steakDishBtns.forEach((b) => b.addEventListener('click', () => {
+    steakDishBtns.forEach((x) => x.classList.toggle('active', x === b));
+    const card = basement.craftSteakDish(b.dataset.steakDish);
+    showFoodCard(card); onPlayChime?.();
+  }));
+  cheeseBtns.forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.cheeseId;
+    const card = basement.craftCheeseDish(id);
+    showFoodCard(card); onPlayChime?.();
+  }));
+  btnFcClose?.addEventListener('click', () => { if (foodCard) foodCard.hidden = true; });
+  btnDayCycle?.addEventListener('click', () => {
+    dayCycleOn = !dayCycleOn;
+    btnDayCycle.textContent = dayCycleOn ? '⏸ 暂停一天' : '🌅 模拟一天';
+    onShowToast?.(dayCycleOn ? '🌅 已开启 24 小时昼夜光照模拟：观察花窗彩色投影与窗外天色缓缓流转！' : '⏸ 已暂停昼夜模拟，可自由拖拽欣赏当前光影～', 3600);
+    onPlayChime?.();
+  });
+  btnFpv?.addEventListener('click', () => {
+    firstPersonWalk = !firstPersonWalk;
+    btnFpv.classList.toggle('active', firstPersonWalk);
+    if (firstPersonWalk) {
+      tgtPos.y = curFloor === 2 ? 6.28 : curFloor === -1 ? -3.95 : 1.65;
+      onShowToast?.('🚶 第一人称漫游已开启！使用 W/A/S/D 行走（走向后左拱门石阶可下地下室，走向红毯楼梯可上二楼）！', 4200);
+    }
+    onPlayChime?.();
+  });
   btnPatisserie?.addEventListener('click', () => setPatisserieOpen(!patisserieOpen));
   btnDsClose?.addEventListener('click', () => setPatisserieOpen(false));
   btnDsClear?.addEventListener('click', () => { clearManorDesserts(); syncBanquetDesserts(); renderDessertPanel(); onShowToast?.('🧹 已收拾长桌上的甜点，准备迎接下一批新品～', 2200); });
@@ -39041,6 +39525,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
     onPlayChime?.(); updateUiButtons();
   });
   btnLights?.addEventListener('click', () => {
+    dayCycleOn = false; if (btnDayCycle) btnDayCycle.textContent = '🌅 模拟一天';
     timeMode = timeMode === 'day' ? 'sunset' : timeMode === 'sunset' ? 'night' : 'day';
     applyTimeMode(); onPlayChime?.();
   });
@@ -39050,7 +39535,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
     const ndc = clientToNdc ? clientToNdc(clientX, clientY) : { x: (clientX / window.innerWidth) * 2 - 1, y: -(clientY / window.innerHeight) * 2 + 1 };
     pointerNdc.set(ndc.x, ndc.y); raycaster.setFromCamera(pointerNdc, mnCamera);
     const hits = raycaster.intersectObjects([
-      medallion, piano.group, floatieHolder, parasol.group, fireplaceGroup, canopyBed, banquetGroup,
+      medallion, piano.group, harp.group, bsPortal, floatieHolder, parasol.group, fireplaceGroup, canopyBed, banquetGroup,
       ...palaceWindows.map((w) => w.group),
       ...basement.interactRoots
     ], true);
@@ -39062,11 +39547,16 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
     draggingLook = true; longPressFired = false;
     ptrDownPos = { x: e.clientX, y: e.clientY }; lastPtr = { x: e.clientX, y: e.clientY };
     const hit = hitInteract(e.clientX, e.clientY);
-    if (hit && (hit.type === 'danceFloor' || hit.type === 'grandPiano')) {
+    if (hit && (hit.type === 'danceFloor' || hit.type === 'grandPiano' || hit.type === 'basementCheeseItem')) {
       longPressTimer = window.setTimeout(() => {
         longPressFired = true; longPressTimer = null;
         if (hit.type === 'danceFloor') toggleAnimalBallroom();
         else if (hit.type === 'grandPiano') toggleGrandPiano();
+        else if (hit.type === 'basementCheeseItem') {
+          const card = basement.craftCheeseDish(hit.cheeseId);
+          showFoodCard(card); onPlayChime?.();
+          onShowToast?.(`👨‍🍳 长按完成！已用该奶酪现做「${card.title}」～`, 3400);
+        }
       }, 450);
     }
   }
@@ -39100,15 +39590,32 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
       }
       lastTapTime = 0; return;
     }
+    if (meta.type === 'basementCheeseItem') {
+      if (now - lastTapTime < 420 && lastTapType === 'basementCheeseItem' && lastTapId === meta.cheeseId) {
+        onPlayChime?.(); onShowToast?.(basement.cutCheese(meta.cheeseId), 2800);
+        lastTapTime = 0; return;
+      }
+      lastTapTime = now; lastTapType = 'basementCheeseItem'; lastTapId = meta.cheeseId;
+      showFoodCard(basement.getCheeseInfo(meta.cheeseId)); onPlayChime?.();
+      return;
+    }
+    if (meta.type === 'basementDishItem') {
+      showFoodCard(basement.getDishCard(meta.dishKey)); onPlayChime?.();
+      return;
+    }
     lastTapTime = now; lastTapType = meta.type; lastTapId = meta.winIdx ?? null;
     onPlayChime?.();
     if (meta.type === 'manorFireplace') fireBoostTimer = 2.4;
+    if (meta.type === 'concertHarp') { harp.triggerSparkle(); playHarpGlissando(); }
+    if (meta.type === 'basementPortal') {
+      bsStairWalking = true; bsStairDir = 1; bsStairT = 0;
+      onShowToast?.('🪜 正在沿石阶步入地下室牛排坊、皇家酒窖与奶酪窖…', 3200); return;
+    }
     if (meta.type === 'manorBanquet') setPatisserieOpen(true);
     if (meta.type === 'parasol') { parasolTargetOpen = parasolTargetOpen > 0.5 ? 0.05 : 1.0; updateUiButtons(); }
     if (meta.type === 'basementSteak') { onShowToast?.(basement.advanceSteakStage(), 3200); return; }
     if (meta.type === 'basementDessert') { onShowToast?.(`🍮 已现做：${basement.addBasementDessert()}！`, 3200); return; }
     if (meta.type === 'basementWine') { onShowToast?.(basement.pourWine(), 3200); return; }
-    if (meta.type === 'basementCheese') { onShowToast?.(basement.cutCheese(), 3200); return; }
     onShowToast?.(meta.message, 3200);
   }
   function onKeyDown(e) {
@@ -39136,7 +39643,410 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
 }
   return { createManorInterior };
 })();
-const __mod_44 = (() => {
+const __mod_43 = (() => {
+const { createRoundedBoxGeo } = __mod_5;
+const { tagInteractive } = __mod_3;
+const { createPalacePMREMEnv, createGlowDotTexture } = __mod_41;
+function makePose(posArr, targetArr) {
+  const pos = new THREE.Vector3(posArr[0], posArr[1], posArr[2]);
+  const dx = targetArr[0] - pos.x, dy = targetArr[1] - pos.y, dz = targetArr[2] - pos.z;
+  return { pos, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.max(0.001, Math.hypot(dx, dz))) };
+}
+function createBoutiqueSignTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0e586e'; ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = '#f8df96'; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 492, 108);
+  ctx.fillStyle = '#fff9ea'; ctx.font = 'bold 48px Georgia, serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('SOLAIRE SWIM', 256, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function createDeckPlankTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#c99764'; ctx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 32) {
+    ctx.fillStyle = y % 64 === 0 ? 'rgba(255,232,202,0.14)' : 'rgba(92,58,28,0.14)';
+    ctx.fillRect(0, y, 512, 30);
+    ctx.fillStyle = 'rgba(66,40,18,0.45)'; ctx.fillRect(0, y + 30, 512, 2);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 3); return t;
+}
+function createCruiseShipWorld({ clientToNdc, onPlayChime, onShowToast } = {}) {
+  const overlay = document.getElementById('cruise-overlay');
+  if (!overlay) {
+    return { open: () => {}, close: () => {}, isOpen: () => false, resize: () => {}, render: () => {}, destroy: () => {} };
+  }
+  const viewBtns = Array.from(document.querySelectorAll('.cr-view-btn'));
+  const btnSlide = document.getElementById('btn-cr-slide');
+  const btnRiver = document.getElementById('btn-cr-river');
+  const btnSky = document.getElementById('btn-cr-sky');
+  const btnClose = document.getElementById('btn-cr-close');
+  const crScene = new THREE.Scene();
+  crScene.background = new THREE.Color(0xf6aa8c);
+  crScene.fog = new THREE.FogExp2(0xf4baa2, 0.0045);
+  const crCamera = new THREE.PerspectiveCamera(54, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 220);
+  const hemiLight = new THREE.HemisphereLight(0xffe8d6, 0x266284, 1.35);
+  const sunLight = new THREE.DirectionalLight(0xffdca8, 1.85); sunLight.position.set(16, 12, -26);
+  const uwLight = new THREE.PointLight(0x3ce4ff, 4.2, 26, 1.1); uwLight.position.set(0, -1.0, -9.5);
+  const barLight = new THREE.PointLight(0xffdf9a, 2.8, 12, 1.2); barLight.position.set(8.6, 5.8, -2.5);
+  crScene.add(hemiLight, sunLight, uwLight, barLight);
+  const hullWhite = new THREE.MeshPhysicalMaterial({ color: 0xfffcf8, roughness: 0.22, clearcoat: 0.6 });
+  const hullNavy = new THREE.MeshStandardMaterial({ color: 0x163862, roughness: 0.42 });
+  const teakMat = new THREE.MeshStandardMaterial({ map: createDeckPlankTex(), roughness: 0.72 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c862, metalness: 0.72, roughness: 0.26 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xc8f2ff, transparent: true, opacity: 0.24, roughness: 0.04, clearcoat: 1.0, side: THREE.DoubleSide, depthWrite: false });
+  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x24b4d8, emissive: 0x0c546e, emissiveIntensity: 0.35, transparent: true, opacity: 0.80, roughness: 0.08, clearcoat: 1.0 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6e6a, roughness: 0.38 });
+  const aquaMat = new THREE.MeshStandardMaterial({ color: 0x28d6e8, roughness: 0.24 });
+  const glowDotTex = createGlowDotTexture();
+  let envReady = false;
+  const oceanGeo = new THREE.PlaneGeometry(180, 180, 32, 32); oceanGeo.rotateX(-Math.PI / 2);
+  const oceanBase = Float32Array.from(oceanGeo.attributes.position.array);
+  const ocean = new THREE.Mesh(oceanGeo, waterMat); ocean.position.set(0, 0.85, -20); crScene.add(ocean);
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(9.5, 32), new THREE.MeshBasicMaterial({ color: 0xffe084, side: THREE.DoubleSide }));
+  sunDisc.position.set(0, 7.5, -72); crScene.add(sunDisc);
+  const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(20, 32), new THREE.MeshBasicMaterial({ map: glowDotTex, color: 0xffaa56, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sunGlow.position.set(0, 7.5, -73); crScene.add(sunGlow);
+  const starArr = new Float32Array(220 * 3);
+  for (let i = 0; i < 220; i++) {
+    starArr[i * 3] = Math.sin(i * 11.3) * 70;
+    starArr[i * 3 + 1] = 10 + Math.abs(Math.cos(i * 7.1)) * 36;
+    starArr[i * 3 + 2] = -60 + (i % 5) * 18;
+  }
+  const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(starArr, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xfff4d0, size: 0.85, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  crScene.add(stars);
+  const ship = new THREE.Group(); crScene.add(ship);
+  const deckFloor = new THREE.Mesh(createRoundedBoxGeo(28.0, 0.42, 12.2, 0.18, 2), teakMat); deckFloor.position.set(0, 3.2, 0); ship.add(deckFloor);
+  const lowerFloor = new THREE.Mesh(createRoundedBoxGeo(26.0, 0.42, 11.4, 0.16, 2), teakMat); lowerFloor.position.set(0, -1.0, 0); ship.add(lowerFloor);
+  const hullSideF = new THREE.Mesh(new THREE.BoxGeometry(28.0, 4.4, 0.45), hullWhite); hullSideF.position.set(0, 1.1, 6.0); ship.add(hullSideF);
+  [-5.95, 5.95].forEach((rz) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(27.6, 1.05, 0.08), glassMat); rail.position.set(0, 3.92, rz);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(27.6, 0.10, 0.16), goldMat); cap.position.set(0, 4.46, rz);
+    ship.add(rail, cap);
+  });
+  [-2.6, 2.6].forEach((fz) => {
+    const fn = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.08, 3.4, 14), coralMat); fn.position.set(-12.2, 5.1, fz);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.88, 0.72, 14), hullNavy); cap.position.set(-12.2, 7.0, fz);
+    ship.add(fn, cap);
+  });
+  const slideTower = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 5.6, 14), hullWhite); slideTower.position.set(-9.6, 6.2, -2.4); ship.add(slideTower);
+  const slidePts = [];
+  for (let i = 0; i <= 36; i++) {
+    const t = i / 36;
+    const ang = t * Math.PI * 2.15 + 0.5;
+    const r = THREE.MathUtils.lerp(2.2, 2.8, t);
+    slidePts.push(new THREE.Vector3(-8.4 + Math.cos(ang) * r, THREE.MathUtils.lerp(8.8, 3.65, t), -0.8 + Math.sin(ang) * r));
+  }
+  const SLIDE_CURVE = new THREE.CatmullRomCurve3(slidePts);
+  const slideTube = new THREE.Mesh(new THREE.TubeGeometry(SLIDE_CURVE, 48, 0.58, 12, false), new THREE.MeshPhysicalMaterial({ color: 0x28e2f0, emissive: 0x0c788a, emissiveIntensity: 0.25, transparent: true, opacity: 0.72, roughness: 0.08, clearcoat: 1.0, side: THREE.DoubleSide }));
+  tagInteractive(slideTube, { type: 'cruiseSlide', message: '🎢 准备冲刺海上螺旋水滑梯！' });
+  const splashPool = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.55, 28), new THREE.MeshPhysicalMaterial({ color: 0x3ce4f8, transparent: true, opacity: 0.85, roughness: 0.06, clearcoat: 1.0 }));
+  splashPool.position.set(-6.0, 3.62, 1.8);
+  const poolRim = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.16, 8, 28), hullWhite); poolRim.rotation.x = Math.PI / 2; poolRim.position.set(-6.0, 3.88, 1.8);
+  ship.add(slideTube, splashPool, poolRim);
+  const RIVER_PTS = [];
+  for (let i = 0; i <= 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    RIVER_PTS.push(new THREE.Vector3(1.2 + Math.cos(a) * 3.8, 3.68, Math.sin(a) * 2.6));
+  }
+  const RIVER_CURVE = new THREE.CatmullRomCurve3(RIVER_PTS, true);
+  const riverOuter = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.34, 36), waterMat); riverOuter.scale.set(1.0, 1, 0.72); riverOuter.position.set(1.2, 3.55, 0);
+  const riverIsland = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.65, 28), hullWhite); riverIsland.scale.set(1.0, 1, 0.62); riverIsland.position.set(1.2, 3.72, 0);
+  const islPalm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x8a5c34 })); islPalm.position.set(1.2, 5.1, 0);
+  for (let f = 0; f < 5; f++) {
+    const a = (f / 5) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x2f8a4c }));
+    leaf.position.set(1.2 + Math.cos(a) * 0.65, 6.3, Math.sin(a) * 0.65); leaf.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); ship.add(leaf);
+  }
+  ship.add(riverOuter, riverIsland, islPalm);
+  const ringCols = [0xff6b9d, 0x3ce0ff, 0xffd84c, 0xc298f4];
+  const riverRings = ringCols.map((col, i) => {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.19, 12, 24), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.2, clearcoat: 0.7 }));
+    r.rotation.x = Math.PI / 2;
+    tagInteractive(r, { type: 'cruiseRing', message: '🛟 已坐上彩色漂浮圆圈，沿懒人河悠闲荡漾观海！' });
+    ship.add(r);
+    return { mesh: r, phase: i * 0.25 };
+  });
+  const barGroup = new THREE.Group(); barGroup.position.set(9.4, 3.4, -2.8);
+  const bCounter = new THREE.Mesh(createRoundedBoxGeo(2.2, 1.05, 4.4, 0.08, 2), hullWhite); bCounter.position.y = 0.52;
+  const bTop = new THREE.Mesh(createRoundedBoxGeo(2.45, 0.12, 4.65, 0.04, 2), new THREE.MeshPhysicalMaterial({ color: 0xfff8f2, roughness: 0.16, clearcoat: 0.7 })); bTop.position.y = 1.10;
+  const bCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.22, 5.0), coralMat); bCanopy.position.y = 3.0;
+  [[-1.0, -2.1], [1.0, -2.1], [-1.0, 2.1], [1.0, 2.1]].forEach(([px, pz]) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 8), goldMat); p.position.set(px, 1.45, pz); barGroup.add(p);
+  });
+  [0x3ce0ff, 0xff8c42, 0x98f288, 0xff6b9d, 0xffe484].forEach((cCol, ci) => {
+    const cz = -1.5 + ci * 0.72;
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.055, 0.22, 12), new THREE.MeshPhysicalMaterial({ color: cCol, transparent: true, opacity: 0.88, clearcoat: 1.0 }));
+    cup.position.set(-0.35, 1.26, cz);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 5), goldMat); stick.position.set(-0.35, 1.38, cz);
+    const umb = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.07, 8), new THREE.MeshStandardMaterial({ color: ci % 2 === 0 ? 0xff4c78 : 0xffd242 })); umb.position.set(-0.35, 1.48, cz);
+    barGroup.add(cup, stick, umb);
+  });
+  const cakeTier = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.22, 20), new THREE.MeshStandardMaterial({ color: 0xffd8e4, roughness: 0.42 })); cakeTier.position.set(0.35, 1.28, 0);
+  const cakeTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.16, 18), new THREE.MeshStandardMaterial({ color: 0xffe69c, roughness: 0.45 })); cakeTop.position.set(0.35, 1.46, 0);
+  barGroup.add(bCounter, bTop, bCanopy, cakeTier, cakeTop);
+  tagInteractive(barGroup, { type: 'cruiseBar', message: '🍹 调酒师为您送上冰爽「碧海蓝礁」鸡尾酒与芒果慕斯甜点！' });
+  ship.add(barGroup);
+  const shopGroup = new THREE.Group(); shopGroup.position.set(9.4, 3.4, 2.8);
+  const sWall = new THREE.Mesh(createRoundedBoxGeo(2.8, 2.85, 4.4, 0.08, 2), hullWhite); sWall.position.set(0.6, 1.42, 0);
+  const sAwning = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 4.8), aquaMat); sAwning.position.set(0, 2.88, 0); sAwning.rotation.z = 0.14;
+  const sSign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.56), new THREE.MeshBasicMaterial({ map: createBoutiqueSignTex() }));
+  sSign.rotation.y = -Math.PI / 2; sSign.position.set(-1.55, 3.22, 0);
+  [[-1.35, 0xff5a82], [0.0, 0x2ec8f4], [1.35, 0x1a3868]].forEach(([mz, col], mi) => {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 14), goldMat); base.position.set(-0.92, 0.04, mz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 8), goldMat); pole.position.set(-0.92, 0.42, mz);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.52, 6, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.48 })); torso.position.set(-0.92, 1.15, mz);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf4dfd2, roughness: 0.65 })); head.position.set(-0.92, 1.66, mz);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.03, 14), new THREE.MeshStandardMaterial({ color: 0xe6c888, roughness: 0.85 })); brim.position.set(-0.92, 1.78, mz);
+    if (mi === 1) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0xfaf6f2 })); band.position.set(-0.92, 1.14, mz); shopGroup.add(band); }
+    shopGroup.add(base, pole, torso, head, brim);
+  });
+  shopGroup.add(sWall, sAwning, sSign);
+  tagInteractive(shopGroup, { type: 'cruiseShop', message: '👙 欢迎光临「SOLAIRE SWIM」甲板泳装店！珊瑚红连体、碧海比基尼与草编遮阳帽任你挑选～' });
+  ship.add(shopGroup);
+  const obsWall = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 3.8), glassMat); obsWall.position.set(0, 0.9, -5.6); ship.add(obsWall);
+  const obsArchT = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.36, 0.42), goldMat); obsArchT.position.set(0, 2.86, -5.6);
+  const obsArchB = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.36, 0.42), goldMat); obsArchB.position.set(0, -0.84, -5.6);
+  ship.add(obsArchT, obsArchB);
+  [-3.8, 3.8].forEach((bx) => {
+    const sofa = new THREE.Mesh(createRoundedBoxGeo(4.4, 0.56, 1.15, 0.08, 2), hullWhite); sofa.position.set(bx, -0.52, -2.4); ship.add(sofa);
+  });
+  const reefBase = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 8.5), new THREE.MeshStandardMaterial({ color: 0x3b6e82, roughness: 0.92 }));
+  reefBase.position.set(0, -3.4, -10.5); crScene.add(reefBase);
+  const anemoneArms = [];
+  [-4.2, 3.2].forEach((ax) => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.72, 6, 8), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xff7eb4 : 0xc288f8, emissive: 0x481a38, emissiveIntensity: 0.35, roughness: 0.55 }));
+      arm.position.set(ax + Math.cos(a) * 0.45, -2.2, -8.6 + Math.sin(a) * 0.45);
+      anemoneArms.push({ mesh: arm, phase: i * 0.7 + ax });
+      crScene.add(arm);
+    }
+  });
+  const seal = new THREE.Group(); seal.position.set(-0.6, -0.35, -7.8);
+  const sealMat = new THREE.MeshStandardMaterial({ color: 0xc2cad2, roughness: 0.58 });
+  const sealBelly = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.65 });
+  const sBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.92, 10, 16), sealMat); sBody.rotation.z = Math.PI / 2;
+  const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.40, 16, 14), sealMat); sHead.position.set(0.72, 0.16, 0.1);
+  const sMuz = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), sealBelly); sMuz.scale.set(1.2, 0.75, 0.9); sMuz.position.set(1.02, 0.08, 0.2);
+  const eyeM = new THREE.MeshStandardMaterial({ color: 0x161414, roughness: 0.1 });
+  [-0.14, 0.14].forEach((ez) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), eyeM); e.position.set(0.95, 0.26, 0.26 + ez * 0.5); seal.add(e); });
+  const sNose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), eyeM); sNose.position.set(1.18, 0.12, 0.24);
+  const sealFlipperR = new THREE.Group(); sealFlipperR.position.set(0.32, 0.02, 0.44);
+  const flipBlade = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), sealMat); flipBlade.scale.set(0.65, 1.4, 0.28); flipBlade.position.y = 0.22;
+  sealFlipperR.add(flipBlade);
+  const sealFlipperL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), sealMat); sealFlipperL.scale.set(0.6, 1.2, 0.25); sealFlipperL.position.set(0.28, -0.18, -0.40);
+  const sTail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.56, 8), sealMat); sTail.rotation.z = Math.PI / 2; sTail.position.set(-0.92, 0, 0);
+  seal.add(sBody, sHead, sMuz, sNose, sealFlipperR, sealFlipperL, sTail);
+  tagInteractive(seal, { type: 'sealWave', message: '🦭 可爱的小海豹凑到玻璃前朝你热情挥手打招呼啦～' });
+  crScene.add(seal);
+  let sealWaveBoost = 0;
+  const clownFish = [];
+  for (let i = 0; i < 5; i++) {
+    const cf = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshStandardMaterial({ color: 0xff6e18, roughness: 0.36 })); body.scale.set(1.45, 0.92, 0.55);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0xffffff })); band.rotation.z = Math.PI / 2;
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0xff6e18 })); tail.rotation.z = -Math.PI / 2; tail.position.x = -0.26;
+    cf.add(body, band, tail);
+    cf.position.set(i < 3 ? -4.2 : 3.2, -1.6 + (i % 3) * 0.42, -8.4);
+    crScene.add(cf);
+    clownFish.push({ mesh: cf, homeX: i < 3 ? -4.2 : 3.2, phase: i * 1.3 });
+  }
+  const turtle = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 12), new THREE.MeshStandardMaterial({ color: 0x3a7a56, roughness: 0.65 })); shell.scale.set(1.25, 0.46, 0.95);
+  const tHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5c9670 })); tHead.position.set(0.88, 0.06, 0);
+  const tFlipL = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.24), tHead.material); tFlipL.position.set(0.35, -0.05, 0.65);
+  const tFlipR = tFlipL.clone(); tFlipR.position.z = -0.65;
+  turtle.add(shell, tHead, tFlipL, tFlipR); turtle.position.set(-6, -0.6, -11.5); crScene.add(turtle);
+  const jellies = [0xffa4d8, 0x7cf0ff, 0xd8a8ff].map((col, i) => {
+    const j = new THREE.Group();
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+    j.add(bell);
+    for (let t = 0; t < 4; t++) {
+      const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.72, 5), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65 }));
+      tent.position.set(Math.cos(t * 1.57) * 0.16, -0.35, Math.sin(t * 1.57) * 0.16); j.add(tent);
+    }
+    j.position.set(4.5 + i * 1.8, -0.8 + i * 0.4, -10.5 - i * 1.2); crScene.add(j);
+    return { mesh: j, baseX: j.position.x, baseY: j.position.y, phase: i * 1.9 };
+  });
+  const bubArr = new Float32Array(36 * 3);
+  const bubGeo = new THREE.BufferGeometry(); bubGeo.setAttribute('position', new THREE.BufferAttribute(bubArr, 3));
+  const bubbles = new THREE.Points(bubGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xe6fbff, size: 0.24, transparent: true, opacity: 0.72, depthWrite: false }));
+  crScene.add(bubbles);
+  let skyMode = 'sunrise'; // 'sunrise' | 'day' | 'sunset' | 'night'
+  function applySky() {
+    if (skyMode === 'sunrise') {
+      crScene.background.setHex(0xf4a88e); crScene.fog.color.setHex(0xf4bba2);
+      hemiLight.color.setHex(0xffe6d4); sunLight.color.setHex(0xffd298); sunLight.intensity = 1.9;
+      sunDisc.visible = true; sunGlow.visible = true; sunDisc.position.y = 7.5; stars.visible = false;
+      if (btnSky) btnSky.textContent = '🌅 海上日出';
+    } else if (skyMode === 'day') {
+      crScene.background.setHex(0x7ac6f8); crScene.fog.color.setHex(0xb8e0fc);
+      hemiLight.color.setHex(0xffffff); sunLight.color.setHex(0xfffaf0); sunLight.intensity = 2.0;
+      sunDisc.visible = true; sunGlow.visible = true; sunDisc.position.y = 22.0; stars.visible = false;
+      if (btnSky) btnSky.textContent = '☀️ 碧海蓝天';
+    } else if (skyMode === 'sunset') {
+      crScene.background.setHex(0xe27c78); crScene.fog.color.setHex(0xe89ea0);
+      hemiLight.color.setHex(0xffd2bc); sunLight.color.setHex(0xff9c58); sunLight.intensity = 1.65;
+      sunDisc.visible = true; sunGlow.visible = true; sunDisc.position.y = 5.2; stars.visible = false;
+      if (btnSky) btnSky.textContent = '🌇 橘海日落';
+    } else {
+      crScene.background.setHex(0x101836); crScene.fog.color.setHex(0x182248);
+      hemiLight.color.setHex(0x98b4ee); sunLight.color.setHex(0x8aa8ff); sunLight.intensity = 0.55;
+      sunDisc.visible = false; sunGlow.visible = false; stars.visible = true;
+      if (btnSky) btnSky.textContent = '🌙 星夜邮轮';
+    }
+  }
+  applySky();
+  const VIEW_POSES = {
+    overview: makePose([0.5, 9.6, 15.6], [0.0, 4.4, -1.2]),
+    fundeck: makePose([-4.2, 6.8, 7.6], [-2.0, 4.2, -0.5]),
+    shops: makePose([3.6, 5.8, 6.8], [9.2, 4.6, 0.2]),
+    underwater_lounge: makePose([0.0, 0.9, 1.4], [0.0, 0.4, -9.2])
+  };
+  let openFlag = false, activeView = 'overview';
+  let rideMode = null; // null | 'slide' | 'river'
+  let slideT = 0, riverT = 0;
+  const camPos = VIEW_POSES.overview.pos.clone(), tgtPos = VIEW_POSES.overview.pos.clone();
+  let camYaw = VIEW_POSES.overview.yaw, camPitch = VIEW_POSES.overview.pitch, tgtYaw = camYaw, tgtPitch = camPitch;
+  let draggingLook = false, ptrDown = { x: 0, y: 0 }, lastPtr = { x: 0, y: 0 };
+  const keysHeld = new Set();
+  const raycaster = new THREE.Raycaster(), pointerNdc = new THREE.Vector2();
+  function setPreset(mode) {
+    rideMode = null; activeView = VIEW_POSES[mode] ? mode : 'overview';
+    const p = VIEW_POSES[activeView]; tgtPos.copy(p.pos); tgtYaw = p.yaw; tgtPitch = p.pitch;
+    viewBtns.forEach((b) => b.classList.toggle('active', b.dataset.crView === activeView));
+  }
+  function open() {
+    if (openFlag) return; openFlag = true;
+    document.body.classList.add('subworld-active');
+    overlay.hidden = false; overlay.classList.add('is-open');
+    setPreset('overview'); camPos.copy(VIEW_POSES.overview.pos); camYaw = VIEW_POSES.overview.yaw; camPitch = VIEW_POSES.overview.pitch;
+    resize(); onPlayChime?.();
+    onShowToast?.('🛳️ 欢迎登上「星海梦幻号豪华游轮」！体验螺旋水滑梯、漂浮圆圈、甜品酒吧、泳装店与底层日出海底观景舱！', 4800);
+  }
+  function close() {
+    if (!openFlag) return; openFlag = false; rideMode = null; keysHeld.clear();
+    overlay.classList.remove('is-open'); overlay.hidden = true;
+    document.body.classList.remove('subworld-active');
+  }
+  function resize() { crCamera.aspect = window.innerWidth / Math.max(1, window.innerHeight); crCamera.updateProjectionMatrix(); }
+  function render(renderer, dt, elapsed) {
+    if (!openFlag) return;
+    if (!envReady) { const e = createPalacePMREMEnv(renderer); if (e) crScene.environment = e; envReady = true; }
+    const stepDt = Math.min(dt || 0.016, 0.05);
+    const op = oceanGeo.attributes.position.array;
+    for (let i = 0; i < op.length; i += 3) {
+      op[i + 1] = Math.sin(oceanBase[i] * 0.14 + elapsed * 1.4) * 0.28 + Math.cos(oceanBase[i + 2] * 0.16 - elapsed * 1.1) * 0.22;
+    }
+    oceanGeo.attributes.position.needsUpdate = true;
+    riverRings.forEach((rr) => {
+      const pt = RIVER_CURVE.getPoint((elapsed * 0.08 + rr.phase) % 1);
+      rr.mesh.position.set(pt.x, pt.y + Math.sin(elapsed * 2.2 + rr.phase * 10) * 0.03, pt.z);
+    });
+    if (sealWaveBoost > 0) sealWaveBoost = Math.max(0, sealWaveBoost - stepDt);
+    seal.position.x = -0.6 + Math.sin(elapsed * 0.5) * 1.8;
+    seal.position.y = -0.35 + Math.sin(elapsed * 1.2) * 0.25;
+    seal.rotation.z = Math.sin(elapsed * 0.9) * 0.12;
+    const waveSpeed = sealWaveBoost > 0 ? 11.0 : 5.8;
+    sealFlipperR.rotation.z = Math.sin(elapsed * waveSpeed) * 0.65 - 0.35;
+    clownFish.forEach((cf) => {
+      cf.mesh.position.x = cf.homeX + Math.sin(elapsed * 1.8 + cf.phase) * 0.85;
+      cf.mesh.position.y = -1.6 + Math.cos(elapsed * 2.2 + cf.phase) * 0.35;
+      cf.mesh.position.z = -8.4 + Math.sin(elapsed * 1.3 + cf.phase) * 0.55;
+      cf.mesh.rotation.y = Math.cos(elapsed * 1.8 + cf.phase) > 0 ? 0 : Math.PI;
+    });
+    anemoneArms.forEach((aa) => { aa.mesh.rotation.z = Math.sin(elapsed * 2.0 + aa.phase) * 0.24; });
+    turtle.position.x = ((elapsed * 1.2) % 24) - 12;
+    turtle.position.y = -0.5 + Math.sin(elapsed * 1.1) * 0.22;
+    tFlipL.rotation.x = Math.sin(elapsed * 2.6) * 0.38; tFlipR.rotation.x = -tFlipL.rotation.x;
+    jellies.forEach((j) => {
+      const pulse = Math.sin(elapsed * 2.4 + j.phase);
+      j.mesh.scale.set(1 + pulse * 0.14, 1 - pulse * 0.12, 1 + pulse * 0.14);
+      j.mesh.position.y = j.baseY + Math.sin(elapsed * 1.2 + j.phase) * 0.45;
+    });
+    const ba = bubGeo.attributes.position.array;
+    for (let i = 0; i < 36; i++) {
+      ba[i * 3] = Math.sin(i * 4.2) * 7.5;
+      ba[i * 3 + 1] = -2.8 + ((elapsed * 1.4 + i * 0.27) % 3.6);
+      ba[i * 3 + 2] = -7.6 - (i % 4) * 0.8;
+    }
+    bubGeo.attributes.position.needsUpdate = true;
+    if (rideMode === 'slide') {
+      slideT += stepDt * 0.28;
+      if (slideT >= 1) { rideMode = null; onShowToast?.('💦 哗啦！成功冲进海水滑梯清凉泳池！', 2800); setPreset('fundeck'); }
+      else {
+        const pt = SLIDE_CURVE.getPoint(slideT), ah = SLIDE_CURVE.getPoint(Math.min(1, slideT + 0.04));
+        tgtPos.set(pt.x, pt.y + 0.55, pt.z);
+        tgtYaw = Math.atan2(-(ah.x - pt.x), -(ah.z - pt.z)); tgtPitch = -0.32;
+      }
+    } else if (rideMode === 'river') {
+      riverT = (riverT + stepDt * 0.08) % 1;
+      const pt = RIVER_CURVE.getPoint(riverT);
+      tgtPos.set(pt.x, pt.y + 0.72, pt.z);
+    } else if (keysHeld.size > 0) {
+      const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw), rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
+      let mx = 0, mz = 0;
+      if (keysHeld.has('KeyW') || keysHeld.has('ArrowUp')) { mx += fwdX; mz += fwdZ; }
+      if (keysHeld.has('KeyS') || keysHeld.has('ArrowDown')) { mx -= fwdX; mz -= fwdZ; }
+      if (keysHeld.has('KeyA') || keysHeld.has('ArrowLeft')) { mx -= rgtX; mz -= rgtZ; }
+      if (keysHeld.has('KeyD') || keysHeld.has('ArrowRight')) { mx += rgtX; mz += rgtZ; }
+      const len = Math.hypot(mx, mz);
+      if (len > 0) { tgtPos.x = THREE.MathUtils.clamp(tgtPos.x + (mx / len) * stepDt * 5.2, -13, 13); tgtPos.z = THREE.MathUtils.clamp(tgtPos.z + (mz / len) * stepDt * 5.2, -5.2, 16); }
+    }
+    camPos.lerp(tgtPos, Math.min(1, stepDt * 7.5));
+    camYaw = THREE.MathUtils.lerp(camYaw, tgtYaw, Math.min(1, stepDt * 7.5));
+    camPitch = THREE.MathUtils.lerp(camPitch, tgtPitch, Math.min(1, stepDt * 7.5));
+    crCamera.position.copy(camPos); crCamera.rotation.set(camPitch, camYaw, 0, 'YXZ');
+    renderer.render(crScene, crCamera);
+  }
+  viewBtns.forEach((b) => b.addEventListener('click', () => { setPreset(b.dataset.crView); onPlayChime?.(); }));
+  btnSlide?.addEventListener('click', () => { rideMode = 'slide'; slideT = 0; onPlayChime?.(); onShowToast?.('🎢 第一视角冲下海上螺旋水滑梯！', 2800); });
+  btnRiver?.addEventListener('click', () => { rideMode = rideMode === 'river' ? null : 'river'; onPlayChime?.(); onShowToast?.(rideMode ? '🛟 已坐上漂浮圆圈！拖拽环顾阳光海面，点 ESC 退出～' : '🛟 已离开漂浮圆圈！', 3200); });
+  btnSky?.addEventListener('click', () => { skyMode = skyMode === 'sunrise' ? 'day' : skyMode === 'day' ? 'sunset' : skyMode === 'sunset' ? 'night' : 'sunrise'; applySky(); onPlayChime?.(); });
+  btnClose?.addEventListener('click', close);
+  function onPointerDown(e) {
+    if (!openFlag || e.target.closest('button, .mn-top-bar, .mn-hint-pill')) return;
+    draggingLook = true; ptrDown = { x: e.clientX, y: e.clientY }; lastPtr = { x: e.clientX, y: e.clientY };
+  }
+  function onPointerMove(e) {
+    if (!openFlag || !draggingLook) return;
+    const dx = e.clientX - lastPtr.x, dy = e.clientY - lastPtr.y; lastPtr = { x: e.clientX, y: e.clientY };
+    tgtYaw -= dx * 0.0045; tgtPitch = THREE.MathUtils.clamp(tgtPitch - dy * 0.004, -0.75, 0.72);
+  }
+  function onPointerUp(e) {
+    if (!openFlag) return; draggingLook = false;
+    if (e.target.closest('button, .mn-top-bar, .mn-hint-pill') || Math.hypot(e.clientX - ptrDown.x, e.clientY - ptrDown.y) > 8) return;
+    const ndc = clientToNdc ? clientToNdc(e.clientX, e.clientY) : { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 };
+    pointerNdc.set(ndc.x, ndc.y); raycaster.setFromCamera(pointerNdc, crCamera);
+    const hits = raycaster.intersectObjects([slideTube, barGroup, shopGroup, seal, ...riverRings.map((r) => r.mesh)], true);
+    const meta = hits.find((h) => h.object.userData?.interact)?.object.userData.interact;
+    if (!meta) return;
+    onPlayChime?.();
+    if (meta.type === 'cruiseSlide') { rideMode = 'slide'; slideT = 0; }
+    else if (meta.type === 'cruiseRing') { rideMode = 'river'; }
+    else if (meta.type === 'sealWave') { sealWaveBoost = 3.2; }
+    onShowToast?.(meta.message, 3200);
+  }
+  function onKeyDown(e) { if (!openFlag) return; if (e.key === 'Escape') { if (rideMode) { rideMode = null; return; } close(); return; } keysHeld.add(e.code); }
+  function onKeyUp(e) { keysHeld.delete(e.code); }
+  overlay.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  return {
+    open, close, isOpen: () => openFlag, resize, render,
+    destroy: () => { close(); overlay.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('pointermove', onPointerMove); window.removeEventListener('pointerup', onPointerUp); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); }
+  };
+}
+  return { createCruiseShipWorld };
+})();
+const __mod_45 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 const FLOOR2_Y = 3.85;
 const FLOOR1_SHAPES = [
@@ -41307,7 +42217,7 @@ const DECORATABLE_HOUSES = [
 ];
   return { getSurfaceTexture, createMaterialForWall, createMaterialForFloor, createFurnitureMesh, FLOOR2_Y, FLOOR1_SHAPES, FLOOR2_SHAPES, ROOM_SHAPES, WALL_MATERIALS, FLOOR_MATERIALS, WINDOW_STYLES, CURTAIN_STYLES, LIGHTING_MOODS, FURNITURE_SWATCHES, FURNITURE_MAIN_GROUPS, FURNITURE_CATEGORIES, FURNITURE_CATALOG, STARTER_TEMPLATES, DECORATABLE_HOUSES };
 })();
-const __mod_43 = (() => {
+const __mod_44 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 const {
   AVATAR_CATALOG,
@@ -41333,7 +42243,7 @@ const {
   createMaterialForFloor,
   createMaterialForWall,
   getSurfaceTexture
-} = __mod_44;
+} = __mod_45;
 const STORAGE_KEY_V2 = 'christmas_town_house_interiors_v2';
 const STORAGE_KEY_V1 = 'christmas_town_house_interiors_v1';
 const ROAM_AVATAR_IDS = [
@@ -43502,7 +44412,7 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
 }
   return { createHouseDecoratorStudio };
 })();
-const __mod_46 = (() => {
+const __mod_47 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -44447,8 +45357,8 @@ function playPageFlipSound() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, playCameraShutterSound, playPageFlipSound, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_45 = (() => {
-const { playCameraShutterSound } = __mod_46;
+const __mod_46 = (() => {
+const { playCameraShutterSound } = __mod_47;
 const CAM_FILTERS = [
   { id: 'none', label: '原图蓝调', css: 'none' },
   { id: 'pinkFilm', label: '粉霞胶片', css: 'saturate(1.22) contrast(1.05) sepia(0.14) hue-rotate(-14deg) brightness(1.04)' },
@@ -44724,7 +45634,7 @@ function createPhotoCameraMode({
 }
   return { createPhotoCameraMode };
 })();
-const __mod_47 = (() => {
+const __mod_48 = (() => {
 const STORAGE_KEY = 'christmas_town_custom_sky_v1';
 const PRESET_PALETTES = [
   { id: 'blueOrange', label: '蓝橙撞色', colorCount: 2, blendMode: 'contrast', colors: ['#142864', '#ff8e42', '#ffd27d'], cloudColor: '#ffd8ba' },
@@ -45241,7 +46151,7 @@ function createSkyCustomStudio({
 }
   return { createSkyCustomStudio };
 })();
-const __mod_48 = (() => {
+const __mod_49 = (() => {
 const BOOKS_META = [
   {
     id: 'book1',
@@ -46600,7 +47510,7 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onPla
 }
   return { createPaddingtonBookshop };
 })();
-const __mod_49 = (() => {
+const __mod_50 = (() => {
 const PLAYLIST_STORAGE_KEY = 'christmas_town_cinema_playlist_v1';
 const DEFAULT_MOVIES = [
   {
@@ -47744,7 +48654,7 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
 }
   return { createElectricCinema };
 })();
-const __mod_50 = (() => {
+const __mod_51 = (() => {
 const STORAGE_KEY = 'christmas_town_postcards_v1';
 const CARD_TEMPLATES = [
   {
@@ -49649,7 +50559,7 @@ function createChristmasPostcards({ onPlayChime, onShowToast } = {}) {
 }
   return { createChristmasPostcards };
 })();
-const __mod_51 = (() => {
+const __mod_52 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -49912,12 +50822,13 @@ const { createParisianBakery } = __mod_36;
 const { createArtisanPatisserieStudio } = __mod_38;
 const { createAFrameCabinInterior } = __mod_39;
 const { createManorInterior } = __mod_40;
-const { createHouseDecoratorStudio } = __mod_43;
-const { createPhotoCameraMode } = __mod_45;
-const { createSkyCustomStudio } = __mod_47;
-const { createPaddingtonBookshop } = __mod_48;
-const { createElectricCinema } = __mod_49;
-const { createChristmasPostcards } = __mod_50;
+const { createCruiseShipWorld } = __mod_43;
+const { createHouseDecoratorStudio } = __mod_44;
+const { createPhotoCameraMode } = __mod_46;
+const { createSkyCustomStudio } = __mod_48;
+const { createPaddingtonBookshop } = __mod_49;
+const { createElectricCinema } = __mod_50;
+const { createChristmasPostcards } = __mod_51;
 const { PHOTO_FRAME_SHAPES } = __mod_20;
 const {
   carolStoryAudio,
@@ -49938,8 +50849,8 @@ const {
   playSoftWindBellChime,
   playTypewriterKeyClick,
   townAmbienceAudio
-} = __mod_46;
-const { createHandGestureController } = __mod_51;
+} = __mod_47;
+const { createHandGestureController } = __mod_52;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -50072,7 +50983,8 @@ const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
       !artisanStudio.isOpen() &&
       !aFrameCabin.isOpen() &&
       !manorInterior.isOpen() &&
-      !houseDecorator.isOpen()
+      !houseDecorator.isOpen() &&
+      !cruiseShipWorld.isOpen()
     ) {
       playSoftWindBellChime();
     }
@@ -50245,7 +51157,7 @@ const WORLD_PRESETS = {
   seaside: {
     pos: new THREE.Vector3(-10, 10.5, -81.5),
     target: new THREE.Vector3(6, 2.4, -126),
-    subtitle: '🌊 山后北国海景与滑雪场 · 鲸鱼海豚跃海 · 滚轮缩小旋转可无缝穿梭回圣诞小镇 · 双击雪山进跳台滑雪',
+    subtitle: '🌊 海滨度假小镇 · 栈道市集/灯塔/鲸鱼海豚跃海 · 双击海面上的「星海梦幻号豪华游轮」登船玩水滑梯与看海底日出！',
     maxDist: 380,
     minDist: 4.0
   },
@@ -51647,6 +52559,11 @@ const underwaterWorld = createUnderwaterWorld({
   onPlayChime: playMagicChime,
   onShowToast: showToast
 });
+const cruiseShipWorld = createCruiseShipWorld({
+  clientToNdc,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
 const typewriterTown = createTypewriterTownOverlay({
   onPlayKeyClick: playTypewriterKeyClick,
   onPlayChime: playMagicChime,
@@ -52333,6 +53250,13 @@ if (uwEntryBtn) {
     underwaterWorld.open();
   });
 }
+const crEntryBtn = document.getElementById('btn-enter-cruise');
+if (crEntryBtn) {
+  crEntryBtn.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    cruiseShipWorld.open();
+  });
+}
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
   if (worldKey === 'photoWorld') return [cabinAndPhotos.photoWorld];
@@ -52584,6 +53508,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !artisanStudio.isOpen() &&
     !manorInterior.isOpen() &&
     !houseDecorator.isOpen() &&
+    !cruiseShipWorld.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
@@ -52676,6 +53601,7 @@ renderer.domElement.addEventListener('click', (e) => {
     aFrameCabin.isOpen() ||
     manorInterior.isOpen() ||
     houseDecorator.isOpen() ||
+    cruiseShipWorld.isOpen() ||
     artisanStudio.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
@@ -52830,6 +53756,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'underwaterSea':
       showToast('🐠 【双击】这片大海（或点击顶部「🐠 海底小世界」），潜入海底穿过珊瑚拱门！', 4800);
       break;
+    case 'cruiseShip':
+      showToast('🛳️ 【双击】星海梦幻号豪华游轮（或点击顶栏「🛳️ 海上邮轮」），体验水滑梯、漂浮圆圈、泳装店与海底日出观景舱！', 4800);
+      break;
     case 'niceCreamShop':
       showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店体验老爹冰淇淋店制作玩法！', 4800);
       break;
@@ -52889,6 +53818,7 @@ function handleDoubleAction(clientX, clientY) {
     aFrameCabin.isOpen() ||
     manorInterior.isOpen() ||
     houseDecorator.isOpen() ||
+    cruiseShipWorld.isOpen() ||
     artisanStudio.isOpen()
   ) {
     return;
@@ -52940,6 +53870,11 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'underwaterSea') {
     playMagicChime();
     underwaterWorld.open();
+    return;
+  }
+  if (meta.type === 'cruiseShip') {
+    playMagicChime();
+    cruiseShipWorld.open();
     return;
   }
   if (meta.type === 'niceCreamShop') {
@@ -53125,6 +54060,7 @@ function handleViewportResize() {
   renderer.setSize(sz.width, sz.height);
   skiJumpGame.resize();
   underwaterWorld.resize();
+  cruiseShipWorld.resize();
   niceCreamShop.resize();
   parisianBakery.resize();
   aFrameCabin.resize();
@@ -53195,6 +54131,10 @@ function animate(nowTs) {
   }
   if (underwaterWorld.isOpen()) {
     underwaterWorld.render(renderer, dt, elapsed);
+    return;
+  }
+  if (cruiseShipWorld.isOpen()) {
+    cruiseShipWorld.render(renderer, dt, elapsed);
     return;
   }
   if (niceCreamShop.isOpen()) {
@@ -53280,6 +54220,7 @@ function animate(nowTs) {
     !artisanStudio.isOpen() &&
     !manorInterior.isOpen() &&
     !houseDecorator.isOpen() &&
+    !cruiseShipWorld.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&

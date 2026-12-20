@@ -12,7 +12,7 @@ import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612202100';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211700';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211900';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
 import { createCoasterBuilder } from './coasterBuilder.js?v=202612210000';
@@ -22,10 +22,11 @@ import { createSkiJumpGame } from './skiJumpGame.js?v=202612150110';
 import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
-import { createParisianBakery } from './parisianBakery.js?v=202612211700';
-import { createArtisanPatisserieStudio } from './artisanPatisserieStudio.js?v=202612211700';
-import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612211700';
-import { createManorInterior } from './manorInterior.js?v=202612211700';
+import { createParisianBakery } from './parisianBakery.js?v=202612211900';
+import { createArtisanPatisserieStudio } from './artisanPatisserieStudio.js?v=202612211900';
+import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612211900';
+import { createManorInterior } from './manorInterior.js?v=202612211900';
+import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612211900';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
@@ -221,7 +222,8 @@ const treeAndGifts = createChristmasTreeAndGifts(haloTex, snowTex, {
       !artisanStudio.isOpen() &&
       !aFrameCabin.isOpen() &&
       !manorInterior.isOpen() &&
-      !houseDecorator.isOpen()
+      !houseDecorator.isOpen() &&
+      !cruiseShipWorld.isOpen()
     ) {
       playSoftWindBellChime();
     }
@@ -426,7 +428,7 @@ const WORLD_PRESETS = {
   seaside: {
     pos: new THREE.Vector3(-10, 10.5, -81.5),
     target: new THREE.Vector3(6, 2.4, -126),
-    subtitle: '🌊 山后北国海景与滑雪场 · 鲸鱼海豚跃海 · 滚轮缩小旋转可无缝穿梭回圣诞小镇 · 双击雪山进跳台滑雪',
+    subtitle: '🌊 海滨度假小镇 · 栈道市集/灯塔/鲸鱼海豚跃海 · 双击海面上的「星海梦幻号豪华游轮」登船玩水滑梯与看海底日出！',
     maxDist: 380,
     minDist: 4.0
   },
@@ -1991,6 +1993,12 @@ const underwaterWorld = createUnderwaterWorld({
   onShowToast: showToast
 });
 
+const cruiseShipWorld = createCruiseShipWorld({
+  clientToNdc,
+  onPlayChime: playMagicChime,
+  onShowToast: showToast
+});
+
 const typewriterTown = createTypewriterTownOverlay({
   onPlayKeyClick: playTypewriterKeyClick,
   onPlayChime: playMagicChime,
@@ -2753,6 +2761,13 @@ if (uwEntryBtn) {
     underwaterWorld.open();
   });
 }
+const crEntryBtn = document.getElementById('btn-enter-cruise');
+if (crEntryBtn) {
+  crEntryBtn.addEventListener('click', () => {
+    if (!worldUnlocked) return;
+    cruiseShipWorld.open();
+  });
+}
 
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
@@ -3028,6 +3043,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     !artisanStudio.isOpen() &&
     !manorInterior.isOpen() &&
     !houseDecorator.isOpen() &&
+    !cruiseShipWorld.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
@@ -3126,6 +3142,7 @@ renderer.domElement.addEventListener('click', (e) => {
     aFrameCabin.isOpen() ||
     manorInterior.isOpen() ||
     houseDecorator.isOpen() ||
+    cruiseShipWorld.isOpen() ||
     artisanStudio.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
@@ -3285,6 +3302,9 @@ renderer.domElement.addEventListener('click', (e) => {
     case 'underwaterSea':
       showToast('🐠 【双击】这片大海（或点击顶部「🐠 海底小世界」），潜入海底穿过珊瑚拱门！', 4800);
       break;
+    case 'cruiseShip':
+      showToast('🛳️ 【双击】星海梦幻号豪华游轮（或点击顶栏「🛳️ 海上邮轮」），体验水滑梯、漂浮圆圈、泳装店与海底日出观景舱！', 4800);
+      break;
     case 'niceCreamShop':
       showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店体验老爹冰淇淋店制作玩法！', 4800);
       break;
@@ -3346,6 +3366,7 @@ function handleDoubleAction(clientX, clientY) {
     aFrameCabin.isOpen() ||
     manorInterior.isOpen() ||
     houseDecorator.isOpen() ||
+    cruiseShipWorld.isOpen() ||
     artisanStudio.isOpen()
   ) {
     return;
@@ -3404,6 +3425,11 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'underwaterSea') {
     playMagicChime();
     underwaterWorld.open();
+    return;
+  }
+  if (meta.type === 'cruiseShip') {
+    playMagicChime();
+    cruiseShipWorld.open();
     return;
   }
 
@@ -3616,6 +3642,7 @@ function handleViewportResize() {
   renderer.setSize(sz.width, sz.height);
   skiJumpGame.resize();
   underwaterWorld.resize();
+  cruiseShipWorld.resize();
   niceCreamShop.resize();
   parisianBakery.resize();
   aFrameCabin.resize();
@@ -3702,6 +3729,10 @@ function animate(nowTs) {
   }
   if (underwaterWorld.isOpen()) {
     underwaterWorld.render(renderer, dt, elapsed);
+    return;
+  }
+  if (cruiseShipWorld.isOpen()) {
+    cruiseShipWorld.render(renderer, dt, elapsed);
     return;
   }
   if (niceCreamShop.isOpen()) {
@@ -3794,6 +3825,7 @@ function animate(nowTs) {
     !artisanStudio.isOpen() &&
     !manorInterior.isOpen() &&
     !houseDecorator.isOpen() &&
+    !cruiseShipWorld.isOpen() &&
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&

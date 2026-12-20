@@ -749,8 +749,91 @@ export function createSeasideWorld(haloTexture) {
   });
   group.add(skiArena);
 
+  // 6. Seaside Resort Town Boardwalk Pier, Market Stalls, Striped Umbrellas & Rotating Lighthouse!
+  const pierGroup = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xb68456, roughness: 0.78 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.56 });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.36, 18.0), woodMat); deck.position.set(-2, 0.38, -96); pierGroup.add(deck);
+  [-6.2, 2.2].forEach((px) => [-90, -96, -102].forEach((pz) => {
+    const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 2.4, 8), woodMat); pile.position.set(px, -0.6, pz);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe49c })); lantern.position.set(px, 1.55, pz);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.1, 8), creamMat); post.position.set(px, 0.98, pz);
+    pierGroup.add(pile, post, lantern);
+  }));
+  // 3 colorful seaside resort stalls on the boardwalk
+  const stallCols = [0xff6b8b, 0x3ec6e0, 0xffbe55];
+  [-4.4, -2.0, 0.4].forEach((sx, si) => {
+    const st = new THREE.Group(); st.position.set(sx, 0.56, -93.5);
+    const counter = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.85, 1.1, 0.04, 1), creamMat); counter.position.y = 0.42;
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.16, 1.45), new THREE.MeshStandardMaterial({ color: stallCols[si], roughness: 0.52 })); awning.position.set(0, 1.85, 0.1); awning.rotation.x = 0.2;
+    [-0.82, 0.82].forEach((lx) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.8, 6), woodMat); p.position.set(lx, 0.9, -0.42); st.add(p); });
+    st.add(counter, awning); pierGroup.add(st);
+  });
+  // Striped resort umbrellas along outer pier
+  [-4.2, 0.2].forEach((ux, ui) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), creamMat); pole.position.set(ux, 1.55, -101.5);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.55, 8), new THREE.MeshStandardMaterial({ color: ui === 0 ? 0xff6b8b : 0x36b8e0, roughness: 0.6 })); cap.position.set(ux, 2.75, -101.5);
+    pierGroup.add(pole, cap);
+  });
+  // Red-and-white Coastal Lighthouse on eastern headland (`x = 38, z = -94`)
+  const lhGroup = new THREE.Group(); lhGroup.position.set(36, 0.4, -95);
+  for (let i = 0; i < 4; i++) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(1.6 - i * 0.18, 1.78 - i * 0.18, 2.4, 14), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xd8323e : 0xfffaf4, roughness: 0.56 }));
+    seg.position.y = 1.2 + i * 2.4; lhGroup.add(seg);
+  }
+  const lhLantern = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.6, 12), new THREE.MeshBasicMaterial({ color: 0xfff4b8 })); lhLantern.position.y = 10.4;
+  const lhRoof = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.4, 12), new THREE.MeshStandardMaterial({ color: 0x1c283e, roughness: 0.45 })); lhRoof.position.y = 11.8;
+  const lhBeam = new THREE.Mesh(new THREE.ConeGeometry(2.6, 16, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+  lhBeam.rotation.z = Math.PI / 2; lhBeam.position.set(8, 10.4, 0);
+  const lhPivot = new THREE.Group(); lhPivot.add(lhBeam);
+  lhGroup.add(lhLantern, lhRoof, lhPivot);
+  pierGroup.add(lhGroup);
+  group.add(pierGroup);
+
+  // 7. Grand Multi-Deck 3D Luxury Cruise Ship (`星海梦幻号豪华游轮`) floating in the bay!
+  const cruiseShip = new THREE.Group(); cruiseShip.position.set(2.5, -0.35, -118); cruiseShip.rotation.y = 0.22;
+  const hullWhite = new THREE.MeshPhysicalMaterial({ color: 0xfffdf8, roughness: 0.22, clearcoat: 0.65 });
+  const hullNavy = new THREE.MeshStandardMaterial({ color: 0x16345c, roughness: 0.42 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: 0xff6e6a, roughness: 0.42 });
+  const goldTrim = new THREE.MeshStandardMaterial({ color: 0xf2c860, metalness: 0.72, roughness: 0.28 });
+  const glassWin = new THREE.MeshBasicMaterial({ color: 0xffe49c });
+
+  const lowerHull = new THREE.Mesh(createRoundedBoxGeo(22.0, 2.2, 6.2, 0.35, 2), hullNavy); lowerHull.position.y = 1.0;
+  const mainHull = new THREE.Mesh(createRoundedBoxGeo(24.5, 2.6, 6.6, 0.4, 2), hullWhite); mainHull.position.y = 3.0;
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(3.4, 6.5, 4), hullWhite); bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.scale.set(1.0, 1.0, 0.68); bow.position.set(14.5, 2.8, 0);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.26, 6.72), goldTrim); stripe.position.y = 2.05;
+  const deck1 = new THREE.Mesh(createRoundedBoxGeo(19.0, 2.0, 5.8, 0.22, 2), hullWhite); deck1.position.set(-0.5, 5.2, 0);
+  const deck2 = new THREE.Mesh(createRoundedBoxGeo(15.2, 1.8, 5.0, 0.22, 2), hullWhite); deck2.position.set(-0.8, 7.0, 0);
+  const bridge = new THREE.Mesh(createRoundedBoxGeo(4.2, 1.5, 5.8, 0.2, 2), hullWhite); bridge.position.set(5.2, 8.2, 0);
+  // Twin coral & navy cruise funnels
+  [-2.6, -5.8].forEach((fx) => {
+    const fn = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.88, 2.8, 12), coralMat); fn.position.set(fx, 9.2, 0);
+    const fnTop = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.70, 0.62, 12), hullNavy); fnTop.position.set(fx, 10.6, 0);
+    cruiseShip.add(fn, fnTop);
+  });
+  // Glowing cabin porthole windows on both sides
+  [-3.32, 3.32].forEach((wz) => {
+    for (let w = 0; w < 9; w++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.58, 0.08), glassWin); p.position.set(-8.0 + w * 2.0, 3.2, wz); cruiseShip.add(p);
+      if (w < 7) { const p2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, 0.08), glassWin); p2.position.set(-6.5 + w * 2.0, 5.3, wz * 0.88); cruiseShip.add(p2); }
+    }
+  });
+  // Mini visible deck spiral water slide!
+  const miniSlide = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.22, 8, 18), new THREE.MeshStandardMaterial({ color: 0x2cd4ea, roughness: 0.25 }));
+  miniSlide.position.set(2.2, 8.2, 1.8); miniSlide.rotation.x = 0.6;
+  cruiseShip.add(lowerHull, mainHull, bow, stripe, deck1, deck2, bridge, miniSlide);
+  tagEditable(cruiseShip, '🛳️ 星海梦幻号豪华游轮');
+  tagInteractive(cruiseShip, {
+    type: 'cruiseShip',
+    label: '🛳️ 双击登上「星海梦幻号豪华游轮」— 体验海上水滑梯、漂浮圆圈、甜品酒吧、泳装店与海底日出观景舱！'
+  });
+  group.add(cruiseShip);
+
   function update(dt, elapsed) {
     updateSkiArena(elapsed);
+    lhPivot.rotation.y = elapsed * 0.85;
+    cruiseShip.position.y = -0.35 + Math.sin(elapsed * 0.72) * 0.16;
+    cruiseShip.rotation.z = Math.sin(elapsed * 0.55) * 0.018;
     // Scroll wave ripples smoothly toward shore
     waveTex.offset.x = (elapsed * 0.018) % 1;
     waveTex.offset.y = (elapsed * 0.032) % 1;

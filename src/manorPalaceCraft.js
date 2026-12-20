@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
 import { tagInteractive } from './models/helpers.js?v=202612170130';
-import { buildRealRoseMesh } from './artisanFoodCraft.js?v=202612211700';
+import { buildRealRoseMesh } from './artisanFoodCraft.js?v=202612211900';
 
 const _cache = new Map();
 
@@ -449,23 +449,15 @@ export function createSoftSunbeamTexture() {
 }
 
 export function createStainedGlassLightPoolTexture() {
-  const key = 'sgPoolV2';
+  const key = 'sgPoolOpticalV3';
   if (_cache.has(key)) return _cache.get(key);
   const c = makeCanvas(512, 512);
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
-  // Soft jewel outer halo so edges blend naturally onto white marble
-  const outerG = ctx.createRadialGradient(cx, cy, 40, cx, cy, 248);
-  outerG.addColorStop(0, 'rgba(255,212,96,0.72)');
-  outerG.addColorStop(0.36, 'rgba(232,68,128,0.58)');
-  outerG.addColorStop(0.68, 'rgba(72,126,238,0.48)');
-  outerG.addColorStop(0.88, 'rgba(154,72,226,0.24)');
-  outerG.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = outerG;
-  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
-
-  const sliceCols = ['#e6306c', '#ffbc24', '#2878ea', '#9a42e2', '#2ec4b6', '#f2608a'];
+  const sliceCols = ['#ff2e6d', '#ffbf18', '#2280ff', '#9c3cff', '#1fd1bd', '#ff6496'];
+  // Paint jewel-tone glass panes with soft optical bloom (NO dark ink strokes!)
+  ctx.save();
   for (let i = 0; i < 12; i++) {
     const a0 = (i / 12) * Math.PI * 2;
     const a1 = ((i + 1) / 12) * Math.PI * 2;
@@ -475,31 +467,42 @@ export function createStainedGlassLightPoolTexture() {
     ctx.arc(cx, cy, 224, a0, a1);
     ctx.closePath();
     ctx.fillStyle = sliceCols[i % sliceCols.length];
-    ctx.globalAlpha = 0.68;
+    ctx.shadowColor = sliceCols[i % sliceCols.length];
+    ctx.shadowBlur = 12;
+    ctx.globalAlpha = 0.72;
     ctx.fill();
-    ctx.globalAlpha = 0.85;
-    ctx.strokeStyle = 'rgba(42,28,58,0.55)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
 
-    // Jewel petal medallion
     ctx.beginPath();
     ctx.arc(cx + Math.cos(mid) * 144, cy + Math.sin(mid) * 144, 34, 0, Math.PI * 2);
     ctx.fillStyle = sliceCols[(i + 2) % sliceCols.length];
-    ctx.globalAlpha = 0.82;
+    ctx.shadowColor = sliceCols[(i + 2) % sliceCols.length];
+    ctx.shadowBlur = 10;
+    ctx.globalAlpha = 0.88;
     ctx.fill();
-    ctx.stroke();
   }
-  ctx.globalAlpha = 0.92;
   ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffe072'; ctx.fill();
-  ctx.strokeStyle = 'rgba(42,28,58,0.58)'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.fillStyle = '#ffe066'; ctx.shadowColor = '#ffd242'; ctx.shadowBlur = 14;
+  ctx.globalAlpha = 0.94; ctx.fill();
+  ctx.restore();
 
-  // Outer feather mask so pool fades cleanly into marble
-  ctx.globalCompositeOperation = 'destination-in';
-  const mask = ctx.createRadialGradient(cx, cy, 110, cx, cy, 248);
+  // OPTICAL LEAD-CAME VOIDS: erase lead lines to pure alpha=0 so bare blank marble shows through!
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.strokeStyle = 'rgba(0,0,0,1)';
+  ctx.lineWidth = 10;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const mid = a + Math.PI / 12;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 238, cy + Math.sin(a) * 238); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + Math.cos(mid) * 144, cy + Math.sin(mid) * 144, 36, 0, Math.PI * 2); ctx.lineWidth = 8; ctx.stroke();
+    ctx.lineWidth = 10;
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, 59, 0, Math.PI * 2); ctx.lineWidth = 10; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 224, 0, Math.PI * 2); ctx.lineWidth = 12; ctx.stroke();
+
+  // Soft outer radial feather mask
+  const mask = ctx.createRadialGradient(cx, cy, 125, cx, cy, 250);
   mask.addColorStop(0, 'rgba(255,255,255,1)');
-  mask.addColorStop(0.75, 'rgba(255,255,255,0.88)');
+  mask.addColorStop(0.78, 'rgba(255,255,255,0.92)');
   mask.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = mask;
   ctx.fillRect(0, 0, 512, 512);
@@ -1207,6 +1210,191 @@ export function buildWindowExteriorVista({ glowDotTex }) {
         lanternBulbMats.forEach((m) => m.color.setHex(0xffe488));
       }
       clouds.position.z = Math.sin(elapsed * 0.08) * 3.0;
+    },
+    updateDayProgress(p, elapsed) {
+      const cDawn = new THREE.Color(0xf6b0a0), cNoon = new THREE.Color(0x84c4f6), cSet = new THREE.Color(0xe6849c), cNight = new THREE.Color(0x141838);
+      const mDawn = new THREE.Color(0xe8c4cc), mNoon = new THREE.Color(0xd8e8f8), mSet = new THREE.Color(0xd496a8), mNight = new THREE.Color(0x2a345c);
+      if (p < 0.22) {
+        const t = p / 0.22;
+        skyMat.color.copy(cNight).lerp(cDawn, t); mtnMat.color.copy(mNight).lerp(mDawn, t);
+        clouds.visible = t > 0.35; nightGroup.visible = t < 0.65;
+      } else if (p < 0.52) {
+        const t = (p - 0.22) / 0.30;
+        skyMat.color.copy(cDawn).lerp(cNoon, t); mtnMat.color.copy(mDawn).lerp(mNoon, t);
+        clouds.visible = true; nightGroup.visible = false;
+      } else if (p < 0.74) {
+        const t = (p - 0.52) / 0.22;
+        skyMat.color.copy(cNoon).lerp(cSet, t); mtnMat.color.copy(mNoon).lerp(mSet, t);
+        clouds.visible = true; nightGroup.visible = false;
+      } else {
+        const t = (p - 0.74) / 0.26;
+        skyMat.color.copy(cSet).lerp(cNight, t); mtnMat.color.copy(mSet).lerp(mNight, t);
+        clouds.visible = t < 0.45; nightGroup.visible = t > 0.3;
+      }
+      const lit = p > 0.58 || p < 0.16;
+      lanternBulbMats.forEach((m) => m.color.setHex(lit ? 0xffe488 : 0xefe6cc));
+      clouds.position.z = Math.sin(elapsed * 0.08) * 3.0;
     }
   };
+}
+
+// =========================================================================
+// 7. CARVED WARM PALACE FIREPLACE (Layered Billowing Flames + Embers) & CONCERT HARP
+// =========================================================================
+export function buildWarmPalaceFireplace(whiteMarbleMat, goldMat, ironMat, glowDotTex) {
+  const g = new THREE.Group();
+  const hearth = new THREE.Mesh(createRoundedBoxGeo(3.6, 0.18, 1.05, 0.03, 2), whiteMarbleMat); hearth.position.set(0, 0.09, 0.22);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.15, 0.62), whiteMarbleMat); body.position.set(0, 1.16, -0.02);
+  // Twin fluted side pilasters & carved gilded mantel frieze
+  [-1.25, 1.25].forEach((px) => {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.02, 0.72), whiteMarbleMat); pil.position.set(px, 1.10, 0.04);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.16, 0.78), goldMat); cap.position.set(px, 2.08, 0.04);
+    g.add(pil, cap);
+  });
+  const frieze = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 0.12), goldMat); frieze.position.set(0, 1.98, 0.32);
+  const shelf = new THREE.Mesh(createRoundedBoxGeo(3.7, 0.16, 0.86, 0.03, 2), whiteMarbleMat); shelf.position.set(0, 2.26, 0.08);
+  const shelfGold = new THREE.Mesh(new THREE.BoxGeometry(3.76, 0.05, 0.89), goldMat); shelfGold.position.set(0, 2.34, 0.08);
+  // Arched dark iron firebox surround + glowing coal bed
+  const fireBack = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.48, 0.32), ironMat); fireBack.position.set(0, 0.90, 0.18);
+  const archRim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.055, 8, 24, Math.PI), goldMat); archRim.position.set(0, 0.94, 0.34);
+  const coals = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 0.42), new THREE.MeshBasicMaterial({ color: 0xff5a18 })); coals.position.set(0, 0.24, 0.28);
+  // Stacked charred birch logs + iron andirons
+  const logMat = new THREE.MeshStandardMaterial({ color: 0x3b261c, roughness: 0.94 });
+  [[-0.22, 0.34, 0.30, 0.18], [0.22, 0.34, 0.30, -0.18], [0.0, 0.44, 0.26, 0.08], [0.04, 0.30, 0.36, -0.35]].forEach(([lx, ly, lz, rz]) => {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 1.05, 10), logMat);
+    log.rotation.z = Math.PI / 2 + rz; log.position.set(lx, ly, lz); g.add(log);
+  });
+  [-0.58, 0.58].forEach((ax) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.56, 8), goldMat); post.position.set(ax, 0.44, 0.50);
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), goldMat); fin.position.set(ax, 0.74, 0.50);
+    g.add(post, fin);
+  });
+  // 10 Layered billowing flame tongues (white-gold core -> amber -> crimson outer!)
+  const flames = [];
+  const fCols = [0xfff2a8, 0xffbe38, 0xff7b20, 0xe84418];
+  for (let i = 0; i < 10; i++) {
+    const fx = -0.50 + (i / 9) * 1.0;
+    const h = i % 3 === 1 ? 0.88 : 0.62 + (i % 2) * 0.18;
+    const fm = new THREE.MeshBasicMaterial({ color: fCols[i % fCols.length], transparent: true, opacity: i % 2 === 0 ? 0.88 : 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.14 + (i % 2) * 0.05, h, 8), fm);
+    fl.position.set(fx, 0.38 + h * 0.45, 0.30 + (i % 2) * 0.05);
+    flames.push({ mesh: fl, baseH: h, phase: i * 1.1 });
+    g.add(fl);
+  }
+  // 24 Rising glowing orange embers
+  const embCount = 24;
+  const embArr = new Float32Array(embCount * 3);
+  const embGeo = new THREE.BufferGeometry(); embGeo.setAttribute('position', new THREE.BufferAttribute(embArr, 3));
+  const embPts = new THREE.Points(embGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xffa838, size: 0.16, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  embPts.position.set(0, 0.45, 0.32);
+
+  g.add(hearth, body, frieze, shelf, shelfGold, fireBack, archRim, coals, embPts);
+  return {
+    group: g,
+    update(elapsed, boost = 1.0) {
+      flames.forEach((f) => {
+        const s = (0.85 + Math.sin(elapsed * 10 + f.phase) * 0.24 + Math.cos(elapsed * 16 + f.phase * 2) * 0.1) * boost;
+        f.mesh.scale.set(0.95 + Math.sin(elapsed * 7 + f.phase) * 0.1, s, 1);
+        f.mesh.rotation.z = Math.sin(elapsed * 6 + f.phase) * 0.14;
+      });
+      const ea = embGeo.attributes.position.array;
+      for (let i = 0; i < embCount; i++) {
+        const tau = (elapsed * 0.8 + i * 0.17) % 1.0;
+        ea[i * 3] = Math.sin(i * 3.1 + elapsed * 2.2) * 0.56;
+        ea[i * 3 + 1] = tau * 1.25;
+        ea[i * 3 + 2] = Math.cos(i * 2.3 + elapsed * 1.6) * 0.12;
+      }
+      embGeo.attributes.position.needsUpdate = true;
+    }
+  };
+}
+
+export function buildConcertHarp(goldMat, ivoryMat) {
+  const g = new THREE.Group();
+  // Sculpted pedestal base + gilded claw feet
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.16, 20), goldMat); base.position.y = 0.08;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), goldMat); foot.scale.set(1.2, 0.6, 1.2);
+    foot.position.set(Math.cos(a) * 0.34, 0.04, Math.sin(a) * 0.34); g.add(foot);
+  }
+  // Tapered vertical fluted pillar crowned with baroque scroll capital
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.068, 1.88, 14), goldMat); pillar.position.set(-0.28, 1.02, 0);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), goldMat); crown.scale.set(1, 1.4, 1); crown.position.set(-0.28, 1.98, 0);
+  // Tapered cream-and-gold diagonal soundbox
+  const sBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.48, 0.24), ivoryMat);
+  sBox.position.set(0.16, 0.78, 0); sBox.rotation.z = -0.34;
+  const sTrim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.50, 0.26), goldMat);
+  sTrim.position.set(0.22, 0.78, 0); sTrim.rotation.z = -0.34;
+  // Curved harmonic S-neck (`TubeGeometry`)
+  const neckCurve = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(-0.28, 1.92, 0),
+    new THREE.Vector3(0.02, 2.02, 0),
+    new THREE.Vector3(0.22, 1.62, 0),
+    new THREE.Vector3(0.42, 1.48, 0)
+  );
+  const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 22, 0.042, 10, false), goldMat);
+  // 18 taut graduated harp strings (with red C & blue F guide strings!)
+  const strWhite = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+  const strRed = new THREE.MeshBasicMaterial({ color: 0xd93848 });
+  const strBlue = new THREE.MeshBasicMaterial({ color: 0x2b68c8 });
+  for (let i = 0; i < 18; i++) {
+    const t = i / 17;
+    const topPt = neckCurve.getPoint(0.06 + t * 0.88);
+    const botY = 0.22 + t * 1.12;
+    const botX = -0.18 + t * 0.56;
+    const len = Math.max(0.14, Math.hypot(topPt.x - botX, topPt.y - botY));
+    const mat = i % 7 === 0 ? strRed : i % 7 === 3 ? strBlue : strWhite;
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, len, 5), mat);
+    st.position.set((topPt.x + botX) * 0.5, (topPt.y + botY) * 0.5, 0);
+    st.rotation.z = -Math.atan2(topPt.x - botX, topPt.y - botY);
+    g.add(st);
+  }
+  const spArr = new Float32Array(12 * 3);
+  const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spArr, 3));
+  const spPts = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0xffe484, size: 0.14, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  g.add(base, pillar, crown, sBox, sTrim, neck, spPts);
+  let sparkT = 0;
+  return {
+    group: g,
+    triggerSparkle() { sparkT = 1.6; },
+    update(elapsed, dt) {
+      if (sparkT > 0) {
+        sparkT = Math.max(0, sparkT - dt);
+        spPts.material.opacity = Math.min(1, sparkT * 0.9);
+        const a = spGeo.attributes.position.array;
+        for (let i = 0; i < 12; i++) {
+          a[i * 3] = Math.sin(i * 1.7 + elapsed * 4) * 0.42;
+          a[i * 3 + 1] = 0.6 + ((elapsed * 1.2 + i * 0.12) % 1.4);
+          a[i * 3 + 2] = Math.cos(i * 2.1 + elapsed * 3) * 0.28;
+        }
+        spGeo.attributes.position.needsUpdate = true;
+      } else {
+        spPts.material.opacity = 0;
+      }
+    }
+  };
+}
+
+export function playHarpGlissando() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    if (ctx.state === 'suspended') ctx.resume();
+    const notes = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 88];
+    const now = ctx.currentTime;
+    notes.forEach((m, i) => {
+      const t0 = now + i * 0.065;
+      const f = 440 * Math.pow(2, (m - 69) / 12);
+      const osc = ctx.createOscillator();
+      const gn = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t0);
+      gn.gain.setValueAtTime(0.0001, t0);
+      gn.gain.linearRampToValueAtTime(0.085, t0 + 0.015);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.35);
+      osc.connect(gn); gn.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 1.4);
+    });
+  } catch (_) {}
 }
