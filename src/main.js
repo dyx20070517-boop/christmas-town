@@ -6,7 +6,7 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612210230';
+import { createTownDecor } from './models/townDecor.js?v=202612210330';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202100';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
@@ -24,7 +24,7 @@ import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createParisianBakery } from './parisianBakery.js?v=202612170220';
 import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612170255';
-import { createManorInterior } from './manorInterior.js?v=202612170310';
+import { createManorInterior } from './manorInterior.js?v=202612210330';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
@@ -2028,10 +2028,69 @@ if (btnEnterAFrame) {
   });
 }
 
+const manorGardenBar = document.getElementById('manor-garden-bar');
+const mgbCounts = document.getElementById('mgb-counts');
+const btnMgbPlant = document.getElementById('btn-mgb-plant');
+const btnMgbWater = document.getElementById('btn-mgb-water');
+const btnMgbHarvest = document.getElementById('btn-mgb-harvest');
+const btnMgbCook = document.getElementById('btn-mgb-cook');
+const btnMgbClose = document.getElementById('btn-mgb-close');
+const btnGotoManorGarden = document.getElementById('btn-goto-manor-garden');
+
+function syncManorGardenBar() {
+  const st = townDecor.baroqueManor?.getGardenState?.();
+  if (st && mgbCounts) {
+    mgbCounts.textContent = `🍓 ×${st.strawberries} · 🌹 ×${st.roses}`;
+  }
+}
+
+function openManorGardenView() {
+  if (currentWorld !== 'town') enterWorld('town');
+  townDecor.baroqueManor?.syncPlotsFromStorage?.();
+  syncManorGardenBar();
+  manorGardenBar?.classList.remove('hidden');
+  // Smooth flight right in front of Baroque Manor's fountain & left/right strawberry/rose parterres!
+  flyCameraTo(new THREE.Vector3(-22.2, 11.4, -13.8), new THREE.Vector3(-23.8, 3.3, -26.8), 1.15);
+  showToast('🍓 左侧种草莓，右侧种玫瑰！点击花畦或用下方按钮播种/浇水/采摘，然后进庄园一楼做甜点吧～', 4600);
+}
+
 const manorInterior = createManorInterior({
   clientToNdc,
   onPlayChime: playMagicChime,
-  onShowToast: showToast
+  onShowToast: showToast,
+  onGoToGarden: openManorGardenView
+});
+
+btnGotoManorGarden?.addEventListener('click', () => {
+  if (!worldUnlocked) return;
+  playMagicChime();
+  openManorGardenView();
+});
+btnMgbPlant?.addEventListener('click', () => {
+  const res = townDecor.baroqueManor?.plantAll?.();
+  syncManorGardenBar();
+  playMagicChime();
+  showToast(res?.count ? `🌱 已一键在空花畦种下 ${res.count} 株草莓/玫瑰苗！` : '所有花畦都已有作物在生长啦！', 2600);
+});
+btnMgbWater?.addEventListener('click', () => {
+  const res = townDecor.baroqueManor?.waterAll?.();
+  syncManorGardenBar();
+  playMagicChime();
+  showToast(res?.count ? `💧 已一键浇水催长 ${res.count} 块花畦（含花苞立即开花成熟）！` : '花畦都已成熟啦，快点击采摘吧！', 2600);
+});
+btnMgbHarvest?.addEventListener('click', () => {
+  const res = townDecor.baroqueManor?.harvestAll?.();
+  syncManorGardenBar();
+  playMagicChime();
+  const got = (res?.sGot || 0) + (res?.rGot || 0);
+  showToast(got > 0 ? `🧺 丰收！获得 🍓×${res.sGot} · 🌹×${res.rGot}，点「🍰 进一楼做甜点」开做吧！` : '暂时没有成熟作物，先点「💧 一键浇水」催熟吧！', 3000);
+});
+btnMgbCook?.addEventListener('click', () => {
+  manorGardenBar?.classList.add('hidden');
+  manorInterior.open({ openPatisserie: true });
+});
+btnMgbClose?.addEventListener('click', () => {
+  manorGardenBar?.classList.add('hidden');
 });
 
 const btnEnterManor = document.getElementById('btn-enter-manor');
@@ -3218,8 +3277,16 @@ renderer.domElement.addEventListener('click', (e) => {
       break;
     case 'baroqueManor':
       playMagicChime();
-      showToast('🏰 【双击】巴洛克贵族庄园（或点顶栏「🏰 贵族庄园」），步入两层英式老壁炉客厅并沿红毯大楼梯走上二楼！', 4800);
+      showToast('🏰 【双击】巴洛克贵族庄园（或点顶栏「🏰 贵族庄园」），步入两层英式老壁炉客厅！点击喷泉两侧花圃可种草莓与玫瑰～', 4800);
       break;
+    case 'manorGardenPlot': {
+      const res = townDecor.baroqueManor?.interactPlot?.(meta.side, meta.plotIdx);
+      syncManorGardenBar();
+      manorGardenBar?.classList.remove('hidden');
+      playMagicChime();
+      if (res?.msg) showToast(res.msg, 3400);
+      break;
+    }
     case 'townAirship':
       showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);
       break;
@@ -3332,8 +3399,18 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
 
+  if (meta.type === 'manorGardenPlot') {
+    const res = townDecor.baroqueManor?.interactPlot?.(meta.side, meta.plotIdx);
+    syncManorGardenBar();
+    manorGardenBar?.classList.remove('hidden');
+    playMagicChime();
+    if (res?.msg) showToast(res.msg, 3400);
+    return;
+  }
+
   if (meta.type === 'baroqueManor') {
     playMagicChime();
+    manorGardenBar?.classList.add('hidden');
     manorInterior.open();
     return;
   }

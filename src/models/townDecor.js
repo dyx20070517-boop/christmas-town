@@ -19,7 +19,7 @@ import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=2026122102
 import { createSeasideWorld } from './seasideWorld.js';
 import { createTownAirship } from './townAirship.js';
 import { createGothicInfinityCathedral } from './gothicCathedral.js';
-import { createBaroqueManor } from './baroqueManor.js?v=202612202200';
+import { createBaroqueManor } from './baroqueManor.js?v=202612210330';
 import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612210230';
 
 export function createTownDecor(haloTexture, snowTexture) {

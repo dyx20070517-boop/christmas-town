@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612210000" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612210330" />
   <script type="importmap">
     {
       "imports": {
@@ -146,6 +146,7 @@
       <button id="btn-enter-bakery" class="nav-pill" type="button" title="进入巴黎烘焙坊，体验搅拌塑形、烘焙甜品与意式拉花咖啡小游戏">🥐 面包房</button>
       <button id="btn-enter-aframe" class="nav-pill" type="button" title="进入两层复古圣诞三角木屋内部（一楼草莓蛋糕餐桌/粉沙发/红冰箱、二楼阁楼与门廊小熊）">⛺ 三角木屋</button>
       <button id="btn-enter-manor" class="nav-pill" type="button" title="进入两层英式贵族庄园，欣赏百年老壁炉并沿红毯大楼梯走上二楼摄政套房">🏰 贵族庄园</button>
+      <button id="btn-goto-manor-garden" class="nav-pill" type="button" title="飞往巴洛克庄园喷泉两侧，种植并采摘草莓与玫瑰做甜点">🍓 庄园花圃</button>
       <button id="btn-enter-decorator" class="nav-pill" type="button" title="全屋自由装修工坊：自由修改小镇每一套房子的房型、墙体玻璃/木质/壁纸/地面/窗户与 72+ 3D 家具">🏡 全屋装修</button>
       <button id="btn-enter-bookshop" class="nav-pill" type="button" title="进入梦想书店，长按书架翻开《帕丁顿熊 1–3》伦敦立体书">📚 梦想书店</button>
       <button id="btn-enter-cinema" class="nav-pill" type="button" title="进入复古 Electric 红丝绒影院，支持片库管理与双击银幕放映">🎬 复古影院</button>
@@ -1399,6 +1400,7 @@
       <div class="mn-brand">🏰 英式贵族庄园 · 百年老壁炉与两层阁厅</div>
       <div class="mn-views">
         <button type="button" class="mn-view-btn active" data-mn-view="hall">🔥 一楼壁炉厅</button>
+        <button id="btn-mn-patisserie" type="button" class="mn-btn-pill patisserie">🍰 一楼甜点台</button>
         <button id="btn-mn-walk-stairs" type="button" class="mn-btn-pill stair">🪜 沿楼梯走上二楼</button>
         <button type="button" class="mn-view-btn" data-mn-view="upper">👑 二楼寝殿书房</button>
         <button type="button" class="mn-view-btn" data-mn-view="overview">🏛️ 双层全景</button>
@@ -1409,8 +1411,39 @@
         <button id="btn-mn-close" type="button" class="mn-btn-pill danger">✕ 返回小镇</button>
       </div>
     </div>
-    <div class="mn-hint-pill">拖拽环顾四周 · WASD 自由漫步 · 点击「沿楼梯走上二楼」顺红毯步入二层 · 点击壁炉可添柴旺火</div>
+    <div class="mn-hint-pill">拖拽环顾四周 · WASD 自由漫步 · 点击「沿楼梯走上二楼」顺红毯步入二层 · 点击壁炉可添柴旺火 · 点击长桌做甜点</div>
+    <!-- Royal 1st-Floor Dessert Crafting Drawer (`🍰 皇家甜点台`) -->
+    <aside id="mn-dessert-panel" class="mn-dessert-panel" hidden aria-label="庄园一楼皇家甜点工坊">
+      <div class="mn-ds-header">
+        <span>🍰 一楼皇家甜点工坊</span>
+        <button id="btn-mn-ds-close" type="button" class="mn-ds-close" aria-label="关闭甜点面板">✕</button>
+      </div>
+      <div id="mn-ds-inventory" class="mn-ds-inv">🧺 花圃篮子：🍓 ×0 · 🌹 ×0</div>
+      <div id="mn-ds-recipes" class="mn-ds-recipes"></div>
+      <div id="mn-ds-craft" class="mn-ds-craft" hidden>
+        <div id="mn-ds-craft-title" class="mn-ds-craft-title">制作中…</div>
+        <div class="mn-ds-progress"><div id="mn-ds-craft-bar" class="mn-ds-progress-bar"></div></div>
+        <button id="btn-mn-ds-step" type="button" class="mn-ds-step-btn">🥣 开始制作</button>
+      </div>
+      <div class="mn-ds-footer">
+        <button id="btn-mn-ds-garden" type="button" class="mn-btn-pill garden">🌱 回花圃采摘</button>
+        <button id="btn-mn-ds-clear" type="button" class="mn-btn-pill">🧹 清理餐桌</button>
+      </div>
+    </aside>
   </section>
+
+  <!-- Compact Outdoor Baroque Manor Garden Farming Bar -->
+  <div id="manor-garden-bar" class="manor-garden-bar hidden" aria-label="庄园草莓玫瑰花圃">
+    <div class="mgb-title">🍓 草莓园 & 🌹 玫瑰园</div>
+    <div id="mgb-counts" class="mgb-counts">🍓 ×2 · 🌹 ×2</div>
+    <div class="mgb-actions">
+      <button id="btn-mgb-plant" type="button" class="mgb-btn">🌱 一键种满</button>
+      <button id="btn-mgb-water" type="button" class="mgb-btn">💧 一键浇水</button>
+      <button id="btn-mgb-harvest" type="button" class="mgb-btn harvest">🧺 一键采摘</button>
+      <button id="btn-mgb-cook" type="button" class="mgb-btn cook">🍰 进一楼做甜点</button>
+      <button id="btn-mgb-close" type="button" class="mgb-close" aria-label="关闭">✕</button>
+    </div>
+  </div>
 
   <!-- Full-House 3D Interior Decorator Studio Overlay (`全屋自由装修工坊`) -->
   <section id="decorator-overlay" class="decorator-overlay" hidden aria-label="童话圣诞小镇全屋自由装修工坊">
@@ -1601,6 +1634,6 @@
     <div class="dec-hint-pill">编辑模式支持拖拽移动/一二层异形房型/方案另存；点击顶部「🚶 第三人称去逛」即可亲自走进自己装修的家！</div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612210230"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612210330"></script>
 </body>
 </html>

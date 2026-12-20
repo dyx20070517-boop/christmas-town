@@ -5,6 +5,10 @@ import {
   createRealFlowerCluster,
   createRoundedBoxGeo
 } from './proModelingKit.js?v=202612202100';
+import {
+  loadManorGardenState,
+  saveManorGardenState
+} from '../manorGardenState.js?v=202612210330';
 
 /**
  * Grand French Baroque Château & Classical 3-Tier Fountain Manor (`巴洛克皇家喷泉庄园`)
@@ -129,6 +133,112 @@ export function createBaroqueManor(haloTexture) {
   });
   const hedgeDarkMat = new THREE.MeshStandardMaterial({ color: 0x24522e, roughness: 0.86 });
   const hedgeLightMat = new THREE.MeshStandardMaterial({ color: 0x357041, roughness: 0.84 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x523422, roughness: 0.94 });
+  const berryRedMat = new THREE.MeshStandardMaterial({ color: 0xd91c34, emissive: 0x3e050c, emissiveIntensity: 0.28, roughness: 0.28 });
+  const whitePetalMat = new THREE.MeshStandardMaterial({ color: 0xfff8f2, roughness: 0.62 });
+  const budRoseMat = new THREE.MeshStandardMaterial({ color: 0xe64a6c, roughness: 0.45 });
+  const harvestGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0.88 });
+  const gardenPlots = [];
+  let gardenState = loadManorGardenState();
+
+  function buildPlotStageVisual(side, stage) {
+    const g = new THREE.Group();
+    if (stage === 0) {
+      // Empty tilled soil with subtle golden planting stake
+      const mound = new THREE.Mesh(createRoundedBoxGeo(1.05, 0.08, 1.24, 0.03, 1), soilMat);
+      mound.position.y = 0.02;
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.30, 6), goldTrimMat);
+      stake.position.set(0, 0.14, 0);
+      g.add(mound, stake);
+      return { g, sparkle: null };
+    }
+    const coords = [[-0.32, -0.36], [0.32, -0.36], [-0.32, 0.36], [0.32, 0.36]];
+    if (stage === 1) {
+      // Fresh green seedling sprouts
+      coords.forEach(([sx, sz]) => {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.18, 6), hedgeLightMat);
+        stem.position.set(sx, 0.10, sz);
+        const leaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), hedgeLightMat);
+        leaf1.scale.set(1.4, 0.35, 0.8);
+        leaf1.position.set(sx + 0.08, 0.18, sz);
+        const leaf2 = leaf1.clone();
+        leaf2.position.set(sx - 0.08, 0.18, sz);
+        g.add(stem, leaf1, leaf2);
+      });
+      return { g, sparkle: null };
+    }
+    if (stage === 2) {
+      // Budding foliage + white strawberry blossoms / tight rosebuds
+      coords.forEach(([sx, sz]) => {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 1), hedgeDarkMat);
+        bush.scale.set(1.05, 0.72, 1.05);
+        bush.position.set(sx, 0.15, sz);
+        const bud = new THREE.Mesh(new THREE.SphereGeometry(side === 'strawberry' ? 0.065 : 0.08, 8, 6), side === 'strawberry' ? whitePetalMat : budRoseMat);
+        bud.position.set(sx, 0.31, sz);
+        g.add(bush, bud);
+      });
+      return { g, sparkle: null };
+    }
+    // Stage 3: Ripe Harvestable! Plump 3D ruby strawberries OR lush crimson Versailles roses + sparkle!
+    if (side === 'strawberry') {
+      coords.forEach(([sx, sz], bi) => {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 1), hedgeDarkMat);
+        bush.scale.set(1.12, 0.75, 1.12);
+        bush.position.set(sx, 0.18, sz);
+        g.add(bush);
+        // 3 glossy hanging 3D ruby strawberries per bush!
+        for (let k = 0; k < 3; k++) {
+          const ang = (k / 3) * Math.PI * 2 + bi * 0.7;
+          const bx = sx + Math.cos(ang) * 0.19;
+          const bz = sz + Math.sin(ang) * 0.19;
+          const berry = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.18, 9), berryRedMat);
+          berry.rotation.x = Math.PI;
+          berry.position.set(bx, 0.24, bz);
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.04, 0.04, 6), hedgeLightMat);
+          cap.position.set(bx, 0.33, bz);
+          g.add(berry, cap);
+        }
+      });
+    } else {
+      const roseSpray = createRealFlowerCluster({
+        petalColor: 0xd92646,
+        leafColor: 0x2e6438,
+        blossoms: 10,
+        spread: 0.62,
+        scale: 1.02
+      });
+      roseSpray.position.y = 0.06;
+      const roseBlush = createRealFlowerCluster({
+        petalColor: 0xf6a4b8,
+        leafColor: 0x357041,
+        blossoms: 6,
+        spread: 0.45,
+        scale: 0.90
+      });
+      roseBlush.position.y = 0.14;
+      g.add(roseSpray, roseBlush);
+    }
+    const sparkle = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), harvestGlowMat);
+    sparkle.position.y = 0.68;
+    g.add(sparkle);
+    return { g, sparkle };
+  }
+
+  function renderSinglePlot(pObj) {
+    const stage = gardenState.plots[pObj.side][pObj.plotIdx];
+    while (pObj.visualHolder.children.length > 0) pObj.visualHolder.remove(pObj.visualHolder.children[0]);
+    const built = buildPlotStageVisual(pObj.side, stage);
+    pObj.visualHolder.add(built.g);
+    pObj.sparkle = built.sparkle;
+    const cropLabel = pObj.side === 'strawberry' ? '🍓 草莓园' : '🌹 玫瑰园';
+    const actHint = ['点此播种', '点此浇水', '催熟中/点此开花', '✨ 已成熟！点击采摘'][stage];
+    tagInteractive(pObj.plotHolder, {
+      type: 'manorGardenPlot',
+      side: pObj.side,
+      plotIdx: pObj.plotIdx,
+      label: `${cropLabel} #${pObj.plotIdx + 1}（${actHint}）`
+    });
+  }
 
   // Reusable sculpted turned stone baluster LatheGeometry
   const balusterPts = [
@@ -336,27 +446,37 @@ export function createBaroqueManor(haloTexture) {
       group.add(pBase, pCap, orb);
     });
 
-    // Crushed-stone cross walkways framing 4 manicured boxwood quadrant beds
-    const petalSet = sideIdx === 0
-      ? [0xd9324c, 0xf7a8bc, 0xfff3d6, 0xf08ea8]
-      : [0xffd978, 0xd9324c, 0xfff4dc, 0xf5a9bc];
+    // Interactive 4-Plot Farming Quadrants (Left = 🍓 皇家草莓园, Right = 🌹 皇家玫瑰园)
+    const sideKey = sideIdx === 0 ? 'strawberry' : 'rose';
     [[-1.08, -1.25], [1.08, -1.25], [-1.08, 1.25], [1.08, 1.25]].forEach(([qx, qz], qi) => {
       const hedgePad = new THREE.Mesh(createRoundedBoxGeo(1.62, 0.24, 1.88, 0.08, 1), hedgeDarkMat);
       hedgePad.position.set(gx + qx, 0.68, 5.4 + qz);
-      const trimEdge = new THREE.Mesh(createRoundedBoxGeo(1.42, 0.28, 1.66, 0.06, 1), hedgeLightMat);
-      trimEdge.position.set(gx + qx, 0.72, 5.4 + qz);
-      const spray = createRealFlowerCluster({
-        petalColor: petalSet[qi],
-        leafColor: 0x356c3a,
-        blossoms: 9,
-        spread: 0.62,
-        scale: 0.92
-      });
-      spray.position.set(gx + qx, 0.85, 5.4 + qz);
-      // Warm fairy micro-bulb tucked into corner scroll
+      const soilBed = new THREE.Mesh(createRoundedBoxGeo(1.36, 0.26, 1.58, 0.06, 1), soilMat);
+      soilBed.position.set(gx + qx, 0.72, 5.4 + qz);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), gardenBulbMat);
       bulb.position.set(gx + qx * 1.45, 0.86, 5.4 + qz * 1.42);
-      group.add(hedgePad, trimEdge, spray, bulb);
+      group.add(hedgePad, soilBed, bulb);
+
+      const plotHolder = new THREE.Group();
+      plotHolder.position.set(gx + qx, 0.86, 5.4 + qz);
+      // Generous clickable pad so raycasting clicks on empty soil OR ripe fruit effortlessly!
+      const hitPad = new THREE.Mesh(
+        new THREE.BoxGeometry(1.52, 0.65, 1.78),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitPad.position.y = 0.26;
+      plotHolder.add(hitPad);
+      const visualHolder = new THREE.Group();
+      plotHolder.add(visualHolder);
+      group.add(plotHolder);
+      gardenPlots.push({
+        side: sideKey,
+        plotIdx: qi,
+        plotHolder,
+        visualHolder,
+        sparkle: null,
+        waterTimer: 0
+      });
     });
 
     // Central Octagonal Stone-Rimmed Floral Medallion + Sculpted Focal Stone Urn!
@@ -875,9 +995,113 @@ export function createBaroqueManor(haloTexture) {
     message: '🏰 巴洛克贵族庄园：【双击】推开庄园大门，步入两层英式老壁炉客厅，并沿红毯大楼梯走上二楼摄政套房！'
   });
 
+  // Render & re-tag interactive garden plots AFTER parent `group` tag so plots always win raycasting!
+  gardenPlots.forEach(renderSinglePlot);
+
+  function saveAndSyncPlots() {
+    gardenState = saveManorGardenState(gardenState);
+    gardenPlots.forEach(renderSinglePlot);
+  }
+
+  function interactPlot(side, plotIdx) {
+    gardenState = loadManorGardenState();
+    const arr = gardenState.plots[side];
+    if (!arr || plotIdx < 0 || plotIdx >= arr.length) return { msg: '' };
+    const crop = side === 'strawberry' ? '草莓' : '玫瑰';
+    const ico = side === 'strawberry' ? '🍓' : '🌹';
+    const st = arr[plotIdx];
+    const pObj = gardenPlots.find((p) => p.side === side && p.plotIdx === plotIdx);
+    let msg = '';
+    if (st === 0) {
+      arr[plotIdx] = 1;
+      msg = `🌱 已在${crop}园种下嫩苗！（再点浇水催长）`;
+    } else if (st === 1) {
+      arr[plotIdx] = 2;
+      if (pObj) pObj.waterTimer = 5.0;
+      msg = `💧 已为${crop}浇水，长出花苞啦！（5秒后自动成熟，再点可立即催熟）`;
+    } else if (st === 2) {
+      arr[plotIdx] = 3;
+      if (pObj) pObj.waterTimer = 0;
+      msg = `✨ ${ico} ${crop}已经熟透啦！点击即可收获！`;
+    } else {
+      arr[plotIdx] = 1;
+      if (side === 'strawberry') gardenState.strawberries += 2;
+      else gardenState.roses += 2;
+      msg = `🧺 采摘成功！获得 ${ico} ${crop} ×2（现有 🍓${gardenState.strawberries} · 🌹${gardenState.roses}），快进庄园一楼做甜点吧！`;
+    }
+    saveAndSyncPlots();
+    return { msg, state: gardenState };
+  }
+
+  function plantAll() {
+    gardenState = loadManorGardenState();
+    let cnt = 0;
+    ['strawberry', 'rose'].forEach((s) => {
+      for (let i = 0; i < 4; i++) {
+        if (gardenState.plots[s][i] === 0) { gardenState.plots[s][i] = 1; cnt++; }
+      }
+    });
+    saveAndSyncPlots();
+    return { count: cnt, state: gardenState };
+  }
+
+  function waterAll() {
+    gardenState = loadManorGardenState();
+    let cnt = 0;
+    gardenPlots.forEach((p) => {
+      const cur = gardenState.plots[p.side][p.plotIdx];
+      if (cur === 1) {
+        gardenState.plots[p.side][p.plotIdx] = 2;
+        p.waterTimer = 5.0;
+        cnt++;
+      } else if (cur === 2) {
+        gardenState.plots[p.side][p.plotIdx] = 3;
+        p.waterTimer = 0;
+        cnt++;
+      }
+    });
+    saveAndSyncPlots();
+    return { count: cnt, state: gardenState };
+  }
+
+  function harvestAll() {
+    gardenState = loadManorGardenState();
+    let sGot = 0, rGot = 0;
+    ['strawberry', 'rose'].forEach((s) => {
+      for (let i = 0; i < 4; i++) {
+        if (gardenState.plots[s][i] === 3) {
+          gardenState.plots[s][i] = 1;
+          if (s === 'strawberry') { gardenState.strawberries += 2; sGot += 2; }
+          else { gardenState.roses += 2; rGot += 2; }
+        }
+      }
+    });
+    saveAndSyncPlots();
+    return { sGot, rGot, state: gardenState };
+  }
+
   function update(dt, elapsed) {
     const t = elapsed || 0;
     poolUniforms.uTime.value = t;
+
+    // Auto-ripen watered plots & gently bob ripe golden harvest sparkles
+    let ripenedAny = false;
+    for (let i = 0; i < gardenPlots.length; i++) {
+      const p = gardenPlots[i];
+      if (p.sparkle) {
+        p.sparkle.position.y = 0.68 + Math.sin(t * 3.6 + i) * 0.08;
+        p.sparkle.rotation.y = t * 2.2 + i;
+      }
+      if (p.waterTimer > 0 && gardenState.plots[p.side][p.plotIdx] === 2) {
+        p.waterTimer -= dt || 0.016;
+        if (p.waterTimer <= 0) {
+          gardenState.plots[p.side][p.plotIdx] = 3;
+          p.waterTimer = 0;
+          ripenedAny = true;
+        }
+      }
+    }
+    if (ripenedAny) saveAndSyncPlots();
 
     for (let i = 0; i < animatedArcs.length; i++) {
       const a = animatedArcs[i];
@@ -930,5 +1154,18 @@ export function createBaroqueManor(haloTexture) {
     dropGeo.attributes.position.needsUpdate = true;
   }
 
-  return { group, update };
+  return {
+    group,
+    update,
+    interactPlot,
+    plantAll,
+    waterAll,
+    harvestAll,
+    syncPlotsFromStorage: () => {
+      gardenState = loadManorGardenState();
+      gardenPlots.forEach(renderSinglePlot);
+      return gardenState;
+    },
+    getGardenState: () => loadManorGardenState()
+  };
 }

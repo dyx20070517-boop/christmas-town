@@ -7662,6 +7662,132 @@ function createGothicInfinityCathedral(haloTexture) {
 }
   return { createGothicInfinityCathedral };
 })();
+const __mod_12 = (() => {
+const GARDEN_STORAGE_KEY = 'christmas_town_manor_garden_v1';
+const MANOR_DESSERT_RECIPES = [
+  {
+    key: 'strawberry_tart',
+    name: '维多利亚草莓奶油塔',
+    emoji: '🍓',
+    costStrawberry: 2,
+    costRose: 0,
+    desc: '酥脆黄油塔壳 + 香草卡仕达奶油 + 新鲜红宝石草莓',
+    steps: ['🥣 挤满香草奶油塔底', '🍓 环绕码放鲜摘草莓', '✨ 轻刷果胶装银盘完成！']
+  },
+  {
+    key: 'rose_macaron',
+    name: '凡尔赛玫瑰马卡龙塔',
+    emoji: '🌹',
+    costStrawberry: 0,
+    costRose: 2,
+    desc: '三层法式玫瑰粉马卡龙 + 可食用玫瑰花瓣与金箔',
+    steps: ['🥣 拌匀玫瑰树莓夹心', '🌹 层层叠砌马卡龙塔', '✨ 点缀玫瑰瓣与金箔！']
+  },
+  {
+    key: 'velvet_cake',
+    name: '草莓玫瑰丝绒千层蛋糕',
+    emoji: '🎂',
+    costStrawberry: 2,
+    costRose: 2,
+    desc: '庄园招牌双味三层庆典蛋糕，配鲜草莓与盛放红玫瑰',
+    steps: ['🥣 抹匀马斯卡彭丝绒霜', '🍓 铺上草莓切片与玫瑰', '✨ 镶嵌金边盛装上桌！']
+  },
+  {
+    key: 'royal_tea_tier',
+    name: '玫瑰草莓英式下午茶架',
+    emoji: '🫖',
+    costStrawberry: 1,
+    costRose: 1,
+    desc: '黄铜三层下午茶塔，摆满草莓司康、玫瑰杯子蛋糕与骨瓷茶杯',
+    steps: ['🥣 备好司康与玫瑰酱', '🌹 摆盘三层黄铜茶架', '✨ 斟满伯爵红茶完成！']
+  },
+  {
+    key: 'rose_mousse',
+    name: '晶莹草莓玫瑰慕斯杯',
+    emoji: '🍮',
+    costStrawberry: 1,
+    costRose: 2,
+    desc: '水晶高脚杯分层玫瑰凝露与鲜奶慕斯，点缀整颗鲜草莓',
+    steps: ['🥣 注入双层玫瑰奶冻', '🍓 顶饰整颗草莓与花瓣', '✨ 撒上细糖霜装盘完成！']
+  }
+];
+function defaultGardenState() {
+  return {
+    strawberries: 2,
+    roses: 2,
+    plots: {
+      strawberry: [3, 2, 1, 0],
+      rose: [3, 2, 1, 0]
+    },
+    desserts: []
+  };
+}
+function normalizeState(raw) {
+  const def = defaultGardenState();
+  if (!raw || typeof raw !== 'object') return def;
+  const sPlots = Array.isArray(raw.plots?.strawberry) && raw.plots.strawberry.length === 4
+    ? raw.plots.strawberry.map((v) => Math.max(0, Math.min(3, Math.round(Number(v) || 0))))
+    : def.plots.strawberry;
+  const rPlots = Array.isArray(raw.plots?.rose) && raw.plots.rose.length === 4
+    ? raw.plots.rose.map((v) => Math.max(0, Math.min(3, Math.round(Number(v) || 0))))
+    : def.plots.rose;
+  const desserts = Array.isArray(raw.desserts)
+    ? raw.desserts.slice(0, 8).filter((d) => d && typeof d.recipeKey === 'string')
+    : [];
+  return {
+    strawberries: Math.max(0, Math.round(Number(raw.strawberries) ?? def.strawberries)),
+    roses: Math.max(0, Math.round(Number(raw.roses) ?? def.roses)),
+    plots: { strawberry: sPlots, rose: rPlots },
+    desserts
+  };
+}
+function loadManorGardenState() {
+  try {
+    const raw = localStorage.getItem(GARDEN_STORAGE_KEY);
+    if (raw) return normalizeState(JSON.parse(raw));
+  } catch (_) {}
+  return defaultGardenState();
+}
+function saveManorGardenState(st) {
+  const norm = normalizeState(st);
+  try {
+    localStorage.setItem(GARDEN_STORAGE_KEY, JSON.stringify(norm));
+  } catch (_) {}
+  return norm;
+}
+function addHarvest(side, amount = 2) {
+  const st = loadManorGardenState();
+  if (side === 'strawberry') st.strawberries += amount;
+  else st.roses += amount;
+  return saveManorGardenState(st);
+}
+function spendForDessert(recipeKey) {
+  const recipe = MANOR_DESSERT_RECIPES.find((r) => r.key === recipeKey);
+  if (!recipe) return { ok: false, reason: '未知食谱', state: loadManorGardenState() };
+  const st = loadManorGardenState();
+  if (st.strawberries < recipe.costStrawberry || st.roses < recipe.costRose) {
+    return {
+      ok: false,
+      reason: `食材不足！需要 🍓×${recipe.costStrawberry}、🌹×${recipe.costRose}，快去庄园花圃采摘吧～`,
+      state: st
+    };
+  }
+  st.strawberries -= recipe.costStrawberry;
+  st.roses -= recipe.costRose;
+  const slotIdx = st.desserts.length % 8;
+  const item = { id: `ds_${Date.now()}_${slotIdx}`, recipeKey, slotIdx };
+  if (st.desserts.length >= 8) st.desserts.shift();
+  st.desserts.push(item);
+  const saved = saveManorGardenState(st);
+  return { ok: true, recipe, item, state: saved };
+}
+function clearManorDesserts() {
+  const st = loadManorGardenState();
+  st.desserts = [];
+  return saveManorGardenState(st);
+}
+  return { loadManorGardenState, saveManorGardenState, addHarvest, spendForDessert, clearManorDesserts, MANOR_DESSERT_RECIPES };
+})();
 const __mod_11 = (() => {
 const { tagEditable, tagInteractive } = __mod_3;
 const {
@@ -7669,6 +7795,10 @@ const {
   createRealFlowerCluster,
   createRoundedBoxGeo
 } = __mod_5;
+const {
+  loadManorGardenState,
+  saveManorGardenState
+} = __mod_12;
 /**
  * Grand French Baroque Château & Classical 3-Tier Fountain Manor (`巴洛克皇家喷泉庄园`)
  *  - Tactile 512x512 PBR materials (`fluted_marble`, `ashlar_stone`, `cobblestone`, `slate_shingle`, `standing_seam_zinc`)
@@ -7784,6 +7914,105 @@ function createBaroqueManor(haloTexture) {
   });
   const hedgeDarkMat = new THREE.MeshStandardMaterial({ color: 0x24522e, roughness: 0.86 });
   const hedgeLightMat = new THREE.MeshStandardMaterial({ color: 0x357041, roughness: 0.84 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x523422, roughness: 0.94 });
+  const berryRedMat = new THREE.MeshStandardMaterial({ color: 0xd91c34, emissive: 0x3e050c, emissiveIntensity: 0.28, roughness: 0.28 });
+  const whitePetalMat = new THREE.MeshStandardMaterial({ color: 0xfff8f2, roughness: 0.62 });
+  const budRoseMat = new THREE.MeshStandardMaterial({ color: 0xe64a6c, roughness: 0.45 });
+  const harvestGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0.88 });
+  const gardenPlots = [];
+  let gardenState = loadManorGardenState();
+  function buildPlotStageVisual(side, stage) {
+    const g = new THREE.Group();
+    if (stage === 0) {
+      const mound = new THREE.Mesh(createRoundedBoxGeo(1.05, 0.08, 1.24, 0.03, 1), soilMat);
+      mound.position.y = 0.02;
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.30, 6), goldTrimMat);
+      stake.position.set(0, 0.14, 0);
+      g.add(mound, stake);
+      return { g, sparkle: null };
+    }
+    const coords = [[-0.32, -0.36], [0.32, -0.36], [-0.32, 0.36], [0.32, 0.36]];
+    if (stage === 1) {
+      coords.forEach(([sx, sz]) => {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.18, 6), hedgeLightMat);
+        stem.position.set(sx, 0.10, sz);
+        const leaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), hedgeLightMat);
+        leaf1.scale.set(1.4, 0.35, 0.8);
+        leaf1.position.set(sx + 0.08, 0.18, sz);
+        const leaf2 = leaf1.clone();
+        leaf2.position.set(sx - 0.08, 0.18, sz);
+        g.add(stem, leaf1, leaf2);
+      });
+      return { g, sparkle: null };
+    }
+    if (stage === 2) {
+      coords.forEach(([sx, sz]) => {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 1), hedgeDarkMat);
+        bush.scale.set(1.05, 0.72, 1.05);
+        bush.position.set(sx, 0.15, sz);
+        const bud = new THREE.Mesh(new THREE.SphereGeometry(side === 'strawberry' ? 0.065 : 0.08, 8, 6), side === 'strawberry' ? whitePetalMat : budRoseMat);
+        bud.position.set(sx, 0.31, sz);
+        g.add(bush, bud);
+      });
+      return { g, sparkle: null };
+    }
+    if (side === 'strawberry') {
+      coords.forEach(([sx, sz], bi) => {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 1), hedgeDarkMat);
+        bush.scale.set(1.12, 0.75, 1.12);
+        bush.position.set(sx, 0.18, sz);
+        g.add(bush);
+        for (let k = 0; k < 3; k++) {
+          const ang = (k / 3) * Math.PI * 2 + bi * 0.7;
+          const bx = sx + Math.cos(ang) * 0.19;
+          const bz = sz + Math.sin(ang) * 0.19;
+          const berry = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.18, 9), berryRedMat);
+          berry.rotation.x = Math.PI;
+          berry.position.set(bx, 0.24, bz);
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.04, 0.04, 6), hedgeLightMat);
+          cap.position.set(bx, 0.33, bz);
+          g.add(berry, cap);
+        }
+      });
+    } else {
+      const roseSpray = createRealFlowerCluster({
+        petalColor: 0xd92646,
+        leafColor: 0x2e6438,
+        blossoms: 10,
+        spread: 0.62,
+        scale: 1.02
+      });
+      roseSpray.position.y = 0.06;
+      const roseBlush = createRealFlowerCluster({
+        petalColor: 0xf6a4b8,
+        leafColor: 0x357041,
+        blossoms: 6,
+        spread: 0.45,
+        scale: 0.90
+      });
+      roseBlush.position.y = 0.14;
+      g.add(roseSpray, roseBlush);
+    }
+    const sparkle = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), harvestGlowMat);
+    sparkle.position.y = 0.68;
+    g.add(sparkle);
+    return { g, sparkle };
+  }
+  function renderSinglePlot(pObj) {
+    const stage = gardenState.plots[pObj.side][pObj.plotIdx];
+    while (pObj.visualHolder.children.length > 0) pObj.visualHolder.remove(pObj.visualHolder.children[0]);
+    const built = buildPlotStageVisual(pObj.side, stage);
+    pObj.visualHolder.add(built.g);
+    pObj.sparkle = built.sparkle;
+    const cropLabel = pObj.side === 'strawberry' ? '🍓 草莓园' : '🌹 玫瑰园';
+    const actHint = ['点此播种', '点此浇水', '催熟中/点此开花', '✨ 已成熟！点击采摘'][stage];
+    tagInteractive(pObj.plotHolder, {
+      type: 'manorGardenPlot',
+      side: pObj.side,
+      plotIdx: pObj.plotIdx,
+      label: `${cropLabel} #${pObj.plotIdx + 1}（${actHint}）`
+    });
+  }
   const balusterPts = [
     new THREE.Vector2(0.08, 0.0),
     new THREE.Vector2(0.075, 0.08),
@@ -7953,25 +8182,34 @@ function createBaroqueManor(haloTexture) {
       orb.position.set(gx + dx, 1.18, 5.4 + dz);
       group.add(pBase, pCap, orb);
     });
-    const petalSet = sideIdx === 0
-      ? [0xd9324c, 0xf7a8bc, 0xfff3d6, 0xf08ea8]
-      : [0xffd978, 0xd9324c, 0xfff4dc, 0xf5a9bc];
+    const sideKey = sideIdx === 0 ? 'strawberry' : 'rose';
     [[-1.08, -1.25], [1.08, -1.25], [-1.08, 1.25], [1.08, 1.25]].forEach(([qx, qz], qi) => {
       const hedgePad = new THREE.Mesh(createRoundedBoxGeo(1.62, 0.24, 1.88, 0.08, 1), hedgeDarkMat);
       hedgePad.position.set(gx + qx, 0.68, 5.4 + qz);
-      const trimEdge = new THREE.Mesh(createRoundedBoxGeo(1.42, 0.28, 1.66, 0.06, 1), hedgeLightMat);
-      trimEdge.position.set(gx + qx, 0.72, 5.4 + qz);
-      const spray = createRealFlowerCluster({
-        petalColor: petalSet[qi],
-        leafColor: 0x356c3a,
-        blossoms: 9,
-        spread: 0.62,
-        scale: 0.92
-      });
-      spray.position.set(gx + qx, 0.85, 5.4 + qz);
+      const soilBed = new THREE.Mesh(createRoundedBoxGeo(1.36, 0.26, 1.58, 0.06, 1), soilMat);
+      soilBed.position.set(gx + qx, 0.72, 5.4 + qz);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), gardenBulbMat);
       bulb.position.set(gx + qx * 1.45, 0.86, 5.4 + qz * 1.42);
-      group.add(hedgePad, trimEdge, spray, bulb);
+      group.add(hedgePad, soilBed, bulb);
+      const plotHolder = new THREE.Group();
+      plotHolder.position.set(gx + qx, 0.86, 5.4 + qz);
+      const hitPad = new THREE.Mesh(
+        new THREE.BoxGeometry(1.52, 0.65, 1.78),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitPad.position.y = 0.26;
+      plotHolder.add(hitPad);
+      const visualHolder = new THREE.Group();
+      plotHolder.add(visualHolder);
+      group.add(plotHolder);
+      gardenPlots.push({
+        side: sideKey,
+        plotIdx: qi,
+        plotHolder,
+        visualHolder,
+        sparkle: null,
+        waterTimer: 0
+      });
     });
     const medRing = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.98, 0.22, 8), marbleMat);
     medRing.position.set(gx, 0.68, 5.4);
@@ -8403,9 +8641,104 @@ function createBaroqueManor(haloTexture) {
     label: '🏰 英式贵族庄园（双击进入两层老壁炉大厅与大楼梯！）',
     message: '🏰 巴洛克贵族庄园：【双击】推开庄园大门，步入两层英式老壁炉客厅，并沿红毯大楼梯走上二楼摄政套房！'
   });
+  gardenPlots.forEach(renderSinglePlot);
+  function saveAndSyncPlots() {
+    gardenState = saveManorGardenState(gardenState);
+    gardenPlots.forEach(renderSinglePlot);
+  }
+  function interactPlot(side, plotIdx) {
+    gardenState = loadManorGardenState();
+    const arr = gardenState.plots[side];
+    if (!arr || plotIdx < 0 || plotIdx >= arr.length) return { msg: '' };
+    const crop = side === 'strawberry' ? '草莓' : '玫瑰';
+    const ico = side === 'strawberry' ? '🍓' : '🌹';
+    const st = arr[plotIdx];
+    const pObj = gardenPlots.find((p) => p.side === side && p.plotIdx === plotIdx);
+    let msg = '';
+    if (st === 0) {
+      arr[plotIdx] = 1;
+      msg = `🌱 已在${crop}园种下嫩苗！（再点浇水催长）`;
+    } else if (st === 1) {
+      arr[plotIdx] = 2;
+      if (pObj) pObj.waterTimer = 5.0;
+      msg = `💧 已为${crop}浇水，长出花苞啦！（5秒后自动成熟，再点可立即催熟）`;
+    } else if (st === 2) {
+      arr[plotIdx] = 3;
+      if (pObj) pObj.waterTimer = 0;
+      msg = `✨ ${ico} ${crop}已经熟透啦！点击即可收获！`;
+    } else {
+      arr[plotIdx] = 1;
+      if (side === 'strawberry') gardenState.strawberries += 2;
+      else gardenState.roses += 2;
+      msg = `🧺 采摘成功！获得 ${ico} ${crop} ×2（现有 🍓${gardenState.strawberries} · 🌹${gardenState.roses}），快进庄园一楼做甜点吧！`;
+    }
+    saveAndSyncPlots();
+    return { msg, state: gardenState };
+  }
+  function plantAll() {
+    gardenState = loadManorGardenState();
+    let cnt = 0;
+    ['strawberry', 'rose'].forEach((s) => {
+      for (let i = 0; i < 4; i++) {
+        if (gardenState.plots[s][i] === 0) { gardenState.plots[s][i] = 1; cnt++; }
+      }
+    });
+    saveAndSyncPlots();
+    return { count: cnt, state: gardenState };
+  }
+  function waterAll() {
+    gardenState = loadManorGardenState();
+    let cnt = 0;
+    gardenPlots.forEach((p) => {
+      const cur = gardenState.plots[p.side][p.plotIdx];
+      if (cur === 1) {
+        gardenState.plots[p.side][p.plotIdx] = 2;
+        p.waterTimer = 5.0;
+        cnt++;
+      } else if (cur === 2) {
+        gardenState.plots[p.side][p.plotIdx] = 3;
+        p.waterTimer = 0;
+        cnt++;
+      }
+    });
+    saveAndSyncPlots();
+    return { count: cnt, state: gardenState };
+  }
+  function harvestAll() {
+    gardenState = loadManorGardenState();
+    let sGot = 0, rGot = 0;
+    ['strawberry', 'rose'].forEach((s) => {
+      for (let i = 0; i < 4; i++) {
+        if (gardenState.plots[s][i] === 3) {
+          gardenState.plots[s][i] = 1;
+          if (s === 'strawberry') { gardenState.strawberries += 2; sGot += 2; }
+          else { gardenState.roses += 2; rGot += 2; }
+        }
+      }
+    });
+    saveAndSyncPlots();
+    return { sGot, rGot, state: gardenState };
+  }
   function update(dt, elapsed) {
     const t = elapsed || 0;
     poolUniforms.uTime.value = t;
+    let ripenedAny = false;
+    for (let i = 0; i < gardenPlots.length; i++) {
+      const p = gardenPlots[i];
+      if (p.sparkle) {
+        p.sparkle.position.y = 0.68 + Math.sin(t * 3.6 + i) * 0.08;
+        p.sparkle.rotation.y = t * 2.2 + i;
+      }
+      if (p.waterTimer > 0 && gardenState.plots[p.side][p.plotIdx] === 2) {
+        p.waterTimer -= dt || 0.016;
+        if (p.waterTimer <= 0) {
+          gardenState.plots[p.side][p.plotIdx] = 3;
+          p.waterTimer = 0;
+          ripenedAny = true;
+        }
+      }
+    }
+    if (ripenedAny) saveAndSyncPlots();
     for (let i = 0; i < animatedArcs.length; i++) {
       const a = animatedArcs[i];
       const pulse = 0.985 + Math.sin(t * 7.2 + a.phase) * 0.018;
@@ -8450,11 +8783,24 @@ function createBaroqueManor(haloTexture) {
     }
     dropGeo.attributes.position.needsUpdate = true;
   }
-  return { group, update };
+  return {
+    group,
+    update,
+    interactPlot,
+    plantAll,
+    waterAll,
+    harvestAll,
+    syncPlotsFromStorage: () => {
+      gardenState = loadManorGardenState();
+      gardenPlots.forEach(renderSinglePlot);
+      return gardenState;
+    },
+    getGardenState: () => loadManorGardenState()
+  };
 }
   return { createBaroqueManor };
 })();
-const __mod_12 = (() => {
+const __mod_13 = (() => {
 const { tagInteractive } = __mod_3;
 const STORAGE_KEY = 'christmas_town_custom_coaster_v2';
 function buildRefinedRider(kind, accentHex) {
@@ -9743,7 +10089,7 @@ const { createSeasideWorld } = __mod_8;
 const { createTownAirship } = __mod_9;
 const { createGothicInfinityCathedral } = __mod_10;
 const { createBaroqueManor } = __mod_11;
-const { createChristmasRollerCoaster } = __mod_12;
+const { createChristmasRollerCoaster } = __mod_13;
 function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
   const skyTex = createStarrySkyTexture();
@@ -11616,7 +11962,7 @@ function createTownDecor(haloTexture, snowTexture) {
 }
   return { createTownDecor };
 })();
-const __mod_13 = (() => {
+const __mod_14 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -12199,7 +12545,7 @@ function createGingerbreadHouse(haloTexture) {
 }
   return { createGingerbreadHouse };
 })();
-const __mod_15 = (() => {
+const __mod_16 = (() => {
 const { createFairyPineTree, tagInteractive } = __mod_3;
 const { createTweedFabricTexture } = __mod_1;
 const CAROL_CHARACTER_PROFILES = {
@@ -13107,7 +13453,7 @@ function createCarolCastAndPlay({
 }
   return { createCarolCastAndPlay, CAROL_CHARACTER_PROFILES, CAROL_ACT_NARRATIONS };
 })();
-const __mod_16 = (() => {
+const __mod_17 = (() => {
 const { createCandyStripeTexture } = __mod_1;
 const { createFairyPineTree } = __mod_3;
 /**
@@ -13404,7 +13750,7 @@ function createChristmasExpressTrain(scale = 0.56) {
 }
   return { createChristmasExpressTrain };
 })();
-const __mod_14 = (() => {
+const __mod_15 = (() => {
 const {
   createCandyStripeTexture,
   createGingerbreadTexture,
@@ -13419,8 +13765,8 @@ const {
   tagEditable,
   tagInteractive
 } = __mod_3;
-const { createCarolCastAndPlay } = __mod_15;
-const { createChristmasExpressTrain } = __mod_16;
+const { createCarolCastAndPlay } = __mod_16;
+const { createChristmasExpressTrain } = __mod_17;
 function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
   const { onWindBellChime = null } = opts;
   const group = new THREE.Group();
@@ -14589,9 +14935,9 @@ function createChristmasTreeAndGifts(haloTexture, snowTexture, opts = {}) {
 }
   return { createChristmasTreeAndGifts };
 })();
-const __mod_17 = (() => {
+const __mod_18 = (() => {
 const { tagEditable, tagInteractive } = __mod_3;
-const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_15;
+const { CAROL_CHARACTER_PROFILES, createCarolCastAndPlay } = __mod_16;
 function createChristmasCarolCorner(haloTexture) {
   const group = new THREE.Group();
   tagEditable(group, '📖 圣诞颂歌舞台');
@@ -14671,7 +15017,7 @@ function createChristmasCarolCorner(haloTexture) {
 }
   return { createChristmasCarolCorner };
 })();
-const __mod_19 = (() => {
+const __mod_20 = (() => {
 const { createLuxuryChristmasStar, tagInteractive } = __mod_3;
 const PHOTO_FRAME_SHAPES = [
   { id: 'polaroid', label: '📷 拍立得相框' },
@@ -15950,7 +16296,7 @@ function createParticlePhotoTreeWorld(snowTexture) {
 }
   return { createParticlePhotoTreeWorld, PHOTO_FRAME_SHAPES };
 })();
-const __mod_20 = (() => {
+const __mod_21 = (() => {
 const { tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -17401,7 +17747,7 @@ function createPlushChristmasRug(radius = 1.04) {
 }
   return { createStripedValanceWall, createCarvedMandalaSideTable, createVintageStripedDomeLamp, createFrenchWhiteFireplace, createFrenchOrnateCeiling, createWChevronWoodMaterial, createPlushChristmasRug };
 })();
-const __mod_18 = (() => {
+const __mod_19 = (() => {
 const {
   createDefaultStoryPhotos,
   createGingerbreadTexture,
@@ -17412,7 +17758,7 @@ const {
 } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
 const { createArchPBRMaterial, createRoundedBoxGeo } = __mod_5;
-const { createParticlePhotoTreeWorld } = __mod_19;
+const { createParticlePhotoTreeWorld } = __mod_20;
 const { createVintageCarousel } = __mod_6;
 const {
   createCarvedMandalaSideTable,
@@ -17422,7 +17768,7 @@ const {
   createStripedValanceWall,
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
-} = __mod_20;
+} = __mod_21;
 function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
   cabinGroup.position.set(-6.8, 0, -2.0);
@@ -18193,7 +18539,7 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 }
   return { createCozyCabinAndPhotoWorld };
 })();
-const __mod_22 = (() => {
+const __mod_23 = (() => {
 const { createGingerbreadPerson, tagInteractive } = __mod_3;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -18793,9 +19139,9 @@ function createGabriadzeClockTower(haloTexture) {
 }
   return { createBoyPuppet, createGirlPuppet, createGabriadzeClockTower };
 })();
-const __mod_23 = (() => {
+const __mod_24 = (() => {
 const { mergeStaticMeshes, tagInteractive } = __mod_3;
-const { createBoyPuppet, createGirlPuppet } = __mod_22;
+const { createBoyPuppet, createGirlPuppet } = __mod_23;
 const { createArchPBRMaterial } = __mod_5;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -19426,7 +19772,7 @@ function createGothicChurchTower(haloTexture) {
 }
   return { createGothicChurchTower };
 })();
-const __mod_24 = (() => {
+const __mod_25 = (() => {
 const { tagInteractive } = __mod_3;
 const {
   addFoundationPlinth,
@@ -20870,11 +21216,11 @@ function createAFrameGlassChalet(haloTexture) {
 }
   return { createSemperoperDresden, createGrandBudapestHotel, createParisianBoulangerie, createChristmasCinema, createFlowerTruckCafe, createLibrairieDesReves, createMadamMalkins, createEeylopsOwlEmporium, createMagicalMenagerie, createGlassDomeGardenPavilion, createFrenchPergolaTerrace, createMinModGlasshouseCafe, createSnowdropGothicCottage, createMagicCoffeeShop, createAutumnPorchHouse, createBlueRoofFrenchChateau, createAFrameGlassChalet };
 })();
-const __mod_21 = (() => {
+const __mod_22 = (() => {
 const { createCandyStripeTexture, createSparklingSnowTexture } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
-const { createGabriadzeClockTower } = __mod_22;
-const { createGothicChurchTower } = __mod_23;
+const { createGabriadzeClockTower } = __mod_23;
+const { createGothicChurchTower } = __mod_24;
 const {
   createAFrameGlassChalet,
   createAutumnPorchHouse,
@@ -20892,7 +21238,7 @@ const {
   createMinModGlasshouseCafe,
   createParisianBoulangerie,
   createSnowdropGothicCottage
-} = __mod_24;
+} = __mod_25;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -21455,7 +21801,7 @@ function createEuropeanStreetArc(haloTexture) {
 }
   return { createEuropeanStreetArc };
 })();
-const __mod_25 = (() => {
+const __mod_26 = (() => {
 /**
  * Interactive 3D Free Builder / Decoration Mode Controller:
  *  - Select any tagged `userData.editable` building, tree, plant, lamp, or indoor furniture
@@ -22485,7 +22831,7 @@ function createSceneBuilder({
 }
   return { createSceneBuilder };
 })();
-const __mod_26 = (() => {
+const __mod_27 = (() => {
 /**
  * High-Performance Interactive 3D Snow Mountain & Terrain Sculpting + Digging/Tunneling Engine:
  *  - Independent tool toggles: click any active tool (增高 / 凹陷 / 挖洞) again to pause sculpting
@@ -23133,7 +23479,7 @@ function createTerrainSculptor({
 }
   return { createTerrainSculptor };
 })();
-const __mod_27 = (() => {
+const __mod_28 = (() => {
 /**
  * Interactive Custom Roller-Coaster Track & Station Builder (`🎢 自定义过山车工坊`)
  *  - Chain-placement mode (`place_track`): click to drop a support pillar & track node,
@@ -23777,7 +24123,7 @@ function createCoasterBuilder({
 }
   return { createCoasterBuilder };
 })();
-const __mod_29 = (() => {
+const __mod_30 = (() => {
 const {
   createOrganicLatheBody,
   createPlushFurMaterial,
@@ -25788,14 +26134,14 @@ function animateAvatarPose(avatar, state, dt, elapsed) {
 }
   return { buildFlightPropMesh, createPlayableAvatar, animateAvatarPose, AVATAR_CATALOG, FLIGHT_PROPS };
 })();
-const __mod_28 = (() => {
+const __mod_29 = (() => {
 const {
   AVATAR_CATALOG,
   FLIGHT_PROPS,
   animateAvatarPose,
   buildFlightPropMesh,
   createPlayableAvatar
-} = __mod_29;
+} = __mod_30;
 const TP_SETTINGS_KEY = 'fairy_christmas_town_tp_ui_v2';
 const TP_AVATAR_KEY = 'fairy_christmas_town_tp_avatar_v2';
 const DEFAULT_UI_CONFIG = {
@@ -26743,7 +27089,7 @@ function createThirdPersonController({
 }
   return { createThirdPersonController };
 })();
-const __mod_30 = (() => {
+const __mod_31 = (() => {
 /**
  * Interactive "Christmas Town Silhouette Umbrella" Art Overlay
  * - Triggered by double-clicking the Giant Central Christmas Tree in the Town.
@@ -27693,7 +28039,7 @@ function createUmbrellaSnowOverlay({ onPlayChime, onPlaySantaSleigh, onShowToast
 }
   return { createUmbrellaSnowOverlay };
 })();
-const __mod_31 = (() => {
+const __mod_32 = (() => {
 const { createFairyPineTree } = __mod_3;
 const { createRoundedBoxGeo } = __mod_5;
 /**
@@ -28429,7 +28775,7 @@ function createSkiJumpGame({ haloTexture, snowflakeTexture, getPlayerName, onPla
 }
   return { createSkiJumpGame };
 })();
-const __mod_32 = (() => {
+const __mod_33 = (() => {
 const { createRoundedBoxGeo, createTaperedCurveGeo } = __mod_5;
 /**
  * Redesigned 3D Fantasy Abyssal Underwater Sanctuary (`奇幻深海世界 · Abyssal Sanctuary`)
@@ -29318,7 +29664,7 @@ function createUnderwaterWorld({ haloTexture, onPlayChime, onShowToast } = {}) {
 }
   return { createUnderwaterWorld };
 })();
-const __mod_33 = (() => {
+const __mod_34 = (() => {
 /**
  * Typewriter Night-Town Overlay (`打字机敲出圣诞夜城`)
  * Triggered by long-pressing the Giant Christmas Tree Top Star in the Town Plaza.
@@ -29631,7 +29977,7 @@ function createTypewriterTownOverlay({ onPlayKeyClick, onPlayChime, onShowToast 
 }
   return { createTypewriterTownOverlay };
 })();
-const __mod_34 = (() => {
+const __mod_35 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 /**
  * 3D "NICE CREAM" Blue-Christmas Gelato Café + Papa's Freezeria Mini-Game
@@ -30385,7 +30731,7 @@ function createNiceCreamShop({ haloTexture, onPlayChime, onShowToast } = {}) {
 }
   return { createNiceCreamShop };
 })();
-const __mod_35 = (() => {
+const __mod_36 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 /**
  * Parisian Boulangerie & Espresso Bar 3D Simulator ("Kebab Chefs! Bakery DLC" Inspired)
@@ -31736,7 +32082,7 @@ function createParisianBakery({ onPlayChime, onShowToast } = {}) {
 }
   return { createParisianBakery };
 })();
-const __mod_36 = (() => {
+const __mod_37 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 const { tagInteractive } = __mod_3;
 /**
@@ -32582,9 +32928,15 @@ function createAFrameCabinInterior({ clientToNdc, onPlayChime, onShowToast } = {
 }
   return { createAFrameCabinInterior };
 })();
-const __mod_37 = (() => {
+const __mod_38 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 const { tagInteractive } = __mod_3;
+const {
+  MANOR_DESSERT_RECIPES,
+  loadManorGardenState,
+  spendForDessert,
+  clearManorDesserts
+} = __mod_12;
 /**
  * Two-Story British Aristocratic Manor Interior ("英式贵族老壁炉庄园")
  * Inspired by https://xhslink.com/o/1obyCvDT9vX (Emma 2020 / Wilton House & Robert Adam Halls)
@@ -32829,7 +33181,7 @@ function createDraughtScreenTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
+function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onGoToGarden } = {}) {
   const overlay = document.getElementById('manor-overlay');
   if (!overlay) {
     return {
@@ -32845,6 +33197,17 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
   const btnWalkStairs = document.getElementById('btn-mn-walk-stairs');
   const btnLights = document.getElementById('btn-mn-lights');
   const btnClose = document.getElementById('btn-mn-close');
+  const btnPatisserie = document.getElementById('btn-mn-patisserie');
+  const dessertPanel = document.getElementById('mn-dessert-panel');
+  const btnDessertClose = document.getElementById('btn-mn-ds-close');
+  const btnDsClear = document.getElementById('btn-mn-ds-clear');
+  const btnDsGarden = document.getElementById('btn-mn-ds-garden');
+  const dsInvEl = document.getElementById('mn-ds-inventory');
+  const dsRecipeList = document.getElementById('mn-ds-recipes');
+  const dsCraftArea = document.getElementById('mn-ds-craft');
+  const dsCraftTitle = document.getElementById('mn-ds-craft-title');
+  const dsCraftBar = document.getElementById('mn-ds-craft-bar');
+  const btnDsCraftStep = document.getElementById('btn-mn-ds-step');
   const mnScene = new THREE.Scene();
   mnScene.background = new THREE.Color(0x140d0a);
   mnScene.fog = new THREE.FogExp2(0x1a110c, 0.015);
@@ -33054,9 +33417,126 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
   }
   tagInteractive(banquetGroup, {
     type: 'manorBanquet',
-    message: '🕯️ 烛火映照的家族长餐桌上摆满银质烛台与三层摄政糖霜点心！'
+    message: '🍰 已来到一楼甜点长桌！用刚从花圃采摘的草莓与玫瑰亲手制作皇家甜点吧～'
   });
   mnScene.add(banquetGroup);
+  const dessertHolder = new THREE.Group();
+  banquetGroup.add(dessertHolder);
+  const DESSERT_SLOTS = [
+    [-0.50, -1.12], [0.50, -1.12],
+    [-0.50, -0.38], [0.50, -0.38],
+    [-0.50,  0.38], [0.50,  0.38],
+    [-0.50,  1.12], [0.50,  1.12]
+  ];
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 0.22, metalness: 0.35 });
+  const pastryMat = new THREE.MeshStandardMaterial({ color: 0xd9a058, roughness: 0.72 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 0.55 });
+  const berryMat = new THREE.MeshStandardMaterial({ color: 0xd81b35, emissive: 0x3b050c, emissiveIntensity: 0.22, roughness: 0.26 });
+  const rosePinkMat = new THREE.MeshStandardMaterial({ color: 0xf48fb1, roughness: 0.48 });
+  const roseDeepMat = new THREE.MeshStandardMaterial({ color: 0xc82348, roughness: 0.44 });
+  const mintLeafMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.72 });
+  function build3DDessertMesh(recipeKey) {
+    const g = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.028, 18), plateMat);
+    plate.position.y = 0.014;
+    const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 6, 18), brassMat);
+    plateRim.rotation.x = Math.PI / 2;
+    plateRim.position.y = 0.028;
+    g.add(plate, plateRim);
+    if (recipeKey === 'strawberry_tart') {
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.075, 16), pastryMat);
+      shell.position.y = 0.065;
+      const filling = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.04, 16), creamMat);
+      filling.position.y = 0.105;
+      g.add(shell, filling);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const b = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 8), berryMat);
+        b.rotation.x = Math.PI;
+        b.position.set(Math.cos(a) * 0.085, 0.155, Math.sin(a) * 0.085);
+        g.add(b);
+      }
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), mintLeafMat);
+      leaf.scale.set(1.4, 0.35, 0.8);
+      leaf.position.set(0, 0.18, 0);
+      g.add(leaf);
+    } else if (recipeKey === 'rose_macaron') {
+      [
+        { y: 0.06, r: 0.14, n: 6, mat: rosePinkMat },
+        { y: 0.13, r: 0.09, n: 4, mat: roseDeepMat },
+        { y: 0.20, r: 0.0, n: 1, mat: rosePinkMat }
+      ].forEach((tier) => {
+        for (let i = 0; i < tier.n; i++) {
+          const a = (i / Math.max(1, tier.n)) * Math.PI * 2;
+          const mac = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.055, 12), tier.mat);
+          mac.position.set(Math.cos(a) * tier.r, tier.y, Math.sin(a) * tier.r);
+          const cream = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.015, 12), creamMat);
+          cream.position.copy(mac.position);
+          g.add(mac, cream);
+        }
+      });
+    } else if (recipeKey === 'velvet_cake') {
+      const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.07, 18), roseDeepMat);
+      l1.position.y = 0.065;
+      const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.06, 18), creamMat);
+      l2.position.y = 0.125;
+      const l3 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.065, 18), roseDeepMat);
+      l3.position.y = 0.185;
+      const topCream = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.028, 18), creamMat);
+      topCream.position.y = 0.228;
+      const centerBerry = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.095, 8), berryMat);
+      centerBerry.rotation.x = Math.PI;
+      centerBerry.position.y = 0.285;
+      const roseBud = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), rosePinkMat);
+      roseBud.position.set(0.068, 0.26, 0.02);
+      g.add(l1, l2, l3, topCream, centerBerry, roseBud);
+    } else if (recipeKey === 'royal_tea_tier') {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.36, 8), brassMat);
+      pole.position.y = 0.20;
+      g.add(pole);
+      [
+        { y: 0.10, r: 0.16 },
+        { y: 0.22, r: 0.12 },
+        { y: 0.33, r: 0.08 }
+      ].forEach((tr, ti) => {
+        const tray = new THREE.Mesh(new THREE.CylinderGeometry(tr.r, tr.r * 0.9, 0.016, 16), plateMat);
+        tray.position.y = tr.y;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(tr.r, 0.008, 6, 16), brassMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = tr.y + 0.008;
+        g.add(tray, rim);
+        const treat = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), ti % 2 === 0 ? rosePinkMat : berryMat);
+        treat.position.set(tr.r * 0.48, tr.y + 0.036, 0);
+        g.add(treat);
+      });
+    } else {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.018, 14), plateMat);
+      foot.position.y = 0.036;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8), plateMat);
+      stem.position.y = 0.10;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.055, 0.14, 16), rosePinkMat);
+      cup.position.y = 0.22;
+      const foam = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 8), creamMat);
+      foam.scale.y = 0.55;
+      foam.position.y = 0.29;
+      const berry = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.085, 8), berryMat);
+      berry.rotation.x = Math.PI;
+      berry.position.set(0, 0.36, 0);
+      g.add(foot, stem, cup, foam, berry);
+    }
+    return g;
+  }
+  function syncBanquetDesserts() {
+    while (dessertHolder.children.length > 0) dessertHolder.remove(dessertHolder.children[0]);
+    const st = loadManorGardenState();
+    st.desserts.forEach((d, idx) => {
+      const slot = DESSERT_SLOTS[idx % DESSERT_SLOTS.length];
+      const mesh = build3DDessertMesh(d.recipeKey);
+      mesh.position.set(slot[0], 0.785, slot[1]);
+      dessertHolder.add(mesh);
+    });
+  }
+  syncBanquetDesserts();
   const stairGroup = new THREE.Group();
   mnScene.add(stairGroup);
   for (let i = 0; i < 10; i++) {
@@ -33251,9 +33731,67 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
   ]);
   const VIEW_POSES = {
     hall: { pos: new THREE.Vector3(-0.6, 1.92, 4.25), yaw: 0.0, pitch: 0.04 },
+    patisserie: { pos: new THREE.Vector3(-1.35, 1.88, 0.45), yaw: 1.166, pitch: -0.336 },
     upper: { pos: new THREE.Vector3(2.05, 5.98, -3.65), yaw: 0.92, pitch: -0.10 },
     overview: { pos: new THREE.Vector3(-1.4, 5.35, 6.25), yaw: -0.16, pitch: -0.22 }
   };
+  let patisserieOpen = false;
+  let activeRecipeKey = null;
+  let craftStepIdx = 0;
+  function renderDessertPanel() {
+    if (!dessertPanel) return;
+    const st = loadManorGardenState();
+    if (dsInvEl) {
+      dsInvEl.textContent = `🧺 花圃篮子：🍓 草莓 ×${st.strawberries}  ·  🌹 玫瑰 ×${st.roses}  ·  桌上甜点 ${st.desserts.length}/8`;
+    }
+    if (dsRecipeList) {
+      dsRecipeList.innerHTML = '';
+      MANOR_DESSERT_RECIPES.forEach((rec) => {
+        const canCraft = st.strawberries >= rec.costStrawberry && st.roses >= rec.costRose;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `mn-ds-recipe${activeRecipeKey === rec.key ? ' active' : ''}${canCraft ? '' : ' locked'}`;
+        const costs = [];
+        if (rec.costStrawberry > 0) costs.push(`🍓×${rec.costStrawberry}`);
+        if (rec.costRose > 0) costs.push(`🌹×${rec.costRose}`);
+        btn.innerHTML = `
+          <div class="mn-ds-r-top"><span>${rec.emoji} ${rec.name}</span><span class="mn-ds-cost">${costs.join(' ')}</span></div>
+          <div class="mn-ds-r-desc">${rec.desc}</div>
+        `;
+        btn.addEventListener('click', () => {
+          if (!canCraft) {
+            onShowToast?.(`食材不够啦！${rec.name}需要 ${costs.join('、')}，点「🌱 回花圃采摘」种一下吧～`, 3200);
+            return;
+          }
+          activeRecipeKey = rec.key;
+          craftStepIdx = 0;
+          renderDessertPanel();
+        });
+        dsRecipeList.appendChild(btn);
+      });
+    }
+    if (dsCraftArea) {
+      const rec = MANOR_DESSERT_RECIPES.find((r) => r.key === activeRecipeKey);
+      if (rec) {
+        dsCraftArea.hidden = false;
+        if (dsCraftTitle) dsCraftTitle.textContent = `制作中：${rec.emoji} ${rec.name}`;
+        if (dsCraftBar) dsCraftBar.style.width = `${Math.round((craftStepIdx / 3) * 100)}%`;
+        if (btnDsCraftStep) btnDsCraftStep.textContent = rec.steps[Math.min(2, craftStepIdx)];
+      } else {
+        dsCraftArea.hidden = true;
+      }
+    }
+  }
+  function setPatisserieOpen(flag) {
+    patisserieOpen = Boolean(flag);
+    if (dessertPanel) dessertPanel.hidden = !patisserieOpen;
+    if (btnPatisserie) btnPatisserie.classList.toggle('active', patisserieOpen);
+    if (patisserieOpen) {
+      setPreset('patisserie');
+      syncBanquetDesserts();
+      renderDessertPanel();
+    }
+  }
   let openFlag = false;
   let activeView = 'hall'; // 'hall' | 'upper' | 'overview'
   let curFloor = 1;
@@ -33309,20 +33847,34 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
       btnLights.textContent = candleDinnerMode ? '🕯️ 烛火晚宴模式' : '🌤️ 英伦阴雨微光';
     }
   }
-  function open() {
-    if (openFlag) return;
+  function open(opts = {}) {
+    const wantPat = Boolean(opts && opts.openPatisserie);
+    if (openFlag) {
+      if (wantPat) setPatisserieOpen(true);
+      return;
+    }
     openFlag = true;
     candleDinnerMode = false;
     document.body.classList.add('subworld-active');
     overlay.hidden = false;
     overlay.classList.add('is-open');
-    setPreset('hall');
-    camPos.copy(VIEW_POSES.hall.pos);
-    camYaw = VIEW_POSES.hall.yaw;
-    camPitch = VIEW_POSES.hall.pitch;
+    syncBanquetDesserts();
+    if (wantPat) {
+      setPatisserieOpen(true);
+      camPos.copy(VIEW_POSES.patisserie.pos);
+      camYaw = VIEW_POSES.patisserie.yaw;
+      camPitch = VIEW_POSES.patisserie.pitch;
+      onShowToast?.('🍰 已来到一楼皇家甜点台！选择食谱，点击 3 步制作即可把甜点摆上烛光长桌～', 4200);
+    } else {
+      setPatisserieOpen(false);
+      setPreset('hall');
+      camPos.copy(VIEW_POSES.hall.pos);
+      camYaw = VIEW_POSES.hall.yaw;
+      camPitch = VIEW_POSES.hall.pitch;
+      onShowToast?.('🏰 欢迎步入两层「英式贵族庄园」！点「🍰 一楼甜点台」用花圃草莓与玫瑰做甜点吧～', 5000);
+    }
     resize();
     onPlayChime?.();
-    onShowToast?.('🏰 欢迎步入两层「英式贵族庄园」！点击「🪜 沿楼梯走上二楼」即可顺着红毯大楼梯登临二层摄政套房～', 5000);
   }
   function close() {
     if (!openFlag) return;
@@ -33400,6 +33952,40 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
     btn.addEventListener('click', () => setPreset(btn.dataset.mnView));
   });
   btnWalkStairs?.addEventListener('click', startStairWalk);
+  btnPatisserie?.addEventListener('click', () => setPatisserieOpen(!patisserieOpen));
+  btnDessertClose?.addEventListener('click', () => setPatisserieOpen(false));
+  btnDsClear?.addEventListener('click', () => {
+    clearManorDesserts();
+    syncBanquetDesserts();
+    renderDessertPanel();
+    onShowToast?.('🧹 已收拾长桌上的甜点，准备迎接下一批新品～', 2200);
+  });
+  btnDsGarden?.addEventListener('click', () => {
+    close();
+    onGoToGarden?.();
+  });
+  btnDsCraftStep?.addEventListener('click', () => {
+    const rec = MANOR_DESSERT_RECIPES.find((r) => r.key === activeRecipeKey);
+    if (!rec) return;
+    onPlayChime?.();
+    craftStepIdx++;
+    if (craftStepIdx >= 3) {
+      const res = spendForDessert(rec.key);
+      if (!res.ok) {
+        onShowToast?.(res.reason, 3200);
+        craftStepIdx = 0;
+        renderDessertPanel();
+        return;
+      }
+      activeRecipeKey = null;
+      craftStepIdx = 0;
+      syncBanquetDesserts();
+      renderDessertPanel();
+      onShowToast?.(`🎉 完成啦！${rec.emoji} ${rec.name} 已精致摆上庄园一楼烛光长桌！`, 3800);
+    } else {
+      renderDessertPanel();
+    }
+  });
   btnLights?.addEventListener('click', () => {
     candleDinnerMode = !candleDinnerMode;
     updateUiButtons();
@@ -33435,6 +34021,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
       if (!meta) continue;
       onPlayChime?.();
       if (meta.type === 'manorFireplace') fireBoostTimer = 2.4;
+      if (meta.type === 'manorBanquet') setPatisserieOpen(true);
       onShowToast?.(meta.message, 4200);
       break;
     }
@@ -33473,7 +34060,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast } = {}) {
 }
   return { createManorInterior };
 })();
-const __mod_39 = (() => {
+const __mod_40 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 const FLOOR2_Y = 3.85;
 const FLOOR1_SHAPES = [
@@ -35644,13 +36231,13 @@ const DECORATABLE_HOUSES = [
 ];
   return { getSurfaceTexture, createMaterialForWall, createMaterialForFloor, createFurnitureMesh, FLOOR2_Y, FLOOR1_SHAPES, FLOOR2_SHAPES, ROOM_SHAPES, WALL_MATERIALS, FLOOR_MATERIALS, WINDOW_STYLES, CURTAIN_STYLES, LIGHTING_MOODS, FURNITURE_SWATCHES, FURNITURE_MAIN_GROUPS, FURNITURE_CATEGORIES, FURNITURE_CATALOG, STARTER_TEMPLATES, DECORATABLE_HOUSES };
 })();
-const __mod_38 = (() => {
+const __mod_39 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
 const {
   AVATAR_CATALOG,
   animateAvatarPose,
   createPlayableAvatar
-} = __mod_29;
+} = __mod_30;
 const {
   CURTAIN_STYLES,
   DECORATABLE_HOUSES,
@@ -35670,7 +36257,7 @@ const {
   createMaterialForFloor,
   createMaterialForWall,
   getSurfaceTexture
-} = __mod_39;
+} = __mod_40;
 const STORAGE_KEY_V2 = 'christmas_town_house_interiors_v2';
 const STORAGE_KEY_V1 = 'christmas_town_house_interiors_v1';
 const ROAM_AVATAR_IDS = [
@@ -37839,7 +38426,7 @@ function createHouseDecoratorStudio({ clientToNdc, onPlayChime, onShowToast }) {
 }
   return { createHouseDecoratorStudio };
 })();
-const __mod_41 = (() => {
+const __mod_42 = (() => {
 /**
  * Synthesizes a charming fairy-tale music-box & brass marching-band
  * Christmas medley ("Jingle Bells" + "We Wish You a Merry Christmas")
@@ -38784,8 +39371,8 @@ function playPageFlipSound() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, playCameraShutterSound, playPageFlipSound, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
-const __mod_40 = (() => {
-const { playCameraShutterSound } = __mod_41;
+const __mod_41 = (() => {
+const { playCameraShutterSound } = __mod_42;
 const CAM_FILTERS = [
   { id: 'none', label: '原图蓝调', css: 'none' },
   { id: 'pinkFilm', label: '粉霞胶片', css: 'saturate(1.22) contrast(1.05) sepia(0.14) hue-rotate(-14deg) brightness(1.04)' },
@@ -39061,7 +39648,7 @@ function createPhotoCameraMode({
 }
   return { createPhotoCameraMode };
 })();
-const __mod_42 = (() => {
+const __mod_43 = (() => {
 const STORAGE_KEY = 'christmas_town_custom_sky_v1';
 const PRESET_PALETTES = [
   { id: 'blueOrange', label: '蓝橙撞色', colorCount: 2, blendMode: 'contrast', colors: ['#142864', '#ff8e42', '#ffd27d'], cloudColor: '#ffd8ba' },
@@ -39578,7 +40165,7 @@ function createSkyCustomStudio({
 }
   return { createSkyCustomStudio };
 })();
-const __mod_43 = (() => {
+const __mod_44 = (() => {
 const BOOKS_META = [
   {
     id: 'book1',
@@ -40937,7 +41524,7 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onPla
 }
   return { createPaddingtonBookshop };
 })();
-const __mod_44 = (() => {
+const __mod_45 = (() => {
 const PLAYLIST_STORAGE_KEY = 'christmas_town_cinema_playlist_v1';
 const DEFAULT_MOVIES = [
   {
@@ -42081,7 +42668,7 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
 }
   return { createElectricCinema };
 })();
-const __mod_45 = (() => {
+const __mod_46 = (() => {
 const STORAGE_KEY = 'christmas_town_postcards_v1';
 const CARD_TEMPLATES = [
   {
@@ -43986,7 +44573,7 @@ function createChristmasPostcards({ onPlayChime, onShowToast } = {}) {
 }
   return { createChristmasPostcards };
 })();
-const __mod_46 = (() => {
+const __mod_47 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -44230,31 +44817,31 @@ const {
   createSnowflakeTexture
 } = __mod_1;
 const { createTownDecor } = __mod_2;
-const { createGingerbreadHouse } = __mod_13;
-const { createChristmasTreeAndGifts } = __mod_14;
-const { createChristmasCarolCorner } = __mod_17;
-const { CAROL_CHARACTER_PROFILES } = __mod_15;
-const { createCozyCabinAndPhotoWorld } = __mod_18;
-const { createEuropeanStreetArc } = __mod_21;
-const { createSceneBuilder } = __mod_25;
-const { createTerrainSculptor } = __mod_26;
-const { createCoasterBuilder } = __mod_27;
-const { createThirdPersonController } = __mod_28;
-const { createUmbrellaSnowOverlay } = __mod_30;
-const { createSkiJumpGame } = __mod_31;
-const { createUnderwaterWorld } = __mod_32;
-const { createTypewriterTownOverlay } = __mod_33;
-const { createNiceCreamShop } = __mod_34;
-const { createParisianBakery } = __mod_35;
-const { createAFrameCabinInterior } = __mod_36;
-const { createManorInterior } = __mod_37;
-const { createHouseDecoratorStudio } = __mod_38;
-const { createPhotoCameraMode } = __mod_40;
-const { createSkyCustomStudio } = __mod_42;
-const { createPaddingtonBookshop } = __mod_43;
-const { createElectricCinema } = __mod_44;
-const { createChristmasPostcards } = __mod_45;
-const { PHOTO_FRAME_SHAPES } = __mod_19;
+const { createGingerbreadHouse } = __mod_14;
+const { createChristmasTreeAndGifts } = __mod_15;
+const { createChristmasCarolCorner } = __mod_18;
+const { CAROL_CHARACTER_PROFILES } = __mod_16;
+const { createCozyCabinAndPhotoWorld } = __mod_19;
+const { createEuropeanStreetArc } = __mod_22;
+const { createSceneBuilder } = __mod_26;
+const { createTerrainSculptor } = __mod_27;
+const { createCoasterBuilder } = __mod_28;
+const { createThirdPersonController } = __mod_29;
+const { createUmbrellaSnowOverlay } = __mod_31;
+const { createSkiJumpGame } = __mod_32;
+const { createUnderwaterWorld } = __mod_33;
+const { createTypewriterTownOverlay } = __mod_34;
+const { createNiceCreamShop } = __mod_35;
+const { createParisianBakery } = __mod_36;
+const { createAFrameCabinInterior } = __mod_37;
+const { createManorInterior } = __mod_38;
+const { createHouseDecoratorStudio } = __mod_39;
+const { createPhotoCameraMode } = __mod_41;
+const { createSkyCustomStudio } = __mod_43;
+const { createPaddingtonBookshop } = __mod_44;
+const { createElectricCinema } = __mod_45;
+const { createChristmasPostcards } = __mod_46;
+const { PHOTO_FRAME_SHAPES } = __mod_20;
 const {
   carolStoryAudio,
   marchingBandAudio,
@@ -44274,8 +44861,8 @@ const {
   playSoftWindBellChime,
   playTypewriterKeyClick,
   townAmbienceAudio
-} = __mod_41;
-const { createHandGestureController } = __mod_46;
+} = __mod_42;
+const { createHandGestureController } = __mod_47;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -46015,10 +46602,64 @@ if (btnEnterAFrame) {
     aFrameCabin.open();
   });
 }
+const manorGardenBar = document.getElementById('manor-garden-bar');
+const mgbCounts = document.getElementById('mgb-counts');
+const btnMgbPlant = document.getElementById('btn-mgb-plant');
+const btnMgbWater = document.getElementById('btn-mgb-water');
+const btnMgbHarvest = document.getElementById('btn-mgb-harvest');
+const btnMgbCook = document.getElementById('btn-mgb-cook');
+const btnMgbClose = document.getElementById('btn-mgb-close');
+const btnGotoManorGarden = document.getElementById('btn-goto-manor-garden');
+function syncManorGardenBar() {
+  const st = townDecor.baroqueManor?.getGardenState?.();
+  if (st && mgbCounts) {
+    mgbCounts.textContent = `🍓 ×${st.strawberries} · 🌹 ×${st.roses}`;
+  }
+}
+function openManorGardenView() {
+  if (currentWorld !== 'town') enterWorld('town');
+  townDecor.baroqueManor?.syncPlotsFromStorage?.();
+  syncManorGardenBar();
+  manorGardenBar?.classList.remove('hidden');
+  flyCameraTo(new THREE.Vector3(-22.2, 11.4, -13.8), new THREE.Vector3(-23.8, 3.3, -26.8), 1.15);
+  showToast('🍓 左侧种草莓，右侧种玫瑰！点击花畦或用下方按钮播种/浇水/采摘，然后进庄园一楼做甜点吧～', 4600);
+}
 const manorInterior = createManorInterior({
   clientToNdc,
   onPlayChime: playMagicChime,
-  onShowToast: showToast
+  onShowToast: showToast,
+  onGoToGarden: openManorGardenView
+});
+btnGotoManorGarden?.addEventListener('click', () => {
+  if (!worldUnlocked) return;
+  playMagicChime();
+  openManorGardenView();
+});
+btnMgbPlant?.addEventListener('click', () => {
+  const res = townDecor.baroqueManor?.plantAll?.();
+  syncManorGardenBar();
+  playMagicChime();
+  showToast(res?.count ? `🌱 已一键在空花畦种下 ${res.count} 株草莓/玫瑰苗！` : '所有花畦都已有作物在生长啦！', 2600);
+});
+btnMgbWater?.addEventListener('click', () => {
+  const res = townDecor.baroqueManor?.waterAll?.();
+  syncManorGardenBar();
+  playMagicChime();
+  showToast(res?.count ? `💧 已一键浇水催长 ${res.count} 块花畦（含花苞立即开花成熟）！` : '花畦都已成熟啦，快点击采摘吧！', 2600);
+});
+btnMgbHarvest?.addEventListener('click', () => {
+  const res = townDecor.baroqueManor?.harvestAll?.();
+  syncManorGardenBar();
+  playMagicChime();
+  const got = (res?.sGot || 0) + (res?.rGot || 0);
+  showToast(got > 0 ? `🧺 丰收！获得 🍓×${res.sGot} · 🌹×${res.rGot}，点「🍰 进一楼做甜点」开做吧！` : '暂时没有成熟作物，先点「💧 一键浇水」催熟吧！', 3000);
+});
+btnMgbCook?.addEventListener('click', () => {
+  manorGardenBar?.classList.add('hidden');
+  manorInterior.open({ openPatisserie: true });
+});
+btnMgbClose?.addEventListener('click', () => {
+  manorGardenBar?.classList.add('hidden');
 });
 const btnEnterManor = document.getElementById('btn-enter-manor');
 if (btnEnterManor) {
@@ -47107,8 +47748,16 @@ renderer.domElement.addEventListener('click', (e) => {
       break;
     case 'baroqueManor':
       playMagicChime();
-      showToast('🏰 【双击】巴洛克贵族庄园（或点顶栏「🏰 贵族庄园」），步入两层英式老壁炉客厅并沿红毯大楼梯走上二楼！', 4800);
+      showToast('🏰 【双击】巴洛克贵族庄园（或点顶栏「🏰 贵族庄园」），步入两层英式老壁炉客厅！点击喷泉两侧花圃可种草莓与玫瑰～', 4800);
       break;
+    case 'manorGardenPlot': {
+      const res = townDecor.baroqueManor?.interactPlot?.(meta.side, meta.plotIdx);
+      syncManorGardenBar();
+      manorGardenBar?.classList.remove('hidden');
+      playMagicChime();
+      if (res?.msg) showToast(res.msg, 3400);
+      break;
+    }
     case 'townAirship':
       showToast('🎈 奇幻飞艇：【双击】切换绯红/暖光两种造型；【长按】登艇以第一视角操控摇杆俯瞰小镇！', 5000);
       break;
@@ -47208,8 +47857,17 @@ function handleDoubleAction(clientX, clientY) {
     aFrameCabin.open();
     return;
   }
+  if (meta.type === 'manorGardenPlot') {
+    const res = townDecor.baroqueManor?.interactPlot?.(meta.side, meta.plotIdx);
+    syncManorGardenBar();
+    manorGardenBar?.classList.remove('hidden');
+    playMagicChime();
+    if (res?.msg) showToast(res.msg, 3400);
+    return;
+  }
   if (meta.type === 'baroqueManor') {
     playMagicChime();
+    manorGardenBar?.classList.add('hidden');
     manorInterior.open();
     return;
   }
