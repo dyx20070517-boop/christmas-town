@@ -12,7 +12,7 @@ import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
 import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612202100';
-import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612210600';
+import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612210630';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
 import { createCoasterBuilder } from './coasterBuilder.js?v=202612210000';
@@ -23,7 +23,7 @@ import { createUnderwaterWorld } from './underwaterWorld.js?v=202612150110';
 import { createTypewriterTownOverlay } from './typewriterTownOverlay.js?v=202612150110';
 import { createNiceCreamShop } from './niceCreamShop.js?v=202612150135';
 import { createParisianBakery } from './parisianBakery.js?v=202612170220';
-import { createArtisanPatisserieStudio } from './artisanPatisserieStudio.js?v=202612210600';
+import { createArtisanPatisserieStudio } from './artisanPatisserieStudio.js?v=202612210630';
 import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612170255';
 import { createManorInterior } from './manorInterior.js?v=202612210330';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';

@@ -171,8 +171,8 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
   fillLight.position.set(-4.5, 3.8, 4.5);
   const rimLight = new THREE.DirectionalLight(0xd8ecff, 0.82);
   rimLight.position.set(-4.2, 5.2, -3.2);
-  const ovenLamp = new THREE.PointLight(0xffad48, 0.8, 5.2);
-  ovenLamp.position.set(-0.15, 1.85, -0.25);
+  const ovenLamp = new THREE.PointLight(0xffb454, 0.85, 5.8);
+  ovenLamp.position.set(-0.15, 2.18, 0.38);
   const showcaseLight = new THREE.PointLight(0xffefc8, 1.85, 6.5);
   showcaseLight.position.set(2.45, 3.1, 2.2);
   artScene.add(hemi, keyLight, fillLight, rimLight, ovenLamp, showcaseLight);
@@ -277,7 +277,7 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
   const bench = new THREE.Mesh(new THREE.BoxGeometry(12.8, 0.88, 3.6), counterMat);
   bench.position.set(0.0, 0.44, 0.0);
   const benchEdge = new THREE.Mesh(new THREE.BoxGeometry(12.85, 0.07, 3.66), accentMat);
-  benchEdge.position.set(0.0, 0.85, 0.0);
+  benchEdge.position.set(0.0, 0.84, 0.0);
   artScene.add(backWall, dadoRail, backShelf, bench, benchEdge);
 
   // Subtle decorative background shelf props (jars & macaron plates)
@@ -294,7 +294,7 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
 
   // Venue-specific subtle counter props behind Stage 1 bowl
   const venuePropGroup = new THREE.Group();
-  venuePropGroup.position.set(-1.35, 0.88, -1.15);
+  venuePropGroup.position.set(-1.68, 0.88, -1.55);
   artScene.add(venuePropGroup);
   function buildVenueStageProp(vKey) {
     while (venuePropGroup.children.length > 0) venuePropGroup.remove(venuePropGroup.children[0]);
@@ -838,7 +838,7 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
         g.add(eye);
       });
       g.add(body, head, btn1, btn2);
-      g.userData.surfaceOffset = 0.014;
+      g.userData.surfaceOffset = 0.022;
     }
     return g;
   }
@@ -1299,7 +1299,7 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
     const trayTargetZ = (stage === 'bake' && bakeRunning) ? -0.10 : 0.42;
     trayGroup.position.z += (trayTargetZ - trayGroup.position.z) * Math.min(1, stepDt * 6.0);
     coilMat.emissiveIntensity = (stage === 'bake' && bakeRunning) ? (1.2 + Math.sin(elapsed * 4.5) * 0.25) : 0.15;
-    ovenLamp.intensity = (stage === 'bake' && bakeRunning) ? 2.85 : 1.05;
+    ovenLamp.intensity = (stage === 'bake' && bakeRunning) ? 1.65 : 0.85;
 
     if (stage === 'bake' && activeRecipe.mode === 'bake' && bakeProgress > 0.82) {
       smokeMat.opacity = Math.min(0.75, (bakeProgress - 0.82) * 4.2);
