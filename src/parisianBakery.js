@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
+import {
+  createSpongeSideCrumbMaps,
+  createChouxCrustMaps,
+  createStarTipSpiralGeometry,
+  createCreamMicroBumpMap,
+  buildRealStrawberryMesh,
+  buildRealMacaronMesh,
+  buildLayeredShortcakeSliceMesh
+} from './artisanFoodCraft.js?v=202612210930';
 
 /**
  * Parisian Boulangerie & Espresso Bar 3D Simulator ("Kebab Chefs! Bakery DLC" Inspired)
@@ -365,12 +374,25 @@ function buildPastryTrayMesh(recipeId, rawStage = false) {
     roughness: rawStage ? 0.68 : 0.14,
     metalness: rawStage ? 0 : 0.08
   });
+  const crumbMaps = createSpongeSideCrumbMaps();
+  const crustMaps = createChouxCrustMaps();
+  const cBump = createCreamMicroBumpMap();
   const crustGoldMat = new THREE.MeshStandardMaterial({
-    color: rawStage ? 0xecdcb6 : 0xcf8737,
+    color: rawStage ? 0xecdcb6 : 0xd48e3c,
+    map: crustMaps.map,
+    bumpMap: crustMaps.bumpMap,
+    bumpScale: 0.020,
     roughness: rawStage ? 0.72 : 0.42
   });
+  const spongeDoughMat = new THREE.MeshStandardMaterial({
+    color: rawStage ? 0xf3e6c6 : 0xdba85a,
+    map: crumbMaps.map,
+    bumpMap: crumbMaps.bumpMap,
+    bumpScale: 0.028,
+    roughness: 0.88
+  });
   const darkChocMat = new THREE.MeshStandardMaterial({ color: 0x3b2014, roughness: 0.22, metalness: 0.05 });
-  const creamGlazeMat = new THREE.MeshStandardMaterial({ color: 0xfff7e6, roughness: 0.22 });
+  const creamGlazeMat = new THREE.MeshPhysicalMaterial({ color: 0xfff7e6, bumpMap: cBump, bumpScale: 0.010, roughness: 0.24, clearcoat: 0.28 });
   const berryGlazeMat = new THREE.MeshStandardMaterial({ color: 0xc82534, roughness: 0.16 });
 
   if (recipeId === 'applePie') {
@@ -425,34 +447,37 @@ function buildPastryTrayMesh(recipeId, rawStage = false) {
       [0.08, 0.105, 0.0]
     ];
     rollCoords.forEach(([ox, oy, oz]) => {
-      const bun = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.065, 0.056, 14), crustGoldMat);
+      const bun = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.065, 0.056, 18), spongeDoughMat);
       bun.position.set(ox, oy, oz);
-      const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.012, 6, 14), darkChocMat);
+      const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.012, 6, 16), darkChocMat);
       swirl.rotation.x = Math.PI / 2;
       swirl.position.set(ox, oy + 0.029, oz);
       sheet.add(bun, swirl);
       if (bakedFactor) {
-        const icing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.009, 12), creamGlazeMat);
+        const icing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.009, 14), creamGlazeMat);
         icing.position.set(ox, oy + 0.032, oz);
         sheet.add(icing);
       }
     });
   } else if (recipeId === 'cupcake') {
-    const lemonFrost = new THREE.MeshStandardMaterial({ color: 0xf4dc76, roughness: 0.34 });
-    const cupMat = new THREE.MeshStandardMaterial({ color: 0xfaf3e4, roughness: 0.72 });
+    const lemonFrost = new THREE.MeshPhysicalMaterial({ color: 0xf9e28e, bumpMap: cBump, bumpScale: 0.010, roughness: 0.26, clearcoat: 0.22 });
+    const cupMat = new THREE.MeshStandardMaterial({ color: 0xfaf3e4, roughness: 0.78 });
+    const cupSwirlGeo = createStarTipSpiralGeometry({ turns: 2.3, flutes: 8, baseR: 0.052, height: 0.068, tubeR: 0.022, tipCurl: 0.012, pathSegs: 42, radialSegs: 16 });
     [
       [-0.15, -0.09],
       [0.15, -0.09],
       [-0.15, 0.09],
       [0.15, 0.09]
-    ].forEach(([ox, oz]) => {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.048, 0.065, 12), cupMat);
+    ].forEach(([ox, oz], idx) => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.048, 0.068, 18), cupMat);
       cup.position.set(ox, 0.048, oz);
-      const sw1 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.068, 0.044, 12), lemonFrost);
-      sw1.position.set(ox, 0.095, oz);
-      const sw2 = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.052, 12), creamGlazeMat);
-      sw2.position.set(ox, 0.132, oz);
-      sheet.add(cup, sw1, sw2);
+      const crumbCap = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.062, 0.018, 18), spongeDoughMat);
+      crumbCap.position.set(ox, 0.086, oz);
+      const swirl = new THREE.Mesh(cupSwirlGeo, idx % 2 === 0 ? lemonFrost : creamGlazeMat);
+      swirl.position.set(ox, 0.094, oz);
+      const topBerry = buildRealStrawberryMesh(0.22);
+      topBerry.position.set(ox + 0.02, 0.148, oz); topBerry.rotation.z = -0.25;
+      sheet.add(cup, crumbCap, swirl, topBerry);
     });
   } else if (recipeId === 'pretzel') {
     const pretzelMat = new THREE.MeshStandardMaterial({
@@ -484,21 +509,14 @@ function buildPastryTrayMesh(recipeId, rawStage = false) {
       }
     });
   } else if (recipeId === 'macaron') {
-    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf4dc75, roughness: 0.36 });
-    const greenMat = new THREE.MeshStandardMaterial({ color: 0xaad489, roughness: 0.36 });
     for (let r = 0; r < 2; r++) {
       for (let col = 0; col < 4; col++) {
         const ox = -0.21 + col * 0.14;
         const oz = -0.09 + r * 0.18;
-        const mat = r === 0 ? yellowMat : greenMat;
-        const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.018, 14), mat);
-        bot.position.set(ox, 0.025, oz);
-        const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.012, 14), creamGlazeMat);
-        fill.position.set(ox, 0.040, oz);
-        const top = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mat);
-        top.scale.set(1, 0.52, 1);
-        top.position.set(ox, 0.045, oz);
-        sheet.add(bot, fill, top);
+        const hex = r === 0 ? 0xf6de84 : 0xaad489;
+        const mac = buildRealMacaronMesh(hex, 0.48);
+        mac.position.set(ox, 0.014, oz);
+        sheet.add(mac);
       }
     }
   } else if (recipeId === 'baguette') {
@@ -515,16 +533,12 @@ function buildPastryTrayMesh(recipeId, rawStage = false) {
       });
     });
   } else {
-    // berryCake: layered pink cream cake slices
-    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf4b2c2, roughness: 0.46 });
+    // berryCake: authentic layered porous sponge shortcake slices with fluted rosette + real seeded strawberry!
     [-0.18, -0.06, 0.06, 0.18].forEach((ox) => {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.068, 3), pinkMat);
-      base.position.set(ox, 0.050, 0);
-      const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.069, 0.069, 0.018, 3), creamGlazeMat);
-      mid.position.set(ox, 0.052, 0);
-      const berry = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), berryGlazeMat);
-      berry.position.set(ox, 0.098, 0);
-      sheet.add(base, mid, berry);
+      const slice = buildLayeredShortcakeSliceMesh(0.72);
+      slice.position.set(ox, 0.015, 0);
+      slice.rotation.y = 0.28;
+      sheet.add(slice);
     });
   }
 
@@ -533,26 +547,46 @@ function buildPastryTrayMesh(recipeId, rawStage = false) {
 
 function buildLatteCupMesh(latteArtTex) {
   const g = new THREE.Group();
-  const porcelainMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f0, roughness: 0.22, metalness: 0.05 });
-  const rimGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9b35b, roughness: 0.28, metalness: 0.78 });
+  const porcelainMat = new THREE.MeshPhysicalMaterial({ color: 0xfffcf6, roughness: 0.14, metalness: 0.02, clearcoat: 0.90, clearcoatRoughness: 0.10 });
+  const rimGoldMat = new THREE.MeshStandardMaterial({ color: 0xdcb45c, roughness: 0.24, metalness: 0.85 });
 
-  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.09, 0.02, 20), porcelainMat);
-  saucer.position.y = 0.01;
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.072, 0.115, 20), porcelainMat);
-  cup.position.y = 0.072;
-  const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.006, 6, 20), rimGoldMat);
+  const saucer = new THREE.Mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.09, 0),
+    new THREE.Vector2(0.145, 0.024),
+    new THREE.Vector2(0.135, 0.028),
+    new THREE.Vector2(0.078, 0.012),
+    new THREE.Vector2(0, 0.012)
+  ], 28), porcelainMat);
+  const cup = new THREE.Mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0.012),
+    new THREE.Vector2(0.065, 0.014),
+    new THREE.Vector2(0.092, 0.056),
+    new THREE.Vector2(0.108, 0.122),
+    new THREE.Vector2(0.098, 0.124),
+    new THREE.Vector2(0.082, 0.06),
+    new THREE.Vector2(0, 0.022)
+  ], 28), porcelainMat);
+  const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.103, 0.0055, 8, 28), rimGoldMat);
   goldRim.rotation.x = Math.PI / 2;
-  goldRim.position.y = 0.129;
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 12, Math.PI * 1.3), porcelainMat);
-  handle.rotation.z = -Math.PI * 0.65;
-  handle.position.set(0.102, 0.075, 0);
+  goldRim.position.y = 0.123;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.010, 10, 16, Math.PI * 1.25), porcelainMat);
+  handle.rotation.z = -Math.PI * 0.62;
+  handle.position.set(0.102, 0.078, 0);
   const foam = new THREE.Mesh(
-    new THREE.CircleGeometry(0.096, 20),
-    new THREE.MeshStandardMaterial({ map: latteArtTex, roughness: 0.35 })
+    new THREE.CircleGeometry(0.097, 26),
+    new THREE.MeshPhysicalMaterial({ map: latteArtTex, roughness: 0.28, clearcoat: 0.18 })
   );
   foam.rotation.x = -Math.PI / 2;
-  foam.position.y = 0.131;
-  g.add(saucer, cup, goldRim, handle, foam);
+  foam.position.y = 0.120;
+  // Mini brass coffee spoon resting on saucer + subtle translucent steam curl
+  const spoon = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 8), rimGoldMat);
+  spoon.rotation.z = Math.PI / 2; spoon.rotation.y = 0.35;
+  spoon.position.set(0.04, 0.025, 0.105);
+  const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false });
+  const steam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.024, 0.12, 10), steamMat);
+  steam.position.set(0, 0.19, 0);
+  g.add(saucer, cup, goldRim, handle, foam, spoon, steam);
   return g;
 }
 

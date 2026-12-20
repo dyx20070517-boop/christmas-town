@@ -7,6 +7,16 @@ import {
   spendForDessert,
   clearManorDesserts
 } from './manorGardenState.js?v=202612210330';
+import {
+  createSpongeSideCrumbMaps,
+  createChouxCrustMaps,
+  createStarTipSpiralGeometry,
+  createCuppedPetalGeometry,
+  createCreamMicroBumpMap,
+  buildRealStrawberryMesh,
+  buildRealRoseMesh,
+  buildRealMacaronMesh
+} from './artisanFoodCraft.js?v=202612210930';
 
 /**
  * Two-Story British Aristocratic Manor Interior ("英式贵族老壁炉庄园")
@@ -584,94 +594,134 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
 
   function build3DDessertMesh(recipeKey) {
     const g = new THREE.Group();
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.028, 18), plateMat);
+    const crumbMaps = createSpongeSideCrumbMaps();
+    const crustMaps = createChouxCrustMaps();
+    const cBump = createCreamMicroBumpMap();
+    const richCreamMat = new THREE.MeshPhysicalMaterial({ color: 0xfffaf2, bumpMap: cBump, bumpScale: 0.010, roughness: 0.24, clearcoat: 0.28 });
+    const crustMat = new THREE.MeshStandardMaterial({ color: 0xdca055, map: crustMaps.map, bumpMap: crustMaps.bumpMap, bumpScale: 0.020, roughness: 0.56 });
+    const spongeMat = new THREE.MeshStandardMaterial({ color: 0xa81f38, map: crumbMaps.map, bumpMap: crumbMaps.bumpMap, bumpScale: 0.032, roughness: 0.90 });
+    const tartPlateMat = new THREE.MeshPhysicalMaterial({ color: 0xfffbf6, roughness: 0.14, clearcoat: 0.85 });
+    const rosMiniGeo = createStarTipSpiralGeometry({ turns: 1.9, flutes: 8, baseR: 0.036, height: 0.044, tubeR: 0.015, tipCurl: 0.008, pathSegs: 34, radialSegs: 14 });
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.028, 28), tartPlateMat);
     plate.position.y = 0.014;
-    const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 6, 18), brassMat);
+    const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.011, 8, 28), brassMat);
     plateRim.rotation.x = Math.PI / 2;
     plateRim.position.y = 0.028;
     g.add(plate, plateRim);
 
     if (recipeKey === 'strawberry_tart') {
-      const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.075, 16), pastryMat);
-      shell.position.y = 0.065;
-      const filling = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.04, 16), creamMat);
-      filling.position.y = 0.105;
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.14, 0.072, 24), crustMat);
+      shell.position.y = 0.064;
+      const filling = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.036, 22), richCreamMat);
+      filling.position.y = 0.102;
       g.add(shell, filling);
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
-        const b = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.085, 8), berryMat);
-        b.rotation.x = Math.PI;
-        b.position.set(Math.cos(a) * 0.085, 0.155, Math.sin(a) * 0.085);
-        g.add(b);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const ros = new THREE.Mesh(rosMiniGeo, richCreamMat);
+        ros.position.set(Math.cos(a) * 0.125, 0.102, Math.sin(a) * 0.125);
+        g.add(ros);
+        if (i < 5) {
+          const sa = (i / 5) * Math.PI * 2;
+          const b = buildRealStrawberryMesh(0.46);
+          b.position.set(Math.cos(sa) * 0.075, 0.118, Math.sin(sa) * 0.075);
+          b.rotation.set(Math.sin(sa) * 0.25, -sa, -Math.cos(sa) * 0.25);
+          g.add(b);
+        }
       }
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), mintLeafMat);
-      leaf.scale.set(1.4, 0.35, 0.8);
-      leaf.position.set(0, 0.18, 0);
+      const mintGeo = createCuppedPetalGeometry(0.055, 0.08, 0.015);
+      const leaf = new THREE.Mesh(mintGeo, mintLeafMat);
+      leaf.position.set(0, 0.14, 0); leaf.rotation.set(0.85, 0.4, 0.2);
       g.add(leaf);
     } else if (recipeKey === 'rose_macaron') {
       [
-        { y: 0.06, r: 0.14, n: 6, mat: rosePinkMat },
-        { y: 0.13, r: 0.09, n: 4, mat: roseDeepMat },
-        { y: 0.20, r: 0.0, n: 1, mat: rosePinkMat }
+        { y: 0.032, r: 0.145, n: 6, hex: 0xf498b8 },
+        { y: 0.095, r: 0.092, n: 4, hex: 0xd9426c },
+        { y: 0.158, r: 0.0, n: 1, hex: 0xf7b2ca }
       ].forEach((tier) => {
         for (let i = 0; i < tier.n; i++) {
           const a = (i / Math.max(1, tier.n)) * Math.PI * 2;
-          const mac = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.055, 12), tier.mat);
+          const mac = buildRealMacaronMesh(tier.hex, 0.56);
           mac.position.set(Math.cos(a) * tier.r, tier.y, Math.sin(a) * tier.r);
-          const cream = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.015, 12), creamMat);
-          cream.position.copy(mac.position);
-          g.add(mac, cream);
+          g.add(mac);
         }
       });
+      const crownRose = buildRealRoseMesh(0.55);
+      crownRose.position.set(0, 0.215, 0);
+      g.add(crownRose);
     } else if (recipeKey === 'velvet_cake') {
-      const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.07, 18), roseDeepMat);
+      const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.07, 28), spongeMat);
       l1.position.y = 0.065;
-      const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.06, 18), creamMat);
-      l2.position.y = 0.125;
-      const l3 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.065, 18), roseDeepMat);
-      l3.position.y = 0.185;
-      const topCream = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.028, 18), creamMat);
-      topCream.position.y = 0.228;
-      const centerBerry = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.095, 8), berryMat);
-      centerBerry.rotation.x = Math.PI;
-      centerBerry.position.y = 0.285;
-      const roseBud = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), rosePinkMat);
-      roseBud.position.set(0.068, 0.26, 0.02);
-      g.add(l1, l2, l3, topCream, centerBerry, roseBud);
+      const l2 = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.156, 0.048, 28), richCreamMat);
+      l2.position.y = 0.122;
+      const l3 = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.065, 28), spongeMat);
+      l3.position.y = 0.178;
+      const topCream = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.028, 26), richCreamMat);
+      topCream.position.y = 0.224;
+      g.add(l1, l2, l3, topCream);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const ros = new THREE.Mesh(rosMiniGeo, richCreamMat);
+        ros.position.set(Math.cos(a) * 0.105, 0.236, Math.sin(a) * 0.105);
+        g.add(ros);
+      }
+      const centerBerry = buildRealStrawberryMesh(0.54);
+      centerBerry.position.set(0, 0.242, 0);
+      const roseBud = buildRealRoseMesh(0.45);
+      roseBud.position.set(0.068, 0.242, 0.03);
+      g.add(centerBerry, roseBud);
     } else if (recipeKey === 'royal_tea_tier') {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.36, 8), brassMat);
-      pole.position.y = 0.20;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.38, 10), brassMat);
+      pole.position.y = 0.21;
       g.add(pole);
       [
-        { y: 0.10, r: 0.16 },
-        { y: 0.22, r: 0.12 },
-        { y: 0.33, r: 0.08 }
+        { y: 0.10, r: 0.17 },
+        { y: 0.22, r: 0.13 },
+        { y: 0.34, r: 0.09 }
       ].forEach((tr, ti) => {
-        const tray = new THREE.Mesh(new THREE.CylinderGeometry(tr.r, tr.r * 0.9, 0.016, 16), plateMat);
+        const tray = new THREE.Mesh(new THREE.CylinderGeometry(tr.r, tr.r * 0.9, 0.016, 24), tartPlateMat);
         tray.position.y = tr.y;
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(tr.r, 0.008, 6, 16), brassMat);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(tr.r, 0.008, 6, 24), brassMat);
         rim.rotation.x = Math.PI / 2;
         rim.position.y = tr.y + 0.008;
         g.add(tray, rim);
-        const treat = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), ti % 2 === 0 ? rosePinkMat : berryMat);
-        treat.position.set(tr.r * 0.48, tr.y + 0.036, 0);
-        g.add(treat);
+        if (ti === 0) {
+          for (let s = 0; s < 3; s++) {
+            const a = (s / 3) * Math.PI * 2;
+            const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.038, 0.044, 14), crustMat);
+            sc.position.set(Math.cos(a) * 0.095, tr.y + 0.028, Math.sin(a) * 0.095);
+            const cl = new THREE.Mesh(rosMiniGeo, richCreamMat); cl.scale.setScalar(0.65);
+            cl.position.set(Math.cos(a) * 0.095, tr.y + 0.050, Math.sin(a) * 0.095);
+            g.add(sc, cl);
+          }
+        } else if (ti === 1) {
+          for (let m = 0; m < 3; m++) {
+            const a = (m / 3) * Math.PI * 2 + 0.5;
+            const mac = buildRealMacaronMesh(m % 2 === 0 ? 0xf498b8 : 0xa6d28c, 0.38);
+            mac.position.set(Math.cos(a) * 0.072, tr.y + 0.012, Math.sin(a) * 0.072);
+            g.add(mac);
+          }
+        } else {
+          const berry = buildRealStrawberryMesh(0.32);
+          berry.position.set(0.038, tr.y + 0.012, 0);
+          g.add(berry);
+        }
       });
     } else {
-      // Crystal rose & strawberry mousse coupe glass
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.018, 14), plateMat);
+      // Crystal rose & strawberry mousse coupe glass with fluted whipped cream & real strawberry
+      const crystalMat = new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.44, roughness: 0.06, clearcoat: 1.0, side: THREE.DoubleSide });
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.018, 20), crystalMat);
       foot.position.y = 0.036;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8), plateMat);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 10), crystalMat);
       stem.position.y = 0.10;
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.055, 0.14, 16), rosePinkMat);
+      const mousse = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.052, 0.12, 20), rosePinkMat);
+      mousse.position.y = 0.21;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.058, 0.145, 22, 1, true), crystalMat);
       cup.position.y = 0.22;
-      const foam = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 8), creamMat);
-      foam.scale.y = 0.55;
-      foam.position.y = 0.29;
-      const berry = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.085, 8), berryMat);
-      berry.rotation.x = Math.PI;
-      berry.position.set(0, 0.36, 0);
-      g.add(foot, stem, cup, foam, berry);
+      const swirl = new THREE.Mesh(rosMiniGeo, richCreamMat);
+      swirl.scale.setScalar(1.85); swirl.position.y = 0.27;
+      const berry = buildRealStrawberryMesh(0.42);
+      berry.position.set(0.04, 0.28, 0.02); berry.rotation.z = -0.3;
+      g.add(foot, stem, mousse, cup, swirl, berry);
     }
     return g;
   }

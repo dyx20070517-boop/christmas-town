@@ -232,10 +232,31 @@ export function createSpongeCrumbMaps() {
     ctxB.fill();
   }
 
+  // Neutral warm off-white base so Three.js material.color tints smoothly through Maillard curve!
   const pack = {
     map: finishTex(cMap, { color: true, rx: 4, ry: 1.8 }),
     bumpMap: finishTex(cBump, { rx: 4, ry: 1.8 }),
     roughnessMap: finishTex(cRough, { rx: 4, ry: 1.8 })
+  };
+  _texCache.set(key, pack);
+  return pack;
+}
+
+export function createSpongeSideCrumbMaps() {
+  const key = 'spongeSideCrumb';
+  if (_texCache.has(key)) return _texCache.get(key);
+  const base = createSpongeCrumbMaps();
+  const cloneRepeat = (t, rx, ry) => {
+    const c = t.clone();
+    c.repeat.set(rx, ry);
+    c.wrapS = c.wrapT = THREE.RepeatWrapping;
+    c.needsUpdate = true;
+    return c;
+  };
+  const pack = {
+    map: cloneRepeat(base.map, 7, 0.55),
+    bumpMap: cloneRepeat(base.bumpMap, 7, 0.55),
+    roughnessMap: cloneRepeat(base.roughnessMap, 7, 0.55)
   };
   _texCache.set(key, pack);
   return pack;
@@ -1019,10 +1040,10 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
       g.add(knot);
     }
   } else if (shape === 'ispahan') {
-    const botShell = new THREE.Mesh(new THREE.CylinderGeometry(0.555, 0.50, 0.14, 36), bakeMat);
-    botShell.position.y = 0.15;
     const botRound = new THREE.Mesh(new THREE.SphereGeometry(0.555, 36, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), bakeMat);
     botRound.scale.y = 0.28; botRound.position.y = 0.10;
+    const botShell = new THREE.Mesh(new THREE.CylinderGeometry(0.555, 0.50, 0.14, 36), bakeMat);
+    botShell.position.y = 0.15;
     const botFoot = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.026, 10, 40), bakeMat);
     botFoot.rotation.x = Math.PI / 2; botFoot.position.y = 0.21;
     // Ruffled airy porous pied foot dots
@@ -1037,11 +1058,19 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
         g.add(tDot);
       }
     }
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.22, 32), creamMat);
-    core.position.y = 0.33;
-    const topShell = new THREE.Mesh(createOrganicPuffGeometry(0.56, 36, 18, 0.44, 0.016), bakeMat);
-    topShell.position.y = 0.48;
-    g.add(botRound, botShell, botFoot, core, topShell);
+    g.add(botRound, botShell, botFoot);
+    if (includeGlaze) {
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.22, 32), creamMat);
+      core.position.y = 0.33;
+      const topShell = new THREE.Mesh(createOrganicPuffGeometry(0.56, 36, 18, 0.44, 0.016), bakeMat);
+      topShell.position.y = 0.48;
+      g.add(core, topShell);
+    } else {
+      // Bare oven/prep stage: keep both baked shells lightly visible when in oven, wait — show clean bottom shell ready to dress in Stage 3!
+      const topShellBare = new THREE.Mesh(createOrganicPuffGeometry(0.54, 30, 14, 0.42, 0.016), bakeMat);
+      topShellBare.position.y = 0.30;
+      g.add(topShellBare);
+    }
 
     if (includeGlaze) {
       // Ring of 10 plump ruby raspberries peeking visibly between the macaron shells!
@@ -1123,30 +1152,30 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
       }
     });
   } else if (shape === 'victoriaSponge') {
-    const crumbMaps = createSpongeCrumbMaps();
+    const crumbMaps = createSpongeSideCrumbMaps();
     const spongeSideMat = bakeMat.clone();
     spongeSideMat.map = crumbMaps.map;
     spongeSideMat.bumpMap = crumbMaps.bumpMap;
     spongeSideMat.bumpScale = 0.036;
     spongeSideMat.roughness = 0.90;
 
-    // Two thick airy porous golden sponge layers
+    // Two thick airy porous golden sponge layers (round pores!)
     const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.61, 0.24, 36), spongeSideMat);
     b1.position.y = 0.12;
     const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.61, 0.61, 0.22, 36), spongeSideMat);
-    b2.position.y = 0.50;
+    b2.position.y = includeGlaze ? 0.50 : 0.44;
     const topCrust = new THREE.Mesh(createOrganicPuffGeometry(0.61, 32, 12, 0.14, 0.02), bakeMat);
-    topCrust.position.y = 0.60;
+    topCrust.position.y = includeGlaze ? 0.60 : 0.54;
     g.add(b1, b2, topCrust);
 
-    // Filling: glossy ruby raspberry jam + wavy ring of fluted piped cream!
-    const jamLayer = new THREE.Mesh(new THREE.CylinderGeometry(0.615, 0.615, 0.045, 36), jamMat);
-    jamLayer.position.y = 0.255;
-    g.add(jamLayer);
-    const creamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.12, 32), creamMat);
-    creamCore.position.y = 0.33;
-    g.add(creamCore);
     if (includeGlaze) {
+      // Filling: glossy ruby raspberry jam + wavy ring of fluted piped cream!
+      const jamLayer = new THREE.Mesh(new THREE.CylinderGeometry(0.615, 0.615, 0.045, 36), jamMat);
+      jamLayer.position.y = 0.255;
+      g.add(jamLayer);
+      const creamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.12, 32), creamMat);
+      creamCore.position.y = 0.33;
+      g.add(creamCore);
       const rosGeo = createStarTipSpiralGeometry({ turns: 1.6, flutes: 8, baseR: 0.085, height: 0.095, tubeR: 0.036, tipCurl: 0.015, pathSegs: 34, radialSegs: 16 });
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2;
@@ -1226,7 +1255,7 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
       }
     }
   } else if (shape === 'cone') {
-    // Embossed diamond-grid waffle cone + blooming multi-layered Amorino gelato rose!
+    // Embossed diamond-grid waffle cone + paper sleeve (blooms step-by-step when includeGlaze === false!)
     const wafMaps = createWaffleConeMaps();
     const wafMat = new THREE.MeshStandardMaterial({ color: 0xd99b52, map: wafMaps.map, bumpMap: wafMaps.bumpMap, bumpScale: 0.026, roughness: 0.76 });
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.96, 30), wafMat);
@@ -1236,32 +1265,35 @@ export function buildArtisanRecipeMesh(shape, bakeMat, creamMat, gelatoMat, incl
     collar.position.y = 0.40;
     g.add(cone, collar);
 
-    const petGeo = createCuppedPetalGeometry(0.28, 0.29, 0.075);
     const gelMat = gelatoMat.clone();
     gelMat.side = THREE.DoubleSide;
     gelMat.roughness = 0.26;
-    // Inner creamy base dome sealing the waffle cone + blooming rose ABOVE the rim (zero clip!)
-    const baseDome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 14), gelMat);
-    baseDome.scale.y = 0.52; baseDome.position.y = 0.94;
-    const bud = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), gelMat);
-    bud.scale.y = 1.25; bud.position.y = 1.12;
-    g.add(baseDome, bud);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      const p = new THREE.Mesh(petGeo, gelMat);
-      p.position.set(Math.cos(a) * 0.15, 0.99, Math.sin(a) * 0.15);
-      p.rotation.y = -a + Math.PI / 2;
-      p.rotation.x = 0.26;
-      g.add(p);
-    }
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + 0.3;
-      const p = new THREE.Mesh(petGeo, gelMat);
-      p.scale.setScalar(1.12);
-      p.position.set(Math.cos(a) * 0.26, 0.97, Math.sin(a) * 0.26);
-      p.rotation.y = -a + Math.PI / 2;
-      p.rotation.x = 0.52;
-      g.add(p);
+    const baseDome = new THREE.Mesh(new THREE.SphereGeometry(0.35, 22, 14), gelMat);
+    baseDome.scale.y = 0.46; baseDome.position.y = 0.93;
+    g.add(baseDome);
+
+    if (includeGlaze) {
+      const petGeo = createCuppedPetalGeometry(0.28, 0.29, 0.075);
+      const bud = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), gelMat);
+      bud.scale.y = 1.25; bud.position.y = 1.12;
+      g.add(bud);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const p = new THREE.Mesh(petGeo, gelMat);
+        p.position.set(Math.cos(a) * 0.15, 0.99, Math.sin(a) * 0.15);
+        p.rotation.y = -a + Math.PI / 2;
+        p.rotation.x = 0.26;
+        g.add(p);
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.3;
+        const p = new THREE.Mesh(petGeo, gelMat);
+        p.scale.setScalar(1.12);
+        p.position.set(Math.cos(a) * 0.26, 0.97, Math.sin(a) * 0.26);
+        p.rotation.y = -a + Math.PI / 2;
+        p.rotation.x = 0.52;
+        g.add(p);
+      }
     }
   } else {
     // Venchi pistachio & dark chocolate gelato sundae in faceted cut-crystal tulip goblet!
@@ -1448,6 +1480,516 @@ export function buildArtisanOrnamentMesh(toolId, colorHex, creamBump) {
     });
     g.add(body, head, btn1, btn2);
     g.userData.surfaceOffset = 0.022;
+  }
+  return g;
+}
+
+// =========================================================================
+// 7. SHARED REALISTIC FOOD PRIMITIVES (Manor, Cafe/Bakery, A-Frame Cabin)
+// =========================================================================
+export function buildRealStrawberryMesh(scale = 1.0) {
+  const g = new THREE.Group();
+  const bMat = new THREE.MeshPhysicalMaterial({ color: 0xd91a32, roughness: 0.18, clearcoat: 0.72, clearcoatRoughness: 0.16 });
+  const berry = new THREE.Mesh(
+    new THREE.LatheGeometry([
+      new THREE.Vector2(0, 0.18),
+      new THREE.Vector2(0.036, 0.165),
+      new THREE.Vector2(0.074, 0.125),
+      new THREE.Vector2(0.088, 0.078),
+      new THREE.Vector2(0.070, 0.034),
+      new THREE.Vector2(0.026, 0.008),
+      new THREE.Vector2(0, 0)
+    ], 22),
+    bMat
+  );
+  const seedMat = new THREE.MeshStandardMaterial({ color: 0xf6d36b, roughness: 0.38 });
+  for (let s = 0; s < 14; s++) {
+    const a = (s / 14) * Math.PI * 2 + (s % 2) * 0.22;
+    const h = s % 3 === 0 ? 0.056 : s % 3 === 1 ? 0.095 : 0.132;
+    const r = s % 3 === 0 ? 0.076 : s % 3 === 1 ? 0.074 : 0.054;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0072, 6, 5), seedMat);
+    dot.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+    berry.add(dot);
+  }
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.58 });
+  for (let l = 0; l < 5; l++) {
+    const la = (l / 5) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), leafMat);
+    leaf.scale.set(1.42, 0.20, 0.56);
+    leaf.position.set(Math.cos(la) * 0.036, 0.014, Math.sin(la) * 0.036);
+    leaf.rotation.y = -la;
+    leaf.rotation.z = -0.18;
+    berry.add(leaf);
+  }
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.010, 0.036, 6), leafMat);
+  stem.position.y = 0.002;
+  berry.add(stem);
+  g.add(berry);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+export function buildRealRoseMesh(scale = 1.0, hexOuter = 0xcf1f46, hexInner = 0xf05074) {
+  const g = new THREE.Group();
+  const outerMat = new THREE.MeshStandardMaterial({ color: hexOuter, roughness: 0.36, side: THREE.DoubleSide });
+  const innerMat = new THREE.MeshStandardMaterial({ color: hexInner, roughness: 0.32, side: THREE.DoubleSide });
+  const pGeo = createCuppedPetalGeometry(0.095, 0.096, 0.028);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const pet = new THREE.Mesh(pGeo, outerMat);
+    pet.position.set(Math.cos(a) * 0.044, 0.008, Math.sin(a) * 0.044);
+    pet.rotation.y = -a + Math.PI / 2;
+    pet.rotation.x = 0.44;
+    g.add(pet);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const pet = new THREE.Mesh(pGeo, innerMat);
+    pet.scale.setScalar(0.72);
+    pet.position.set(Math.cos(a) * 0.022, 0.020, Math.sin(a) * 0.022);
+    pet.rotation.y = -a + Math.PI / 2;
+    pet.rotation.x = 0.22;
+    g.add(pet);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+export function buildRealMacaronMesh(colorHex = 0xf490b0, scale = 1.0) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshPhysicalMaterial({ color: colorHex, roughness: 0.38, clearcoat: 0.24 });
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.098, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), m);
+  top.scale.y = 0.46; top.position.y = 0.068;
+  const bot = new THREE.Mesh(new THREE.SphereGeometry(0.098, 22, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), m);
+  bot.scale.y = 0.44; bot.position.y = 0.044;
+  const pied = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.012, 6, 22), m);
+  pied.rotation.x = Math.PI / 2; pied.position.y = 0.068;
+  const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.090, 0.028, 22), new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.35 }));
+  fill.position.y = 0.056;
+  g.add(top, pied, fill, bot);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+export function buildLayeredShortcakeSliceMesh(scale = 1.0) {
+  const g = new THREE.Group();
+  const crumbMaps = createSpongeSideCrumbMaps();
+  const spongeMat = new THREE.MeshStandardMaterial({
+    color: 0xf4d89e,
+    map: crumbMaps.map,
+    bumpMap: crumbMaps.bumpMap,
+    bumpScale: 0.028,
+    roughness: 0.88
+  });
+  const creamBump = createCreamMicroBumpMap();
+  const creamMat = new THREE.MeshPhysicalMaterial({
+    color: 0xfffaf2,
+    bumpMap: creamBump,
+    bumpScale: 0.010,
+    roughness: 0.25,
+    clearcoat: 0.25
+  });
+  const jamMat = new THREE.MeshPhysicalMaterial({ color: 0xc21e38, roughness: 0.14, clearcoat: 0.88 });
+
+  const makeWedge = (h) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, -0.075);
+    sh.lineTo(0.115, 0.075);
+    sh.quadraticCurveTo(0, 0.105, -0.115, 0.075);
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2 });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  };
+  const layer1 = new THREE.Mesh(makeWedge(0.036), spongeMat);
+  layer1.position.y = 0.004;
+  const fillCream = new THREE.Mesh(makeWedge(0.018), creamMat);
+  fillCream.position.y = 0.042;
+  const fillJam = new THREE.Mesh(makeWedge(0.010), jamMat);
+  fillJam.position.y = 0.060;
+  const layer2 = new THREE.Mesh(makeWedge(0.034), spongeMat);
+  layer2.position.y = 0.070;
+  const topIcing = new THREE.Mesh(makeWedge(0.014), creamMat);
+  topIcing.position.y = 0.106;
+  const rosette = new THREE.Mesh(
+    createStarTipSpiralGeometry({ turns: 2.1, flutes: 8, baseR: 0.038, height: 0.048, tubeR: 0.016, tipCurl: 0.008, pathSegs: 40, radialSegs: 16 }),
+    creamMat
+  );
+  rosette.position.set(0, 0.120, -0.025);
+  const berry = buildRealStrawberryMesh(0.32);
+  berry.position.set(0, 0.125, 0.040);
+  berry.rotation.x = 0.25;
+  g.add(layer1, fillCream, fillJam, layer2, topIcing, rosette, berry);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+// =========================================================================
+// 8. CHEF-CURATED 5-STEP GUIDED SNAP-TO-SLOT PLATING SYSTEM
+// =========================================================================
+export function getRecipePlatingSteps(shape) {
+  const MAP = {
+    courtesan: [
+      { label: '淋三层镜面彩霜与滴落裙边', emoji: '🎀', guideY: 0.42, guideR: 0.48 },
+      { label: '挤 8 齿星嘴奶油花边', emoji: '🧁', guideY: 0.62, guideR: 0.36 },
+      { label: '摆鲜草莓与丝绒玫瑰环', emoji: '🍓', guideY: 0.38, guideR: 0.46 },
+      { label: '置迷你马卡龙与巧克力蝴蝶结', emoji: '🎀', guideY: 1.05, guideR: 0.26 },
+      { label: '点缀 24K 食用金箔与糖珠', emoji: '✨', guideY: 0.72, guideR: 0.34 }
+    ],
+    ispahan: [
+      { label: '挤玫瑰荔枝奶油夹心芯', emoji: '🧁', guideY: 0.30, guideR: 0.50 },
+      { label: '围满一圈饱满红覆盆子', emoji: '🍓', guideY: 0.34, guideR: 0.56 },
+      { label: '轻覆上层裙边杏仁马卡龙壳', emoji: '🎀', guideY: 0.48, guideR: 0.58 },
+      { label: '安放招牌丝绒玫瑰瓣与露珠', emoji: '🌹', guideY: 0.74, guideR: 0.28 },
+      { label: '轻撒 24K 金箔与珍珠糖珠', emoji: '✨', guideY: 0.68, guideR: 0.42 }
+    ],
+    saintHonore: [
+      { label: '摆焦糖蘸面小泡芙皇冠', emoji: '🍯', guideY: 0.34, guideR: 0.56 },
+      { label: '挤中央圣多诺黑奶油塔', emoji: '🧁', guideY: 0.52, guideR: 0.36 },
+      { label: '围一圈精致小奶油花边', emoji: '✨', guideY: 0.26, guideR: 0.66 },
+      { label: '饰鲜草莓与薄荷嫩叶', emoji: '🍓', guideY: 0.44, guideR: 0.52 },
+      { label: '落金箔与黑巧克力脆卷', emoji: '🍫', guideY: 0.68, guideR: 0.30 }
+    ],
+    scones: [
+      { label: '抹厚厚德文郡凝脂奶油花', emoji: '🧁', guideY: 0.52, guideR: 0.46 },
+      { label: '淋宝石红草莓果酱光晕', emoji: '🍓', guideY: 0.54, guideR: 0.44 },
+      { label: '点缀鲜草莓与蓝莓果', emoji: '🫐', guideY: 0.58, guideR: 0.42 },
+      { label: '摆薄荷嫩叶与玫瑰花瓣', emoji: '🌿', guideY: 0.60, guideR: 0.40 },
+      { label: '撒细闪金珠与金箔收尾', emoji: '✨', guideY: 0.62, guideR: 0.38 }
+    ],
+    victoriaSponge: [
+      { label: '抹宝石红树莓果酱夹心', emoji: '🍓', guideY: 0.27, guideR: 0.66 },
+      { label: '挤 12 朵 8 齿奶油夹心花边', emoji: '🧁', guideY: 0.34, guideR: 0.62 },
+      { label: '顶面挤 8 朵奶油皇冠花环', emoji: '👑', guideY: 0.64, guideR: 0.52 },
+      { label: '摆饱满鲜草莓与薄荷叶环', emoji: '🌿', guideY: 0.72, guideR: 0.44 },
+      { label: '中央置盛放玫瑰与 24K 金箔', emoji: '🌹', guideY: 0.78, guideR: 0.26 }
+    ],
+    cannele: [
+      { label: '挤香草奶油顶部小花冠', emoji: '🧁', guideY: 0.48, guideR: 0.50 },
+      { label: '缀饱满蓝莓与鲜草莓', emoji: '🍓', guideY: 0.54, guideR: 0.48 },
+      { label: '饰丝绒小红玫瑰花', emoji: '🌹', guideY: 0.56, guideR: 0.44 },
+      { label: '插黑巧克力脆卷', emoji: '🍫', guideY: 0.62, guideR: 0.40 },
+      { label: '贴 24K 食用金箔收尾', emoji: '✨', guideY: 0.58, guideR: 0.42 }
+    ],
+    cup: [
+      { label: '注入丝绒云朵奶盖旋涡', emoji: '☁️', guideY: 0.72, guideR: 0.44 },
+      { label: '淋焦糖 / 抹茶流心挂边', emoji: '🍯', guideY: 0.80, guideR: 0.40 },
+      { label: '摆迷你马卡龙与巧克力卷', emoji: '🎀', guideY: 0.88, guideR: 0.36 },
+      { label: '缀鲜莓与薄荷嫩芽', emoji: '🌿', guideY: 0.90, guideR: 0.34 },
+      { label: '撒闪亮金珠与金箔', emoji: '✨', guideY: 0.92, guideR: 0.30 }
+    ],
+    mug: [
+      { label: '挤高耸维也纳 3 圈雪顶奶油', emoji: '🧁', guideY: 0.86, guideR: 0.42 },
+      { label: '插醇香黑巧克力脆卷', emoji: '🍫', guideY: 0.98, guideR: 0.34 },
+      { label: '置圣诞小姜饼人挂饰', emoji: '🍪', guideY: 1.06, guideR: 0.28 },
+      { label: '缀鲜草莓与薄荷叶', emoji: '🍓', guideY: 0.94, guideR: 0.36 },
+      { label: '点缀 24K 金箔与糖珠', emoji: '✨', guideY: 1.02, guideR: 0.30 }
+    ],
+    cone: [
+      { label: '筑中心冰淇淋花苞芯', emoji: '🌸', guideY: 1.12, guideR: 0.22 },
+      { label: '抹内圈 5 瓣盛开花瓣', emoji: '🌹', guideY: 1.04, guideR: 0.28 },
+      { label: '抹中圈 7 瓣冰瓣（可换色）', emoji: '🌷', guideY: 1.01, guideR: 0.36 },
+      { label: '抹外圈 9 瓣舒展大花瓣', emoji: '💐', guideY: 0.98, guideR: 0.44 },
+      { label: '顶置招牌迷你马卡龙与金箔', emoji: '🎀', guideY: 1.24, guideR: 0.26 }
+    ],
+    sundae: [
+      { label: '淋意式浓巧榛果酱挂壁', emoji: '🍫', guideY: 0.78, guideR: 0.42 },
+      { label: '挤 8 齿香草奶油高冠', emoji: '🧁', guideY: 0.92, guideR: 0.34 },
+      { label: '插双支黑巧脆卷与开心果碎', emoji: '🌿', guideY: 1.00, guideR: 0.36 },
+      { label: '摆鲜草莓与树莓果粒', emoji: '🍓', guideY: 0.90, guideR: 0.38 },
+      { label: '点缀 24K 金箔收尾', emoji: '✨', guideY: 0.98, guideR: 0.32 }
+    ]
+  };
+  return MAP[shape] || MAP.courtesan;
+}
+
+export function buildPlatingStepGroup(shape, stepIdx, creamColorHex, creamBump, mats, recipeId = '') {
+  const g = new THREE.Group();
+  const creamMat = new THREE.MeshPhysicalMaterial({ color: creamColorHex, bumpMap: creamBump, bumpScale: 0.010, roughness: 0.24, clearcoat: 0.28 });
+  const glazeMat = new THREE.MeshPhysicalMaterial({ color: creamColorHex, roughness: 0.14, clearcoat: 0.85 });
+  const chocoMat = new THREE.MeshStandardMaterial({ color: 0x452416, roughness: 0.24 });
+  const caramelMat = new THREE.MeshPhysicalMaterial({ color: recipeId === 'matchaLatte' ? 0x568d3e : 0xc86c1e, roughness: 0.12, clearcoat: 0.92 });
+  const jamMat = new THREE.MeshPhysicalMaterial({ color: 0xb81a34, roughness: 0.12, clearcoat: 0.92 });
+  const goldFoilMat = new THREE.MeshStandardMaterial({ color: 0xf4c958, roughness: 0.18, metalness: 0.88, side: THREE.DoubleSide });
+  const pearlMat = new THREE.MeshPhysicalMaterial({ color: 0xf6d46b, roughness: 0.14, metalness: 0.72, clearcoat: 0.8 });
+  const mintMat = new THREE.MeshStandardMaterial({ color: 0x3b8f3e, roughness: 0.56, side: THREE.DoubleSide });
+  const berryMat = new THREE.MeshStandardMaterial({ color: 0xc91a3a, roughness: 0.30 });
+  const blueMat = new THREE.MeshPhysicalMaterial({ color: 0x2a398c, roughness: 0.26, clearcoat: 0.5 });
+
+  const addGoldAndPearls = (pts) => {
+    pts.forEach(([x, y, z], i) => {
+      if (i % 2 === 0) {
+        const f = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.006, 0.058), goldFoilMat);
+        f.position.set(x, y, z); f.rotation.set(0.2, i * 0.8, -0.15);
+        g.add(f);
+      } else {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), pearlMat);
+        p.position.set(x, y, z);
+        g.add(p);
+      }
+    });
+  };
+
+  if (shape === 'courtesan') {
+    const tiers = [
+      { r: 0.40, y: 0.24, rots: 10, s: 0.42 },
+      { r: 0.285, y: 0.61, rots: 8, s: 0.34 },
+      { r: 0.185, y: 0.89, rots: 6, s: 0.25 }
+    ];
+    if (stepIdx === 0) {
+      tiers.forEach((t, ti) => {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(t.r * 1.032, 30, 14, 0, Math.PI * 2, 0, Math.PI * 0.44), glazeMat);
+        cap.scale.y = 0.79; cap.position.y = t.y + 0.01;
+        g.add(cap);
+        for (let d = 0; d < t.rots + 4; d++) {
+          const da = (d / (t.rots + 4)) * Math.PI * 2;
+          const dr = new THREE.Mesh(new THREE.SphereGeometry(0.032 - ti * 0.005, 10, 8), glazeMat);
+          dr.scale.y = d % 2 === 0 ? 2.0 : 1.2;
+          dr.position.set(Math.cos(da) * (t.r * 0.99), t.y + t.r * 0.11, Math.sin(da) * (t.r * 0.99));
+          g.add(dr);
+        }
+      });
+    } else if (stepIdx === 1) {
+      const rosGeo = createStarTipSpiralGeometry({ turns: 1.9, flutes: 8, baseR: 0.085, height: 0.10, tubeR: 0.032, tipCurl: 0.015, pathSegs: 40, radialSegs: 16 });
+      tiers.slice(0, 2).forEach((t) => {
+        for (let b = 0; b < t.rots; b++) {
+          const ba = (b / t.rots) * Math.PI * 2;
+          const ros = new THREE.Mesh(rosGeo, creamMat);
+          ros.scale.setScalar(t.s * 1.55);
+          ros.position.set(Math.cos(ba) * t.r * 0.74, t.y + t.r * 0.56, Math.sin(ba) * t.r * 0.74);
+          ros.rotation.y = -ba;
+          g.add(ros);
+        }
+      });
+    } else if (stepIdx === 2) {
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const st = buildRealStrawberryMesh(0.72);
+        st.position.set(Math.cos(a) * 0.36, 0.36, Math.sin(a) * 0.36);
+        st.rotation.set(0.35 * Math.sin(a), -a, -0.35 * Math.cos(a));
+        const rs = buildRealRoseMesh(0.88);
+        rs.position.set(Math.cos(a + 0.78) * 0.25, 0.72, Math.sin(a + 0.78) * 0.25);
+        rs.rotation.set(0.45 * Math.sin(a + 0.78), -(a + 0.78), -0.45 * Math.cos(a + 0.78));
+        g.add(st, rs);
+      }
+    } else if (stepIdx === 3) {
+      [-1, 1].forEach((side) => {
+        const loop = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 16), chocoMat);
+        loop.position.set(side * 0.050, 1.078, 0);
+        loop.scale.set(1.15, 0.72, 0.5); loop.rotation.z = side * -0.25;
+        g.add(loop);
+      });
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), chocoMat);
+      knot.position.set(0, 1.075, 0); g.add(knot);
+      [0.2, 2.3, 4.4].forEach((a) => {
+        const mac = buildRealMacaronMesh(creamColorHex, 0.85);
+        mac.position.set(Math.cos(a) * 0.38, 0.28, Math.sin(a) * 0.38);
+        mac.rotation.set(0.55 * Math.sin(a), -a, -0.55 * Math.cos(a));
+        g.add(mac);
+      });
+    } else {
+      addGoldAndPearls([[0.18, 0.99, 0.10], [-0.14, 0.99, -0.10], [0.22, 0.76, -0.12], [-0.20, 0.74, 0.16], [0.32, 0.48, 0.18], [-0.32, 0.46, -0.18]]);
+    }
+  } else if (shape === 'ispahan') {
+    if (stepIdx === 0) {
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.18, 32), creamMat);
+      core.position.y = 0.31; g.add(core);
+      const rosGeo = createStarTipSpiralGeometry({ turns: 1.5, flutes: 8, baseR: 0.08, height: 0.09, tubeR: 0.032, tipCurl: 0.01, pathSegs: 32, radialSegs: 14 });
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const ros = new THREE.Mesh(rosGeo, creamMat);
+        ros.position.set(Math.cos(a) * 0.42, 0.24, Math.sin(a) * 0.42);
+        g.add(ros);
+      }
+    } else if (stepIdx === 1) {
+      for (let r = 0; r < 10; r++) {
+        const a = (r / 10) * Math.PI * 2;
+        const rb = new THREE.Group();
+        rb.position.set(Math.cos(a) * 0.49, 0.33, Math.sin(a) * 0.49);
+        for (let k = 0; k < 6; k++) {
+          const ka = (k / 6) * Math.PI * 2;
+          const drupe = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 7), berryMat);
+          drupe.position.set(Math.cos(ka) * 0.036, k % 2 === 0 ? 0.02 : -0.02, Math.sin(ka) * 0.036);
+          rb.add(drupe);
+        }
+        const td = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 7), berryMat); td.position.y = 0.04; rb.add(td);
+        g.add(rb);
+      }
+    } else if (stepIdx === 2) {
+      const topShell = new THREE.Mesh(createOrganicPuffGeometry(0.56, 36, 18, 0.44, 0.016), new THREE.MeshStandardMaterial({ color: 0xe6be8a, map: createChouxCrustMaps().map, roughness: 0.42 }));
+      topShell.position.y = 0.48; g.add(topShell);
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        const tDot = new THREE.Mesh(new THREE.SphereGeometry(0.028, 7, 6), new THREE.MeshStandardMaterial({ color: 0xe6be8a, roughness: 0.46 }));
+        tDot.position.set(Math.cos(a) * 0.565, 0.46 + (i % 2) * 0.01, Math.sin(a) * 0.565);
+        g.add(tDot);
+      }
+    } else if (stepIdx === 3) {
+      const pet = new THREE.Mesh(createCuppedPetalGeometry(0.32, 0.28, 0.07), new THREE.MeshPhysicalMaterial({ color: 0xd6244f, roughness: 0.42, sheen: 0.55, side: THREE.DoubleSide }));
+      pet.position.set(-0.08, 0.72, -0.05); pet.rotation.set(1.18, 0.25, -0.15);
+      const dew = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, roughness: 0.04, clearcoat: 1.0 }));
+      dew.position.set(0.04, 0.76, 0.05); g.add(pet, dew);
+    } else {
+      addGoldAndPearls([[0.20, 0.72, 0.14], [-0.22, 0.70, 0.18], [0.16, 0.70, -0.22], [-0.14, 0.71, -0.18]]);
+    }
+  } else if (shape === 'victoriaSponge') {
+    if (stepIdx === 0) {
+      const jamLayer = new THREE.Mesh(new THREE.CylinderGeometry(0.625, 0.625, 0.045, 36), jamMat);
+      jamLayer.position.y = 0.255; g.add(jamLayer);
+      for (let j = 0; j < 9; j++) {
+        const ja = (j / 9) * Math.PI * 2 + 0.3;
+        const jd = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), jamMat);
+        jd.scale.y = 1.65; jd.position.set(Math.cos(ja) * 0.625, 0.22, Math.sin(ja) * 0.625);
+        g.add(jd);
+      }
+    } else if (stepIdx === 1) {
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.11, 32), creamMat);
+      core.position.y = 0.32; g.add(core);
+      const rosGeo = createStarTipSpiralGeometry({ turns: 1.8, flutes: 8, baseR: 0.09, height: 0.095, tubeR: 0.036, tipCurl: 0.015, pathSegs: 36, radialSegs: 16 });
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const ros = new THREE.Mesh(rosGeo, creamMat);
+        ros.position.set(Math.cos(a) * 0.54, 0.275, Math.sin(a) * 0.54); ros.rotation.y = -a;
+        g.add(ros);
+      }
+    } else if (stepIdx === 2) {
+      const rosGeo = createStarTipSpiralGeometry({ turns: 2.3, flutes: 8, baseR: 0.095, height: 0.125, tubeR: 0.038, tipCurl: 0.02, pathSegs: 46, radialSegs: 18 });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const ros = new THREE.Mesh(rosGeo, creamMat);
+        ros.position.set(Math.cos(a) * 0.44, 0.61, Math.sin(a) * 0.44); ros.rotation.y = -a;
+        g.add(ros);
+      }
+    } else if (stepIdx === 3) {
+      const lGeo = createCuppedPetalGeometry(0.08, 0.13, 0.024);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.26;
+        const st = buildRealStrawberryMesh(0.82);
+        st.position.set(Math.cos(a) * 0.42, 0.63, Math.sin(a) * 0.42);
+        st.rotation.z = -Math.cos(a) * 0.22; st.rotation.x = Math.sin(a) * 0.22;
+        const lf = new THREE.Mesh(lGeo, mintMat);
+        lf.position.set(Math.cos(a + 0.2) * 0.36, 0.63, Math.sin(a + 0.2) * 0.36);
+        lf.rotation.set(0.9, -a, 0.4);
+        g.add(st, lf);
+      }
+    } else {
+      const rs = buildRealRoseMesh(1.45);
+      rs.position.set(0, 0.63, 0); g.add(rs);
+      addGoldAndPearls([[0.22, 0.65, 0.18], [-0.22, 0.65, -0.18], [0.18, 0.65, -0.22], [-0.20, 0.65, 0.20]]);
+    }
+  } else if (shape === 'cone') {
+    const gelMat = new THREE.MeshPhysicalMaterial({ color: creamColorHex, roughness: 0.24, clearcoat: 0.22, side: THREE.DoubleSide });
+    const petGeo = createCuppedPetalGeometry(0.28, 0.29, 0.075);
+    if (stepIdx === 0) {
+      const bud = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), gelMat);
+      bud.scale.y = 1.25; bud.position.y = 1.12; g.add(bud);
+    } else if (stepIdx === 1) {
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const p = new THREE.Mesh(petGeo, gelMat);
+        p.position.set(Math.cos(a) * 0.14, 0.99, Math.sin(a) * 0.14);
+        p.rotation.y = -a + Math.PI / 2; p.rotation.x = 0.26; g.add(p);
+      }
+    } else if (stepIdx === 2) {
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        const p = new THREE.Mesh(petGeo, gelMat);
+        p.scale.setScalar(1.08);
+        p.position.set(Math.cos(a) * 0.22, 0.97, Math.sin(a) * 0.22);
+        p.rotation.y = -a + Math.PI / 2; p.rotation.x = 0.42; g.add(p);
+      }
+    } else if (stepIdx === 3) {
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + 0.15;
+        const p = new THREE.Mesh(petGeo, gelMat);
+        p.scale.setScalar(1.18);
+        p.position.set(Math.cos(a) * 0.29, 0.96, Math.sin(a) * 0.29);
+        p.rotation.y = -a + Math.PI / 2; p.rotation.x = 0.56; g.add(p);
+      }
+    } else {
+      const mac = buildRealMacaronMesh(creamColorHex, 1.05);
+      mac.position.set(0.22, 1.18, 0.08); mac.rotation.z = -0.35; g.add(mac);
+      addGoldAndPearls([[-0.12, 1.24, 0.10], [0.06, 1.28, -0.08]]);
+    }
+  } else if (shape === 'cup' || shape === 'mug') {
+    const baseY = shape === 'cup' ? 0.62 : 0.68;
+    if (stepIdx === 0) {
+      const swirl = new THREE.Mesh(
+        createStarTipSpiralGeometry({ turns: shape === 'mug' ? 3.1 : 2.3, flutes: 8, baseR: 0.35, height: shape === 'mug' ? 0.46 : 0.28, tubeR: shape === 'mug' ? 0.11 : 0.095, tipCurl: 0.06, pathSegs: 64, radialSegs: 22 }),
+        creamMat
+      );
+      swirl.position.y = baseY; g.add(swirl);
+    } else if (stepIdx === 1) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.016, 8, 28, Math.PI * 1.6), caramelMat);
+      ring.rotation.x = Math.PI / 2; ring.position.y = baseY + 0.22; g.add(ring);
+      if (shape === 'mug') {
+        [-0.10, 0.10].forEach((ox, i) => {
+          const r = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.34, 12), chocoMat);
+          r.position.set(ox, baseY + 0.26, 0.12); r.rotation.z = i === 0 ? -0.32 : 0.32; g.add(r);
+        });
+      }
+    } else if (stepIdx === 2) {
+      const mac = buildRealMacaronMesh(creamColorHex, 1.0);
+      mac.position.set(0.20, baseY + 0.18, 0.18); mac.rotation.z = -0.35; g.add(mac);
+    } else if (stepIdx === 3) {
+      const st = buildRealStrawberryMesh(0.75);
+      st.position.set(-0.20, baseY + 0.16, 0.18); g.add(st);
+      const lf = new THREE.Mesh(createCuppedPetalGeometry(0.09, 0.14, 0.02), mintMat);
+      lf.position.set(-0.22, baseY + 0.18, 0.12); lf.rotation.x = 0.6; g.add(lf);
+    } else {
+      addGoldAndPearls([[0.12, baseY + 0.30, 0.10], [-0.08, baseY + 0.32, -0.06], [0.02, baseY + 0.36, 0.08]]);
+    }
+  } else {
+    // Clean symmetrical universal chef plating for saintHonore / scones / cannele / sundae
+    const rosGeo = createStarTipSpiralGeometry({ turns: 2.2, flutes: 8, baseR: 0.09, height: 0.12, tubeR: 0.036, tipCurl: 0.02, pathSegs: 42, radialSegs: 18 });
+    const yTop = shape === 'sundae' ? 0.88 : shape === 'scones' ? 0.50 : shape === 'cannele' ? 0.44 : 0.32;
+    if (stepIdx === 0) {
+      if (shape === 'saintHonore') {
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.186, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), caramelMat);
+          cap.scale.y = 0.86; cap.position.set(Math.cos(a) * 0.46, 0.31, Math.sin(a) * 0.46); g.add(cap);
+        }
+      } else if (shape === 'scones') {
+        [-0.36, 0.36].forEach((sx) => {
+          const ros = new THREE.Mesh(rosGeo, creamMat); ros.scale.setScalar(1.3); ros.position.set(sx, yTop, -0.05); g.add(ros);
+        });
+      } else if (shape === 'cannele') {
+        [[-0.44, -0.14], [0.02, 0.28], [0.22, -0.26]].forEach(([cx, cz]) => {
+          const ros = new THREE.Mesh(rosGeo, creamMat); ros.scale.setScalar(0.88); ros.position.set(cx, yTop, cz); g.add(ros);
+        });
+      } else {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.35, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.44), chocoMat);
+        cap.position.set(0.14, 0.74, 0.06); g.add(cap);
+      }
+    } else if (stepIdx === 1) {
+      if (shape === 'saintHonore') {
+        const spire = new THREE.Mesh(createStarTipSpiralGeometry({ turns: 2.8, flutes: 8, baseR: 0.30, height: 0.56, tubeR: 0.11, tipCurl: 0.06, pathSegs: 70, radialSegs: 24 }), creamMat);
+        spire.position.y = 0.22; g.add(spire);
+      } else if (shape === 'scones') {
+        [-0.36, 0.36].forEach((sx) => {
+          const jam = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), jamMat);
+          jam.scale.y = 0.42; jam.position.set(sx, yTop + 0.08, -0.01); g.add(jam);
+        });
+      } else {
+        const spire = new THREE.Mesh(rosGeo, creamMat);
+        spire.scale.setScalar(shape === 'sundae' ? 1.85 : 1.0); spire.position.set(0, yTop + 0.04, 0); g.add(spire);
+      }
+    } else if (stepIdx === 2) {
+      const spots = shape === 'scones' ? [[-0.36, yTop + 0.12, -0.05], [0.36, yTop + 0.12, -0.05]] : [[0.24, yTop + 0.14, 0.18], [-0.24, yTop + 0.14, 0.16], [0, yTop + 0.18, -0.22]];
+      spots.forEach(([x, y, z], i) => {
+        const st = buildRealStrawberryMesh(0.75);
+        st.position.set(x, y, z); g.add(st);
+        const bb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), blueMat);
+        bb.position.set(x + (i % 2 === 0 ? 0.08 : -0.08), y - 0.02, z + 0.06); g.add(bb);
+      });
+    } else if (stepIdx === 3) {
+      const r1 = buildRealRoseMesh(1.0); r1.position.set(-0.18, yTop + 0.10, 0.12); g.add(r1);
+      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.36, 12, 1, true), chocoMat);
+      roll.position.set(0.22, yTop + 0.18, -0.05); roll.rotation.z = -0.35; g.add(roll);
+    } else {
+      addGoldAndPearls([[0.12, yTop + 0.24, 0.14], [-0.14, yTop + 0.22, -0.10], [0.02, yTop + 0.28, 0.04]]);
+    }
   }
   return g;
 }

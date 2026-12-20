@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
 import { tagInteractive } from './models/helpers.js?v=202612170130';
+import { buildLayeredShortcakeSliceMesh } from './artisanFoodCraft.js?v=202612210930';
 
 /**
  * 3D Two-Story DIY Miniature A-Frame Christmas Cabin ("圣诞三角木屋")
@@ -489,15 +490,16 @@ export function createAFrameCabinInterior({ clientToNdc, onPlayChime, onShowToas
     leg.position.set(lx, 0.28, 0);
     diningTable.add(leg);
   });
-  // Strawberry Cake Slice on White Plate (`clickable`!)
+  // Realistic Layered Strawberry Shortcake Slice on Gold-Rimmed White Porcelain Plate (`clickable`!)
   const cakeGroup = new THREE.Group();
   cakeGroup.position.set(-0.08, 0.615, 0.08);
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.02, 16), scallopWhiteMat);
-  const cakeBase = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 3), pinkSofaMat);
-  cakeBase.position.y = 0.05;
-  const berryTop = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), redPaintMat);
-  berryTop.position.y = 0.105;
-  cakeGroup.add(plate, cakeBase, berryTop);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.11, 0.02, 24), new THREE.MeshPhysicalMaterial({ color: 0xfffaf6, roughness: 0.14, clearcoat: 0.85 }));
+  const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.006, 6, 24), new THREE.MeshStandardMaterial({ color: 0xdcb45c, metalness: 0.85, roughness: 0.25 }));
+  plateRim.rotation.x = Math.PI / 2; plateRim.position.y = 0.011;
+  const cakeSlice = buildLayeredShortcakeSliceMesh(1.05);
+  cakeSlice.position.y = 0.012;
+  cakeSlice.rotation.y = 0.45;
+  cakeGroup.add(plate, plateRim, cakeSlice);
   tagInteractive(cakeGroup, {
     type: 'strawberryCake',
     message: '🍰 餐桌上放着你最爱吃的鲜奶油草莓蛋糕，旁边还冰着红酒与玫瑰花束！'

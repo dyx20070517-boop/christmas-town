@@ -11,8 +11,10 @@ import {
   buildDessertContainer,
   getContainerTopY,
   buildArtisanRecipeMesh,
-  buildArtisanOrnamentMesh
-} from './artisanFoodCraft.js?v=202612210830';
+  buildArtisanOrnamentMesh,
+  getRecipePlatingSteps,
+  buildPlatingStepGroup
+} from './artisanFoodCraft.js?v=202612210930';
 
 const CREATIONS_KEY = 'christmas_town_artisan_creations_v1';
 
@@ -163,6 +165,9 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
   let activeDecoTool = 'creamSwirl';
   let decoCount = 0;
   let decoUndoList = [];
+  let decoMode = 'guided'; // 'guided' | 'free'
+  let guidedStepIdx = 0;
+  let guidedGroups = [];
   let turntableSpin = 0;
   let draggingTurn = false;
   let lastPtrX = 0;
@@ -688,7 +693,12 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
   targetDessertGroup.position.y = 0.33;
   const decorationsGroup = new THREE.Group();
   decorationsGroup.position.y = 0.33;
-  turntableGroup.add(containerHolder, targetDessertGroup, decorationsGroup);
+  // Soft pulsing golden 3D guide ring showing where the next curated chef step snaps!
+  const guideRingMat = new THREE.MeshBasicMaterial({ color: 0xffe07c, transparent: true, opacity: 0.72 });
+  const guideRingMesh = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.018, 10, 48), guideRingMat);
+  guideRingMesh.rotation.x = Math.PI / 2;
+  guideRingMesh.visible = false;
+  turntableGroup.add(containerHolder, targetDessertGroup, decorationsGroup, guideRingMesh);
   artScene.add(turntableGroup);
 
   // Showcase golden sparkle aura
@@ -987,7 +997,63 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
       roughnessMap: texPack.roughnessMap,
       roughness: isSponge ? 0.88 : 0.44
     });
-    targetDessertGroup.add(buildArtisanRecipeMesh(shape, finalMat, creamMat, gelatoFillMat, true, sharedMats, activeRecipe.id));
+    targetDessertGroup.add(buildArtisanRecipeMesh(shape, finalMat, creamMat, gelatoFillMat, false, sharedMats, activeRecipe.id));
+  }
+
+  function updateGuideRing() {
+    const steps = getRecipePlatingSteps(activeRecipe.shape);
+    if (stage === 'decorate' && decoMode === 'guided' && guidedStepIdx < steps.length) {
+      const s = steps[guidedStepIdx];
+      guideRingMesh.visible = true;
+      guideRingMesh.position.y = getContainerTopY(activeRecipe.shape) + s.guideY;
+      guideRingMesh.scale.setScalar(s.guideR);
+    } else {
+      guideRingMesh.visible = false;
+    }
+  }
+
+  function applyNextGuidedStep() {
+    const steps = getRecipePlatingSteps(activeRecipe.shape);
+    if (guidedStepIdx >= steps.length) return false;
+    const stepMeta = steps[guidedStepIdx];
+    const grp = buildPlatingStepGroup(activeRecipe.shape, guidedStepIdx, creamColorHex, creamBump, sharedMats, activeRecipe.id);
+    grp.scale.setScalar(0.12);
+    grp.userData.popT = 0;
+    decorationsGroup.add(grp);
+    guidedGroups.push(grp);
+    decoUndoList.push(grp);
+    guidedStepIdx += 1;
+    decoCount = decoUndoList.length;
+    onPlayChime?.();
+    updateGuideRing();
+    if (guidedStepIdx >= steps.length) {
+      onShowToast?.(`✨ 「${activeRecipe.name}」主厨 5 步精裱完成！点击「完成装盘！」或切到「自由补加点缀」再加小饰品～`, 3600);
+    } else {
+      onShowToast?.(`✓ 第 ${guidedStepIdx}/${steps.length} 步已精准就位：${stepMeta.emoji} ${stepMeta.label}`, 2000);
+    }
+    renderStagePanel();
+    return true;
+  }
+
+  function finishAllGuidedSteps() {
+    const steps = getRecipePlatingSteps(activeRecipe.shape);
+    let added = false;
+    while (guidedStepIdx < steps.length) {
+      const grp = buildPlatingStepGroup(activeRecipe.shape, guidedStepIdx, creamColorHex, creamBump, sharedMats, activeRecipe.id);
+      grp.scale.setScalar(0.12);
+      grp.userData.popT = 0;
+      decorationsGroup.add(grp);
+      guidedGroups.push(grp);
+      decoUndoList.push(grp);
+      guidedStepIdx += 1;
+      added = true;
+    }
+    decoCount = decoUndoList.length;
+    updateGuideRing();
+    if (added) {
+      onPlayChime?.();
+      renderStagePanel();
+    }
   }
 
   // Smooth Maillard Browning Curve: Pale Raw -> Warm Yellow -> Golden Amber -> Dark Burnt!
@@ -1059,11 +1125,14 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
     bakeRatingText = '生面团 / 待制作';
     decoCount = 0;
     decoUndoList.length = 0;
+    guidedStepIdx = 0;
+    guidedGroups.length = 0;
     while (decorationsGroup.children.length > 0) decorationsGroup.remove(decorationsGroup.children[0]);
     creamSwirlGroup.scale.set(0.92, 0.16, 0.92);
     ovenPastryMat.color.copy(cRaw);
     ovenPastryHolder.scale.set(1, 1, 1);
     rebuildOvenAndTurntableMeshes();
+    updateGuideRing();
   }
 
   function renderRecipeGrid() {
@@ -1202,21 +1271,61 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
         onShowToast?.(`🧤 已取出「${activeRecipe.name}」（${bakeRatingText}）！点击 3D 甜点表面逐件摆放装饰吧～`, 3600);
       });
     } else if (stage === 'decorate') {
+      const steps = getRecipePlatingSteps(activeRecipe.shape);
+      const nextStep = steps[guidedStepIdx] || null;
+      const pct = Math.round((guidedStepIdx / steps.length) * 100);
       stageBody.innerHTML = `
-        <div class="art-desc">选好装饰后，<b>直接点击右侧 3D 甜点表面</b> 即可逐个摆放（拖拽可 360° 旋转转盘）！</div>
-        <div class="art-deco-grid">
-          ${DECORATION_TOOLS.map((t) => `<button type="button" class="art-deco-btn${activeDecoTool === t.id ? ' active' : ''}" data-deco="${t.id}">${t.emoji} ${t.label}</button>`).join('')}
+        <div class="art-row-2" style="margin-bottom:6px;">
+          <button id="btn-art-mode-guided" type="button" class="art-sub-btn${decoMode === 'guided' ? ' gold' : ''}">🎯 主厨定点精裱</button>
+          <button id="btn-art-mode-free" type="button" class="art-sub-btn${decoMode === 'free' ? ' gold' : ''}">🎨 自由补加点缀</button>
         </div>
-        <div class="art-meter-label" style="margin:6px 0;"><span>已亲手摆放装饰</span><b><span id="art-deco-count">${decoCount}</span> 件</b></div>
-        <div class="art-row-2">
-          <button id="btn-art-deco-quick" type="button" class="art-sub-btn">➕ 顶部加一件</button>
-          <button id="btn-art-deco-undo" type="button" class="art-sub-btn">↩ 撤销上一件</button>
-        </div>
-        <div class="art-row-2" style="margin-top:6px;">
-          <button id="btn-art-deco-clear" type="button" class="art-sub-btn">🧹 清空装饰</button>
-          <button id="btn-art-finish" type="button" class="art-primary-btn">🏆 完成装盘！</button>
-        </div>
+        ${decoMode === 'guided' ? `
+          <div class="art-desc">点一下自动<b>精准落位</b>到金圈示范位置（可随时换顶部色板做撞色花瓣），零手抖也能做出名店橱窗级成品！</div>
+          <div class="art-meter-wrap">
+            <div class="art-meter-label"><span>主厨精裱进度</span><b>${guidedStepIdx} / ${steps.length} 步</b></div>
+            <div class="art-meter"><div class="art-meter-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;margin:6px 0;">
+            ${steps.map((s, idx) => `
+              <div style="font-size:11px;padding:4px 8px;border-radius:8px;display:flex;justify-content:space-between;background:${idx < guidedStepIdx ? 'rgba(92,184,116,0.22)' : idx === guidedStepIdx ? 'rgba(226,182,92,0.24)' : 'rgba(255,255,255,0.05)'};border:1px solid ${idx === guidedStepIdx ? 'rgba(226,182,92,0.65)' : 'rgba(255,255,255,0.08)'};color:${idx < guidedStepIdx ? '#b6f2c4' : idx === guidedStepIdx ? '#ffe9b2' : '#c8bec4'};">
+                <span>${idx < guidedStepIdx ? '✓' : idx + 1 + '.'} ${s.emoji} ${s.label}</span>
+              </div>
+            `).join('')}
+          </div>
+          ${nextStep ? `<button id="btn-art-guide-next" type="button" class="art-primary-btn">✨ 执行第 ${guidedStepIdx + 1} 步：${nextStep.emoji} ${nextStep.label}</button>` : `<button id="btn-art-guide-done" type="button" class="art-sub-btn gold" disabled>🎉 全部 5 步精裱已完成！</button>`}
+          <div class="art-row-2" style="margin-top:6px;">
+            <button id="btn-art-guide-auto" type="button" class="art-sub-btn">⚡ 一键补齐余下</button>
+            <button id="btn-art-deco-undo" type="button" class="art-sub-btn">↩ 撤销上一步</button>
+          </div>
+          <div class="art-row-2" style="margin-top:6px;">
+            <button id="btn-art-deco-clear" type="button" class="art-sub-btn">🧹 重做装饰</button>
+            <button id="btn-art-finish" type="button" class="art-primary-btn">🏆 完成装盘！</button>
+          </div>
+        ` : `
+          <div class="art-desc">选好装饰后，<b>直接点击 3D 甜点表面</b> 自由补加点缀（拖拽可 360° 旋转转盘）！</div>
+          <div class="art-deco-grid">
+            ${DECORATION_TOOLS.map((t) => `<button type="button" class="art-deco-btn${activeDecoTool === t.id ? ' active' : ''}" data-deco="${t.id}">${t.emoji} ${t.label}</button>`).join('')}
+          </div>
+          <div class="art-meter-label" style="margin:6px 0;"><span>已添加装饰</span><b><span id="art-deco-count">${decoCount}</span> 件/步</b></div>
+          <div class="art-row-2">
+            <button id="btn-art-deco-quick" type="button" class="art-sub-btn">➕ 顶部加一件</button>
+            <button id="btn-art-deco-undo" type="button" class="art-sub-btn">↩ 撤销上一件</button>
+          </div>
+          <div class="art-row-2" style="margin-top:6px;">
+            <button id="btn-art-deco-clear" type="button" class="art-sub-btn">🧹 清空装饰</button>
+            <button id="btn-art-finish" type="button" class="art-primary-btn">🏆 完成装盘！</button>
+          </div>
+        `}
       `;
+      updateGuideRing();
+      document.getElementById('btn-art-mode-guided')?.addEventListener('click', () => {
+        decoMode = 'guided'; updateGuideRing(); renderStagePanel();
+      });
+      document.getElementById('btn-art-mode-free')?.addEventListener('click', () => {
+        decoMode = 'free'; updateGuideRing(); renderStagePanel();
+      });
+      document.getElementById('btn-art-guide-next')?.addEventListener('click', () => applyNextGuidedStep());
+      document.getElementById('btn-art-guide-auto')?.addEventListener('click', () => finishAllGuidedSteps());
       document.querySelectorAll('.art-deco-btn').forEach((b) => {
         b.addEventListener('click', () => {
           activeDecoTool = b.dataset.deco;
@@ -1231,18 +1340,30 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
       });
       document.getElementById('btn-art-deco-undo')?.addEventListener('click', () => {
         const last = decoUndoList.pop();
-        if (last) decorationsGroup.remove(last);
+        if (last) {
+          decorationsGroup.remove(last);
+          if (guidedGroups[guidedGroups.length - 1] === last) {
+            guidedGroups.pop();
+            guidedStepIdx = Math.max(0, guidedStepIdx - 1);
+          }
+        }
         decoCount = decoUndoList.length;
-        const el = document.getElementById('art-deco-count');
-        if (el) el.textContent = String(decoCount);
+        updateGuideRing();
+        renderStagePanel();
       });
       document.getElementById('btn-art-deco-clear')?.addEventListener('click', () => {
         while (decorationsGroup.children.length > 0) decorationsGroup.remove(decorationsGroup.children[0]);
         decoUndoList.length = 0;
+        guidedGroups.length = 0;
+        guidedStepIdx = 0;
         decoCount = 0;
+        updateGuideRing();
         renderStagePanel();
       });
       document.getElementById('btn-art-finish')?.addEventListener('click', () => {
+        if (guidedStepIdx === 0 && decoUndoList.length === 0) {
+          finishAllGuidedSteps();
+        }
         saveCreation({
           id: `art_${Date.now()}`,
           venue: venueKey,
@@ -1316,6 +1437,11 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
     if (e.target.closest('button, .art-top-bar, .art-panel')) return;
     if (Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y) > 7) return;
     if (stage !== 'decorate') return;
+
+    if (decoMode === 'guided') {
+      applyNextGuidedStep();
+      return;
+    }
 
     const ndc = clientToNdc
       ? clientToNdc(e.clientX, e.clientY)
@@ -1485,6 +1611,9 @@ export function createArtisanPatisserieStudio({ clientToNdc, onPlayChime, onShow
     containerHolder.rotation.y = turntableSpin;
     targetDessertGroup.rotation.y = turntableSpin;
     decorationsGroup.rotation.y = turntableSpin;
+    if (guideRingMesh.visible) {
+      guideRingMat.opacity = 0.45 + Math.sin(elapsed * 4.2) * 0.28;
+    }
 
     renderer.render(artScene, artCamera);
   }
