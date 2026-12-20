@@ -8,6 +8,9 @@ import {
   clearManorDesserts
 } from './manorGardenState.js?v=202612210330';
 import {
+  createStudioPMREMEnvironment,
+  createBrushedMetalMaps,
+  createHammeredMetalMaps,
   createSpongeSideCrumbMaps,
   createChouxCrustMaps,
   createStarTipSpiralGeometry,
@@ -16,7 +19,7 @@ import {
   buildRealStrawberryMesh,
   buildRealRoseMesh,
   buildRealMacaronMesh
-} from './artisanFoodCraft.js?v=202612210930';
+} from './artisanFoodCraft.js?v=202612211100';
 
 /**
  * Two-Story British Aristocratic Manor Interior ("英式贵族老壁炉庄园")
@@ -320,38 +323,114 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
   // 1. TWO-STORY ARCHITECTURAL SHELL (`16m x 14m x 8.5m`)
   // =========================================================================
   const mnScene = new THREE.Scene();
-  mnScene.background = new THREE.Color(0x140d0a);
-  mnScene.fog = new THREE.FogExp2(0x1a110c, 0.015);
+  mnScene.background = new THREE.Color(0x261a26);
+  mnScene.fog = new THREE.FogExp2(0x2a1d2a, 0.012);
 
   const mnCamera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 60);
 
-  // Authentic English Duality Lighting: Misty Overcast Left Window Daylight + Roaring Warm Hearth Chiaroscuro
-  const hemiLight = new THREE.HemisphereLight(0xd9e4ec, 0x3b2214, 0.68);
-  const mistWindowLight = new THREE.DirectionalLight(0xd4e2ed, 1.05);
+  // Enchanted Fairytale Princess Lighting: Misty Window + Roaring Hearth + Dedicated Banquet Spotlight
+  const hemiLight = new THREE.HemisphereLight(0xfff2f8, 0x6b4e5e, 0.95);
+  const mistWindowLight = new THREE.DirectionalLight(0xe4e8ff, 1.15);
   mistWindowLight.position.set(-7.2, 5.2, 0.5);
 
   const groundHearthLight = new THREE.PointLight(0xff9238, 4.4, 15, 1.3);
   groundHearthLight.position.set(0, 1.35, -5.3);
-  const chandelierLight = new THREE.PointLight(0xffd082, 3.6, 18, 1.3);
+  const chandelierLight = new THREE.PointLight(0xffe2ad, 4.2, 18, 1.25);
   chandelierLight.position.set(-0.5, 5.6, -1.2);
-  const stairLight = new THREE.PointLight(0xffc670, 2.2, 11, 1.4);
+  const banquetLight = new THREE.PointLight(0xfff2dc, 2.8, 7.5, 1.2);
+  banquetLight.position.set(-3.8, 2.65, -0.6);
+  const stairLight = new THREE.PointLight(0xffd08c, 2.4, 11, 1.35);
   stairLight.position.set(5.4, 3.8, -2.8);
-  const upperStudyLight = new THREE.PointLight(0xffaa52, 2.8, 11, 1.35);
+  const upperStudyLight = new THREE.PointLight(0xffb86c, 2.8, 11, 1.35);
   upperStudyLight.position.set(-1.5, 5.6, -4.6);
 
-  mnScene.add(hemiLight, mistWindowLight, groundHearthLight, chandelierLight, stairLight, upperStudyLight);
+  mnScene.add(hemiLight, mistWindowLight, groundHearthLight, chandelierLight, banquetLight, stairLight, upperStudyLight);
 
-  // Core Materials
-  const oakFloorMat = new THREE.MeshStandardMaterial({ map: createOakFloorTexture(), roughness: 0.42 });
-  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x3f2416, roughness: 0.48 });
-  const creamPanelMat = new THREE.MeshStandardMaterial({ map: createCreamPanelTexture(), roughness: 0.68 });
-  const adamPinkMat = new THREE.MeshStandardMaterial({ map: createAdamPinkPlasterTexture(), roughness: 0.72 });
-  const whiteMarbleMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.24, metalness: 0.05 });
-  const crimsonVelvetMat = new THREE.MeshStandardMaterial({ color: 0x7c141d, roughness: 0.85 });
-  const antiqueGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a448, roughness: 0.26, metalness: 0.84 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xc99c42, roughness: 0.24, metalness: 0.88 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.65 });
-  const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xf8f3e8, roughness: 0.58 });
+  // Core Fairytale Materials (Brushed Gold + Rose-Amethyst Velvet + Satin Porcelain)
+  const goldBrushed = createBrushedMetalMaps('#e5be64', 0.14);
+  const hammeredSilver = createHammeredMetalMaps('#e2e6ee');
+  let envReady = false;
+  const oakFloorMat = new THREE.MeshStandardMaterial({ map: createOakFloorTexture(), roughness: 0.36 });
+  const walnutMat = new THREE.MeshStandardMaterial({ color: 0x4b2b1c, roughness: 0.44 });
+  const creamPanelMat = new THREE.MeshStandardMaterial({ map: createCreamPanelTexture(), roughness: 0.60 });
+  const adamPinkMat = new THREE.MeshStandardMaterial({ map: createAdamPinkPlasterTexture(), roughness: 0.62 });
+  const whiteMarbleMat = new THREE.MeshPhysicalMaterial({ color: 0xf9f5f0, roughness: 0.18, metalness: 0.04, clearcoat: 0.45 });
+  const crimsonVelvetMat = new THREE.MeshStandardMaterial({ color: 0x8e2c5c, roughness: 0.65, metalness: 0.05 });
+  const antiqueGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xe6be62,
+    map: goldBrushed.map,
+    bumpMap: goldBrushed.bumpMap,
+    bumpScale: 0.010,
+    roughnessMap: goldBrushed.roughnessMap,
+    roughness: 0.24,
+    metalness: 0.88
+  });
+  const brassMat = antiqueGoldMat;
+  const silverSalverMat = new THREE.MeshStandardMaterial({
+    color: 0xeaf0f6,
+    map: hammeredSilver.map,
+    bumpMap: hammeredSilver.bumpMap,
+    bumpScale: 0.016,
+    roughness: 0.22,
+    metalness: 0.92
+  });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x242028, roughness: 0.50, metalness: 0.68 });
+  const ivoryMat = new THREE.MeshPhysicalMaterial({ color: 0xfffaf6, roughness: 0.42, clearcoat: 0.18 });
+  const crystalMat = new THREE.MeshPhysicalMaterial({ color: 0xf2f8ff, transparent: true, opacity: 0.72, roughness: 0.04, clearcoat: 1.0, metalness: 0.08 });
+
+  // Damask Lilac-Rose & Gold Princess Table Runner Texture
+  function createPrincessRunnerTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#c88db2';
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.strokeStyle = '#ecc86e';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 0, 236, 512);
+    ctx.strokeStyle = 'rgba(255,232,168,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(24, 0, 208, 512);
+    ctx.fillStyle = 'rgba(255,236,178,0.52)';
+    for (let y = 40; y < 512; y += 84) {
+      for (let x = 64; x <= 192; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 16);
+        ctx.quadraticCurveTo(x + 12, y - 4, x, y + 16);
+        ctx.quadraticCurveTo(x - 12, y - 4, x, y - 16);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x - 12, y + 2, 5, 0, Math.PI * 2);
+        ctx.arc(x + 12, y + 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  const princessRunnerMat = new THREE.MeshPhysicalMaterial({ map: createPrincessRunnerTexture(), roughness: 0.48, clearcoat: 0.14 });
+
+  // Helper: Sparkling Golden Princess Tiara with Faceted Gemstone Orbs!
+  function buildMiniRoyalTiara(scale = 1.0, jewelHex = 0xc052d4) {
+    const t = new THREE.Group();
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.011, 10, 28), antiqueGoldMat);
+    band.rotation.x = Math.PI / 2;
+    t.add(band);
+    const jewelMat = new THREE.MeshPhysicalMaterial({ color: jewelHex, emissive: jewelHex, emissiveIntensity: 0.35, roughness: 0.06, clearcoat: 1.0 });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 1.4 - Math.PI * 0.7;
+      const h = i === 2 ? 0.095 : (i === 1 || i === 3 ? 0.068 : 0.048);
+      const prong = new THREE.Mesh(new THREE.ConeGeometry(0.016, h, 8), antiqueGoldMat);
+      prong.position.set(Math.sin(a) * 0.086, h * 0.5, Math.cos(a) * 0.086);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(i === 2 ? 0.020 : 0.013, 0), jewelMat);
+      orb.position.set(Math.sin(a) * 0.086, h + 0.008, Math.cos(a) * 0.086);
+      t.add(prong, orb);
+    }
+    t.scale.setScalar(scale);
+    return t;
+  }
 
   // Ground Floor + Huge Crimson Persian Carpet
   const floor1 = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 14.2), oakFloorMat);
@@ -414,26 +493,39 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
     mnScene.add(winPane, frame, pelmet);
   });
 
-  // Grand Suspended Crystal & Gilt Ballroom Chandelier (`y = 5.7..8.5`)
+  // Sparkling 3-Tier Crystal & Gilt Princess Castle Chandelier (`y = 5.4..8.5`)
   const chandGroup = new THREE.Group();
   chandGroup.position.set(-0.6, 8.52, -1.2);
-  const cChain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), antiqueGoldMat);
-  cChain.position.y = -0.8;
-  const cRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.045, 8, 24), antiqueGoldMat);
-  cRing1.rotation.x = Math.PI / 2;
-  cRing1.position.y = -2.25;
-  const cRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.04, 8, 20), antiqueGoldMat);
-  cRing2.rotation.x = Math.PI / 2;
-  cRing2.position.y = -1.75;
-  chandGroup.add(cChain, cRing1, cRing2);
-  for (let b = 0; b < 10; b++) {
-    const a = (b / 10) * Math.PI * 2;
-    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), ivoryMat);
-    candle.position.set(Math.cos(a) * 0.95, -2.14, Math.sin(a) * 0.95);
-    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe28f }));
-    flame.position.set(Math.cos(a) * 0.95, -2.02, Math.sin(a) * 0.95);
-    chandGroup.add(candle, flame);
-  }
+  const cChain = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.45, 10), antiqueGoldMat);
+  cChain.position.y = -0.72;
+  const cFinial = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), crystalMat);
+  cFinial.scale.y = 1.65; cFinial.position.y = -2.65;
+  chandGroup.add(cChain, cFinial);
+  [
+    { r: 1.05, y: -2.28, n: 12 },
+    { r: 0.72, y: -1.82, n: 8 },
+    { r: 0.40, y: -1.42, n: 6 }
+  ].forEach((tier, ti) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(tier.r, 0.038 - ti * 0.006, 10, 32), antiqueGoldMat);
+    ring.rotation.x = Math.PI / 2; ring.position.y = tier.y;
+    chandGroup.add(ring);
+    for (let b = 0; b < tier.n; b++) {
+      const a = (b / tier.n) * Math.PI * 2;
+      const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), crystalMat);
+      drop.scale.y = 1.85;
+      drop.position.set(Math.cos(a) * tier.r, tier.y - 0.14, Math.sin(a) * tier.r);
+      chandGroup.add(drop);
+      if (ti === 0) {
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 8), ivoryMat);
+        candle.position.set(Math.cos(a) * tier.r, tier.y + 0.10, Math.sin(a) * tier.r);
+        const bobeche = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.028, 0.024, 10), crystalMat);
+        bobeche.position.set(Math.cos(a) * tier.r, tier.y + 0.025, Math.sin(a) * tier.r);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe8a0 }));
+        flame.position.set(Math.cos(a) * tier.r, tier.y + 0.22, Math.sin(a) * tier.r);
+        chandGroup.add(candle, bobeche, flame);
+      }
+    }
+  });
   mnScene.add(chandGroup);
 
   // =========================================================================
@@ -547,31 +639,98 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
   }
   mnScene.add(buildManorArmchair(-2.65, -4.65, 0.45), buildManorArmchair(1.05, -4.35, -0.55));
 
-  // Candlelit Formal Regency Banquet Table (`x = -3.8, z = -0.6`)
+  // Fairytale Sofia / Barbie Princess Royal Banquet Table (`x = -3.8, z = -0.6`)
   const banquetGroup = new THREE.Group();
   banquetGroup.position.set(-3.8, 0, -0.6);
-  const bCloth = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.78, 3.05, 0.04, 1), ivoryMat);
+  const bCloth = new THREE.Mesh(createRoundedBoxGeo(1.78, 0.78, 3.12, 0.05, 2), ivoryMat);
   bCloth.position.y = 0.39;
-  banquetGroup.add(bCloth);
-  [-0.85, 0.85].forEach((cz) => {
-    const candBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.10, 0.36, 10), brassMat);
-    candBase.position.set(0, 0.96, cz);
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe48c }));
-    fl.position.set(0, 1.18, cz);
-    banquetGroup.add(candBase, fl);
+  // Lilac-Rose & Gold Damask Table Runner + Hanging Tassel Ends
+  const runnerTop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.014, 3.16), princessRunnerMat);
+  runnerTop.position.y = 0.785;
+  [-1.58, 1.58].forEach((rz) => {
+    const drop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.56, 0.016), princessRunnerMat);
+    drop.position.set(0, 0.50, rz);
+    const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.036, 0.09, 10), antiqueGoldMat);
+    tassel.position.set(0, 0.20, rz);
+    banquetGroup.add(drop, tassel);
   });
-  // Pastel Tiered Regency Confection Pyramid in Center (`Slide 1` bottom)
-  for (let tier = 0; tier < 3; tier++) {
-    const cTier = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16 - tier * 0.045, 0.19 - tier * 0.045, 0.12, 14),
-      new THREE.MeshStandardMaterial({ color: tier % 2 === 0 ? 0xf2b5c2 : 0xb5d6ba })
-    );
-    cTier.position.set(0, 0.84 + tier * 0.12, 0);
-    banquetGroup.add(cTier);
+  banquetGroup.add(bCloth, runnerTop);
+  // Scalloped golden perimeter trim on banquet cloth edge
+  for (let sc = 0; sc < 14; sc++) {
+    const sz = -1.42 + (sc / 13) * 2.84;
+    [-0.90, 0.90].forEach((sx) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), antiqueGoldMat);
+      puff.scale.y = 0.55; puff.position.set(sx, 0.75, sz);
+      banquetGroup.add(puff);
+    });
   }
+  // Twin 3-Branch Golden Royal Candelabras
+  [-0.95, 0.95].forEach((cz) => {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.11, 0.36, 14), antiqueGoldMat);
+    base.position.set(0, 0.96, cz);
+    const cross = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.014, 8, 18, Math.PI), antiqueGoldMat);
+    cross.rotation.x = Math.PI; cross.position.set(0, 1.12, cz);
+    banquetGroup.add(base, cross);
+    [-0.14, 0, 0.14].forEach((bx, bi) => {
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, bi === 1 ? 0.18 : 0.12, 8), ivoryMat);
+      stick.position.set(bx, bi === 1 ? 1.22 : 1.18, cz);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe8a0 }));
+      fl.position.set(bx, bi === 1 ? 1.33 : 1.26, cz);
+      banquetGroup.add(stick, fl);
+    });
+  });
+
+  // Grand Barbie / Sofia 3-Tier Princess Celebration Cake Centerpiece w/ Golden Tiara!
+  const centerStand = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.10, 24), antiqueGoldMat);
+  centerStand.position.y = 0.84;
+  const centerPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.028, 28), ivoryMat);
+  centerPlate.position.y = 0.90;
+  banquetGroup.add(centerStand, centerPlate);
+  const cBumpCenter = createCreamMicroBumpMap();
+  const tierRosGeo = createStarTipSpiralGeometry({ turns: 1.7, flutes: 8, baseR: 0.034, height: 0.042, tubeR: 0.014, tipCurl: 0.008, pathSegs: 28, radialSegs: 12 });
+  const pearlMat = new THREE.MeshPhysicalMaterial({ color: 0xfff8fc, roughness: 0.14, clearcoat: 0.95 });
+  [
+    { r: 0.23, h: 0.15, y: 0.99, hex: 0xf7b8d0, pearls: 14 },
+    { r: 0.17, h: 0.14, y: 1.135, hex: 0xd9b8ec, pearls: 12 },
+    { r: 0.115, h: 0.125, y: 1.268, hex: 0xfff4f8, pearls: 10 }
+  ].forEach((ct, ti) => {
+    const tMat = new THREE.MeshPhysicalMaterial({ color: ct.hex, bumpMap: cBumpCenter, bumpScale: 0.008, roughness: 0.34, clearcoat: 0.32 });
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(ct.r, ct.r + 0.008, ct.h, 30), tMat);
+    cyl.position.y = ct.y;
+    banquetGroup.add(cyl);
+    for (let p = 0; p < ct.pearls; p++) {
+      const a = (p / ct.pearls) * Math.PI * 2;
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), pearlMat);
+      bead.position.set(Math.cos(a) * (ct.r + 0.008), ct.y - ct.h * 0.45, Math.sin(a) * (ct.r + 0.008));
+      banquetGroup.add(bead);
+      if (p % 2 === 0 && ti < 2) {
+        const ros = new THREE.Mesh(tierRosGeo, pearlMat);
+        ros.scale.setScalar(0.85);
+        ros.position.set(Math.cos(a) * (ct.r - 0.012), ct.y + ct.h * 0.48, Math.sin(a) * (ct.r - 0.012));
+        banquetGroup.add(ros);
+      }
+    }
+  });
+  const centerTiara = buildMiniRoyalTiara(0.95, 0xc052d4);
+  centerTiara.position.y = 1.34;
+  banquetGroup.add(centerTiara);
+  const cRose = buildRealRoseMesh(0.55); cRose.position.set(0.18, 1.08, 0.14);
+  const cStraw = buildRealStrawberryMesh(0.45); cStraw.position.set(-0.18, 1.08, 0.14);
+  banquetGroup.add(cRose, cStraw);
+
+  // Gilded Porcelain Princess Teapot & Teacup on Banquet Corner
+  const potMat = new THREE.MeshPhysicalMaterial({ color: 0xfbe6f0, roughness: 0.14, clearcoat: 0.90 });
+  const pot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), potMat);
+  pot.scale.y = 0.85; pot.position.set(0.12, 0.89, -0.58);
+  const potLid = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), antiqueGoldMat);
+  potLid.position.set(0.12, 1.00, -0.58);
+  const potSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.028, 0.11, 10), potMat);
+  potSpout.rotation.z = -0.78; potSpout.position.set(0.24, 0.91, -0.58);
+  banquetGroup.add(pot, potLid, potSpout);
+
   tagInteractive(banquetGroup, {
     type: 'manorBanquet',
-    message: '🍰 已来到一楼甜点长桌！用刚从花圃采摘的草莓与玫瑰亲手制作皇家甜点吧～'
+    message: '👑 已来到公主城堡皇家甜点长桌！用刚从花圃采摘的草莓与玫瑰制作皇室下午茶甜点吧～'
   });
   mnScene.add(banquetGroup);
 
@@ -645,9 +804,11 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
           g.add(mac);
         }
       });
-      const crownRose = buildRealRoseMesh(0.55);
+      const crownRose = buildRealRoseMesh(0.58);
       crownRose.position.set(0, 0.215, 0);
-      g.add(crownRose);
+      const tiara = buildMiniRoyalTiara(0.52, 0x9b52e0);
+      tiara.position.set(0, 0.245, 0);
+      g.add(crownRose, tiara);
     } else if (recipeKey === 'velvet_cake') {
       const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.07, 28), spongeMat);
       l1.position.y = 0.065;
@@ -664,11 +825,13 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
         ros.position.set(Math.cos(a) * 0.105, 0.236, Math.sin(a) * 0.105);
         g.add(ros);
       }
-      const centerBerry = buildRealStrawberryMesh(0.54);
-      centerBerry.position.set(0, 0.242, 0);
-      const roseBud = buildRealRoseMesh(0.45);
-      roseBud.position.set(0.068, 0.242, 0.03);
-      g.add(centerBerry, roseBud);
+      const centerBerry = buildRealStrawberryMesh(0.56);
+      centerBerry.position.set(-0.04, 0.244, 0.02);
+      const roseBud = buildRealRoseMesh(0.48);
+      roseBud.position.set(0.068, 0.244, -0.02);
+      const miniTiara = buildMiniRoyalTiara(0.68, 0xf0528c);
+      miniTiara.position.set(0, 0.255, 0);
+      g.add(centerBerry, roseBud, miniTiara);
     } else if (recipeKey === 'royal_tea_tier') {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.38, 10), brassMat);
       pole.position.y = 0.21;
@@ -719,10 +882,13 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
       cup.position.y = 0.22;
       const swirl = new THREE.Mesh(rosMiniGeo, richCreamMat);
       swirl.scale.setScalar(1.85); swirl.position.y = 0.27;
-      const berry = buildRealStrawberryMesh(0.42);
+      const berry = buildRealStrawberryMesh(0.44);
       berry.position.set(0.04, 0.28, 0.02); berry.rotation.z = -0.3;
-      g.add(foot, stem, mousse, cup, swirl, berry);
+      const coaster = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.012, 24), silverSalverMat);
+      coaster.position.y = 0.028;
+      g.add(coaster, foot, stem, mousse, cup, swirl, berry);
     }
+    g.scale.setScalar(1.12);
     return g;
   }
 
@@ -1146,6 +1312,14 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onG
 
   function render(renderer, dt, elapsed) {
     if (!openFlag) return;
+    if (!envReady) {
+      const envTex = createStudioPMREMEnvironment(renderer);
+      if (envTex) {
+        mnScene.environment = envTex;
+        if ('environmentIntensity' in mnScene) mnScene.environmentIntensity = 0.85;
+      }
+      envReady = true;
+    }
     const stepDt = Math.min(dt || 0.016, 0.05);
 
     // 1. Roaring Hearth Fire Flicker
