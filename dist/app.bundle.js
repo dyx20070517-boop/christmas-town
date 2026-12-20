@@ -36696,6 +36696,33 @@ function createPalacePaintingTexture(themeIdx = 0) {
   _cache.set(key, tex);
   return tex;
 }
+function createSoftSunbeamTexture() {
+  const key = 'softSunbeam';
+  if (_cache.has(key)) return _cache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  const vg = ctx.createLinearGradient(0, 0, 0, 256);
+  vg.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  vg.addColorStop(0.18, 'rgba(255,255,255,0.72)');
+  vg.addColorStop(0.65, 'rgba(255,255,255,0.28)');
+  vg.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.globalCompositeOperation = 'destination-in';
+  const hg = ctx.createLinearGradient(0, 0, 256, 0);
+  hg.addColorStop(0.0, 'rgba(255,255,255,0)');
+  hg.addColorStop(0.28, 'rgba(255,255,255,1)');
+  hg.addColorStop(0.72, 'rgba(255,255,255,1)');
+  hg.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _cache.set(key, tex);
+  return tex;
+}
 function createStainedGlassLightPoolTexture() {
   const key = 'sgPoolV2';
   if (_cache.has(key)) return _cache.get(key);
@@ -37364,7 +37391,7 @@ function buildWindowExteriorVista({ glowDotTex }) {
     }
   };
 }
-  return { createScrollworkWallpaperMaps, createTuftedLeatherMaps, createPorcelainTileMaps, createPalacePMREMEnv, createGlowDotTexture, createMusicNoteTexture, createPalacePaintingTexture, createStainedGlassLightPoolTexture, createFlutedRomanColumnGeo, buildRomanCorinthianColumn, buildMarieThereseChandelier, buildTuftedLeatherSofa, buildConcertGrandPiano, createGrandPianoPlayer, buildCuteBallroomAnimals, buildPoolFloatie, buildAnimatedParasol, buildMullionedCasementWindow, buildWindowExteriorVista };
+  return { createScrollworkWallpaperMaps, createTuftedLeatherMaps, createPorcelainTileMaps, createPalacePMREMEnv, createGlowDotTexture, createMusicNoteTexture, createPalacePaintingTexture, createSoftSunbeamTexture, createStainedGlassLightPoolTexture, createFlutedRomanColumnGeo, buildRomanCorinthianColumn, buildMarieThereseChandelier, buildTuftedLeatherSofa, buildConcertGrandPiano, createGrandPianoPlayer, buildCuteBallroomAnimals, buildPoolFloatie, buildAnimatedParasol, buildMullionedCasementWindow, buildWindowExteriorVista };
 })();
 const __mod_42 = (() => {
 const { createRoundedBoxGeo } = __mod_5;
@@ -37600,7 +37627,7 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
   const brushedIron = createBrushedMetalMaps('#2c2a2e', 0.35);
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x26242a, map: brushedIron.map, roughness: 0.56, metalness: 0.72 });
   const marbleTopMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f4f0, roughness: 0.16, clearcoat: 0.55 });
-  const wineRubyMat = new THREE.MeshPhysicalMaterial({ color: 0x6e0d25, emissive: 0x28040e, emissiveIntensity: 0.28, transparent: true, opacity: 0.86, roughness: 0.08, clearcoat: 1.0 });
+  const wineRubyMat = new THREE.MeshPhysicalMaterial({ color: 0xa61634, emissive: 0x480818, emissiveIntensity: 0.45, transparent: true, opacity: 0.90, roughness: 0.06, clearcoat: 1.0 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(21.6, 14.4), floorMat);
   floor.rotation.x = -Math.PI / 2;
   const backW = new THREE.Mesh(new THREE.BoxGeometry(21.6, 4.6, 0.35), stoneMat); backW.position.set(0, 2.3, -7.2);
@@ -37616,7 +37643,7 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
       pier.position.set(ax, 2.25, pz); group.add(pier);
     });
     const arch = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.36, 10, 32, Math.PI), stoneTrimMat);
-    arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.42, 1); arch.position.set(ax, 1.85, 0);
+    arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.50, 1); arch.position.set(ax, 1.45, 0);
     group.add(arch);
   });
   [-4.2, 0.0, 4.2].forEach((rz) => {
@@ -37708,10 +37735,11 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
   const sRim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 8, 28), goldMat); sRim.rotation.x = Math.PI / 2; sRim.position.y = 0.034;
   const jus = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshPhysicalMaterial({ color: 0x3b120e, roughness: 0.12, clearcoat: 0.95 }));
   jus.rotation.x = -Math.PI / 2; jus.position.y = 0.039;
-  const sliceMat = new THREE.MeshStandardMaterial({ map: createSteakMaps(3), roughness: 0.38 });
+  const sliceMat = new THREE.MeshStandardMaterial({ color: 0xd95e6c, map: createSteakMaps(3), roughness: 0.38 });
+  const crustEdgeMat = new THREE.MeshStandardMaterial({ color: 0x562b16, roughness: 0.62 });
   for (let sl = 0; sl < 5; sl++) {
-    const piece = new THREE.Mesh(createRoundedBoxGeo(0.09, 0.055, 0.28, 0.012, 1), sliceMat);
-    piece.position.set(-0.18 + sl * 0.092, 0.068, -0.02); piece.rotation.y = 0.14;
+    const piece = new THREE.Mesh(createRoundedBoxGeo(0.082, 0.048, 0.26, 0.01, 1), [crustEdgeMat, crustEdgeMat, sliceMat, crustEdgeMat, sliceMat, crustEdgeMat]);
+    piece.position.set(-0.18 + sl * 0.092, 0.072, -0.02); piece.rotation.set(0.32, 0.14, 0.08);
     platedSteak.add(piece);
   }
   for (let a = 0; a < 3; a++) {
@@ -37860,8 +37888,20 @@ function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }) {
     }
     for (let i = 0; i < 4; i++) {
       const mat = [comteMat, blueMat, goudaMat, brieMat][(sh + i) % 4];
-      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20, 1, false, 0, i === 0 ? Math.PI * 1.65 : Math.PI * 2), mat);
-      wh.position.set(-1.35 + i * 1.02, sy + 0.15, -6.18); cheeseGroup.add(wh);
+      const wx = -1.35 + i * 1.02;
+      if (i === 0) {
+        const cwShape = new THREE.Shape();
+        cwShape.moveTo(0, 0);
+        cwShape.absarc(0, 0, 0.32, 0, Math.PI * 1.62, false);
+        cwShape.lineTo(0, 0);
+        const cwGeo = new THREE.ExtrudeGeometry(cwShape, { depth: 0.22, bevelEnabled: false });
+        cwGeo.rotateX(-Math.PI / 2);
+        const wh = new THREE.Mesh(cwGeo, [pasteMat, mat]);
+        wh.position.set(wx, sy + 0.04, -6.18); cheeseGroup.add(wh);
+      } else {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20), mat);
+        wh.position.set(wx, sy + 0.15, -6.18); cheeseGroup.add(wh);
+      }
     }
   }
   const cTable = new THREE.Group(); cTable.position.set(-0.2, 0, 1.2);
@@ -37989,6 +38029,7 @@ const {
 const {
   createPalacePMREMEnv,
   createGlowDotTexture,
+  createSoftSunbeamTexture,
   createScrollworkWallpaperMaps,
   createTuftedLeatherMaps,
   createPorcelainTileMaps,
@@ -38301,12 +38342,13 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
     const w2 = buildMullionedCasementWindow(wi + 3, { width: 2.24, height: 3.10, ivoryMat, goldMat, roseVelvetMat, hasFlowerBox: true });
     w2.group.position.set(-11.02, 6.90, wz);
     mnScene.add(w2.group); palaceWindows.push(w2);
-    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffeec0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.8), beamMat);
-    beam.position.set(-9.1, 1.85, wz); beam.rotation.z = -0.62;
+    const beamTex = createSoftSunbeamTexture();
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffe6a8, transparent: true, opacity: 0.18, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.4), beamMat);
+    beam.position.set(-9.1, 1.95, wz); beam.rotation.z = -0.62;
     mnScene.add(beam); winSunBeams.push(beam);
-    const flMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false });
-    const flOval = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.1), flMat);
+    const flMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffe8b4, transparent: true, opacity: 0.22, blending: THREE.NormalBlending, depthWrite: false });
+    const flOval = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), flMat);
     flOval.rotation.x = -Math.PI / 2; flOval.position.set(-8.2, 0.022, wz);
     mnScene.add(flOval); winFloorLights.push(flOval);
   });
@@ -38378,10 +38420,11 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   stainedPoolMid.rotation.x = -0.98; stainedPoolMid.position.set(0, 1.38, -4.05);
   const roseBeamGroup = new THREE.Group();
   const roseBeamMats = [];
-  [[0xff80b4, -0.9, 0.16], [0xffe078, 0.0, 0.18], [0x78aaff, 0.9, 0.16]].forEach(([hex, ox, opa]) => {
-    const bm = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: opa, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const roseBeamTex = createSoftSunbeamTexture();
+  [[0xf46aa6, -0.95, 0.24], [0xffcc52, 0.0, 0.26], [0x5898ff, 0.95, 0.24]].forEach(([hex, ox, opa]) => {
+    const bm = new THREE.MeshBasicMaterial({ map: roseBeamTex, color: hex, transparent: true, opacity: opa, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide });
     roseBeamMats.push(bm);
-    const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 8.8), bm);
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 8.6), bm);
     beam.position.set(ox, 3.65, -4.65);
     beam.rotation.set(0.76, ox * 0.12, 0);
     roseBeamGroup.add(beam);

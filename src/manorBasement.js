@@ -243,7 +243,7 @@ export function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }
   const brushedIron = createBrushedMetalMaps('#2c2a2e', 0.35);
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x26242a, map: brushedIron.map, roughness: 0.56, metalness: 0.72 });
   const marbleTopMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f4f0, roughness: 0.16, clearcoat: 0.55 });
-  const wineRubyMat = new THREE.MeshPhysicalMaterial({ color: 0x6e0d25, emissive: 0x28040e, emissiveIntensity: 0.28, transparent: true, opacity: 0.86, roughness: 0.08, clearcoat: 1.0 });
+  const wineRubyMat = new THREE.MeshPhysicalMaterial({ color: 0xa61634, emissive: 0x480818, emissiveIntensity: 0.45, transparent: true, opacity: 0.90, roughness: 0.06, clearcoat: 1.0 });
 
   // =========================================================================
   // 1. VAULTED STONE CELLAR SHELL (`21.6m x 14.4m x 4.6m`)
@@ -265,7 +265,7 @@ export function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }
       pier.position.set(ax, 2.25, pz); group.add(pier);
     });
     const arch = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.36, 10, 32, Math.PI), stoneTrimMat);
-    arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.42, 1); arch.position.set(ax, 1.85, 0);
+    arch.rotation.y = Math.PI / 2; arch.scale.set(1, 0.50, 1); arch.position.set(ax, 1.45, 0);
     group.add(arch);
   });
   [-4.2, 0.0, 4.2].forEach((rz) => {
@@ -379,10 +379,11 @@ export function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }
   const sRim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 8, 28), goldMat); sRim.rotation.x = Math.PI / 2; sRim.position.y = 0.034;
   const jus = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshPhysicalMaterial({ color: 0x3b120e, roughness: 0.12, clearcoat: 0.95 }));
   jus.rotation.x = -Math.PI / 2; jus.position.y = 0.039;
-  const sliceMat = new THREE.MeshStandardMaterial({ map: createSteakMaps(3), roughness: 0.38 });
+  const sliceMat = new THREE.MeshStandardMaterial({ color: 0xd95e6c, map: createSteakMaps(3), roughness: 0.38 });
+  const crustEdgeMat = new THREE.MeshStandardMaterial({ color: 0x562b16, roughness: 0.62 });
   for (let sl = 0; sl < 5; sl++) {
-    const piece = new THREE.Mesh(createRoundedBoxGeo(0.09, 0.055, 0.28, 0.012, 1), sliceMat);
-    piece.position.set(-0.18 + sl * 0.092, 0.068, -0.02); piece.rotation.y = 0.14;
+    const piece = new THREE.Mesh(createRoundedBoxGeo(0.082, 0.048, 0.26, 0.01, 1), [crustEdgeMat, crustEdgeMat, sliceMat, crustEdgeMat, sliceMat, crustEdgeMat]);
+    piece.position.set(-0.18 + sl * 0.092, 0.072, -0.02); piece.rotation.set(0.32, 0.14, 0.08);
     platedSteak.add(piece);
   }
   for (let a = 0; a < 3; a++) {
@@ -554,8 +555,21 @@ export function buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex }
     }
     for (let i = 0; i < 4; i++) {
       const mat = [comteMat, blueMat, goudaMat, brieMat][(sh + i) % 4];
-      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20, 1, false, 0, i === 0 ? Math.PI * 1.65 : Math.PI * 2), mat);
-      wh.position.set(-1.35 + i * 1.02, sy + 0.15, -6.18); cheeseGroup.add(wh);
+      const wx = -1.35 + i * 1.02;
+      if (i === 0) {
+        // Solid extruded notched cheese wheel (NO hollow gap!)
+        const cwShape = new THREE.Shape();
+        cwShape.moveTo(0, 0);
+        cwShape.absarc(0, 0, 0.32, 0, Math.PI * 1.62, false);
+        cwShape.lineTo(0, 0);
+        const cwGeo = new THREE.ExtrudeGeometry(cwShape, { depth: 0.22, bevelEnabled: false });
+        cwGeo.rotateX(-Math.PI / 2);
+        const wh = new THREE.Mesh(cwGeo, [pasteMat, mat]);
+        wh.position.set(wx, sy + 0.04, -6.18); cheeseGroup.add(wh);
+      } else {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20), mat);
+        wh.position.set(wx, sy + 0.15, -6.18); cheeseGroup.add(wh);
+      }
     }
   }
 

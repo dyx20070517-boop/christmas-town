@@ -23,6 +23,7 @@ import {
 import {
   createPalacePMREMEnv,
   createGlowDotTexture,
+  createSoftSunbeamTexture,
   createScrollworkWallpaperMaps,
   createTuftedLeatherMaps,
   createPorcelainTileMaps,
@@ -375,14 +376,15 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     w2.group.position.set(-11.02, 6.90, wz);
     mnScene.add(w2.group); palaceWindows.push(w2);
 
-    // Dynamic slanted sunlight shaft entering through each 1F window + floor light oval
-    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffeec0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.8), beamMat);
-    beam.position.set(-9.1, 1.85, wz); beam.rotation.z = -0.62;
+    // Feathered soft golden sunlight shaft entering through each 1F window + floor light oval (ZERO hard white edges!)
+    const beamTex = createSoftSunbeamTexture();
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffe6a8, transparent: true, opacity: 0.18, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.4), beamMat);
+    beam.position.set(-9.1, 1.95, wz); beam.rotation.z = -0.62;
     mnScene.add(beam); winSunBeams.push(beam);
 
-    const flMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false });
-    const flOval = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.1), flMat);
+    const flMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffe8b4, transparent: true, opacity: 0.22, blending: THREE.NormalBlending, depthWrite: false });
+    const flOval = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), flMat);
     flOval.rotation.x = -Math.PI / 2; flOval.position.set(-8.2, 0.022, wz);
     mnScene.add(flOval); winFloorLights.push(flOval);
   });
@@ -466,13 +468,14 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const stainedPoolMid = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.2), stainedPoolMat);
   stainedPoolMid.rotation.x = -0.98; stainedPoolMid.position.set(0, 1.38, -4.05);
 
-  // Diagonal Translucent Colored Sunbeam Shafts pouring from the Rose Window
+  // Feathered Diagonal Translucent Colored Sunbeam Shafts pouring from the Rose Window
   const roseBeamGroup = new THREE.Group();
   const roseBeamMats = [];
-  [[0xff80b4, -0.9, 0.16], [0xffe078, 0.0, 0.18], [0x78aaff, 0.9, 0.16]].forEach(([hex, ox, opa]) => {
-    const bm = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: opa, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const roseBeamTex = createSoftSunbeamTexture();
+  [[0xf46aa6, -0.95, 0.24], [0xffcc52, 0.0, 0.26], [0x5898ff, 0.95, 0.24]].forEach(([hex, ox, opa]) => {
+    const bm = new THREE.MeshBasicMaterial({ map: roseBeamTex, color: hex, transparent: true, opacity: opa, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide });
     roseBeamMats.push(bm);
-    const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 8.8), bm);
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 8.6), bm);
     beam.position.set(ox, 3.65, -4.65);
     beam.rotation.set(0.76, ox * 0.12, 0);
     roseBeamGroup.add(beam);

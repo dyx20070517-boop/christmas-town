@@ -419,6 +419,35 @@ export function createPalacePaintingTexture(themeIdx = 0) {
   return tex;
 }
 
+export function createSoftSunbeamTexture() {
+  const key = 'softSunbeam';
+  if (_cache.has(key)) return _cache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  const vg = ctx.createLinearGradient(0, 0, 0, 256);
+  vg.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  vg.addColorStop(0.18, 'rgba(255,255,255,0.72)');
+  vg.addColorStop(0.65, 'rgba(255,255,255,0.28)');
+  vg.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, 256, 256);
+  // Feather left/right edges so ZERO hard rectangle borders ever show!
+  ctx.globalCompositeOperation = 'destination-in';
+  const hg = ctx.createLinearGradient(0, 0, 256, 0);
+  hg.addColorStop(0.0, 'rgba(255,255,255,0)');
+  hg.addColorStop(0.28, 'rgba(255,255,255,1)');
+  hg.addColorStop(0.72, 'rgba(255,255,255,1)');
+  hg.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _cache.set(key, tex);
+  return tex;
+}
+
 export function createStainedGlassLightPoolTexture() {
   const key = 'sgPoolV2';
   if (_cache.has(key)) return _cache.get(key);
