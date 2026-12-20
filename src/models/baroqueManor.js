@@ -1,21 +1,19 @@
 import * as THREE from 'three';
 import { tagEditable, tagInteractive } from './helpers.js?v=202612071825';
 import {
-  createAOPlasterTexture,
+  createArchPBRMaterial,
   createRealFlowerCluster,
-  createRoundedBoxGeo,
-  createShingleRoofTexture
-} from './proModelingKit.js?v=202612080135';
+  createRoundedBoxGeo
+} from './proModelingKit.js?v=202612202100';
 
 /**
- * Grand French Baroque Château & Fountain Manor (`巴洛克皇家喷泉庄园`)
- * Faithfully inspired by the user's Baroque Palace Manor reference (`media_1797275587421_48bf71c7.jpg`):
- *  - Stepped white marble terrace plinth, balustrades & grand forecourt stairs
- *  - 3-Wing Beaux-Arts Palace with fluted white marble pilasters, warm glowing French arched windows,
- *    gilded gold wrought-iron balconies & scrollwork, curved side portico, steep blue-slate mansard roof,
- *    illuminated glass skylight atrium ridge, and twin gilded roof balustrade terraces with finials
- *  - Circular turquoise fountain basin with animated sparkling rising water plumes + symmetrical
- *    French parterre hedge-scroll flower gardens & slender cypress trees!
+ * Grand French Baroque Château & Classical 3-Tier Fountain Manor (`巴洛克皇家喷泉庄园`)
+ *  - Tactile 512x512 PBR materials (`fluted_marble`, `ashlar_stone`, `cobblestone`, `slate_shingle`, `standing_seam_zinc`)
+ *  - Sculpted 3D architectural depth: recessed arched French windows with sills, lintel pediments & gold muntins,
+ *    corner stone quoins, mansard dormer windows, turned LatheGeometry stone balusters (`InstancedMesh`)
+ *  - Genuine classical 3-tier carved stone fountain with sculpted LatheGeometry basin & scalloped bowls,
+ *    animated GLSL rippling turquoise pool, 12 parabolic rim water arcs, cascading tier curtains,
+ *    and 220 gravity-driven ballistic droplet & mist particles!
  */
 
 function createMarbleWindowTexture() {
@@ -24,15 +22,26 @@ function createMarbleWindowTexture() {
   c.height = 384;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 384);
-  g.addColorStop(0.0, '#fff4cf');
-  g.addColorStop(0.55, '#ffd784');
-  g.addColorStop(1.0, '#f4ae4c');
+  g.addColorStop(0.0, '#fff7dc');
+  g.addColorStop(0.50, '#ffd888');
+  g.addColorStop(1.0, '#eeaa48');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 384);
 
-  // Delicate gilded Baroque window mullions
-  ctx.strokeStyle = '#c89b3c';
-  ctx.lineWidth = 8;
+  // Subtle warm interior drapery shadow gradients for depth
+  const dLeft = ctx.createLinearGradient(0, 0, 62, 0);
+  dLeft.addColorStop(0, 'rgba(130,68,26,0.42)');
+  dLeft.addColorStop(1, 'rgba(130,68,26,0)');
+  ctx.fillStyle = dLeft;
+  ctx.fillRect(0, 0, 62, 384);
+  const dRight = ctx.createLinearGradient(194, 0, 256, 0);
+  dRight.addColorStop(0, 'rgba(130,68,26,0)');
+  dRight.addColorStop(1, 'rgba(130,68,26,0.42)');
+  ctx.fillStyle = dRight;
+  ctx.fillRect(194, 0, 62, 384);
+
+  ctx.strokeStyle = '#c89a3b';
+  ctx.lineWidth = 7;
   ctx.strokeRect(8, 8, 240, 368);
   ctx.beginPath();
   ctx.moveTo(128, 8);
@@ -51,260 +60,649 @@ function createMarbleWindowTexture() {
 export function createBaroqueManor(haloTexture) {
   const group = new THREE.Group();
 
-  const marbleMat = new THREE.MeshStandardMaterial({
-    map: createAOPlasterTexture('#f4f0e8', '#b8afa0', 0.2),
-    roughness: 0.62
+  // Tactile Matched 512x512 Architectural PBR Materials
+  const marbleMat = createArchPBRMaterial('fluted_marble', {
+    color: 0xf4efe6,
+    repeat: [2, 1.5],
+    bumpScale: 0.045,
+    roughness: 0.56
   });
-  const trimStoneMat = new THREE.MeshStandardMaterial({
-    map: createAOPlasterTexture('#e4ded2', '#9e9485', 0.24),
-    roughness: 0.72
+  const trimStoneMat = createArchPBRMaterial('ashlar_stone', {
+    color: 0xe2dace,
+    repeat: [2.2, 1.6],
+    bumpScale: 0.06,
+    roughness: 0.68
   });
-  const slateMansardMat = new THREE.MeshStandardMaterial({
-    map: createShingleRoofTexture('#4f6482', '#26344a'),
-    roughness: 0.56,
-    metalness: 0.16
+  const forecourtMat = createArchPBRMaterial('cobblestone', {
+    color: 0xd8d0c4,
+    repeat: [5, 4.5],
+    bumpScale: 0.075,
+    roughness: 0.80
+  });
+  const slateMansardMat = createArchPBRMaterial('slate_shingle', {
+    color: 0x4b6180,
+    repeat: [3.2, 1.8],
+    bumpScale: 0.065,
+    roughness: 0.54,
+    metalness: 0.14
+  });
+  const zincRidgeMat = createArchPBRMaterial('standing_seam_zinc', {
+    color: 0x566982,
+    repeat: [2, 1],
+    bumpScale: 0.04,
+    roughness: 0.42,
+    metalness: 0.58
+  });
+  const wetBasinMat = createArchPBRMaterial('ashlar_stone', {
+    color: 0x3b4f54,
+    repeat: [3, 1],
+    bumpScale: 0.05,
+    roughness: 0.24,
+    metalness: 0.18
   });
   const skylightGlassMat = new THREE.MeshStandardMaterial({
-    color: 0xd8f2ff,
-    emissive: 0x8ed6f6,
+    color: 0xdcf4ff,
+    emissive: 0x8cd4f5,
     emissiveIntensity: 0.72,
-    roughness: 0.16,
-    metalness: 0.22
+    roughness: 0.14,
+    metalness: 0.26
   });
   const goldTrimMat = new THREE.MeshStandardMaterial({
-    color: 0xe6be5a,
+    color: 0xe8bf5b,
     emissive: 0x8f6916,
-    emissiveIntensity: 0.25,
-    roughness: 0.26,
-    metalness: 0.84
+    emissiveIntensity: 0.26,
+    roughness: 0.24,
+    metalness: 0.88
+  });
+  const bronzeMat = new THREE.MeshStandardMaterial({
+    color: 0x6e5430,
+    roughness: 0.34,
+    metalness: 0.82
   });
   const winTex = createMarbleWindowTexture();
   const warmWinMat = new THREE.MeshStandardMaterial({
     map: winTex,
     emissive: 0xffc864,
     emissiveMap: winTex,
-    emissiveIntensity: 1.55,
-    roughness: 0.24
+    emissiveIntensity: 1.52,
+    roughness: 0.22
   });
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x2e6438, roughness: 0.85 });
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x3b8ea8,
-    emissive: 0x165268,
-    emissiveIntensity: 0.45,
-    roughness: 0.14,
-    metalness: 0.28
-  });
+  const hedgeDarkMat = new THREE.MeshStandardMaterial({ color: 0x24522e, roughness: 0.86 });
+  const hedgeLightMat = new THREE.MeshStandardMaterial({ color: 0x357041, roughness: 0.84 });
+
+  // Reusable sculpted turned stone baluster LatheGeometry
+  const balusterPts = [
+    new THREE.Vector2(0.08, 0.0),
+    new THREE.Vector2(0.075, 0.08),
+    new THREE.Vector2(0.045, 0.16),
+    new THREE.Vector2(0.088, 0.32),
+    new THREE.Vector2(0.072, 0.44),
+    new THREE.Vector2(0.042, 0.56),
+    new THREE.Vector2(0.076, 0.64),
+    new THREE.Vector2(0.082, 0.70)
+  ];
+  const balusterGeo = new THREE.LatheGeometry(balusterPts, 10);
+
+  // Helper: Recessed 3D Baroque Window with projecting stone sill, side pilasters, cornice lintel & gold muntins
+  function addBaroqueWindow(parent, w, h, x, y, z, rotY = 0) {
+    const wg = new THREE.Group();
+    wg.position.set(x, y, z);
+    wg.rotation.y = rotY;
+
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), warmWinMat);
+    glass.position.z = 0.02;
+    wg.add(glass);
+
+    // Outer recessed stone surround jambs
+    [-1, 1].forEach((side) => {
+      const jamb = new THREE.Mesh(createRoundedBoxGeo(0.14, h + 0.16, 0.12, 0.02, 1), trimStoneMat);
+      jamb.position.set(side * (w * 0.5 + 0.06), 0, 0.05);
+      wg.add(jamb);
+    });
+    // Projecting stone sill + corbel brackets
+    const sill = new THREE.Mesh(createRoundedBoxGeo(w + 0.38, 0.12, 0.24, 0.02, 1), trimStoneMat);
+    sill.position.set(0, -h * 0.5 - 0.06, 0.09);
+    // Carved top cornice lintel + gilded keystone
+    const lintel = new THREE.Mesh(createRoundedBoxGeo(w + 0.42, 0.16, 0.26, 0.02, 1), trimStoneMat);
+    lintel.position.set(0, h * 0.5 + 0.10, 0.10);
+    const keystone = new THREE.Mesh(createRoundedBoxGeo(0.22, 0.24, 0.14, 0.02, 1), goldTrimMat);
+    keystone.position.set(0, h * 0.5 + 0.14, 0.14);
+    wg.add(sill, lintel, keystone);
+
+    // 3D Gilded Muntin Cross Bars
+    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, 0.04), goldTrimMat);
+    vBar.position.z = 0.04;
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.045, 0.04), goldTrimMat);
+    hBar.position.set(0, h * 0.12, 0.04);
+    wg.add(vBar, hBar);
+
+    parent.add(wg);
+  }
+
+  // Helper: Multi-tiered sculpted Italian Cypress (never a bare single cone!)
+  function createSculptedCypress(height = 3.2) {
+    const cg = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.55, 8), bronzeMat);
+    trunk.position.y = 0.28;
+    cg.add(trunk);
+    const layers = 6;
+    for (let i = 0; i < layers; i++) {
+      const t = i / (layers - 1);
+      const rad = (0.48 - Math.abs(t - 0.35) * 0.46) * (height / 3.2);
+      const puff = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(Math.max(0.14, rad), 1),
+        i % 2 === 0 ? hedgeDarkMat : hedgeLightMat
+      );
+      puff.scale.set(0.95, 1.45, 0.95);
+      puff.position.set(
+        Math.sin(i * 2.1) * 0.06,
+        0.72 + t * (height - 0.95),
+        Math.cos(i * 1.7) * 0.06
+      );
+      cg.add(puff);
+    }
+    return cg;
+  }
 
   // =========================================================================
-  // 1. GRAND MARBLE FORECOURT TERRACE & PARTERRE GARDENS (`y = 0 .. 1.1`)
+  // 1. GRAND COBBLE-STONE FORECOURT TERRACE & TURNED BALUSTRADES
   // =========================================================================
-  const lowerCourtyard = new THREE.Mesh(createRoundedBoxGeo(16.6, 0.45, 16.0, 0.12, 1), trimStoneMat);
+  const lowerCourtyard = new THREE.Mesh(createRoundedBoxGeo(17.2, 0.48, 16.6, 0.10, 1), forecourtMat);
   lowerCourtyard.position.set(0, 0.22, 1.2);
   lowerCourtyard.receiveShadow = true;
   group.add(lowerCourtyard);
 
-  const upperTerrace = new THREE.Mesh(createRoundedBoxGeo(14.8, 0.72, 8.8, 0.1, 1), marbleMat);
-  upperTerrace.position.set(0, 0.78, -2.2);
+  const upperTerrace = new THREE.Mesh(createRoundedBoxGeo(15.0, 0.74, 8.8, 0.08, 1), marbleMat);
+  upperTerrace.position.set(0, 0.79, -2.2);
   upperTerrace.receiveShadow = true;
   group.add(upperTerrace);
 
-  // Sweeping marble stairs up to the upper palace courtyard (`z = 2.4`)
+  // Molded cornice edge along upper terrace
+  const terraceLip = new THREE.Mesh(createRoundedBoxGeo(15.2, 0.12, 9.0, 0.02, 1), trimStoneMat);
+  terraceLip.position.set(0, 1.12, -2.2);
+  group.add(terraceLip);
+
+  // Sweeping grand marble stairs up to the upper palace courtyard (`z = 2.4`)
   for (let s = 0; s < 4; s++) {
-    const step = new THREE.Mesh(createRoundedBoxGeo(5.2, 0.18, 0.65, 0.03, 1), marbleMat);
-    step.position.set(0, 0.48 + s * 0.16, 3.0 - s * 0.42);
+    const step = new THREE.Mesh(createRoundedBoxGeo(5.6, 0.18, 0.68, 0.03, 1), trimStoneMat);
+    step.position.set(0, 0.48 + s * 0.16, 3.05 - s * 0.44);
     group.add(step);
   }
-
-  // Carved Stone & Gold Perimeter Balustrade Rails framing the Forecourt
-  [-7.9, 7.9].forEach((bx) => {
-    const rail = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.68, 13.8, 0.04, 1), marbleMat);
-    rail.position.set(bx, 0.72, 1.2);
-    const goldTop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.08, 13.8, 0.02, 1), goldTrimMat);
-    goldTop.position.set(bx, 1.08, 1.2);
-    group.add(rail, goldTop);
+  [-2.95, 2.95].forEach((cx) => {
+    const cheek = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.78, 2.2, 0.04, 1), marbleMat);
+    cheek.position.set(cx, 0.72, 2.42);
+    const urnPed = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.34, 10), goldTrimMat);
+    urnPed.position.set(cx, 1.26, 3.35);
+    group.add(cheek, urnPed);
   });
 
-  // Symmetrical Left & Right Formal French Parterre Gardens + Boxwood Hedges + Cypresses + Flowers
-  [-4.9, 4.9].forEach((gx, sideIdx) => {
-    const border = new THREE.Mesh(createRoundedBoxGeo(4.8, 0.16, 5.2, 0.05, 1), trimStoneMat);
-    border.position.set(gx, 0.48, 5.2);
-    const lawn = new THREE.Mesh(createRoundedBoxGeo(4.3, 0.14, 4.7, 0.04, 1), hedgeMat);
-    lawn.position.set(gx, 0.54, 5.2);
+  // Real Turned Stone Balusters along Forecourt Parapets (`InstancedMesh`)
+  const balMatrices = [];
+  const tmpM = new THREE.Matrix4();
+  [-8.2, 8.2].forEach((bx) => {
+    const plinth = new THREE.Mesh(createRoundedBoxGeo(0.36, 0.22, 14.6, 0.03, 1), trimStoneMat);
+    plinth.position.set(bx, 0.56, 1.2);
+    const topRail = new THREE.Mesh(createRoundedBoxGeo(0.38, 0.12, 14.6, 0.02, 1), marbleMat);
+    topRail.position.set(bx, 1.38, 1.2);
+    const goldEdge = new THREE.Mesh(createRoundedBoxGeo(0.40, 0.05, 14.6, 0.01, 1), goldTrimMat);
+    goldEdge.position.set(bx, 1.45, 1.2);
+    group.add(plinth, topRail, goldEdge);
+
+    for (let bz = -5.6; bz <= 8.0; bz += 0.56) {
+      tmpM.makeTranslation(bx, 0.66, bz);
+      balMatrices.push(tmpM.clone());
+    }
+    // Corner stone piers with gilded finial urns
+    [-6.0, 1.2, 8.4].forEach((pz) => {
+      const pier = new THREE.Mesh(createRoundedBoxGeo(0.56, 1.04, 0.56, 0.03, 1), marbleMat);
+      pier.position.set(bx, 0.96, pz);
+      const cap = new THREE.Mesh(createRoundedBoxGeo(0.66, 0.12, 0.66, 0.02, 1), trimStoneMat);
+      cap.position.set(bx, 1.52, pz);
+      const urn = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), goldTrimMat);
+      urn.scale.y = 1.35;
+      urn.position.set(bx, 1.76, pz);
+      group.add(pier, cap, urn);
+    });
+  });
+
+  // Balusters across front edge of upper courtyard balcony flanking stairs
+  [-5.2, -4.6, -4.0, -3.4, 3.4, 4.0, 4.6, 5.2].forEach((bx) => {
+    tmpM.makeTranslation(bx, 1.18, 2.05);
+    balMatrices.push(tmpM.clone());
+  });
+  [-4.3, 4.3].forEach((bx) => {
+    const rail = new THREE.Mesh(createRoundedBoxGeo(2.6, 0.10, 0.28, 0.02, 1), trimStoneMat);
+    rail.position.set(bx, 1.90, 2.05);
+    group.add(rail);
+  });
+
+  const balInst = new THREE.InstancedMesh(balusterGeo, marbleMat, balMatrices.length);
+  balMatrices.forEach((m, idx) => balInst.setMatrixAt(idx, m));
+  balInst.instanceMatrix.needsUpdate = true;
+  group.add(balInst);
+
+  // Symmetrical Left & Right Formal French Parterre Gardens + Layered Cypresses + Petal Flowers
+  [-5.1, 5.1].forEach((gx, sideIdx) => {
+    const border = new THREE.Mesh(createRoundedBoxGeo(4.8, 0.18, 5.4, 0.04, 1), trimStoneMat);
+    border.position.set(gx, 0.48, 5.4);
+    const lawn = new THREE.Mesh(createRoundedBoxGeo(4.25, 0.14, 4.85, 0.04, 1), hedgeDarkMat);
+    lawn.position.set(gx, 0.55, 5.4);
     group.add(border, lawn);
 
-    // Ornate trimmed hedge ring + real petal-by-petal flower clusters
-    const ringHedge = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.24, 8, 18), hedgeMat);
+    const ringHedge = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.23, 8, 20), hedgeLightMat);
     ringHedge.rotation.x = Math.PI / 2;
-    ringHedge.position.set(gx, 0.74, 5.2);
+    ringHedge.position.set(gx, 0.74, 5.4);
     const flowerSpray = createRealFlowerCluster({
       petalColor: sideIdx === 0 ? 0xf5a9bc : 0xffdf8e,
       leafColor: 0x3b6e3c,
-      blossoms: 6,
-      spread: 0.75,
-      scale: 0.95
+      blossoms: 8,
+      spread: 0.78,
+      scale: 0.98
     });
-    flowerSpray.position.set(gx, 0.68, 5.2);
+    flowerSpray.position.set(gx, 0.68, 5.4);
     group.add(ringHedge, flowerSpray);
 
-    // Slender Italian Cypress accent trees at outer garden corners
-    const cypress = new THREE.Mesh(new THREE.ConeGeometry(0.45, 3.1, 10), hedgeMat);
-    cypress.position.set(gx + (sideIdx === 0 ? -2.2 : 2.2), 1.95, 7.2);
-    group.add(cypress);
+    const cypress1 = createSculptedCypress(3.35);
+    cypress1.position.set(gx + (sideIdx === 0 ? -2.25 : 2.25), 0.45, 7.35);
+    const cypress2 = createSculptedCypress(2.65);
+    cypress2.position.set(gx + (sideIdx === 0 ? -2.25 : 2.25), 0.45, 3.6);
+    group.add(cypress1, cypress2);
   });
 
   // =========================================================================
-  // 2. CIRCULAR TURQUOISE FOUNTAIN WITH ANIMATED WATER PLUMES (`z = 5.4`)
+  // 2. REAL CLASSICAL 3-TIER SCULPTED STONE & ANIMATED WATER FOUNTAIN
   // =========================================================================
   const fountainGroup = new THREE.Group();
-  fountainGroup.position.set(0, 0.45, 5.5);
+  fountainGroup.position.set(0, 0.46, 5.55);
 
-  const basinRim = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.22, 10, 28), marbleMat);
-  basinRim.rotation.x = Math.PI / 2;
-  basinRim.position.y = 0.22;
-  const basinPool = new THREE.Mesh(new THREE.CylinderGeometry(2.02, 2.02, 0.22, 28), waterMat);
-  basinPool.position.y = 0.14;
-  const centerTier1 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.45, 16), marbleMat);
-  centerTier1.position.y = 0.42;
-  const centerTier2 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.72, 16), marbleMat);
-  centerTier2.position.y = 0.95;
-  fountainGroup.add(basinRim, basinPool, centerTier1, centerTier2);
+  // Stepped circular stone plinth base
+  const plinth1 = new THREE.Mesh(new THREE.CylinderGeometry(2.96, 3.12, 0.16, 36), trimStoneMat);
+  plinth1.position.y = 0.08;
+  const plinth2 = new THREE.Mesh(new THREE.CylinderGeometry(2.66, 2.78, 0.16, 36), marbleMat);
+  plinth2.position.y = 0.24;
+  fountainGroup.add(plinth1, plinth2);
 
-  // Sparkling animated water plumes
-  const jetMat = new THREE.MeshStandardMaterial({
-    color: 0xe6fbff,
-    emissive: 0x9cf0ff,
-    emissiveIntensity: 1.0,
+  // Sculpted LatheGeometry outer basin wall with overhanging molded coping lip & wet inner wall
+  const basinProfile = [
+    new THREE.Vector2(0.0, 0.30),
+    new THREE.Vector2(2.22, 0.30),
+    new THREE.Vector2(2.26, 0.72),
+    new THREE.Vector2(2.14, 0.78),
+    new THREE.Vector2(2.14, 0.86),
+    new THREE.Vector2(2.58, 0.86),
+    new THREE.Vector2(2.64, 0.76),
+    new THREE.Vector2(2.48, 0.66),
+    new THREE.Vector2(2.44, 0.42),
+    new THREE.Vector2(2.54, 0.30)
+  ];
+  const basinGeo = new THREE.LatheGeometry(basinProfile, 40);
+  const basinMesh = new THREE.Mesh(basinGeo, marbleMat);
+  basinMesh.castShadow = true;
+  basinMesh.receiveShadow = true;
+  fountainGroup.add(basinMesh);
+
+  // Dark wet inner basin lining floor
+  const innerFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.24, 2.24, 0.06, 36), wetBasinMat);
+  innerFloor.position.y = 0.33;
+  fountainGroup.add(innerFloor);
+
+  // Sculpted Classical 3-Tier Center Pedestal & Scalloped Bowls (`LatheGeometry`)
+  const tierProfile = [
+    new THREE.Vector2(0.0, 0.30),
+    new THREE.Vector2(0.74, 0.30),
+    new THREE.Vector2(0.68, 0.48),
+    new THREE.Vector2(0.44, 0.62),
+    new THREE.Vector2(0.50, 0.84),
+    new THREE.Vector2(0.38, 1.00),
+    new THREE.Vector2(0.72, 1.12),
+    new THREE.Vector2(1.24, 1.32),
+    new THREE.Vector2(1.30, 1.44),
+    new THREE.Vector2(1.16, 1.48),
+    new THREE.Vector2(0.96, 1.34),
+    new THREE.Vector2(0.32, 1.24),
+    new THREE.Vector2(0.28, 1.62),
+    new THREE.Vector2(0.40, 1.82),
+    new THREE.Vector2(0.26, 2.00),
+    new THREE.Vector2(0.56, 2.12),
+    new THREE.Vector2(0.74, 2.26),
+    new THREE.Vector2(0.66, 2.34),
+    new THREE.Vector2(0.22, 2.22),
+    new THREE.Vector2(0.18, 2.66),
+    new THREE.Vector2(0.04, 2.74)
+  ];
+  const centerColumn = new THREE.Mesh(new THREE.LatheGeometry(tierProfile, 32), marbleMat);
+  centerColumn.castShadow = true;
+  fountainGroup.add(centerColumn);
+
+  // Gilded Bronze Pine-Cone Finial Nozzle crowning the 3rd tier
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), bronzeMat);
+  finial.scale.y = 1.45;
+  finial.position.y = 2.86;
+  const finialRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 18), goldTrimMat);
+  finialRing.rotation.x = Math.PI / 2;
+  finialRing.position.y = 2.68;
+  fountainGroup.add(finial, finialRing);
+
+  // Animated Rippling Turquoise Water Pool (`ShaderMaterial` — NO standalone // lines in GLSL!)
+  const poolUniforms = {
+    uTime: { value: 0 }
+  };
+  const poolShaderMat = new THREE.ShaderMaterial({
+    uniforms: poolUniforms,
     transparent: true,
-    opacity: 0.78,
-    roughness: 0.12
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+
+        float w1 = sin(r * 28.0 - uTime * 5.2);
+        float w2 = sin(r * 44.0 - uTime * 7.1 + sin(ang * 6.0) * 1.4);
+        float ringImpact = sin((r - 0.56) * 52.0 - uTime * 6.4) * exp(-abs(r - 0.56) * 9.5);
+        float ripple = (w1 * 0.35 + w2 * 0.25 + ringImpact * 0.9) * 0.5 + 0.5;
+
+        vec3 deepCol = vec3(0.06, 0.38, 0.48);
+        vec3 shallowCol = vec3(0.24, 0.72, 0.80);
+        vec3 foamCol = vec3(0.88, 0.98, 1.0);
+        vec3 col = mix(deepCol, shallowCol, smoothstep(0.0, 0.96, r));
+        col += foamCol * smoothstep(0.68, 0.98, ripple) * 0.42;
+
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - max(0.0, V.y), 2.5);
+        col = mix(col, vec3(0.95, 0.92, 0.84), fresnel * 0.35);
+
+        float alpha = 0.86;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
   });
-  const fountainJets = [];
+  const poolDisc = new THREE.Mesh(new THREE.CircleGeometry(2.22, 40), poolShaderMat);
+  poolDisc.rotation.x = -Math.PI / 2;
+  poolDisc.position.y = 0.70;
+  fountainGroup.add(poolDisc);
+
+  // Subtle shimmering water rings inside the middle & upper scalloped bowls
+  const bowlWaterMat = new THREE.MeshStandardMaterial({
+    color: 0x3da8bc,
+    emissive: 0x1a6878,
+    emissiveIntensity: 0.45,
+    roughness: 0.12,
+    metalness: 0.24
+  });
+  const midPool = new THREE.Mesh(new THREE.CircleGeometry(1.12, 28), bowlWaterMat);
+  midPool.rotation.x = -Math.PI / 2;
+  midPool.position.y = 1.40;
+  const topPool = new THREE.Mesh(new THREE.CircleGeometry(0.60, 24), bowlWaterMat);
+  topPool.rotation.x = -Math.PI / 2;
+  topPool.position.y = 2.28;
+  fountainGroup.add(midPool, topPool);
+
+  // Real Parabolic Water Arcs & Cascading Tier Curtains!
+  const waterArcMat = new THREE.MeshStandardMaterial({
+    color: 0xebfcff,
+    emissive: 0xa4ecff,
+    emissiveIntensity: 0.88,
+    transparent: true,
+    opacity: 0.72,
+    roughness: 0.08
+  });
+
+  const animatedArcs = [];
+  // 12 outer rim bronze spouts shooting graceful parabolic water arcs inward
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.24, 8), bronzeMat);
+    spout.position.set(cosA * 2.38, 0.90, sinA * 2.38);
+    spout.rotation.z = Math.PI / 2;
+    spout.rotation.y = -a;
+    fountainGroup.add(spout);
+
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(cosA * 2.26, 0.92, sinA * 2.26),
+      new THREE.Vector3(cosA * 1.38, 2.02, sinA * 1.38),
+      new THREE.Vector3(cosA * 0.65, 1.38, sinA * 0.65)
+    );
+    const arc = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.042, 6, false), waterArcMat);
+    fountainGroup.add(arc);
+    animatedArcs.push({ mesh: arc, phase: i * 0.52, baseScale: 1 });
+  }
+
+  // 10 middle-tier cascading water ribbons spilling from lower scalloped bowl down to basin
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.15;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(cosA * 1.24, 1.41, sinA * 1.24),
+      new THREE.Vector3(cosA * 1.44, 1.15, sinA * 1.44),
+      new THREE.Vector3(cosA * 1.50, 0.68, sinA * 1.50)
+    );
+    const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.055, 6, false), waterArcMat);
+    fountainGroup.add(ribbon);
+    animatedArcs.push({ mesh: ribbon, phase: i * 0.64, baseScale: 1 });
+  }
+
+  // 6 upper-tier arching jets spilling from upper scalloped bowl into lower bowl
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.85, 8), jetMat);
-    plume.rotation.x = Math.PI;
-    plume.position.set(Math.cos(a) * 0.22, 1.85, Math.sin(a) * 0.22);
-    plume.rotation.z = Math.cos(a) * 0.14;
-    fountainGroup.add(plume);
-    fountainJets.push({ mesh: plume, phase: i * 1.05 });
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(cosA * 0.68, 2.30, sinA * 0.68),
+      new THREE.Vector3(cosA * 0.90, 2.02, sinA * 0.90),
+      new THREE.Vector3(cosA * 0.98, 1.38, sinA * 0.98)
+    );
+    const jet = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.04, 6, false), waterArcMat);
+    fountainGroup.add(jet);
+    animatedArcs.push({ mesh: jet, phase: i * 1.04, baseScale: 1 });
   }
-  const mainSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.26, 2.5, 10), jetMat);
-  mainSpout.position.y = 2.15;
-  fountainGroup.add(mainSpout);
+
+  // Tall sparkling central crown plume bursting upward from finial
+  const crownGeo = new THREE.CylinderGeometry(0.06, 0.14, 1.65, 10);
+  const crownPlume = new THREE.Mesh(crownGeo, waterArcMat);
+  crownPlume.position.y = 3.72;
+  fountainGroup.add(crownPlume);
+
+  // 220 Animated Ballistic Water Droplets & Splash Mist (`THREE.Points`)
+  const DROP_COUNT = 220;
+  const dropPositions = new Float32Array(DROP_COUNT * 3);
+  const dropMeta = [];
+  for (let i = 0; i < DROP_COUNT; i++) {
+    const kind = i < 120 ? 0 : i < 180 ? 1 : 2; // 0 = crown spray, 1 = mid splash mist, 2 = rim splash mist
+    dropMeta.push({
+      kind,
+      angle: Math.random() * Math.PI * 2,
+      speed: kind === 0 ? 0.4 + Math.random() * 0.9 : 0.2 + Math.random() * 0.4,
+      vy: kind === 0 ? 2.4 + Math.random() * 1.4 : 0.7 + Math.random() * 0.6,
+      phase: Math.random(),
+      life: 0.8 + Math.random() * 0.7
+    });
+  }
+  const dropGeo = new THREE.BufferGeometry();
+  dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPositions, 3));
+  const dropMat = new THREE.PointsMaterial({
+    color: 0xeafcff,
+    size: 0.14,
+    transparent: true,
+    opacity: 0.82,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const waterDrops = new THREE.Points(dropGeo, dropMat);
+  fountainGroup.add(waterDrops);
+
+  // Warm golden underwater uplight glow sprites
+  if (haloTexture) {
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const up = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: haloTexture, color: 0xffeba8, transparent: true, opacity: 0.40, depthWrite: false })
+      );
+      up.scale.set(2.4, 2.4, 1);
+      up.position.set(Math.cos(a) * 1.55, 0.78, Math.sin(a) * 1.55);
+      fountainGroup.add(up);
+    }
+  }
   group.add(fountainGroup);
 
   // =========================================================================
   // 3. WHITE-MARBLE 3-WING BAROQUE PALACE & BLUE-SLATE MANSARD ROOF
   // =========================================================================
-  const baseY = 1.14;
+  const baseY = 1.16;
 
   // Recessed Center Corps-de-Logis Wing
-  const centerBody = new THREE.Mesh(createRoundedBoxGeo(6.4, 5.2, 5.2, 0.08, 2), marbleMat);
+  const centerBody = new THREE.Mesh(createRoundedBoxGeo(6.4, 5.2, 5.2, 0.06, 2), marbleMat);
   centerBody.position.set(0, baseY + 2.6, -3.2);
   centerBody.castShadow = true;
   group.add(centerBody);
 
-  // Center Glowing French Arched Doors & Balcony Windows
-  [-1.6, 0, 1.6].forEach((wx) => {
-    const gWin = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), warmWinMat);
-    gWin.position.set(wx, baseY + 1.15, -0.58);
-    const uWin = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.85), warmWinMat);
-    uWin.position.set(wx, baseY + 3.65, -0.58);
-    group.add(gWin, uWin);
+  // Carved Stringcourse Moldings dividing 1F and 2F
+  const midCourse = new THREE.Mesh(createRoundedBoxGeo(6.6, 0.18, 5.4, 0.02, 1), trimStoneMat);
+  midCourse.position.set(0, baseY + 2.52, -3.2);
+  const topCornice = new THREE.Mesh(createRoundedBoxGeo(6.8, 0.24, 5.6, 0.03, 1), trimStoneMat);
+  topCornice.position.set(0, baseY + 5.18, -3.2);
+  group.add(midCourse, topCornice);
+
+  // Center Recessed 3D French Windows (ground + upper)
+  [-1.7, 0, 1.7].forEach((wx) => {
+    addBaroqueWindow(group, 1.12, 1.98, wx, baseY + 1.15, -0.59, 0);
+    addBaroqueWindow(group, 1.02, 1.80, wx, baseY + 3.68, -0.59, 0);
   });
 
-  // Gilded Central Balcony over Grand Entrance
-  const centerBalcony = new THREE.Mesh(createRoundedBoxGeo(5.8, 0.16, 0.85, 0.03, 1), marbleMat);
-  centerBalcony.position.set(0, baseY + 2.55, -0.25);
-  const centerGoldRail = new THREE.Mesh(createRoundedBoxGeo(5.8, 0.52, 0.08, 0.02, 1), goldTrimMat);
-  centerGoldRail.position.set(0, baseY + 2.86, 0.14);
+  // Gilded Central Balcony over Grand Entrance with turned balusters
+  const centerBalcony = new THREE.Mesh(createRoundedBoxGeo(6.0, 0.16, 0.90, 0.03, 1), trimStoneMat);
+  centerBalcony.position.set(0, baseY + 2.55, -0.22);
+  const centerGoldRail = new THREE.Mesh(createRoundedBoxGeo(6.0, 0.08, 0.10, 0.02, 1), goldTrimMat);
+  centerGoldRail.position.set(0, baseY + 3.12, 0.18);
   group.add(centerBalcony, centerGoldRail);
+  for (let bx = -2.6; bx <= 2.6; bx += 0.44) {
+    const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.52, 8), goldTrimMat);
+    bb.position.set(bx, baseY + 2.84, 0.18);
+    group.add(bb);
+  }
 
   // Symmetrical Projecting Left & Right Baroque Pavilions (`x = ±4.5`)
   [-4.5, 4.5].forEach((px, pIdx) => {
-    const pav = new THREE.Mesh(createRoundedBoxGeo(3.6, 5.6, 6.2, 0.08, 2), marbleMat);
+    const pav = new THREE.Mesh(createRoundedBoxGeo(3.6, 5.6, 6.2, 0.06, 2), marbleMat);
     pav.position.set(px, baseY + 2.8, -2.7);
     pav.castShadow = true;
     group.add(pav);
 
-    // Fluted Corinthian Columns framing front facade of each pavilion
-    [-1.45, -0.5, 0.5, 1.45].forEach((cx) => {
-      const colLower = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.4, 12), trimStoneMat);
-      colLower.position.set(px + cx, baseY + 1.25, 0.44);
-      const colUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 2.4, 12), trimStoneMat);
-      colUpper.position.set(px + cx, baseY + 3.9, 0.44);
+    // Rusticated corner stone quoins on pavilion corners
+    [-1.78, 1.78].forEach((qx) => {
+      for (let qy = 0; qy < 7; qy++) {
+        const quoin = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.52, 0.28, 0.02, 1), trimStoneMat);
+        quoin.position.set(px + qx, baseY + 0.48 + qy * 0.78, 0.40);
+        group.add(quoin);
+      }
+    });
+
+    // Fluted Corinthian Columns framing front facade
+    [-1.42, -0.52, 0.52, 1.42].forEach((cx) => {
+      const colLower = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.4, 14), trimStoneMat);
+      colLower.position.set(px + cx, baseY + 1.25, 0.46);
+      const colUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 2.4, 14), trimStoneMat);
+      colUpper.position.set(px + cx, baseY + 3.9, 0.46);
       const capG = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.36), goldTrimMat);
-      capG.position.set(px + cx, baseY + 5.15, 0.44);
+      capG.position.set(px + cx, baseY + 5.15, 0.46);
       group.add(colLower, colUpper, capG);
     });
 
-    // Warm Golden Pavilion Windows (Front + Outer Side Facade)
-    const pWin1 = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.1), warmWinMat);
-    pWin1.position.set(px, baseY + 1.25, 0.42);
-    const pWin2 = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.95), warmWinMat);
-    pWin2.position.set(px, baseY + 3.85, 0.42);
-    group.add(pWin1, pWin2);
-
-    const sideWin = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.85), warmWinMat);
-    sideWin.rotation.y = pIdx === 0 ? -Math.PI / 2 : Math.PI / 2;
-    sideWin.position.set(px + (pIdx === 0 ? -1.82 : 1.82), baseY + 3.85, -2.7);
-    group.add(sideWin);
+    // Recessed 3D Pavilion Windows (Front + Side)
+    addBaroqueWindow(group, 1.62, 1.98, px, baseY + 1.25, 0.41, 0);
+    addBaroqueWindow(group, 1.62, 1.86, px, baseY + 3.85, 0.41, 0);
+    addBaroqueWindow(group, 1.85, 1.82, px + (pIdx === 0 ? -1.81 : 1.81), baseY + 3.85, -2.7, pIdx === 0 ? -Math.PI / 2 : Math.PI / 2);
 
     // Gilded Ornamental Roof Crest Pediment + Steep Blue-Slate Pavilion Mansard Roof
-    const pedGold = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.1, 3), goldTrimMat);
+    const pedGold = new THREE.Mesh(new THREE.ConeGeometry(1.42, 1.12, 3), goldTrimMat);
     pedGold.rotation.y = Math.PI;
     pedGold.scale.z = 0.24;
-    pedGold.position.set(px, baseY + 6.05, 0.44);
-    const roofPav = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.55, 1.75, 4), slateMansardMat);
+    pedGold.position.set(px, baseY + 6.08, 0.46);
+    const roofPav = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.58, 1.78, 4), slateMansardMat);
     roofPav.rotation.y = Math.PI / 4;
     roofPav.scale.set(1.06, 1, 1.72);
-    roofPav.position.set(px, baseY + 6.45, -2.7);
+    roofPav.position.set(px, baseY + 6.46, -2.7);
     group.add(pedGold, roofPav);
 
+    // Sculpted Mansard Dormer Window on front slope
+    const dormer = new THREE.Mesh(createRoundedBoxGeo(0.95, 0.92, 0.55, 0.04, 1), trimStoneMat);
+    dormer.position.set(px, baseY + 6.32, -0.58);
+    const dormerWin = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), warmWinMat);
+    dormerWin.position.set(px, baseY + 6.32, -0.29);
+    group.add(dormer, dormerWin);
+
     // Twin Gilded Roof Balustrade Terraces atop Left & Right Pavilions
-    const crownRail = new THREE.Mesh(createRoundedBoxGeo(2.0, 0.42, 2.6, 0.02, 1), goldTrimMat);
+    const crownRail = new THREE.Mesh(createRoundedBoxGeo(2.02, 0.42, 2.62, 0.02, 1), goldTrimMat);
     crownRail.position.set(px, baseY + 7.52, -2.7);
-    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.48, 10), goldTrimMat);
-    urn.position.set(px, baseY + 7.82, -2.7);
-    group.add(crownRail, urn);
+    const crownCap = new THREE.Mesh(createRoundedBoxGeo(1.88, 0.16, 2.48, 0.02, 1), zincRidgeMat);
+    crownCap.position.set(px, baseY + 7.36, -2.7);
+    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.50, 12), goldTrimMat);
+    urn.position.set(px, baseY + 7.84, -2.7);
+    group.add(crownRail, crownCap, urn);
   });
 
-  // Right Side Curved Porte-Cochère Balcony Portico matching Photo bottom-right!
-  const porticoDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.24, 18), marbleMat);
+  // Right Side Curved Porte-Cochère Balcony Portico
+  const porticoDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.24, 22), trimStoneMat);
   porticoDeck.position.set(6.5, baseY + 2.45, -1.6);
-  const porticoRail = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.07, 8, 22), goldTrimMat);
+  const porticoRail = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.07, 8, 24), goldTrimMat);
   porticoRail.rotation.x = Math.PI / 2;
-  porticoRail.position.set(6.5, baseY + 2.75, -1.6);
+  porticoRail.position.set(6.5, baseY + 2.86, -1.6);
   [
     [7.4, -2.4],
     [7.6, -1.6],
     [7.4, -0.8]
   ].forEach(([cx, cz]) => {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.4, 10), trimStoneMat);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.4, 12), trimStoneMat);
     col.position.set(cx, baseY + 1.22, cz);
     group.add(col);
   });
   group.add(porticoDeck, porticoRail);
 
-  // Central Long Steep Blue-Slate Mansard Roof + Luminous Glass Skylight Atrium Ridge!
-  const mainRoof = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.6, 1.7, 4), slateMansardMat);
+  // Central Long Steep Blue-Slate Mansard Roof + Zinc Crest + Luminous Glass Skylight Atrium Ridge
+  const mainRoof = new THREE.Mesh(new THREE.CylinderGeometry(2.12, 3.65, 1.72, 4), slateMansardMat);
   mainRoof.rotation.y = Math.PI / 4;
   mainRoof.scale.set(1.85, 1, 1.45);
-  mainRoof.position.set(0, baseY + 6.05, -3.1);
-  const skylight = new THREE.Mesh(createRoundedBoxGeo(5.8, 0.42, 1.6, 0.08, 1), skylightGlassMat);
-  skylight.position.set(0, baseY + 6.95, -3.1);
-  group.add(mainRoof, skylight);
+  mainRoof.position.set(0, baseY + 6.06, -3.1);
+  const ridgeTrim = new THREE.Mesh(createRoundedBoxGeo(5.96, 0.16, 1.76, 0.04, 1), zincRidgeMat);
+  ridgeTrim.position.set(0, baseY + 6.80, -3.1);
+  const skylight = new THREE.Mesh(createRoundedBoxGeo(5.6, 0.42, 1.52, 0.08, 1), skylightGlassMat);
+  skylight.position.set(0, baseY + 7.00, -3.1);
+  group.add(mainRoof, ridgeTrim, skylight);
+
+  // Front mansard dormers across central wing
+  [-1.6, 0, 1.6].forEach((dx) => {
+    const dm = new THREE.Mesh(createRoundedBoxGeo(0.76, 0.78, 0.48, 0.03, 1), trimStoneMat);
+    dm.position.set(dx, baseY + 6.06, -1.18);
+    const dw = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), warmWinMat);
+    dw.position.set(dx, baseY + 6.06, -0.92);
+    group.add(dm, dw);
+  });
 
   if (haloTexture) {
     const fGlow = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe4a8, transparent: true, opacity: 0.42, depthWrite: false })
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffe4a8, transparent: true, opacity: 0.40, depthWrite: false })
     );
-    fGlow.scale.set(9.5, 5.5, 1);
+    fGlow.scale.set(9.8, 5.6, 1);
     fGlow.position.set(0, baseY + 2.4, 1.2);
     group.add(fGlow);
   }
 
-  // Place Manor cleanly on the leveled Grand Rear Terrace to the LEFT of the Gothic Cathedral!
+  // Place Manor cleanly on the leveled Grand Rear Terrace to the LEFT of the Gothic Cathedral
   group.position.set(-24.5, 2.55, -31.5);
   group.rotation.y = 0.22;
 
@@ -317,11 +715,57 @@ export function createBaroqueManor(haloTexture) {
 
   function update(dt, elapsed) {
     const t = elapsed || 0;
-    for (const j of fountainJets) {
-      const s = 0.88 + Math.sin(t * 5.2 + j.phase) * 0.16;
-      j.mesh.scale.set(1, s, 1);
+    poolUniforms.uTime.value = t;
+
+    for (let i = 0; i < animatedArcs.length; i++) {
+      const a = animatedArcs[i];
+      const pulse = 0.985 + Math.sin(t * 7.2 + a.phase) * 0.018;
+      a.mesh.scale.set(pulse, 1, pulse);
     }
-    mainSpout.scale.y = 0.92 + Math.sin(t * 4.4) * 0.12;
+    waterArcMat.opacity = 0.68 + Math.sin(t * 5.8) * 0.08;
+
+    const crownPulse = 0.90 + Math.sin(t * 8.4) * 0.14;
+    crownPlume.scale.set(1 + Math.sin(t * 6.0) * 0.08, crownPulse, 1 + Math.cos(t * 6.0) * 0.08);
+    crownPlume.position.y = 3.68 + (crownPulse - 1.0) * 0.48;
+
+    // Update 220 gravity-driven ballistic water droplets & splash mist
+    const arr = dropGeo.attributes.position.array;
+    const g = 5.4;
+    for (let i = 0; i < DROP_COUNT; i++) {
+      const d = dropMeta[i];
+      const age = ((t / d.life) + d.phase) % 1.0;
+      const tau = age * d.life;
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      if (d.kind === 0) {
+        // Crown spray erupting upward from bronze finial (`y = 3.05`)
+        const r = d.speed * tau;
+        x = Math.cos(d.angle) * r;
+        z = Math.sin(d.angle) * r;
+        y = 3.05 + d.vy * tau - 0.5 * g * tau * tau;
+        if (y < 0.72) y = 0.72;
+      } else if (d.kind === 1) {
+        // Middle bowl cascade splash mist (`r ≈ 1.48`)
+        const r = 1.42 + Math.sin(d.angle * 3.0) * 0.10 + d.speed * tau * 0.4;
+        x = Math.cos(d.angle) * r;
+        z = Math.sin(d.angle) * r;
+        y = 0.72 + d.vy * tau - 0.5 * 3.6 * tau * tau;
+        if (y < 0.70) y = 0.70;
+      } else {
+        // Rim jet impact mist (`r ≈ 0.65` in mid-tier bowl)
+        const r = 0.64 + d.speed * tau * 0.35;
+        x = Math.cos(d.angle) * r;
+        z = Math.sin(d.angle) * r;
+        y = 1.42 + d.vy * tau - 0.5 * 3.2 * tau * tau;
+        if (y < 1.38) y = 1.38;
+      }
+      const i3 = i * 3;
+      arr[i3] = x;
+      arr[i3 + 1] = y;
+      arr[i3 + 2] = z;
+    }
+    dropGeo.attributes.position.needsUpdate = true;
   }
 
   return { group, update };

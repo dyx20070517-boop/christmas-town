@@ -19,8 +19,8 @@ import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=2026120811
 import { createSeasideWorld } from './seasideWorld.js';
 import { createTownAirship } from './townAirship.js';
 import { createGothicInfinityCathedral } from './gothicCathedral.js';
-import { createBaroqueManor } from './baroqueManor.js';
-import { createChristmasRollerCoaster } from './christmasRollerCoaster.js';
+import { createBaroqueManor } from './baroqueManor.js?v=202612202200';
+import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612202200';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -100,8 +100,8 @@ export function createTownDecor(haloTexture, snowTexture) {
         if (horizonFade <= 0.002) discard;
 
         vec2 skyUv = vDir.xz / (elev + 0.24);
-        vec2 drift1 = vec2(uTime * 0.016, uTime * 0.005);
-        vec2 drift2 = vec2(-uTime * 0.009, uTime * 0.007);
+        vec2 drift1 = vec2(uTime * 0.036, uTime * 0.011);
+        vec2 drift2 = vec2(-uTime * 0.020, uTime * 0.014);
 
         float n1 = cFbm(skyUv * vec2(1.15, 2.35) + drift1);
         float n2 = cFbm(skyUv * vec2(2.6, 4.2) + drift2 + n1 * 0.85);
@@ -232,9 +232,11 @@ export function createTownDecor(haloTexture, snowTexture) {
     cg.position.set(xSpread, yBase, zBase);
     cg.userData = {
       baseY: yBase,
-      speed: 1.05 + (i % 5) * 0.34,
-      bobAmp: 0.42 + (i % 4) * 0.14,
-      bobFreq: 0.22 + (i % 3) * 0.08,
+      baseZ: zBase,
+      speed: 2.6 + (i % 5) * 0.65,
+      bobAmp: 0.48 + (i % 4) * 0.16,
+      bobFreq: 0.28 + (i % 3) * 0.09,
+      swayAmp: 1.4 + (i % 3) * 0.6,
       phase: i * 1.37,
       wrapHalf: 118
     };
@@ -244,12 +246,12 @@ export function createTownDecor(haloTexture, snowTexture) {
   group.add(cloudsGroup);
 
   const CLOUD_PALETTES = {
-    blueMilkyWay: { top: 0xdceaff, mid: 0x4f6ea8, shadow: 0x1a2854, rim: 0xffe8b6, opacity: 0.52, cirrus: 0.32 },
-    auroraSnow:   { top: 0xcff8ee, mid: 0x3b8a8e, shadow: 0x123648, rim: 0x86ffd4, opacity: 0.54, cirrus: 0.38 },
-    purpleGalaxy: { top: 0xf2d4ff, mid: 0x764aa8, shadow: 0x261646, rim: 0xffb6ee, opacity: 0.56, cirrus: 0.38 },
-    cologneDusk:  { top: 0xffdad6, mid: 0xdf7b9b, shadow: 0x3b4274, rim: 0xffa6b6, opacity: 0.68, cirrus: 0.46 },
-    violetDawn:   { top: 0xffd2a0, mid: 0xb85a8e, shadow: 0x3c225c, rim: 0xff9452, opacity: 0.72, cirrus: 0.48 },
-    fierySunset:  { top: 0xffe498, mid: 0xea6a3c, shadow: 0x243b6e, rim: 0xffaa3e, opacity: 0.74, cirrus: 0.50 }
+    blueMilkyWay: { top: 0xe6f0ff, mid: 0x5c7ec0, shadow: 0x1a2854, rim: 0xffebb8, opacity: 0.60, cirrus: 0.38 },
+    auroraSnow:   { top: 0xd6fcf2, mid: 0x3f969c, shadow: 0x123648, rim: 0x86ffd4, opacity: 0.62, cirrus: 0.42 },
+    purpleGalaxy: { top: 0xf6dcff, mid: 0x8252b8, shadow: 0x261646, rim: 0xffb6ee, opacity: 0.64, cirrus: 0.44 },
+    cologneDusk:  { top: 0xffe0dc, mid: 0xe680a0, shadow: 0x3b4274, rim: 0xffa6b6, opacity: 0.74, cirrus: 0.50 },
+    violetDawn:   { top: 0xffd8a8, mid: 0xc25e96, shadow: 0x3c225c, rim: 0xff9452, opacity: 0.76, cirrus: 0.52 },
+    fierySunset:  { top: 0xffe8a0, mid: 0xf07040, shadow: 0x243b6e, rim: 0xffaa3e, opacity: 0.78, cirrus: 0.54 }
   };
 
   function syncCloudPaletteForMood(moodKey) {
@@ -265,12 +267,14 @@ export function createTownDecor(haloTexture, snowTexture) {
 
   function updateDynamicClouds(dt, elapsed) {
     cloudUniforms.uTime.value = elapsed;
+    const windGust = 1.0 + Math.sin(elapsed * 0.25) * 0.18;
     for (let i = 0; i < cloudFormations.length; i++) {
       const cg = cloudFormations[i];
       const d = cg.userData;
-      cg.position.x += d.speed * dt;
+      cg.position.x += d.speed * windGust * dt;
       if (cg.position.x > d.wrapHalf) cg.position.x -= d.wrapHalf * 2;
       cg.position.y = d.baseY + Math.sin(elapsed * d.bobFreq + d.phase) * d.bobAmp;
+      cg.position.z = d.baseZ + Math.cos(elapsed * 0.19 + d.phase) * d.swayAmp;
     }
   }
 
