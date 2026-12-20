@@ -825,6 +825,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   // 6. DAY / SUNSET / NIGHT MODES, CAMERA PRESETS, LONG-PRESS & DOUBLE-CLICK
   // =========================================================================
   let timeMode = 'day'; // 'day' | 'sunset' | 'night'
+  let curFloor = 1;
   function applyTimeMode() {
     if (curFloor === -1) {
       mnScene.background.setHex(0x1f1916); mnScene.fog.color.setHex(0x28201c); mnScene.fog.density = 0.016;
@@ -887,7 +888,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   };
 
   let patisserieOpen = false, activeRecipeKey = null, craftStepIdx = 0;
-  let openFlag = false, activeView = 'overview', curFloor = 1;
+  let openFlag = false, activeView = 'overview';
   let floatieFpActive = false;
 
   const camPos = VIEW_POSES.overview.pos.clone();

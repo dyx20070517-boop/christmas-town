@@ -38690,6 +38690,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   mnScene.add(parasol.group);
   let parasolTargetOpen = 1.0, parasolCurOpen = 1.0;
   let timeMode = 'day'; // 'day' | 'sunset' | 'night'
+  let curFloor = 1;
   function applyTimeMode() {
     if (curFloor === -1) {
       mnScene.background.setHex(0x1f1916); mnScene.fog.color.setHex(0x28201c); mnScene.fog.density = 0.016;
@@ -38748,7 +38749,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
     basement_cheese: makePose([5.2, -2.65, 5.6], [8.2, -3.95, -1.2])
   };
   let patisserieOpen = false, activeRecipeKey = null, craftStepIdx = 0;
-  let openFlag = false, activeView = 'overview', curFloor = 1;
+  let openFlag = false, activeView = 'overview';
   let floatieFpActive = false;
   const camPos = VIEW_POSES.overview.pos.clone();
   const tgtPos = VIEW_POSES.overview.pos.clone();
