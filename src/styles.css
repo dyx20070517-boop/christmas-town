@@ -5644,6 +5644,41 @@ body.subworld-active .hover-tooltip {
   color: #fff2f2;
 }
 
+.mn-extra-bar {
+  position: fixed;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(34, 22, 36, 0.80);
+  border: 1px solid rgba(235, 198, 118, 0.45);
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
+  z-index: 42;
+  pointer-events: auto;
+}
+.mn-extra-bar[hidden] { display: none; }
+.mn-extra-lbl { font-size: 11.5px; color: #f6e4bc; font-weight: 600; margin-right: 2px; }
+.mn-float-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff6fa;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.mn-float-btn.active {
+  background: linear-gradient(135deg, #f48fb1, #c88db2);
+  border-color: #ffe29a;
+  color: #24101a;
+  font-weight: 700;
+}
 .mn-hint-pill {
   position: absolute;
   left: 50%;

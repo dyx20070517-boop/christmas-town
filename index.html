@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612211300" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612211500" />
   <script type="importmap">
     {
       "imports": {
@@ -1414,7 +1414,18 @@
         <button id="btn-mn-close" type="button" class="mn-btn-pill danger">✕ 返回小镇</button>
       </div>
     </div>
-    <div class="mn-hint-pill">拖拽环顾四周 · WASD 自由漫步 · 点击「T形楼梯上楼」步入二层主卧/次卧/星空泳池露台 · 点击长桌做下午茶甜点</div>
+    <div id="mn-extra-bar" class="mn-extra-bar" hidden aria-label="露台泳池与舞厅互动">
+      <span class="mn-extra-lbl">🏊 泳圈款式：</span>
+      <button type="button" class="mn-float-btn active" data-floatie="swan">🦢 天鹅</button>
+      <button type="button" class="mn-float-btn" data-floatie="unicorn">🦄 独角兽</button>
+      <button type="button" class="mn-float-btn" data-floatie="donut">🍩 甜甜圈</button>
+      <button type="button" class="mn-float-btn" data-floatie="flamingo">🦩 火烈鸟</button>
+      <button type="button" class="mn-float-btn" data-floatie="duck">🦆 小黄鸭</button>
+      <button id="btn-mn-parasol" type="button" class="mn-btn-pill">⛱️ 收起阳伞</button>
+      <button id="btn-mn-ride-floatie" type="button" class="mn-btn-pill patisserie">🛟 坐上泳圈</button>
+      <button id="btn-mn-exit-floatie" type="button" class="mn-btn-pill danger" hidden>✕ 离开泳圈</button>
+    </div>
+    <div class="mn-hint-pill">拖拽环顾 · 长按舞池圆徽召唤小动物舞会 · 长按三角钢琴自动弹奏名曲 · 双击泳圈第一视角漂浮 · 点击阳伞开合</div>
     <!-- Royal 1st-Floor Dessert Crafting Drawer (`🍰 皇家甜点台`) -->
     <aside id="mn-dessert-panel" class="mn-dessert-panel" hidden aria-label="庄园一楼皇家甜点工坊">
       <div class="mn-ds-header">
@@ -1674,6 +1685,6 @@
     </aside>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612211300"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612211500"></script>
 </body>
 </html>
