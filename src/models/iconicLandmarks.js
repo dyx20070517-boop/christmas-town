@@ -7,6 +7,7 @@ import {
   addSnowCap,
   createAOBrickTexture,
   createAOPlasterTexture,
+  createArchPBRMaterial,
   createBrickBumpTexture,
   createHoundstoothWreath,
   createInteriorGlassTexture,
@@ -16,7 +17,7 @@ import {
   createShingleRoofTexture,
   createStripedAwningTexture,
   getSnowDustingMat
-} from './proModelingKit.js?v=202612080135';
+} from './proModelingKit.js?v=202612202100';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -82,11 +83,11 @@ function makeWarmGlassMat(variant = 'warm') {
 export function createSemperoperDresden(haloTexture) {
   const m = new THREE.Group();
   const w = 5.4;
-  const sandstone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#dac29a', '#5a4224', 0.28), roughness: 0.78 });
-  const rusticated = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#bfa276', '#7d623d', 8, 8), roughness: 0.84 });
-  const trimStone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f0e2c6', '#8a7248', 0.18), roughness: 0.66 });
+  const sandstone = createArchPBRMaterial('haussmann_stone', { color: '#dac29a', roughness: 0.78, bumpScale: 0.042 });
+  const rusticated = createArchPBRMaterial('ashlar_stone', { color: '#bfa276', roughness: 0.84, bumpScale: 0.052 });
+  const trimStone = createArchPBRMaterial('ashlar_stone', { color: '#f0e2c6', roughness: 0.66, bumpScale: 0.03 });
   const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b4d44, roughness: 0.34, metalness: 0.76 });
-  const roofSlate = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#4e5c68', '#263038'), roughness: 0.66 });
+  const roofSlate = createArchPBRMaterial('slate_shingle', { color: '#4e5c68', roughness: 0.66, bumpScale: 0.05, repeatX: 2.2, repeatY: 2.2 });
   const winMat = makeWarmGlassMat('warm');
 
   addFoundationPlinth(m, 5.2, 2.7, 0.24, rusticated);
@@ -198,10 +199,10 @@ export function createSemperoperDresden(haloTexture) {
 export function createGrandBudapestHotel(haloTexture) {
   const m = new THREE.Group();
   const w = 5.2;
-  const rosePink = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efa6b8', '#994258', 0.22), roughness: 0.72 });
-  const deepRose = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#e2869e', '#8c354c', 0.26), roughness: 0.74 });
-  const creamWhite = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#fff7ef', '#b89e8c', 0.16), roughness: 0.62 });
-  const slateDome = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#313845', '#181d24'), roughness: 0.48, metalness: 0.32 });
+  const rosePink = createArchPBRMaterial('limewash_plaster', { color: '#eea4b7', roughness: 0.72, bumpScale: 0.036, repeatX: 1.6, repeatY: 1.6 });
+  const deepRose = createArchPBRMaterial('limewash_plaster', { color: '#df849c', roughness: 0.76, bumpScale: 0.04, repeatX: 1.4, repeatY: 1.4 });
+  const creamWhite = createArchPBRMaterial('ashlar_stone', { color: '#fcf4ea', roughness: 0.62, bumpScale: 0.025, repeatX: 2.0, repeatY: 2.0 });
+  const slateDome = createArchPBRMaterial('standing_seam_zinc', { color: '#333b4a', roughness: 0.44, metalness: 0.42, bumpScale: 0.045, repeatX: 2.4, repeatY: 1.5 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4cd64, roughness: 0.24, metalness: 0.85 });
 
   addFoundationPlinth(m, 4.95, 2.6, 0.26, creamWhite);
@@ -307,10 +308,10 @@ export function createGrandBudapestHotel(haloTexture) {
 export function createParisianBoulangerie(haloTexture) {
   const m = new THREE.Group();
   const w = 3.2;
-  const creamStone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f0e4cc', '#9c8462', 0.24), roughness: 0.78 });
-  const whitePilaster = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#fcf8f0', '#b5a68e', 0.14), roughness: 0.65 });
-  const navyWood = new THREE.MeshStandardMaterial({ color: 0x1d3458, roughness: 0.58 });
-  const slateRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#5c6670', '#2d333b'), roughness: 0.7 });
+  const creamStone = createArchPBRMaterial('haussmann_stone', { color: '#efe2c8', roughness: 0.78, bumpScale: 0.044, repeatX: 1.5, repeatY: 1.6 });
+  const whitePilaster = createArchPBRMaterial('ashlar_stone', { color: '#fcf8f0', roughness: 0.65, bumpScale: 0.026, repeatX: 1.4, repeatY: 2.0 });
+  const navyWood = createArchPBRMaterial('vertical_timber', { color: '#1d3458', roughness: 0.56, bumpScale: 0.036, repeatX: 1.8, repeatY: 1.4 });
+  const slateRoof = createArchPBRMaterial('slate_shingle', { color: '#56616c', roughness: 0.68, bumpScale: 0.052, repeatX: 2.2, repeatY: 2.2 });
   const breadGold = new THREE.MeshStandardMaterial({ color: 0xdc8d38, roughness: 0.62 });
   const darkIron = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.38, metalness: 0.78 });
 
@@ -411,10 +412,10 @@ export function createParisianBoulangerie(haloTexture) {
 export function createChristmasCinema(haloTexture) {
   const m = new THREE.Group();
   const w = 3.25;
-  const taupeWall = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#c4a082', '#6e4e34', 0.25), roughness: 0.78 });
+  const taupeWall = createArchPBRMaterial('ribbed_terracotta', { color: '#c29b7c', roughness: 0.76, bumpScale: 0.054, repeatX: 2.0, repeatY: 1.6 });
   const burgundy = new THREE.MeshStandardMaterial({ color: 0x7d1e2b, roughness: 0.62 });
   const crimsonRed = new THREE.MeshStandardMaterial({ color: 0xb8242e, roughness: 0.58 });
-  const creamTrim = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f7eee0', '#a69276', 0.15), roughness: 0.62 });
+  const creamTrim = createArchPBRMaterial('ashlar_stone', { color: '#f7eee0', roughness: 0.62, bumpScale: 0.028 });
   const pineGreen = new THREE.MeshStandardMaterial({ color: 0x1f5c36, roughness: 0.85 });
   const bulbGold = new THREE.MeshStandardMaterial({ color: 0xfff2b2, emissive: 0xffd25a, emissiveIntensity: 2.1, roughness: 0.18 });
 
@@ -523,8 +524,8 @@ export function createChristmasCinema(haloTexture) {
 export function createFlowerTruckCafe(haloTexture) {
   const m = new THREE.Group();
   const w = 3.2;
-  const pastelBlue = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#a6cbe0', '#5a829c', 0.16), roughness: 0.46 });
-  const peachWood = new THREE.MeshStandardMaterial({ color: 0xf4cfb8, roughness: 0.68 });
+  const pastelBlue = createArchPBRMaterial('clapboard', { color: '#9ec6dc', roughness: 0.56, bumpScale: 0.048, repeatX: 1.6, repeatY: 1.6 });
+  const peachWood = createArchPBRMaterial('vertical_timber', { color: '#e8c0a6', roughness: 0.68, bumpScale: 0.036, repeatX: 1.5, repeatY: 1.5 });
   const creamWhite = new THREE.MeshStandardMaterial({ color: 0xfdf8ef, roughness: 0.62 });
   const tireBlack = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85 });
   const woodCrate = new THREE.MeshStandardMaterial({ color: 0xc2935e, roughness: 0.8 });
@@ -653,15 +654,10 @@ export function createFlowerTruckCafe(haloTexture) {
 export function createLibrairieDesReves(haloTexture) {
   const m = new THREE.Group();
   const w = 3.05;
-  const redBrick = new THREE.MeshStandardMaterial({
-    map: createAOBrickTexture('#a44a34', '#63291b', 10, 6),
-    bumpMap: createBrickBumpTexture(10, 6),
-    bumpScale: 0.032,
-    roughness: 0.82
-  });
-  const cobaltBlue = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#164486', '#0a2248', 0.2), roughness: 0.5 });
+  const redBrick = createArchPBRMaterial('handmade_brick', { color: '#a44a34', roughness: 0.84, bumpScale: 0.056, repeatX: 1.6, repeatY: 1.8 });
+  const cobaltBlue = createArchPBRMaterial('vertical_timber', { color: '#1b4a8e', roughness: 0.54, bumpScale: 0.036, repeatX: 1.8, repeatY: 1.5 });
   const creamWhite = new THREE.MeshStandardMaterial({ color: 0xfaf5ea, roughness: 0.62 });
-  const slateRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#2f3640', '#161a20'), roughness: 0.65 });
+  const slateRoof = createArchPBRMaterial('slate_shingle', { color: '#2f3640', roughness: 0.64, bumpScale: 0.05, repeatX: 2.2, repeatY: 2.2 });
   const vineGreen = new THREE.MeshStandardMaterial({ color: 0x3a6e3e, roughness: 0.84 });
   const whiteFlower = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.72 });
 
@@ -754,9 +750,9 @@ export function createLibrairieDesReves(haloTexture) {
 export function createMadamMalkins(haloTexture) {
   const m = new THREE.Group();
   const w = 2.95;
-  const paleStone = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#dedad0', '#9a9488', 10, 6), roughness: 0.84 });
-  const indigoPlum = new THREE.MeshStandardMaterial({ color: 0x3b385e, roughness: 0.58 });
-  const terracotta = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#bc6842', '#70381e'), roughness: 0.72 });
+  const paleStone = createArchPBRMaterial('tudor_stucco', { color: '#d8cab4', roughness: 0.88, bumpScale: 0.048, repeatX: 1.6, repeatY: 1.6 });
+  const indigoPlum = createArchPBRMaterial('vertical_timber', { color: '#3b385e', roughness: 0.6, bumpScale: 0.034 });
+  const terracotta = createArchPBRMaterial('slate_shingle', { color: '#bc6842', roughness: 0.72, bumpScale: 0.054, repeatX: 2.2, repeatY: 2.2 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xecc252, roughness: 0.25, metalness: 0.84 });
   const robesGlassMat = makeWarmGlassMat('robes');
 
@@ -839,9 +835,9 @@ export function createMadamMalkins(haloTexture) {
 export function createEeylopsOwlEmporium(haloTexture) {
   const m = new THREE.Group();
   const w = 2.85;
-  const agedPlaster = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#d8d1be', '#786e58', 0.28), roughness: 0.86 });
-  const darkTimber = new THREE.MeshStandardMaterial({ color: 0x3b362e, roughness: 0.72 });
-  const shingleBrown = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#664834', '#2e1d12'), roughness: 0.76 });
+  const agedPlaster = createArchPBRMaterial('cobblestone', { color: '#8a8275', accent: '#625b50', roughness: 0.9, bumpScale: 0.062, repeatX: 1.6, repeatY: 1.5 });
+  const darkTimber = createArchPBRMaterial('vertical_timber', { color: '#3d3128', roughness: 0.74, bumpScale: 0.042, repeatX: 1.6, repeatY: 1.4 });
+  const shingleBrown = createArchPBRMaterial('slate_shingle', { color: '#634532', roughness: 0.76, bumpScale: 0.055, repeatX: 2.6, repeatY: 2.6 });
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.42, metalness: 0.78 });
 
   addFoundationPlinth(m, 2.74, 2.52, 0.18, darkTimber);
@@ -925,10 +921,10 @@ export function createEeylopsOwlEmporium(haloTexture) {
 export function createMagicalMenagerie(haloTexture) {
   const m = new THREE.Group();
   const w = 2.95;
-  const sandstone = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#daa97a', '#8e6238', 10, 6), roughness: 0.82 });
+  const sandstone = createArchPBRMaterial('handmade_brick', { color: '#b56042', roughness: 0.85, bumpScale: 0.056, repeatX: 1.8, repeatY: 1.8 });
   const terracotta = new THREE.MeshStandardMaterial({ color: 0xb66e42, roughness: 0.72 });
   const woodBrown = new THREE.MeshStandardMaterial({ color: 0x8a522d, roughness: 0.72 });
-  const slateRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#665d56', '#332d29'), roughness: 0.74 });
+  const slateRoof = createArchPBRMaterial('slate_shingle', { color: '#5f5750', roughness: 0.74, bumpScale: 0.052, repeatX: 2.2, repeatY: 2.2 });
 
   addFoundationPlinth(m, 2.86, 2.58, 0.18, terracotta);
 
@@ -992,8 +988,8 @@ export function createMagicalMenagerie(haloTexture) {
 export function createGlassDomeGardenPavilion(haloTexture) {
   const m = new THREE.Group();
   const w = 3.25;
-  const marbleWhite = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f8f5ef', '#b8b0a0', 0.16), roughness: 0.58 });
-  const brickStep = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#a8523e', '#632d20', 6, 4), roughness: 0.82 });
+  const marbleWhite = createArchPBRMaterial('fluted_marble', { color: '#f4f1ea', roughness: 0.42, metalness: 0.06, bumpScale: 0.036, repeatX: 2.0, repeatY: 1.5 });
+  const brickStep = createArchPBRMaterial('handmade_brick', { color: '#a8523e', roughness: 0.82, bumpScale: 0.048, repeatX: 2.0, repeatY: 1.0 });
   const domeGlass = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: 0xfff0d0,
@@ -1108,10 +1104,10 @@ export function createGlassDomeGardenPavilion(haloTexture) {
 export function createFrenchPergolaTerrace(haloTexture) {
   const m = new THREE.Group();
   const w = 3.2;
-  const creamWall = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efe7d8', '#9c8f78', 0.22), roughness: 0.78 });
+  const creamWall = createArchPBRMaterial('limewash_plaster', { color: '#efe5d2', roughness: 0.8, bumpScale: 0.038, repeatX: 1.6, repeatY: 1.5 });
   const oakBeam = new THREE.MeshStandardMaterial({ color: 0x6b472a, roughness: 0.8 });
   const warmWood = new THREE.MeshStandardMaterial({ color: 0xd8c3a0, roughness: 0.74 });
-  const whiteStone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f8f5ee', '#b2aa9a', 0.16), roughness: 0.66 });
+  const whiteStone = createArchPBRMaterial('ashlar_stone', { color: '#f6f2ea', roughness: 0.68, bumpScale: 0.028 });
   const foliageGreen = new THREE.MeshStandardMaterial({ color: 0x4c7442, roughness: 0.86 });
   const lilacWhite = new THREE.MeshStandardMaterial({ color: 0xfbf9f2, roughness: 0.72 });
   const blushPink = new THREE.MeshStandardMaterial({ color: 0xebb0be, roughness: 0.72 });
@@ -1207,9 +1203,9 @@ export function createFrenchPergolaTerrace(haloTexture) {
 export function createMinModGlasshouseCafe(haloTexture) {
   const m = new THREE.Group();
   const w = 3.55;
-  const stucco = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efe7d4', '#948668', 0.25), roughness: 0.82 });
+  const stucco = createArchPBRMaterial('board_concrete', { color: '#cfd3d6', roughness: 0.84, bumpScale: 0.042, repeatX: 1.8, repeatY: 1.6 });
   const greenhouseGreen = new THREE.MeshStandardMaterial({ color: 0x244a38, roughness: 0.48, metalness: 0.35 });
-  const stoneStep = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#c2b69e', '#786e5a', 6, 4), roughness: 0.86 });
+  const stoneStep = createArchPBRMaterial('cobblestone', { color: '#a69e92', accent: '#7e786e', roughness: 0.88, bumpScale: 0.05 });
   const treeFoliage = new THREE.MeshStandardMaterial({ color: 0x4f8a42, roughness: 0.84 });
   const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.88 });
   const glassMat = makeWarmGlassMat('warm');
@@ -1301,9 +1297,9 @@ export function createMinModGlasshouseCafe(haloTexture) {
 export function createSnowdropGothicCottage(haloTexture) {
   const m = new THREE.Group();
   const w = 3.4;
-  const whiteBrick = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#e6e4de', '#a6a298', 12, 8), roughness: 0.82 });
+  const whiteBrick = createArchPBRMaterial('whitewashed_brick', { color: '#ece8e0', roughness: 0.86, bumpScale: 0.054, repeatX: 1.8, repeatY: 2.0 });
   const trimWhite = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.64 });
-  const charcoalRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#343942', '#171a20'), roughness: 0.68 });
+  const charcoalRoof = createArchPBRMaterial('slate_shingle', { color: '#343942', roughness: 0.66, bumpScale: 0.056, repeatX: 2.6, repeatY: 2.6 });
   const oakDoor = new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.72 });
   const snowWhite = new THREE.MeshStandardMaterial({ color: 0xf6f9ff, roughness: 0.65 });
 
@@ -1382,11 +1378,11 @@ export function createSnowdropGothicCottage(haloTexture) {
 export function createMagicCoffeeShop(haloTexture) {
   const m = new THREE.Group();
   const w = 3.5;
-  const darkWalnut = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#3e2e24', '#1a120d', 0.26), roughness: 0.66 });
+  const darkWalnut = createArchPBRMaterial('vertical_timber', { color: '#4d3525', roughness: 0.68, bumpScale: 0.048, repeatX: 2.0, repeatY: 1.6 });
   const burgundyDoor = new THREE.MeshStandardMaterial({ color: 0x7a1c24, roughness: 0.56 });
   const creamTrim = new THREE.MeshStandardMaterial({ color: 0xf5efe2, roughness: 0.6 });
   const ironBlack = new THREE.MeshStandardMaterial({ color: 0x1c1e24, roughness: 0.42, metalness: 0.78 });
-  const cobbleStone = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#8c8276', '#4c453e', 4, 8), roughness: 0.88 });
+  const cobbleStone = createArchPBRMaterial('cobblestone', { color: '#847a6e', accent: '#5c544b', roughness: 0.9, bumpScale: 0.058, repeatX: 2.2, repeatY: 1.2 });
 
   addFoundationPlinth(m, 3.45, 2.45, 0.14, cobbleStone);
 
@@ -1464,7 +1460,7 @@ export function createMagicCoffeeShop(haloTexture) {
 export function createAutumnPorchHouse(haloTexture) {
   const m = new THREE.Group();
   const w = 2.95;
-  const crispWhite = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#faf7f0', '#b2a898', 0.18), roughness: 0.7 });
+  const crispWhite = createArchPBRMaterial('terracotta_stucco', { color: '#d89162', roughness: 0.86, bumpScale: 0.048, repeatX: 1.6, repeatY: 1.6 });
   const warmWood = new THREE.MeshStandardMaterial({ color: 0x7c5236, roughness: 0.78 });
   const autumnLeaf = new THREE.MeshStandardMaterial({ color: 0xd97448, roughness: 0.78 });
   const persimmonOrange = new THREE.MeshStandardMaterial({ color: 0xf48824, roughness: 0.45 });
@@ -1544,8 +1540,8 @@ export function createAutumnPorchHouse(haloTexture) {
 export function createBlueRoofFrenchChateau(haloTexture) {
   const m = new THREE.Group();
   const w = 4.4;
-  const ivoryMarble = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f9f4ea', '#b6a892', 0.18), roughness: 0.62 });
-  const powderBlueRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#7bb4d4', '#467a98'), roughness: 0.56 });
+  const ivoryMarble = createArchPBRMaterial('ashlar_stone', { color: '#f4eee2', roughness: 0.64, bumpScale: 0.032, repeatX: 2.0, repeatY: 1.8 });
+  const powderBlueRoof = createArchPBRMaterial('standing_seam_zinc', { color: '#6e94b8', roughness: 0.46, metalness: 0.36, bumpScale: 0.045, repeatX: 2.6, repeatY: 1.8 });
   const goldGild = new THREE.MeshStandardMaterial({ color: 0xf4cf64, roughness: 0.24, metalness: 0.86 });
   const ironBlack = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.42, metalness: 0.78 });
 
@@ -1642,8 +1638,8 @@ export function createBlueRoofFrenchChateau(haloTexture) {
 export function createAFrameGlassChalet(haloTexture) {
   const m = new THREE.Group();
   const w = 3.55;
-  const oakWood = new THREE.MeshStandardMaterial({ color: 0xa47c54, roughness: 0.78 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.82 });
+  const oakWood = createArchPBRMaterial('alpine_log', { color: '#9a6842', roughness: 0.82, bumpScale: 0.058, repeatX: 1.8, repeatY: 1.6 });
+  const darkWood = createArchPBRMaterial('vertical_timber', { color: '#5c3e26', roughness: 0.8, bumpScale: 0.044, repeatX: 1.8, repeatY: 1.6 });
   const snowMat = getSnowDustingMat();
   const glassMat = new THREE.MeshStandardMaterial({
     color: 0xfff8e6,

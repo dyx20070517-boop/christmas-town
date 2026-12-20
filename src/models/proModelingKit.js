@@ -58,37 +58,53 @@ export function createRoundedBoxGeo(w, h, d, radius = 0.045, bevelSegs = 2) {
 export function createAOPlasterTexture(baseHex, accentHex = '#000000', aoStrength = 0.24) {
   const key = `plaster:${baseHex}:${accentHex}:${aoStrength}`;
   if (_texCache.has(key)) return _texCache.get(key);
-  const c = makeCanvas(256, 256);
+  const S = 512;
+  const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
   ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, S, S);
 
-  // Subtle hand-troweled European stucco grain
-  for (let i = 0; i < 900; i++) {
-    const x = Math.random() * 256;
-    const y = Math.random() * 256;
-    const rad = 2 + Math.random() * 6;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.045)' : 'rgba(40,25,15,0.045)';
+  // Fine hand-troweled European stucco grain at 512x512 resolution
+  let seed = 1337;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 3200; i++) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    const rad = 1.5 + rnd() * 6.5;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.042)' : 'rgba(40,25,15,0.046)';
     ctx.beginPath();
     ctx.arc(x, y, rad, 0, Math.PI * 2);
     ctx.fill();
   }
+  for (let i = 0; i < 160; i++) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,248,236,0.06)' : 'rgba(45,30,18,0.05)';
+    ctx.lineWidth = 2 + rnd() * 4;
+    ctx.beginPath();
+    ctx.arc(x, y, 16 + rnd() * 26, rnd() * Math.PI, rnd() * Math.PI + 1.2);
+    ctx.stroke();
+  }
 
   // Baked Ambient Occlusion gradient: soft darkening under eaves (top) & ground splash (bottom)
-  const aoTop = ctx.createLinearGradient(0, 0, 0, 56);
+  const aoTop = ctx.createLinearGradient(0, 0, 0, 108);
   aoTop.addColorStop(0, `rgba(22,16,12,${aoStrength})`);
   aoTop.addColorStop(1, 'rgba(22,16,12,0)');
   ctx.fillStyle = aoTop;
-  ctx.fillRect(0, 0, 256, 56);
+  ctx.fillRect(0, 0, S, 108);
 
-  const aoBot = ctx.createLinearGradient(0, 196, 0, 256);
+  const aoBot = ctx.createLinearGradient(0, 392, 0, S);
   aoBot.addColorStop(0, 'rgba(22,16,12,0)');
   aoBot.addColorStop(1, `rgba(22,16,12,${aoStrength * 1.15})`);
   ctx.fillStyle = aoBot;
-  ctx.fillRect(0, 196, 256, 60);
+  ctx.fillRect(0, 392, S, 120);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   _texCache.set(key, tex);
   return tex;
 }
@@ -96,41 +112,44 @@ export function createAOPlasterTexture(baseHex, accentHex = '#000000', aoStrengt
 export function createAOBrickTexture(brickHex, mortarHex, rows = 12, cols = 6) {
   const key = `brick:${brickHex}:${mortarHex}:${rows}:${cols}`;
   if (_texCache.has(key)) return _texCache.get(key);
-  const c = makeCanvas(256, 256);
+  const S = 512;
+  const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
   ctx.fillStyle = mortarHex;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, S, S);
 
-  const rh = 256 / rows;
-  const cw = 256 / cols;
+  const rh = S / rows;
+  const cw = S / cols;
   for (let r = 0; r < rows; r++) {
     const off = (r % 2) * (cw * 0.5);
     for (let col = -1; col <= cols; col++) {
-      const bx = col * cw + off + 2;
-      const by = r * rh + 2;
+      const bx = col * cw + off + 3;
+      const by = r * rh + 3;
       ctx.fillStyle = brickHex;
-      ctx.fillRect(bx, by, cw - 4, rh - 4);
-      // Natural per-brick tonal variation & subtle bevel highlight
-      const shade = ((r * 17 + col * 31) % 7) - 3;
-      ctx.fillStyle = shade > 0 ? `rgba(255,245,230,${shade * 0.032})` : `rgba(20,10,8,${-shade * 0.035})`;
-      ctx.fillRect(bx, by, cw - 4, rh - 4);
-      ctx.fillStyle = 'rgba(255,250,240,0.08)';
-      ctx.fillRect(bx, by, cw - 4, 2);
+      ctx.fillRect(bx, by, cw - 6, rh - 6);
+      // Natural per-brick tonal variation, kiln pits & bevel highlight
+      const shade = ((r * 17 + col * 31) % 9) - 4;
+      ctx.fillStyle = shade > 0 ? `rgba(255,245,230,${shade * 0.028})` : `rgba(20,10,8,${-shade * 0.032})`;
+      ctx.fillRect(bx, by, cw - 6, rh - 6);
+      ctx.fillStyle = 'rgba(255,250,240,0.09)';
+      ctx.fillRect(bx, by, cw - 6, 3);
+      ctx.fillStyle = 'rgba(18,10,6,0.12)';
+      ctx.fillRect(bx, by + rh - 9, cw - 6, 3);
     }
   }
-  // Baked top & bottom ambient occlusion
-  const ao = ctx.createLinearGradient(0, 0, 0, 256);
+  const ao = ctx.createLinearGradient(0, 0, 0, S);
   ao.addColorStop(0, 'rgba(18,12,10,0.28)');
   ao.addColorStop(0.16, 'rgba(18,12,10,0)');
   ao.addColorStop(0.82, 'rgba(18,12,10,0)');
   ao.addColorStop(1, 'rgba(18,12,10,0.34)');
   ctx.fillStyle = ao;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, S, S);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
   _texCache.set(key, tex);
   return tex;
 }
@@ -1235,4 +1254,545 @@ export function createBrickBumpTexture(rows = 12, cols = 6) {
   tex.wrapT = THREE.RepeatWrapping;
   _texCache.set(key, tex);
   return tex;
+}
+
+// =========================================================================
+// 9. STUDIO-GRADE 18-FAMILY ARCHITECTURAL PBR MATERIAL LIBRARY
+//    Synthesizes matched 512x512 Diffuse (map) + Bump (bumpMap) +
+//    Roughness (roughnessMap) textures so every building has a distinct,
+//    tactile real-world surface when viewed up close!
+// =========================================================================
+const _archMatCache = new Map();
+
+function _seededRand(seedInit) {
+  let s = seedInit % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+function _hexToRgb(hex) {
+  const c = new THREE.Color(hex);
+  return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
+}
+
+function _clamp255(v) {
+  return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+}
+
+function _tintCss(rgb, delta, a = 1) {
+  return `rgba(${_clamp255(rgb[0] + delta)},${_clamp255(rgb[1] + delta * 0.96)},${_clamp255(rgb[2] + delta * 0.9)},${a})`;
+}
+
+export function createArchPBRMaterial(materialType, opts = {}) {
+  const baseHex = opts.color || '#d8cbb8';
+  const accentHex = opts.accent || '#6a5d4e';
+  const repeatX = opts.repeatX ?? 1.4;
+  const repeatY = opts.repeatY ?? 1.4;
+  const roughness = opts.roughness ?? 0.78;
+  const metalness = opts.metalness ?? 0.04;
+  const bumpScale = opts.bumpScale ?? 0.042;
+  const key = `archPBR:${materialType}:${baseHex}:${accentHex}:${repeatX}:${repeatY}:${roughness}:${metalness}:${bumpScale}`;
+  if (_archMatCache.has(key)) return _archMatCache.get(key);
+
+  const S = 512;
+  const dC = makeCanvas(S, S);
+  const bC = makeCanvas(S, S);
+  const rC = makeCanvas(S, S);
+  const d = dC.getContext('2d');
+  const b = bC.getContext('2d');
+  const r = rC.getContext('2d');
+
+  const rgb = _hexToRgb(baseHex);
+  const accRgb = _hexToRgb(accentHex);
+  let seedBase = 17;
+  for (let i = 0; i < materialType.length; i++) seedBase = (seedBase * 31 + materialType.charCodeAt(i)) % 99991;
+  const rnd = _seededRand(seedBase + rgb[0] * 3 + rgb[1]);
+
+  // Base fill
+  d.fillStyle = baseHex;
+  d.fillRect(0, 0, S, S);
+  b.fillStyle = '#808080';
+  b.fillRect(0, 0, S, S);
+  r.fillStyle = '#c8c8c8';
+  r.fillRect(0, 0, S, S);
+
+  if (materialType === 'clapboard') {
+    const rows = 14;
+    const rh = S / rows;
+    for (let i = 0; i < rows; i++) {
+      const y = i * rh;
+      const tone = (rnd() - 0.5) * 14;
+      const gradD = d.createLinearGradient(0, y, 0, y + rh);
+      gradD.addColorStop(0, _tintCss(rgb, tone + 12));
+      gradD.addColorStop(0.84, _tintCss(rgb, tone - 6));
+      gradD.addColorStop(1, _tintCss(rgb, tone - 42));
+      d.fillStyle = gradD;
+      d.fillRect(0, y, S, rh);
+
+      const gradB = b.createLinearGradient(0, y, 0, y + rh);
+      gradB.addColorStop(0, '#5a5a5a');
+      gradB.addColorStop(0.14, '#dcdcdc');
+      gradB.addColorStop(0.88, '#f0f0f0');
+      gradB.addColorStop(1, '#202020');
+      b.fillStyle = gradB;
+      b.fillRect(0, y, S, rh);
+
+      // Subtle wood fiber grain along each horizontal board
+      for (let g = 0; g < 18; g++) {
+        const gy = y + 3 + rnd() * (rh - 8);
+        d.fillStyle = g % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(20,16,12,0.07)';
+        d.fillRect(0, gy, S, 1.2);
+        b.fillStyle = g % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.09)';
+        b.fillRect(0, gy, S, 1.2);
+      }
+      r.fillStyle = i % 2 === 0 ? '#9c9c9c' : '#aaaaaa';
+      r.fillRect(0, y, S, rh - 2);
+      r.fillStyle = '#e0e0e0';
+      r.fillRect(0, y + rh - 3, S, 3);
+    }
+  } else if (materialType === 'ashlar_stone' || materialType === 'haussmann_stone') {
+    const isH = materialType === 'haussmann_stone';
+    const rows = isH ? 10 : 8;
+    const cols = isH ? 4 : 5;
+    const rh = S / rows;
+    const cw = S / cols;
+    d.fillStyle = _tintCss(rgb, -48);
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#262626';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#e6e6e6';
+    r.fillRect(0, 0, S, S);
+
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * cw + off + 3;
+        const y = row * rh + (isH ? 4 : 3);
+        const bw = cw - 6;
+        const bh = rh - (isH ? 7 : 6);
+        const shade = (rnd() - 0.5) * 18;
+        d.fillStyle = _tintCss(rgb, shade);
+        d.fillRect(x, y, bw, bh);
+        b.fillStyle = `rgb(${180 + Math.round((rnd() - 0.5) * 32)},${180 + Math.round((rnd() - 0.5) * 32)},${180 + Math.round((rnd() - 0.5) * 32)})`;
+        b.fillRect(x, y, bw, bh);
+        r.fillStyle = `rgb(${165 + Math.round(rnd() * 35)},${165 + Math.round(rnd() * 35)},${165 + Math.round(rnd() * 35)})`;
+        r.fillRect(x, y, bw, bh);
+
+        // Chiseled edge highlight + fossil/limestone mineral flecks
+        d.fillStyle = 'rgba(255,252,244,0.12)';
+        d.fillRect(x, y, bw, 3);
+        for (let f = 0; f < 30; f++) {
+          const fx = x + rnd() * bw;
+          const fy = y + rnd() * bh;
+          d.fillStyle = f % 2 === 0 ? 'rgba(65,55,44,0.12)' : 'rgba(255,250,240,0.09)';
+          d.fillRect(fx, fy, 1.5 + rnd() * 2.5, 1.5 + rnd() * 2);
+          b.fillStyle = f % 2 === 0 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.12)';
+          b.fillRect(fx, fy, 2, 2);
+        }
+      }
+      if (isH) {
+        d.fillStyle = 'rgba(30,24,18,0.16)';
+        d.fillRect(0, row * rh, S, 4);
+      }
+    }
+  } else if (materialType === 'cobblestone' || materialType === 'cathedral_stone') {
+    const isCath = materialType === 'cathedral_stone';
+    const mortar = isCath ? '#47433e' : '#3a352f';
+    d.fillStyle = mortar;
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#181818';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#eeeeee';
+    r.fillRect(0, 0, S, S);
+
+    const rows = isCath ? 14 : 10;
+    const rh = S / rows;
+    for (let row = 0; row < rows; row++) {
+      let cx = -12;
+      while (cx < S + 16) {
+        const sw = (isCath ? 52 : 44) + rnd() * (isCath ? 42 : 34);
+        const sh = rh - 5 - rnd() * 3;
+        const sy = row * rh + 3 + (rnd() - 0.5) * 2;
+        const shade = (rnd() - 0.5) * 34;
+        const tint = rnd() > 0.72 ? accRgb : rgb;
+        d.fillStyle = _tintCss(tint, shade);
+        d.beginPath();
+        d.roundRect?.(cx + 2, sy, sw - 5, sh, isCath ? 4 : 12);
+        if (!d.roundRect) d.rect(cx + 2, sy, sw - 5, sh);
+        d.fill();
+
+        const bVal = 155 + Math.round(rnd() * 82);
+        b.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+        b.beginPath();
+        b.roundRect?.(cx + 3, sy + 1, sw - 7, sh - 2, isCath ? 4 : 12);
+        if (!b.roundRect) b.rect(cx + 3, sy + 1, sw - 7, sh - 2);
+        b.fill();
+
+        const rVal = 158 + Math.round(rnd() * 58);
+        r.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+        r.fillRect(cx + 3, sy + 1, sw - 7, sh - 2);
+
+        // Pitted rock grain speckles
+        for (let p = 0; p < 18; p++) {
+          const px = cx + 4 + rnd() * (sw - 10);
+          const py = sy + 2 + rnd() * (sh - 4);
+          d.fillStyle = p % 2 === 0 ? 'rgba(20,18,16,0.16)' : 'rgba(255,250,242,0.08)';
+          d.fillRect(px, py, 2 + rnd() * 3, 2);
+          b.fillStyle = 'rgba(0,0,0,0.22)';
+          b.fillRect(px, py, 2, 2);
+        }
+        cx += sw;
+      }
+    }
+  } else if (materialType === 'handmade_brick' || materialType === 'whitewashed_brick') {
+    const isWhite = materialType === 'whitewashed_brick';
+    const rows = 16;
+    const cols = 6;
+    const rh = S / rows;
+    const cw = S / cols;
+    d.fillStyle = isWhite ? '#cbc5bb' : '#a89a8a';
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#202020';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#e8e8e8';
+    r.fillRect(0, 0, S, S);
+
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const bx = col * cw + off + 3;
+        const by = row * rh + 3;
+        const bw = cw - 6;
+        const bh = rh - 6;
+        const shade = (rnd() - 0.5) * (isWhite ? 18 : 42);
+        d.fillStyle = _tintCss(rgb, shade);
+        d.fillRect(bx, by, bw, bh);
+        if (isWhite && rnd() > 0.55) {
+          // Subtle warm brick undertone peeking through antique limewash
+          d.fillStyle = `rgba(176,120,96,${0.12 + rnd() * 0.16})`;
+          d.fillRect(bx + rnd() * 14, by + rnd() * 8, bw * 0.55, bh * 0.65);
+        }
+        const bv = 168 + Math.round((rnd() - 0.5) * 42);
+        b.fillStyle = `rgb(${bv},${bv},${bv})`;
+        b.fillRect(bx, by, bw, bh);
+        r.fillStyle = isWhite ? '#dcdcdc' : `rgb(${175 + Math.round(rnd() * 45)},${175 + Math.round(rnd() * 45)},${175 + Math.round(rnd() * 45)})`;
+        r.fillRect(bx, by, bw, bh);
+
+        // Kiln surface pits
+        for (let k = 0; k < 10; k++) {
+          d.fillStyle = k % 2 === 0 ? 'rgba(20,10,6,0.16)' : 'rgba(255,245,230,0.08)';
+          d.fillRect(bx + rnd() * bw, by + rnd() * bh, 2 + rnd() * 4, 2);
+          b.fillStyle = 'rgba(0,0,0,0.22)';
+          b.fillRect(bx + rnd() * bw, by + rnd() * bh, 2, 2);
+        }
+      }
+    }
+  } else if (materialType === 'fluted_marble' || materialType === 'ribbed_terracotta') {
+    const isMarble = materialType === 'fluted_marble';
+    const ribs = isMarble ? 16 : 22;
+    const rw = S / ribs;
+    for (let i = 0; i < ribs; i++) {
+      const x = i * rw;
+      const gD = d.createLinearGradient(x, 0, x + rw, 0);
+      gD.addColorStop(0, _tintCss(rgb, isMarble ? -22 : -34));
+      gD.addColorStop(0.45, _tintCss(rgb, isMarble ? 16 : 18));
+      gD.addColorStop(0.85, _tintCss(rgb, isMarble ? -8 : -16));
+      gD.addColorStop(1, _tintCss(rgb, isMarble ? -28 : -40));
+      d.fillStyle = gD;
+      d.fillRect(x, 0, rw + 1, S);
+
+      const gB = b.createLinearGradient(x, 0, x + rw, 0);
+      gB.addColorStop(0, '#2a2a2a');
+      gB.addColorStop(0.5, '#f2f2f2');
+      gB.addColorStop(1, '#262626');
+      b.fillStyle = gB;
+      b.fillRect(x, 0, rw + 1, S);
+
+      r.fillStyle = isMarble ? '#686868' : '#b8b8b8';
+      r.fillRect(x, 0, rw, S);
+    }
+    if (isMarble) {
+      d.strokeStyle = 'rgba(128,132,140,0.22)';
+      for (let v = 0; v < 18; v++) {
+        d.lineWidth = 1 + rnd() * 2.5;
+        d.beginPath();
+        let vx = rnd() * S;
+        d.moveTo(vx, 0);
+        for (let vy = 0; vy <= S; vy += 64) {
+          vx += (rnd() - 0.5) * 42;
+          d.lineTo(vx, vy);
+        }
+        d.stroke();
+      }
+    } else {
+      // Horizontal panel joints
+      for (let y = 128; y < S; y += 128) {
+        d.fillStyle = 'rgba(30,18,12,0.24)';
+        d.fillRect(0, y, S, 3);
+        b.fillStyle = '#181818';
+        b.fillRect(0, y, S, 4);
+      }
+    }
+  } else if (materialType === 'vertical_timber' || materialType === 'alpine_log') {
+    const isLog = materialType === 'alpine_log';
+    const count = isLog ? 9 : 14;
+    const step = S / count;
+    for (let i = 0; i < count; i++) {
+      const tone = (rnd() - 0.5) * 26;
+      if (isLog) {
+        const y = i * step;
+        const gD = d.createLinearGradient(0, y, 0, y + step);
+        gD.addColorStop(0, '#c8bba4'); // chinking mortar seam
+        gD.addColorStop(0.08, _tintCss(rgb, tone - 28));
+        gD.addColorStop(0.45, _tintCss(rgb, tone + 22));
+        gD.addColorStop(0.88, _tintCss(rgb, tone - 26));
+        gD.addColorStop(1, '#b8a890');
+        d.fillStyle = gD;
+        d.fillRect(0, y, S, step);
+
+        const gB = b.createLinearGradient(0, y, 0, y + step);
+        gB.addColorStop(0, '#1e1e1e');
+        gB.addColorStop(0.12, '#787878');
+        gB.addColorStop(0.5, '#f6f6f6');
+        gB.addColorStop(0.88, '#727272');
+        gB.addColorStop(1, '#1c1c1c');
+        b.fillStyle = gB;
+        b.fillRect(0, y, S, step);
+
+        for (let g = 0; g < 26; g++) {
+          const gy = y + 6 + rnd() * (step - 12);
+          d.fillStyle = g % 2 === 0 ? 'rgba(32,16,6,0.16)' : 'rgba(255,228,194,0.08)';
+          d.fillRect(0, gy, S, 1.5);
+          b.fillStyle = g % 2 === 0 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.1)';
+          b.fillRect(0, gy, S, 1.4);
+        }
+        r.fillStyle = '#c4c4c4';
+        r.fillRect(0, y + 4, S, step - 8);
+      } else {
+        const x = i * step;
+        d.fillStyle = _tintCss(rgb, tone);
+        d.fillRect(x, 0, step - 3, S);
+        d.fillStyle = _tintCss(rgb, -56);
+        d.fillRect(x + step - 3, 0, 3, S);
+        b.fillStyle = `rgb(${175 + Math.round((rnd() - 0.5) * 32)},${175 + Math.round((rnd() - 0.5) * 32)},${175 + Math.round((rnd() - 0.5) * 32)})`;
+        b.fillRect(x, 0, step - 3, S);
+        b.fillStyle = '#1a1a1a';
+        b.fillRect(x + step - 3, 0, 3, S);
+        for (let g = 0; g < 24; g++) {
+          const gx = x + 2 + rnd() * (step - 6);
+          d.fillStyle = g % 2 === 0 ? 'rgba(24,12,6,0.15)' : 'rgba(255,228,196,0.08)';
+          d.fillRect(gx, 0, 1.4, S);
+          b.fillStyle = g % 2 === 0 ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.09)';
+          b.fillRect(gx, 0, 1.4, S);
+        }
+        // Wood knot
+        if (rnd() > 0.6) {
+          const ky = 40 + rnd() * (S - 80);
+          d.fillStyle = 'rgba(28,14,6,0.34)';
+          d.beginPath();
+          d.ellipse(x + step * 0.45, ky, 4.5, 9, 0, 0, Math.PI * 2);
+          d.fill();
+        }
+        r.fillStyle = i % 2 === 0 ? '#a4a4a4' : '#b8b8b8';
+        r.fillRect(x, 0, step - 3, S);
+      }
+    }
+  } else if (materialType === 'board_concrete') {
+    const boards = 12;
+    const bh = S / boards;
+    for (let i = 0; i < boards; i++) {
+      const y = i * bh;
+      const shade = (rnd() - 0.5) * 20;
+      d.fillStyle = _tintCss(rgb, shade);
+      d.fillRect(0, y, S, bh - 2);
+      d.fillStyle = _tintCss(rgb, -34);
+      d.fillRect(0, y + bh - 2, S, 2);
+      b.fillStyle = `rgb(${150 + Math.round((rnd() - 0.5) * 32)},${150 + Math.round((rnd() - 0.5) * 32)},${150 + Math.round((rnd() - 0.5) * 32)})`;
+      b.fillRect(0, y, S, bh - 2);
+      b.fillStyle = '#3a3a3a';
+      b.fillRect(0, y + bh - 2, S, 2);
+      // Formwork grain + tie holes
+      for (let g = 0; g < 16; g++) {
+        d.fillStyle = g % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(20,22,26,0.06)';
+        d.fillRect(0, y + rnd() * bh, S, 1.5);
+      }
+      [128, 384].forEach((tx) => {
+        if (i % 3 === 1) {
+          d.fillStyle = 'rgba(30,32,36,0.45)';
+          d.beginPath();
+          d.arc(tx, y + bh * 0.5, 4.5, 0, Math.PI * 2);
+          d.fill();
+          b.fillStyle = '#141414';
+          b.beginPath();
+          b.arc(tx, y + bh * 0.5, 4.5, 0, Math.PI * 2);
+          b.fill();
+        }
+      });
+    }
+    r.fillStyle = '#dcdcdc';
+    r.fillRect(0, 0, S, S);
+  } else if (materialType === 'slate_shingle') {
+    const rows = 14;
+    const cols = 10;
+    const rh = S / rows;
+    const cw = S / cols;
+    d.fillStyle = _tintCss(rgb, -48);
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#181818';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#d4d4d4';
+    r.fillRect(0, 0, S, S);
+
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const sx = col * cw + off + 1.5;
+        const sy = row * rh + 1.5;
+        const sw = cw - 3;
+        const sh = rh - 2;
+        const shade = (rnd() - 0.5) * 28;
+        d.fillStyle = _tintCss(rgb, shade);
+        d.beginPath();
+        d.roundRect?.(sx, sy, sw, sh, [2, 2, 10, 10]);
+        if (!d.roundRect) d.rect(sx, sy, sw, sh);
+        d.fill();
+        d.fillStyle = 'rgba(255,255,255,0.1)';
+        d.fillRect(sx + 2, sy + 2, sw - 4, 2.5);
+        d.fillStyle = 'rgba(0,0,0,0.22)';
+        d.fillRect(sx + 2, sy + sh - 4, sw - 4, 2.5);
+
+        const bv = 135 + Math.round(rnd() * 80);
+        const gb = b.createLinearGradient(0, sy, 0, sy + sh);
+        gb.addColorStop(0, '#5a5a5a');
+        gb.addColorStop(0.9, `rgb(${bv},${bv},${bv})`);
+        gb.addColorStop(1, '#121212');
+        b.fillStyle = gb;
+        b.beginPath();
+        b.roundRect?.(sx, sy, sw, sh, [2, 2, 10, 10]);
+        if (!b.roundRect) b.rect(sx, sy, sw, sh);
+        b.fill();
+        r.fillStyle = `rgb(${135 + Math.round(rnd() * 55)},${135 + Math.round(rnd() * 55)},${135 + Math.round(rnd() * 55)})`;
+        r.fillRect(sx, sy, sw, sh);
+      }
+    }
+  } else if (materialType === 'standing_seam_zinc') {
+    const panels = 12;
+    const pw = S / panels;
+    for (let i = 0; i < panels; i++) {
+      const x = i * pw;
+      const shade = (rnd() - 0.5) * 14;
+      d.fillStyle = _tintCss(rgb, shade);
+      d.fillRect(x, 0, pw, S);
+      d.fillStyle = _tintCss(rgb, -38);
+      d.fillRect(x, 0, 5, S);
+      d.fillStyle = _tintCss(rgb, 26);
+      d.fillRect(x + 5, 0, 3, S);
+      b.fillStyle = '#7c7c7c';
+      b.fillRect(x, 0, pw, S);
+      b.fillStyle = '#f8f8f8';
+      b.fillRect(x + 1, 0, 5, S);
+      b.fillStyle = '#383838';
+      b.fillRect(x + 6, 0, 3, S);
+      r.fillStyle = i % 2 === 0 ? '#787878' : '#8e8e8e';
+      r.fillRect(x, 0, pw, S);
+    }
+  } else if (materialType === 'gingerbread_crumb') {
+    // Realistic porous baked biscuit micro-crumb surface
+    for (let i = 0; i < 4200; i++) {
+      const x = rnd() * S;
+      const y = rnd() * S;
+      const rad = 1.2 + rnd() * 3.8;
+      d.fillStyle = i % 3 === 0 ? 'rgba(255,212,158,0.1)' : 'rgba(54,24,8,0.14)';
+      d.beginPath();
+      d.arc(x, y, rad, 0, Math.PI * 2);
+      d.fill();
+      b.fillStyle = i % 3 === 0 ? 'rgba(240,240,240,0.16)' : 'rgba(20,20,20,0.22)';
+      b.beginPath();
+      b.arc(x, y, rad, 0, Math.PI * 2);
+      b.fill();
+    }
+    r.fillStyle = '#d8d8d8';
+    r.fillRect(0, 0, S, S);
+  } else {
+    // `tudor_stucco`, `limewash_plaster`, `terracotta_stucco` — distinct hand-troweled mineral finishes!
+    const isCoarse = materialType === 'tudor_stucco' || materialType === 'terracotta_stucco';
+    const blotchCount = materialType === 'limewash_plaster' ? 180 : 110;
+    for (let i = 0; i < blotchCount; i++) {
+      const x = rnd() * S;
+      const y = rnd() * S;
+      const rad = (materialType === 'limewash_plaster' ? 28 : 16) + rnd() * 44;
+      const shade = (rnd() - 0.5) * (materialType === 'terracotta_stucco' ? 30 : 20);
+      const rg = d.createRadialGradient(x, y, 2, x, y, rad);
+      rg.addColorStop(0, _tintCss(rgb, shade, 0.28));
+      rg.addColorStop(1, _tintCss(rgb, shade, 0));
+      d.fillStyle = rg;
+      d.beginPath();
+      d.arc(x, y, rad, 0, Math.PI * 2);
+      d.fill();
+    }
+    // Sweeping trowel arcs & grit
+    const strokeCount = isCoarse ? 420 : 220;
+    for (let i = 0; i < strokeCount; i++) {
+      const x = rnd() * S;
+      const y = rnd() * S;
+      const rad = 14 + rnd() * 34;
+      const a0 = rnd() * Math.PI * 2;
+      d.strokeStyle = i % 2 === 0 ? 'rgba(255,248,238,0.08)' : 'rgba(38,24,14,0.09)';
+      d.lineWidth = isCoarse ? 3 + rnd() * 5 : 2 + rnd() * 3;
+      d.beginPath();
+      d.arc(x, y, rad, a0, a0 + 0.9 + rnd() * 0.8);
+      d.stroke();
+
+      b.strokeStyle = i % 2 === 0 ? 'rgba(235,235,235,0.22)' : 'rgba(28,28,28,0.22)';
+      b.lineWidth = isCoarse ? 3.5 : 2;
+      b.beginPath();
+      b.arc(x, y, rad, a0, a0 + 0.9);
+      b.stroke();
+    }
+    for (let p = 0; p < (isCoarse ? 3600 : 1800); p++) {
+      const px = rnd() * S;
+      const py = rnd() * S;
+      d.fillStyle = p % 2 === 0 ? 'rgba(255,250,242,0.06)' : 'rgba(35,22,12,0.07)';
+      d.fillRect(px, py, 2, 2);
+      b.fillStyle = p % 2 === 0 ? 'rgba(220,220,220,0.16)' : 'rgba(30,30,30,0.18)';
+      b.fillRect(px, py, 2, 2);
+    }
+    r.fillStyle = materialType === 'limewash_plaster' ? '#d4d4d4' : '#e6e6e6';
+    r.fillRect(0, 0, S, S);
+  }
+
+  // Soft baked vertical AO at top (under eaves) & bottom (ground splash) for grounded realism
+  if (!opts.noAO) {
+    const ao = d.createLinearGradient(0, 0, 0, S);
+    ao.addColorStop(0, 'rgba(18,12,8,0.18)');
+    ao.addColorStop(0.14, 'rgba(18,12,8,0)');
+    ao.addColorStop(0.86, 'rgba(18,12,8,0)');
+    ao.addColorStop(1, 'rgba(18,12,8,0.22)');
+    d.fillStyle = ao;
+    d.fillRect(0, 0, S, S);
+  }
+
+  const wrapTex = (canvas, isColor) => {
+    const t = new THREE.CanvasTexture(canvas);
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeatX, repeatY);
+    t.anisotropy = 4;
+    return t;
+  };
+
+  const mat = new THREE.MeshStandardMaterial({
+    map: wrapTex(dC, true),
+    bumpMap: wrapTex(bC, false),
+    bumpScale,
+    roughnessMap: wrapTex(rC, false),
+    roughness,
+    metalness
+  });
+  _archMatCache.set(key, mat);
+  return mat;
 }

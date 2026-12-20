@@ -2299,68 +2299,88 @@ function createRoundedBoxGeo(w, h, d, radius = 0.045, bevelSegs = 2) {
 function createAOPlasterTexture(baseHex, accentHex = '#000000', aoStrength = 0.24) {
   const key = `plaster:${baseHex}:${accentHex}:${aoStrength}`;
   if (_texCache.has(key)) return _texCache.get(key);
-  const c = makeCanvas(256, 256);
+  const S = 512;
+  const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
   ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i++) {
-    const x = Math.random() * 256;
-    const y = Math.random() * 256;
-    const rad = 2 + Math.random() * 6;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.045)' : 'rgba(40,25,15,0.045)';
+  ctx.fillRect(0, 0, S, S);
+  let seed = 1337;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 3200; i++) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    const rad = 1.5 + rnd() * 6.5;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.042)' : 'rgba(40,25,15,0.046)';
     ctx.beginPath();
     ctx.arc(x, y, rad, 0, Math.PI * 2);
     ctx.fill();
   }
-  const aoTop = ctx.createLinearGradient(0, 0, 0, 56);
+  for (let i = 0; i < 160; i++) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,248,236,0.06)' : 'rgba(45,30,18,0.05)';
+    ctx.lineWidth = 2 + rnd() * 4;
+    ctx.beginPath();
+    ctx.arc(x, y, 16 + rnd() * 26, rnd() * Math.PI, rnd() * Math.PI + 1.2);
+    ctx.stroke();
+  }
+  const aoTop = ctx.createLinearGradient(0, 0, 0, 108);
   aoTop.addColorStop(0, `rgba(22,16,12,${aoStrength})`);
   aoTop.addColorStop(1, 'rgba(22,16,12,0)');
   ctx.fillStyle = aoTop;
-  ctx.fillRect(0, 0, 256, 56);
-  const aoBot = ctx.createLinearGradient(0, 196, 0, 256);
+  ctx.fillRect(0, 0, S, 108);
+  const aoBot = ctx.createLinearGradient(0, 392, 0, S);
   aoBot.addColorStop(0, 'rgba(22,16,12,0)');
   aoBot.addColorStop(1, `rgba(22,16,12,${aoStrength * 1.15})`);
   ctx.fillStyle = aoBot;
-  ctx.fillRect(0, 196, 256, 60);
+  ctx.fillRect(0, 392, S, 120);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   _texCache.set(key, tex);
   return tex;
 }
 function createAOBrickTexture(brickHex, mortarHex, rows = 12, cols = 6) {
   const key = `brick:${brickHex}:${mortarHex}:${rows}:${cols}`;
   if (_texCache.has(key)) return _texCache.get(key);
-  const c = makeCanvas(256, 256);
+  const S = 512;
+  const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
   ctx.fillStyle = mortarHex;
-  ctx.fillRect(0, 0, 256, 256);
-  const rh = 256 / rows;
-  const cw = 256 / cols;
+  ctx.fillRect(0, 0, S, S);
+  const rh = S / rows;
+  const cw = S / cols;
   for (let r = 0; r < rows; r++) {
     const off = (r % 2) * (cw * 0.5);
     for (let col = -1; col <= cols; col++) {
-      const bx = col * cw + off + 2;
-      const by = r * rh + 2;
+      const bx = col * cw + off + 3;
+      const by = r * rh + 3;
       ctx.fillStyle = brickHex;
-      ctx.fillRect(bx, by, cw - 4, rh - 4);
-      const shade = ((r * 17 + col * 31) % 7) - 3;
-      ctx.fillStyle = shade > 0 ? `rgba(255,245,230,${shade * 0.032})` : `rgba(20,10,8,${-shade * 0.035})`;
-      ctx.fillRect(bx, by, cw - 4, rh - 4);
-      ctx.fillStyle = 'rgba(255,250,240,0.08)';
-      ctx.fillRect(bx, by, cw - 4, 2);
+      ctx.fillRect(bx, by, cw - 6, rh - 6);
+      const shade = ((r * 17 + col * 31) % 9) - 4;
+      ctx.fillStyle = shade > 0 ? `rgba(255,245,230,${shade * 0.028})` : `rgba(20,10,8,${-shade * 0.032})`;
+      ctx.fillRect(bx, by, cw - 6, rh - 6);
+      ctx.fillStyle = 'rgba(255,250,240,0.09)';
+      ctx.fillRect(bx, by, cw - 6, 3);
+      ctx.fillStyle = 'rgba(18,10,6,0.12)';
+      ctx.fillRect(bx, by + rh - 9, cw - 6, 3);
     }
   }
-  const ao = ctx.createLinearGradient(0, 0, 0, 256);
+  const ao = ctx.createLinearGradient(0, 0, 0, S);
   ao.addColorStop(0, 'rgba(18,12,10,0.28)');
   ao.addColorStop(0.16, 'rgba(18,12,10,0)');
   ao.addColorStop(0.82, 'rgba(18,12,10,0)');
   ao.addColorStop(1, 'rgba(18,12,10,0.34)');
   ctx.fillStyle = ao;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, S, S);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
   _texCache.set(key, tex);
   return tex;
 }
@@ -3314,7 +3334,499 @@ function createBrickBumpTexture(rows = 12, cols = 6) {
   _texCache.set(key, tex);
   return tex;
 }
-  return { createRoundedBoxGeo, createAOPlasterTexture, createAOBrickTexture, createShingleRoofTexture, createStripedAwningTexture, getSoftFurBumpTexture, createPlushFurMaterial, createInteriorGlassTexture, addRecessedWindow, addRecessedDoor, addFoundationPlinth, createSkinnedLimb, createOrganicLatheBody, createTaperedCurveGeo, createRealFlowerCluster, createRealLeafSpray, getSnowDustingMat, addSnowCap, createHoundstoothRibbonTexture, createHoundstoothWreath, createBrickBumpTexture };
+const _archMatCache = new Map();
+function _seededRand(seedInit) {
+  let s = seedInit % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+function _hexToRgb(hex) {
+  const c = new THREE.Color(hex);
+  return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
+}
+function _clamp255(v) {
+  return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+}
+function _tintCss(rgb, delta, a = 1) {
+  return `rgba(${_clamp255(rgb[0] + delta)},${_clamp255(rgb[1] + delta * 0.96)},${_clamp255(rgb[2] + delta * 0.9)},${a})`;
+}
+function createArchPBRMaterial(materialType, opts = {}) {
+  const baseHex = opts.color || '#d8cbb8';
+  const accentHex = opts.accent || '#6a5d4e';
+  const repeatX = opts.repeatX ?? 1.4;
+  const repeatY = opts.repeatY ?? 1.4;
+  const roughness = opts.roughness ?? 0.78;
+  const metalness = opts.metalness ?? 0.04;
+  const bumpScale = opts.bumpScale ?? 0.042;
+  const key = `archPBR:${materialType}:${baseHex}:${accentHex}:${repeatX}:${repeatY}:${roughness}:${metalness}:${bumpScale}`;
+  if (_archMatCache.has(key)) return _archMatCache.get(key);
+  const S = 512;
+  const dC = makeCanvas(S, S);
+  const bC = makeCanvas(S, S);
+  const rC = makeCanvas(S, S);
+  const d = dC.getContext('2d');
+  const b = bC.getContext('2d');
+  const r = rC.getContext('2d');
+  const rgb = _hexToRgb(baseHex);
+  const accRgb = _hexToRgb(accentHex);
+  let seedBase = 17;
+  for (let i = 0; i < materialType.length; i++) seedBase = (seedBase * 31 + materialType.charCodeAt(i)) % 99991;
+  const rnd = _seededRand(seedBase + rgb[0] * 3 + rgb[1]);
+  d.fillStyle = baseHex;
+  d.fillRect(0, 0, S, S);
+  b.fillStyle = '#808080';
+  b.fillRect(0, 0, S, S);
+  r.fillStyle = '#c8c8c8';
+  r.fillRect(0, 0, S, S);
+  if (materialType === 'clapboard') {
+    const rows = 14;
+    const rh = S / rows;
+    for (let i = 0; i < rows; i++) {
+      const y = i * rh;
+      const tone = (rnd() - 0.5) * 14;
+      const gradD = d.createLinearGradient(0, y, 0, y + rh);
+      gradD.addColorStop(0, _tintCss(rgb, tone + 12));
+      gradD.addColorStop(0.84, _tintCss(rgb, tone - 6));
+      gradD.addColorStop(1, _tintCss(rgb, tone - 42));
+      d.fillStyle = gradD;
+      d.fillRect(0, y, S, rh);
+      const gradB = b.createLinearGradient(0, y, 0, y + rh);
+      gradB.addColorStop(0, '#5a5a5a');
+      gradB.addColorStop(0.14, '#dcdcdc');
+      gradB.addColorStop(0.88, '#f0f0f0');
+      gradB.addColorStop(1, '#202020');
+      b.fillStyle = gradB;
+      b.fillRect(0, y, S, rh);
+      for (let g = 0; g < 18; g++) {
+        const gy = y + 3 + rnd() * (rh - 8);
+        d.fillStyle = g % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(20,16,12,0.07)';
+        d.fillRect(0, gy, S, 1.2);
+        b.fillStyle = g % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.09)';
+        b.fillRect(0, gy, S, 1.2);
+      }
+      r.fillStyle = i % 2 === 0 ? '#9c9c9c' : '#aaaaaa';
+      r.fillRect(0, y, S, rh - 2);
+      r.fillStyle = '#e0e0e0';
+      r.fillRect(0, y + rh - 3, S, 3);
+    }
+  } else if (materialType === 'ashlar_stone' || materialType === 'haussmann_stone') {
+    const isH = materialType === 'haussmann_stone';
+    const rows = isH ? 10 : 8;
+    const cols = isH ? 4 : 5;
+    const rh = S / rows;
+    const cw = S / cols;
+    d.fillStyle = _tintCss(rgb, -48);
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#262626';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#e6e6e6';
+    r.fillRect(0, 0, S, S);
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * cw + off + 3;
+        const y = row * rh + (isH ? 4 : 3);
+        const bw = cw - 6;
+        const bh = rh - (isH ? 7 : 6);
+        const shade = (rnd() - 0.5) * 18;
+        d.fillStyle = _tintCss(rgb, shade);
+        d.fillRect(x, y, bw, bh);
+        b.fillStyle = `rgb(${180 + Math.round((rnd() - 0.5) * 32)},${180 + Math.round((rnd() - 0.5) * 32)},${180 + Math.round((rnd() - 0.5) * 32)})`;
+        b.fillRect(x, y, bw, bh);
+        r.fillStyle = `rgb(${165 + Math.round(rnd() * 35)},${165 + Math.round(rnd() * 35)},${165 + Math.round(rnd() * 35)})`;
+        r.fillRect(x, y, bw, bh);
+        d.fillStyle = 'rgba(255,252,244,0.12)';
+        d.fillRect(x, y, bw, 3);
+        for (let f = 0; f < 30; f++) {
+          const fx = x + rnd() * bw;
+          const fy = y + rnd() * bh;
+          d.fillStyle = f % 2 === 0 ? 'rgba(65,55,44,0.12)' : 'rgba(255,250,240,0.09)';
+          d.fillRect(fx, fy, 1.5 + rnd() * 2.5, 1.5 + rnd() * 2);
+          b.fillStyle = f % 2 === 0 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.12)';
+          b.fillRect(fx, fy, 2, 2);
+        }
+      }
+      if (isH) {
+        d.fillStyle = 'rgba(30,24,18,0.16)';
+        d.fillRect(0, row * rh, S, 4);
+      }
+    }
+  } else if (materialType === 'cobblestone' || materialType === 'cathedral_stone') {
+    const isCath = materialType === 'cathedral_stone';
+    const mortar = isCath ? '#47433e' : '#3a352f';
+    d.fillStyle = mortar;
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#181818';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#eeeeee';
+    r.fillRect(0, 0, S, S);
+    const rows = isCath ? 14 : 10;
+    const rh = S / rows;
+    for (let row = 0; row < rows; row++) {
+      let cx = -12;
+      while (cx < S + 16) {
+        const sw = (isCath ? 52 : 44) + rnd() * (isCath ? 42 : 34);
+        const sh = rh - 5 - rnd() * 3;
+        const sy = row * rh + 3 + (rnd() - 0.5) * 2;
+        const shade = (rnd() - 0.5) * 34;
+        const tint = rnd() > 0.72 ? accRgb : rgb;
+        d.fillStyle = _tintCss(tint, shade);
+        d.beginPath();
+        d.roundRect?.(cx + 2, sy, sw - 5, sh, isCath ? 4 : 12);
+        if (!d.roundRect) d.rect(cx + 2, sy, sw - 5, sh);
+        d.fill();
+        const bVal = 155 + Math.round(rnd() * 82);
+        b.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+        b.beginPath();
+        b.roundRect?.(cx + 3, sy + 1, sw - 7, sh - 2, isCath ? 4 : 12);
+        if (!b.roundRect) b.rect(cx + 3, sy + 1, sw - 7, sh - 2);
+        b.fill();
+        const rVal = 158 + Math.round(rnd() * 58);
+        r.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+        r.fillRect(cx + 3, sy + 1, sw - 7, sh - 2);
+        for (let p = 0; p < 18; p++) {
+          const px = cx + 4 + rnd() * (sw - 10);
+          const py = sy + 2 + rnd() * (sh - 4);
+          d.fillStyle = p % 2 === 0 ? 'rgba(20,18,16,0.16)' : 'rgba(255,250,242,0.08)';
+          d.fillRect(px, py, 2 + rnd() * 3, 2);
+          b.fillStyle = 'rgba(0,0,0,0.22)';
+          b.fillRect(px, py, 2, 2);
+        }
+        cx += sw;
+      }
+    }
+  } else if (materialType === 'handmade_brick' || materialType === 'whitewashed_brick') {
+    const isWhite = materialType === 'whitewashed_brick';
+    const rows = 16;
+    const cols = 6;
+    const rh = S / rows;
+    const cw = S / cols;
+    d.fillStyle = isWhite ? '#cbc5bb' : '#a89a8a';
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#202020';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#e8e8e8';
+    r.fillRect(0, 0, S, S);
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const bx = col * cw + off + 3;
+        const by = row * rh + 3;
+        const bw = cw - 6;
+        const bh = rh - 6;
+        const shade = (rnd() - 0.5) * (isWhite ? 18 : 42);
+        d.fillStyle = _tintCss(rgb, shade);
+        d.fillRect(bx, by, bw, bh);
+        if (isWhite && rnd() > 0.55) {
+          d.fillStyle = `rgba(176,120,96,${0.12 + rnd() * 0.16})`;
+          d.fillRect(bx + rnd() * 14, by + rnd() * 8, bw * 0.55, bh * 0.65);
+        }
+        const bv = 168 + Math.round((rnd() - 0.5) * 42);
+        b.fillStyle = `rgb(${bv},${bv},${bv})`;
+        b.fillRect(bx, by, bw, bh);
+        r.fillStyle = isWhite ? '#dcdcdc' : `rgb(${175 + Math.round(rnd() * 45)},${175 + Math.round(rnd() * 45)},${175 + Math.round(rnd() * 45)})`;
+        r.fillRect(bx, by, bw, bh);
+        for (let k = 0; k < 10; k++) {
+          d.fillStyle = k % 2 === 0 ? 'rgba(20,10,6,0.16)' : 'rgba(255,245,230,0.08)';
+          d.fillRect(bx + rnd() * bw, by + rnd() * bh, 2 + rnd() * 4, 2);
+          b.fillStyle = 'rgba(0,0,0,0.22)';
+          b.fillRect(bx + rnd() * bw, by + rnd() * bh, 2, 2);
+        }
+      }
+    }
+  } else if (materialType === 'fluted_marble' || materialType === 'ribbed_terracotta') {
+    const isMarble = materialType === 'fluted_marble';
+    const ribs = isMarble ? 16 : 22;
+    const rw = S / ribs;
+    for (let i = 0; i < ribs; i++) {
+      const x = i * rw;
+      const gD = d.createLinearGradient(x, 0, x + rw, 0);
+      gD.addColorStop(0, _tintCss(rgb, isMarble ? -22 : -34));
+      gD.addColorStop(0.45, _tintCss(rgb, isMarble ? 16 : 18));
+      gD.addColorStop(0.85, _tintCss(rgb, isMarble ? -8 : -16));
+      gD.addColorStop(1, _tintCss(rgb, isMarble ? -28 : -40));
+      d.fillStyle = gD;
+      d.fillRect(x, 0, rw + 1, S);
+      const gB = b.createLinearGradient(x, 0, x + rw, 0);
+      gB.addColorStop(0, '#2a2a2a');
+      gB.addColorStop(0.5, '#f2f2f2');
+      gB.addColorStop(1, '#262626');
+      b.fillStyle = gB;
+      b.fillRect(x, 0, rw + 1, S);
+      r.fillStyle = isMarble ? '#686868' : '#b8b8b8';
+      r.fillRect(x, 0, rw, S);
+    }
+    if (isMarble) {
+      d.strokeStyle = 'rgba(128,132,140,0.22)';
+      for (let v = 0; v < 18; v++) {
+        d.lineWidth = 1 + rnd() * 2.5;
+        d.beginPath();
+        let vx = rnd() * S;
+        d.moveTo(vx, 0);
+        for (let vy = 0; vy <= S; vy += 64) {
+          vx += (rnd() - 0.5) * 42;
+          d.lineTo(vx, vy);
+        }
+        d.stroke();
+      }
+    } else {
+      for (let y = 128; y < S; y += 128) {
+        d.fillStyle = 'rgba(30,18,12,0.24)';
+        d.fillRect(0, y, S, 3);
+        b.fillStyle = '#181818';
+        b.fillRect(0, y, S, 4);
+      }
+    }
+  } else if (materialType === 'vertical_timber' || materialType === 'alpine_log') {
+    const isLog = materialType === 'alpine_log';
+    const count = isLog ? 9 : 14;
+    const step = S / count;
+    for (let i = 0; i < count; i++) {
+      const tone = (rnd() - 0.5) * 26;
+      if (isLog) {
+        const y = i * step;
+        const gD = d.createLinearGradient(0, y, 0, y + step);
+        gD.addColorStop(0, '#c8bba4'); // chinking mortar seam
+        gD.addColorStop(0.08, _tintCss(rgb, tone - 28));
+        gD.addColorStop(0.45, _tintCss(rgb, tone + 22));
+        gD.addColorStop(0.88, _tintCss(rgb, tone - 26));
+        gD.addColorStop(1, '#b8a890');
+        d.fillStyle = gD;
+        d.fillRect(0, y, S, step);
+        const gB = b.createLinearGradient(0, y, 0, y + step);
+        gB.addColorStop(0, '#1e1e1e');
+        gB.addColorStop(0.12, '#787878');
+        gB.addColorStop(0.5, '#f6f6f6');
+        gB.addColorStop(0.88, '#727272');
+        gB.addColorStop(1, '#1c1c1c');
+        b.fillStyle = gB;
+        b.fillRect(0, y, S, step);
+        for (let g = 0; g < 26; g++) {
+          const gy = y + 6 + rnd() * (step - 12);
+          d.fillStyle = g % 2 === 0 ? 'rgba(32,16,6,0.16)' : 'rgba(255,228,194,0.08)';
+          d.fillRect(0, gy, S, 1.5);
+          b.fillStyle = g % 2 === 0 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.1)';
+          b.fillRect(0, gy, S, 1.4);
+        }
+        r.fillStyle = '#c4c4c4';
+        r.fillRect(0, y + 4, S, step - 8);
+      } else {
+        const x = i * step;
+        d.fillStyle = _tintCss(rgb, tone);
+        d.fillRect(x, 0, step - 3, S);
+        d.fillStyle = _tintCss(rgb, -56);
+        d.fillRect(x + step - 3, 0, 3, S);
+        b.fillStyle = `rgb(${175 + Math.round((rnd() - 0.5) * 32)},${175 + Math.round((rnd() - 0.5) * 32)},${175 + Math.round((rnd() - 0.5) * 32)})`;
+        b.fillRect(x, 0, step - 3, S);
+        b.fillStyle = '#1a1a1a';
+        b.fillRect(x + step - 3, 0, 3, S);
+        for (let g = 0; g < 24; g++) {
+          const gx = x + 2 + rnd() * (step - 6);
+          d.fillStyle = g % 2 === 0 ? 'rgba(24,12,6,0.15)' : 'rgba(255,228,196,0.08)';
+          d.fillRect(gx, 0, 1.4, S);
+          b.fillStyle = g % 2 === 0 ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.09)';
+          b.fillRect(gx, 0, 1.4, S);
+        }
+        if (rnd() > 0.6) {
+          const ky = 40 + rnd() * (S - 80);
+          d.fillStyle = 'rgba(28,14,6,0.34)';
+          d.beginPath();
+          d.ellipse(x + step * 0.45, ky, 4.5, 9, 0, 0, Math.PI * 2);
+          d.fill();
+        }
+        r.fillStyle = i % 2 === 0 ? '#a4a4a4' : '#b8b8b8';
+        r.fillRect(x, 0, step - 3, S);
+      }
+    }
+  } else if (materialType === 'board_concrete') {
+    const boards = 12;
+    const bh = S / boards;
+    for (let i = 0; i < boards; i++) {
+      const y = i * bh;
+      const shade = (rnd() - 0.5) * 20;
+      d.fillStyle = _tintCss(rgb, shade);
+      d.fillRect(0, y, S, bh - 2);
+      d.fillStyle = _tintCss(rgb, -34);
+      d.fillRect(0, y + bh - 2, S, 2);
+      b.fillStyle = `rgb(${150 + Math.round((rnd() - 0.5) * 32)},${150 + Math.round((rnd() - 0.5) * 32)},${150 + Math.round((rnd() - 0.5) * 32)})`;
+      b.fillRect(0, y, S, bh - 2);
+      b.fillStyle = '#3a3a3a';
+      b.fillRect(0, y + bh - 2, S, 2);
+      for (let g = 0; g < 16; g++) {
+        d.fillStyle = g % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(20,22,26,0.06)';
+        d.fillRect(0, y + rnd() * bh, S, 1.5);
+      }
+      [128, 384].forEach((tx) => {
+        if (i % 3 === 1) {
+          d.fillStyle = 'rgba(30,32,36,0.45)';
+          d.beginPath();
+          d.arc(tx, y + bh * 0.5, 4.5, 0, Math.PI * 2);
+          d.fill();
+          b.fillStyle = '#141414';
+          b.beginPath();
+          b.arc(tx, y + bh * 0.5, 4.5, 0, Math.PI * 2);
+          b.fill();
+        }
+      });
+    }
+    r.fillStyle = '#dcdcdc';
+    r.fillRect(0, 0, S, S);
+  } else if (materialType === 'slate_shingle') {
+    const rows = 14;
+    const cols = 10;
+    const rh = S / rows;
+    const cw = S / cols;
+    d.fillStyle = _tintCss(rgb, -48);
+    d.fillRect(0, 0, S, S);
+    b.fillStyle = '#181818';
+    b.fillRect(0, 0, S, S);
+    r.fillStyle = '#d4d4d4';
+    r.fillRect(0, 0, S, S);
+    for (let row = 0; row < rows; row++) {
+      const off = (row % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const sx = col * cw + off + 1.5;
+        const sy = row * rh + 1.5;
+        const sw = cw - 3;
+        const sh = rh - 2;
+        const shade = (rnd() - 0.5) * 28;
+        d.fillStyle = _tintCss(rgb, shade);
+        d.beginPath();
+        d.roundRect?.(sx, sy, sw, sh, [2, 2, 10, 10]);
+        if (!d.roundRect) d.rect(sx, sy, sw, sh);
+        d.fill();
+        d.fillStyle = 'rgba(255,255,255,0.1)';
+        d.fillRect(sx + 2, sy + 2, sw - 4, 2.5);
+        d.fillStyle = 'rgba(0,0,0,0.22)';
+        d.fillRect(sx + 2, sy + sh - 4, sw - 4, 2.5);
+        const bv = 135 + Math.round(rnd() * 80);
+        const gb = b.createLinearGradient(0, sy, 0, sy + sh);
+        gb.addColorStop(0, '#5a5a5a');
+        gb.addColorStop(0.9, `rgb(${bv},${bv},${bv})`);
+        gb.addColorStop(1, '#121212');
+        b.fillStyle = gb;
+        b.beginPath();
+        b.roundRect?.(sx, sy, sw, sh, [2, 2, 10, 10]);
+        if (!b.roundRect) b.rect(sx, sy, sw, sh);
+        b.fill();
+        r.fillStyle = `rgb(${135 + Math.round(rnd() * 55)},${135 + Math.round(rnd() * 55)},${135 + Math.round(rnd() * 55)})`;
+        r.fillRect(sx, sy, sw, sh);
+      }
+    }
+  } else if (materialType === 'standing_seam_zinc') {
+    const panels = 12;
+    const pw = S / panels;
+    for (let i = 0; i < panels; i++) {
+      const x = i * pw;
+      const shade = (rnd() - 0.5) * 14;
+      d.fillStyle = _tintCss(rgb, shade);
+      d.fillRect(x, 0, pw, S);
+      d.fillStyle = _tintCss(rgb, -38);
+      d.fillRect(x, 0, 5, S);
+      d.fillStyle = _tintCss(rgb, 26);
+      d.fillRect(x + 5, 0, 3, S);
+      b.fillStyle = '#7c7c7c';
+      b.fillRect(x, 0, pw, S);
+      b.fillStyle = '#f8f8f8';
+      b.fillRect(x + 1, 0, 5, S);
+      b.fillStyle = '#383838';
+      b.fillRect(x + 6, 0, 3, S);
+      r.fillStyle = i % 2 === 0 ? '#787878' : '#8e8e8e';
+      r.fillRect(x, 0, pw, S);
+    }
+  } else if (materialType === 'gingerbread_crumb') {
+    for (let i = 0; i < 4200; i++) {
+      const x = rnd() * S;
+      const y = rnd() * S;
+      const rad = 1.2 + rnd() * 3.8;
+      d.fillStyle = i % 3 === 0 ? 'rgba(255,212,158,0.1)' : 'rgba(54,24,8,0.14)';
+      d.beginPath();
+      d.arc(x, y, rad, 0, Math.PI * 2);
+      d.fill();
+      b.fillStyle = i % 3 === 0 ? 'rgba(240,240,240,0.16)' : 'rgba(20,20,20,0.22)';
+      b.beginPath();
+      b.arc(x, y, rad, 0, Math.PI * 2);
+      b.fill();
+    }
+    r.fillStyle = '#d8d8d8';
+    r.fillRect(0, 0, S, S);
+  } else {
+    const isCoarse = materialType === 'tudor_stucco' || materialType === 'terracotta_stucco';
+    const blotchCount = materialType === 'limewash_plaster' ? 180 : 110;
+    for (let i = 0; i < blotchCount; i++) {
+      const x = rnd() * S;
+      const y = rnd() * S;
+      const rad = (materialType === 'limewash_plaster' ? 28 : 16) + rnd() * 44;
+      const shade = (rnd() - 0.5) * (materialType === 'terracotta_stucco' ? 30 : 20);
+      const rg = d.createRadialGradient(x, y, 2, x, y, rad);
+      rg.addColorStop(0, _tintCss(rgb, shade, 0.28));
+      rg.addColorStop(1, _tintCss(rgb, shade, 0));
+      d.fillStyle = rg;
+      d.beginPath();
+      d.arc(x, y, rad, 0, Math.PI * 2);
+      d.fill();
+    }
+    const strokeCount = isCoarse ? 420 : 220;
+    for (let i = 0; i < strokeCount; i++) {
+      const x = rnd() * S;
+      const y = rnd() * S;
+      const rad = 14 + rnd() * 34;
+      const a0 = rnd() * Math.PI * 2;
+      d.strokeStyle = i % 2 === 0 ? 'rgba(255,248,238,0.08)' : 'rgba(38,24,14,0.09)';
+      d.lineWidth = isCoarse ? 3 + rnd() * 5 : 2 + rnd() * 3;
+      d.beginPath();
+      d.arc(x, y, rad, a0, a0 + 0.9 + rnd() * 0.8);
+      d.stroke();
+      b.strokeStyle = i % 2 === 0 ? 'rgba(235,235,235,0.22)' : 'rgba(28,28,28,0.22)';
+      b.lineWidth = isCoarse ? 3.5 : 2;
+      b.beginPath();
+      b.arc(x, y, rad, a0, a0 + 0.9);
+      b.stroke();
+    }
+    for (let p = 0; p < (isCoarse ? 3600 : 1800); p++) {
+      const px = rnd() * S;
+      const py = rnd() * S;
+      d.fillStyle = p % 2 === 0 ? 'rgba(255,250,242,0.06)' : 'rgba(35,22,12,0.07)';
+      d.fillRect(px, py, 2, 2);
+      b.fillStyle = p % 2 === 0 ? 'rgba(220,220,220,0.16)' : 'rgba(30,30,30,0.18)';
+      b.fillRect(px, py, 2, 2);
+    }
+    r.fillStyle = materialType === 'limewash_plaster' ? '#d4d4d4' : '#e6e6e6';
+    r.fillRect(0, 0, S, S);
+  }
+  if (!opts.noAO) {
+    const ao = d.createLinearGradient(0, 0, 0, S);
+    ao.addColorStop(0, 'rgba(18,12,8,0.18)');
+    ao.addColorStop(0.14, 'rgba(18,12,8,0)');
+    ao.addColorStop(0.86, 'rgba(18,12,8,0)');
+    ao.addColorStop(1, 'rgba(18,12,8,0.22)');
+    d.fillStyle = ao;
+    d.fillRect(0, 0, S, S);
+  }
+  const wrapTex = (canvas, isColor) => {
+    const t = new THREE.CanvasTexture(canvas);
+    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeatX, repeatY);
+    t.anisotropy = 4;
+    return t;
+  };
+  const mat = new THREE.MeshStandardMaterial({
+    map: wrapTex(dC, true),
+    bumpMap: wrapTex(bC, false),
+    bumpScale,
+    roughnessMap: wrapTex(rC, false),
+    roughness,
+    metalness
+  });
+  _archMatCache.set(key, mat);
+  return mat;
+}
+  return { createRoundedBoxGeo, createAOPlasterTexture, createAOBrickTexture, createShingleRoofTexture, createStripedAwningTexture, getSoftFurBumpTexture, createPlushFurMaterial, createInteriorGlassTexture, addRecessedWindow, addRecessedDoor, addFoundationPlinth, createSkinnedLimb, createOrganicLatheBody, createTaperedCurveGeo, createRealFlowerCluster, createRealLeafSpray, getSnowDustingMat, addSnowCap, createHoundstoothRibbonTexture, createHoundstoothWreath, createBrickBumpTexture, createArchPBRMaterial };
 })();
 const __mod_4 = (() => {
 const { createCandyStripeTexture } = __mod_1;
@@ -7631,6 +8143,223 @@ function createTownDecor(haloTexture, snowTexture) {
     skyDomeMat
   );
   group.add(skyDome);
+  /* === Dynamic Volumetric 3D Cloud System (Cirrus Veil + 20 Multi-Lobe Cumulus Formations) === */
+  const cloudUniforms = {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0.18, 0.44, -0.88).normalize() },
+    uTopColor: { value: new THREE.Color(0xd8e6ff) },
+    uMidColor: { value: new THREE.Color(0x526fae) },
+    uShadowColor: { value: new THREE.Color(0x1b2956) },
+    uRimColor: { value: new THREE.Color(0xffeab8) },
+    uOpacity: { value: 0.50 },
+    uCirrusOpacity: { value: 0.34 }
+  };
+  const cirrusMat = new THREE.ShaderMaterial({
+    uniforms: cloudUniforms,
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vDir = normalize(wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uTopColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uShadowColor;
+      uniform vec3 uRimColor;
+      uniform float uCirrusOpacity;
+      varying vec3 vDir;
+      float cHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float cNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(cHash(i), cHash(i + vec2(1.0, 0.0)), u.x),
+          mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float cFbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += a * cNoise(p);
+          p = rot * p * 2.04 + vec2(1.7, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
+      void main() {
+        float elev = max(vDir.y, 0.0);
+        float horizonFade = smoothstep(0.03, 0.24, elev);
+        if (horizonFade <= 0.002) discard;
+        vec2 skyUv = vDir.xz / (elev + 0.24);
+        vec2 drift1 = vec2(uTime * 0.016, uTime * 0.005);
+        vec2 drift2 = vec2(-uTime * 0.009, uTime * 0.007);
+        float n1 = cFbm(skyUv * vec2(1.15, 2.35) + drift1);
+        float n2 = cFbm(skyUv * vec2(2.6, 4.2) + drift2 + n1 * 0.85);
+        float veil = smoothstep(0.40, 0.84, n1 * 0.62 + n2 * 0.44);
+        float alpha = veil * horizonFade * uCirrusOpacity;
+        if (alpha <= 0.004) discard;
+        float sunAlign = max(0.0, dot(normalize(vDir), normalize(uSunDir)));
+        float sunGlow = pow(sunAlign, 4.0) * 0.65 + pow(sunAlign, 18.0) * 0.55;
+        vec3 col = mix(uShadowColor, uMidColor, smoothstep(0.25, 0.72, n1));
+        col = mix(col, uTopColor, smoothstep(0.45, 0.88, n2));
+        col = mix(col, uRimColor, clamp(sunGlow * 0.85, 0.0, 0.82));
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.72));
+      }
+    `
+  });
+  const cirrusDome = new THREE.Mesh(
+    new THREE.SphereGeometry(142, 36, 20),
+    cirrusMat
+  );
+  cirrusDome.renderOrder = -2;
+  group.add(cirrusDome);
+  const cumulusMat = new THREE.ShaderMaterial({
+    uniforms: cloudUniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying float vLocalY;
+      varying float vPuffNoise;
+      void main() {
+        vec4 worldOrigin = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        float seed = worldOrigin.x * 0.07 + worldOrigin.z * 0.05;
+        float puff = sin(position.x * 3.1 + uTime * 0.42 + seed)
+                   * cos(position.y * 2.6 - uTime * 0.30 + seed)
+                   * sin(position.z * 2.9 + uTime * 0.25);
+        vec3 displaced = position + normal * (puff * 0.085);
+        vec4 wp = modelMatrix * vec4(displaced, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vLocalY = position.y;
+        vPuffNoise = puff;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uTopColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uShadowColor;
+      uniform vec3 uRimColor;
+      uniform float uOpacity;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying float vLocalY;
+      varying float vPuffNoise;
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uSunDir);
+        float ndl = dot(N, L) * 0.5 + 0.5;
+        float upGrad = clamp(N.y * 0.55 + vLocalY * 0.30 + 0.48 + vPuffNoise * 0.14, 0.0, 1.0);
+        float lightMix = clamp(upGrad * 0.62 + ndl * 0.48, 0.0, 1.0);
+        vec3 col = mix(uShadowColor, uMidColor, smoothstep(0.08, 0.54, lightMix));
+        col = mix(col, uTopColor, smoothstep(0.46, 0.90, lightMix));
+        float rim = pow(1.0 - max(0.0, dot(N, V)), 2.2);
+        float sunForward = pow(max(0.0, dot(-V, L)), 3.0);
+        float silverLining = rim * (0.36 + sunForward * 0.92 + smoothstep(0.45, 1.0, upGrad) * 0.35);
+        col = mix(col, uRimColor, clamp(silverLining * 0.72, 0.0, 0.85));
+        float ndv = max(0.0, dot(N, V));
+        float softEdge = smoothstep(0.10, 0.64, ndv);
+        float bellyFade = smoothstep(-0.98, -0.35, vLocalY);
+        float alpha = softEdge * (0.48 + 0.52 * bellyFade) * uOpacity;
+        if (alpha <= 0.01) discard;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+      }
+    `
+  });
+  const cloudsGroup = new THREE.Group();
+  cloudsGroup.renderOrder = -1;
+  const sharedLobeGeo = new THREE.IcosahedronGeometry(1, 2);
+  const cloudFormations = [];
+  const CLOUD_COUNT = 20;
+  for (let i = 0; i < CLOUD_COUNT; i++) {
+    const cg = new THREE.Group();
+    const isHeroRear = i < 12;
+    const xSpread = isHeroRear
+      ? -98 + (i / 11) * 196 + Math.sin(i * 4.7) * 9.0
+      : -102 + ((i - 12) / 7) * 204 + Math.cos(i * 3.9) * 14.0;
+    const zBase = isHeroRear
+      ? -68 - (i % 4) * 12.5
+      : -18 + (i % 3) * 34 + Math.sin(i * 2.3) * 10;
+    const yBase = isHeroRear
+      ? 31 + (i % 3) * 6.8 + Math.cos(i * 1.9) * 2.8
+      : 38 + (i % 3) * 5.2;
+    const lobeCount = 5 + (i % 5);
+    const scaleBase = isHeroRear ? 2.6 + (i % 3) * 0.82 : 2.35 + (i % 3) * 0.65;
+    for (let j = 0; j < lobeCount; j++) {
+      const lobe = new THREE.Mesh(sharedLobeGeo, cumulusMat);
+      const t = lobeCount > 1 ? j / (lobeCount - 1) - 0.5 : 0;
+      const arch = 1.0 - t * t * 2.4;
+      const lx = t * scaleBase * 3.4 + Math.sin(i * 7.1 + j * 2.9) * scaleBase * 0.48;
+      const ly = arch * scaleBase * 0.68 + Math.cos(i * 5.3 + j * 3.4) * scaleBase * 0.22;
+      const lz = Math.sin(i * 3.3 + j * 4.1) * scaleBase * 0.56;
+      const rx = scaleBase * (1.15 + Math.abs(Math.sin(i * 2.1 + j * 1.7)) * 0.55);
+      const ry = scaleBase * (0.58 + arch * 0.42 + (j === Math.floor(lobeCount / 2) ? 0.28 : 0));
+      const rz = scaleBase * (0.95 + Math.abs(Math.cos(i * 1.9 + j * 2.3)) * 0.35);
+      lobe.position.set(lx, ly, lz);
+      lobe.scale.set(rx, ry, rz);
+      cg.add(lobe);
+    }
+    cg.position.set(xSpread, yBase, zBase);
+    cg.userData = {
+      baseY: yBase,
+      speed: 1.05 + (i % 5) * 0.34,
+      bobAmp: 0.42 + (i % 4) * 0.14,
+      bobFreq: 0.22 + (i % 3) * 0.08,
+      phase: i * 1.37,
+      wrapHalf: 118
+    };
+    cloudsGroup.add(cg);
+    cloudFormations.push(cg);
+  }
+  group.add(cloudsGroup);
+  const CLOUD_PALETTES = {
+    blueMilkyWay: { top: 0xdceaff, mid: 0x4f6ea8, shadow: 0x1a2854, rim: 0xffe8b6, opacity: 0.52, cirrus: 0.32 },
+    auroraSnow:   { top: 0xcff8ee, mid: 0x3b8a8e, shadow: 0x123648, rim: 0x86ffd4, opacity: 0.54, cirrus: 0.38 },
+    purpleGalaxy: { top: 0xf2d4ff, mid: 0x764aa8, shadow: 0x261646, rim: 0xffb6ee, opacity: 0.56, cirrus: 0.38 },
+    cologneDusk:  { top: 0xffdad6, mid: 0xdf7b9b, shadow: 0x3b4274, rim: 0xffa6b6, opacity: 0.68, cirrus: 0.46 },
+    violetDawn:   { top: 0xffd2a0, mid: 0xb85a8e, shadow: 0x3c225c, rim: 0xff9452, opacity: 0.72, cirrus: 0.48 },
+    fierySunset:  { top: 0xffe498, mid: 0xea6a3c, shadow: 0x243b6e, rim: 0xffaa3e, opacity: 0.74, cirrus: 0.50 }
+  };
+  function syncCloudPaletteForMood(moodKey) {
+    const pal = CLOUD_PALETTES[moodKey] || CLOUD_PALETTES.blueMilkyWay;
+    cloudUniforms.uTopColor.value.setHex(pal.top);
+    cloudUniforms.uMidColor.value.setHex(pal.mid);
+    cloudUniforms.uShadowColor.value.setHex(pal.shadow);
+    cloudUniforms.uRimColor.value.setHex(pal.rim);
+    cloudUniforms.uOpacity.value = pal.opacity;
+    cloudUniforms.uCirrusOpacity.value = pal.cirrus;
+    cloudUniforms.uSunDir.value.copy(moon.position).normalize();
+  }
+  function updateDynamicClouds(dt, elapsed) {
+    cloudUniforms.uTime.value = elapsed;
+    for (let i = 0; i < cloudFormations.length; i++) {
+      const cg = cloudFormations[i];
+      const d = cg.userData;
+      cg.position.x += d.speed * dt;
+      if (cg.position.x > d.wrapHalf) cg.position.x -= d.wrapHalf * 2;
+      cg.position.y = d.baseY + Math.sin(elapsed * d.bobFreq + d.phase) * d.bobAmp;
+    }
+  }
   const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
   const moon = new THREE.Mesh(new THREE.SphereGeometry(7.2, 28, 24), moonMat);
   moon.position.set(16, 40, -82);
@@ -7894,6 +8623,7 @@ function createTownDecor(haloTexture, snowTexture) {
       if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xffe9a6); moonHalo.scale.set(38, 38, 1); }
     }
     alpineBackdrop.setMoonAnchor(moon.position);
+    syncCloudPaletteForMood(moodKey);
   }
   setSkyMood('blueMilkyWay');
   function setCustomSkyTexture(tex, accentHex = 0xffdfa0) {
@@ -7907,6 +8637,13 @@ function createTownDecor(haloTexture, snowTexture) {
     }
     skyDomeMat.map = tex;
     skyDomeMat.needsUpdate = true;
+    const acc = new THREE.Color(accentHex);
+    cloudUniforms.uRimColor.value.copy(acc);
+    cloudUniforms.uTopColor.value.copy(acc).lerp(new THREE.Color(0xffffff), 0.52);
+    cloudUniforms.uMidColor.value.copy(acc).lerp(new THREE.Color(0x4c5888), 0.56);
+    cloudUniforms.uShadowColor.value.copy(acc).lerp(new THREE.Color(0x1b2244), 0.72);
+    cloudUniforms.uOpacity.value = 0.62;
+    cloudUniforms.uCirrusOpacity.value = 0.42;
   }
   const dayCycleCanvas = document.createElement('canvas');
   dayCycleCanvas.width = 256;
@@ -8023,6 +8760,18 @@ function createTownDecor(haloTexture, snowTexture) {
       }
       alpineBackdrop.setMoonAnchor(moon.position);
     }
+    if (isDaySun) {
+      cloudUniforms.uSunDir.value.copy(sunOrb.position).normalize();
+    } else if (moonVisible) {
+      cloudUniforms.uSunDir.value.copy(moon.position).normalize();
+    }
+    const dayWarmth = isDaySun ? Math.sin(THREE.MathUtils.clamp((h - 5.5) / 13.1, 0, 1) * Math.PI) : 0;
+    cloudUniforms.uTopColor.value.copy(_cDir).lerp(new THREE.Color(0xffffff), 0.36 + dayWarmth * 0.25);
+    cloudUniforms.uMidColor.value.copy(_cHor).lerp(_cMid, 0.46);
+    cloudUniforms.uShadowColor.value.copy(_cFog).lerp(_cZen, 0.42);
+    cloudUniforms.uRimColor.value.copy(_cDir).lerp(_cHor, 0.24);
+    cloudUniforms.uOpacity.value = 0.50 + (isDaySun ? 0.24 : 0.04) + (1.0 - dayWarmth) * 0.06;
+    cloudUniforms.uCirrusOpacity.value = isDaySun ? 0.44 : 0.32;
     const hh = String(Math.floor(h)).padStart(2, '0');
     const mm = String(Math.floor((h % 1) * 60)).padStart(2, '0');
     return {
@@ -8040,17 +8789,50 @@ function createTownDecor(haloTexture, snowTexture) {
     };
   }
   const sparklingSnowTex = createSparklingSnowTexture();
+  function createSnowMicroBumpTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 2) {
+      const w = Math.sin((y / 256) * Math.PI * 10) * 18 + Math.cos((y / 256) * Math.PI * 4) * 12;
+      const v = Math.max(0, Math.min(255, Math.round(128 + w)));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, y, 256, 2);
+    }
+    let s = 4219;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let i = 0; i < 4200; i++) {
+      const gx = Math.floor(rnd() * 256);
+      const gy = Math.floor(rnd() * 256);
+      const v = rnd() > 0.45 ? 168 + Math.floor(rnd() * 72) : 82 + Math.floor(rnd() * 40);
+      ctx.fillStyle = `rgba(${v},${v},${v},0.42)`;
+      ctx.fillRect(gx, gy, rnd() > 0.85 ? 2 : 1, rnd() > 0.85 ? 2 : 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 16);
+    return tex;
+  }
+  const snowBumpTex = createSnowMicroBumpTexture();
   const outerSnowMat = new THREE.MeshStandardMaterial({
     map: sparklingSnowTex,
+    bumpMap: snowBumpTex,
+    bumpScale: 0.085,
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.52,
+    roughness: 0.54,
     metalness: 0.06
   });
   const snowMat = new THREE.MeshStandardMaterial({
     map: sparklingSnowTex,
+    bumpMap: snowBumpTex,
+    bumpScale: 0.06,
     color: 0xeef5ff,
-    roughness: 0.46,
+    roughness: 0.48,
     metalness: 0.08
   });
   const terrainGeo = new THREE.PlaneGeometry(184, 172, 120, 112);
@@ -8118,7 +8900,13 @@ function createTownDecor(haloTexture, snowTexture) {
   plazaGeo.rotateX(Math.PI / 2);
   const plazaPath = new THREE.Mesh(
     plazaGeo,
-    new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.86, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({
+      map: cobbleTex,
+      bumpMap: cobbleTex,
+      bumpScale: 0.045,
+      roughness: 0.86,
+      metalness: 0.04
+    })
   );
   plazaPath.position.set(0, 0.065, 0);
   plazaPath.receiveShadow = true;
@@ -8992,6 +9780,7 @@ function createTownDecor(haloTexture, snowTexture) {
     baroqueManor.update(dt, elapsed);
     townAirship.update(dt, elapsed);
     christmasCoaster.update(dt, elapsed);
+    updateDynamicClouds(dt, elapsed);
     if (paradeState.active) {
       paradeState.elapsed += dt;
       const p = Math.min(1, paradeState.elapsed / paradeState.duration);
@@ -9222,6 +10011,7 @@ const {
   tagEditable,
   tagInteractive
 } = __mod_3;
+const { createArchPBRMaterial } = __mod_5;
 /**
  * Rebuilt Gingerbread House faithfully matching Image 1:
  * - Deep cocoa gingerbread walls with piped white royal-icing heart & S-scrollwork gable
@@ -9239,17 +10029,8 @@ function createGingerbreadHouse(haloTexture) {
   const cookieTex = createGingerbreadTexture();
   const roofLatticeTex = createLatticeIcingRoofTexture();
   const candyTex = createCandyStripeTexture('#c81f2b', '#fffaf2');
-  const darkCookieMat = new THREE.MeshStandardMaterial({
-    map: cookieTex,
-    color: 0x7c4422, // Deep rich cocoa gingerbread (Image 1!)
-    roughness: 0.78,
-    metalness: 0.02
-  });
-  const warmBuddyCookieMat = new THREE.MeshStandardMaterial({
-    map: cookieTex,
-    color: 0xd08a4b, // Warm golden cookie for Image-3 gingerbread buddies
-    roughness: 0.74
-  });
+  const darkCookieMat = createArchPBRMaterial('gingerbread_crumb', { color: '#824724', roughness: 0.82, bumpScale: 0.048, repeatX: 2.0, repeatY: 2.0 });
+  const warmBuddyCookieMat = createArchPBRMaterial('gingerbread_crumb', { color: '#d08a4b', roughness: 0.76, bumpScale: 0.032, repeatX: 1.5, repeatY: 1.5 });
   const icingMat = new THREE.MeshStandardMaterial({
     color: 0xfffaf2,
     roughness: 0.3
@@ -15012,6 +15793,7 @@ const {
   createWoodLogTexture
 } = __mod_1;
 const { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } = __mod_3;
+const { createArchPBRMaterial, createRoundedBoxGeo } = __mod_5;
 const { createParticlePhotoTreeWorld } = __mod_19;
 const { createVintageCarousel } = __mod_6;
 const {
@@ -15032,20 +15814,13 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const honeyCookieTex = createGingerbreadTexture();
   const fleurRoofTex = createScallopedFleurRoofTexture();
   const joyTex = createJoyPlaqueTexture();
-  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 });
-  const manorWallMat = new THREE.MeshStandardMaterial({
-    map: honeyCookieTex,
-    color: 0xa46234, // Warm honey gingerbread manor facade (Image 2!)
-    roughness: 0.72
-  });
-  const fleurRoofMat = new THREE.MeshStandardMaterial({
-    map: fleurRoofTex,
-    roughness: 0.5
-  });
+  const woodMat = createArchPBRMaterial('vertical_timber', { color: '#7a4b2a', roughness: 0.78, bumpScale: 0.044, repeatX: 2.0, repeatY: 1.5 });
+  const manorWallMat = createArchPBRMaterial('alpine_log', { color: '#9c6238', roughness: 0.82, bumpScale: 0.06, repeatX: 2.2, repeatY: 1.6 });
+  const fleurRoofMat = createArchPBRMaterial('slate_shingle', { color: '#5d3e34', roughness: 0.72, bumpScale: 0.06, repeatX: 3.0, repeatY: 2.4 });
   const warmFloorMat = new THREE.MeshStandardMaterial({ color: 0x6b3e22, roughness: 0.72 });
   const icingMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.32 });
   const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.58 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7a7e8a, roughness: 0.9 });
+  const stoneMat = createArchPBRMaterial('cobblestone', { color: '#7f7b75', accent: '#5a5650', roughness: 0.9, bumpScale: 0.062, repeatX: 1.6, repeatY: 2.2 });
   const snowTray = new THREE.Mesh(
     new THREE.CylinderGeometry(3.65, 3.85, 0.24, 34),
     snowMat
@@ -15166,10 +15941,10 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   frontWallUpper.castShadow = true;
   frontFacade.add(frontWallLeft, frontWallRight, frontWallUpper);
   const ceilingBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(4.28, 0.08, 3.44),
+    new THREE.BoxGeometry(4.18, 0.08, 3.28),
     new THREE.MeshStandardMaterial({ color: 0x5c3620, roughness: 0.85 })
   );
-  ceilingBoard.position.set(0, 2.83, 0);
+  ceilingBoard.position.set(0, 2.79, 0);
   cabinGroup.add(ceilingBoard);
   const winGlowMat = new THREE.MeshStandardMaterial({
     color: 0xffe08a,
@@ -15232,61 +16007,101 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     frontFacade.add(new THREE.Mesh(new THREE.TubeGeometry(vineCurve, 18, 0.022, 6, false), icingMat));
   });
   const roofGroup = new THREE.Group();
-  const rSlopeW = 4.95; // Wide front-facing roof slope (like Image 2!)
-  const rSlopeH = 2.65;
-  const frontRoof = new THREE.Mesh(new THREE.BoxGeometry(rSlopeW, rSlopeH, 0.18), fleurRoofMat);
-  frontRoof.position.set(0, 3.62, 0.98);
-  frontRoof.rotation.x = -0.68;
+  const eaveY = 2.85;
+  const wallHalfZ = 1.70;
+  const ridgeRise = 1.85;
+  const ridgeY = eaveY + ridgeRise; // 4.70
+  const overhangZ = 0.42;
+  const roofHalfZ = wallHalfZ + overhangZ; // 2.12
+  const roofWidth = 5.0;
+  const roofThick = 0.16;
+  const pitch = Math.atan2(ridgeRise, wallHalfZ); // exact roof pitch angle
+  const slopeLen = roofHalfZ / Math.cos(pitch); // exact length from ridge to eave overhang
+  const normalOff = roofThick * 0.5;
+  const midZ = roofHalfZ * 0.5 + normalOff * Math.sin(pitch);
+  const midY = ridgeY - roofHalfZ * 0.5 * Math.tan(pitch) + normalOff * Math.cos(pitch);
+  const frontRoof = new THREE.Mesh(new THREE.BoxGeometry(roofWidth, roofThick, slopeLen), fleurRoofMat);
+  frontRoof.position.set(0, midY, midZ);
+  frontRoof.rotation.x = pitch;
   frontRoof.castShadow = true;
   frontRoof.receiveShadow = true;
   roofGroup.add(frontRoof);
-  const backRoof = new THREE.Mesh(new THREE.BoxGeometry(rSlopeW, rSlopeH, 0.18), fleurRoofMat);
-  backRoof.position.set(0, 3.62, -0.98);
-  backRoof.rotation.x = 0.68;
+  const backRoof = new THREE.Mesh(new THREE.BoxGeometry(roofWidth, roofThick, slopeLen), fleurRoofMat);
+  backRoof.position.set(0, midY, -midZ);
+  backRoof.rotation.x = -pitch;
   backRoof.castShadow = true;
+  backRoof.receiveShadow = true;
   roofGroup.add(backRoof);
+  const snowThick = 0.10;
+  const snowOff = roofThick + snowThick * 0.5 - 0.01;
+  const sMidZ = roofHalfZ * 0.5 + snowOff * Math.sin(pitch);
+  const sMidY = ridgeY - roofHalfZ * 0.5 * Math.tan(pitch) + snowOff * Math.cos(pitch);
+  const snowDriftGeo = createRoundedBoxGeo(roofWidth + 0.08, snowThick, slopeLen + 0.04, 0.04, 2);
+  const frontSnow = new THREE.Mesh(snowDriftGeo, snowMat);
+  frontSnow.position.set(0, sMidY, sMidZ);
+  frontSnow.rotation.x = pitch;
+  frontSnow.receiveShadow = true;
+  const backSnow = new THREE.Mesh(snowDriftGeo, snowMat);
+  backSnow.position.set(0, sMidY, -sMidZ);
+  backSnow.rotation.x = -pitch;
+  backSnow.receiveShadow = true;
+  roofGroup.add(frontSnow, backSnow);
+  const ridgeBeam = new THREE.Mesh(createRoundedBoxGeo(roofWidth + 0.12, 0.22, 0.26, 0.04, 2), woodMat);
+  ridgeBeam.position.set(0, ridgeY + 0.10, 0);
+  const ridgeSnow = new THREE.Mesh(createRoundedBoxGeo(roofWidth + 0.14, 0.18, 0.30, 0.08, 2), snowMat);
+  ridgeSnow.position.set(0, ridgeY + 0.24, 0);
+  roofGroup.add(ridgeBeam, ridgeSnow);
   const sideGableShape = new THREE.Shape();
-  sideGableShape.moveTo(-1.85, 0);
-  sideGableShape.lineTo(0, 1.75);
-  sideGableShape.lineTo(1.85, 0);
+  sideGableShape.moveTo(-wallHalfZ + 0.02, 0);
+  sideGableShape.lineTo(0, ridgeRise - 0.02);
+  sideGableShape.lineTo(wallHalfZ - 0.02, 0);
   sideGableShape.closePath();
-  const sideGableGeo = new THREE.ExtrudeGeometry(sideGableShape, { depth: 0.18, bevelEnabled: false });
-  [-2.18, 2.0].forEach((gx) => {
+  const sideGableGeo = new THREE.ExtrudeGeometry(sideGableShape, { depth: 0.22, bevelEnabled: false });
+  [-2.21, 1.99].forEach((gx) => {
     const sg = new THREE.Mesh(sideGableGeo, manorWallMat);
     sg.rotation.y = Math.PI / 2;
-    sg.position.set(gx, 2.85, 0);
+    sg.position.set(gx, eaveY - 0.01, 0);
+    sg.castShadow = true;
+    sg.receiveShadow = true;
     roofGroup.add(sg);
+  });
+  [-roofWidth * 0.5 + 0.06, roofWidth * 0.5 - 0.06].forEach((fx) => {
+    [1, -1].forEach((dir) => {
+      const barge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, slopeLen + 0.04), woodMat);
+      barge.position.set(fx, midY - 0.01, dir * midZ);
+      barge.rotation.x = dir * pitch;
+      roofGroup.add(barge);
+    });
+  });
+  const eaveLineY = ridgeY - roofHalfZ * Math.tan(pitch) + 0.02;
+  [1, -1].forEach((dir) => {
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(roofWidth + 0.04, 0.14, 0.08), woodMat);
+    fascia.position.set(0, eaveLineY, dir * (roofHalfZ + 0.01));
+    roofGroup.add(fascia);
   });
   for (let i = 0; i < 16; i++) {
     const x = -2.35 + (i / 15) * 4.7;
-    const ridgeKiss = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), icingMat);
-    ridgeKiss.scale.set(1, 1.25, 1);
-    ridgeKiss.position.set(x, 4.66, 0);
-    roofGroup.add(ridgeKiss);
-    const eaveDot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), icingMat);
-    eaveDot.position.set(x, 2.74, 1.92);
+    const eaveDot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), icingMat);
+    eaveDot.scale.set(1.0, 1.25, 0.9);
+    eaveDot.position.set(x, eaveLineY - 0.02, roofHalfZ + 0.06);
     roofGroup.add(eaveDot);
   }
   const bigChimney = new THREE.Group();
-  bigChimney.position.set(-1.12, 4.35, -0.35);
-  const chimShaft = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.55, 1.12), stoneMat);
-  chimShaft.position.y = 0.78;
+  bigChimney.position.set(-1.12, 3.25, -0.58);
+  const chimShaft = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.55, 1.12), stoneMat);
+  chimShaft.position.y = 1.275;
   chimShaft.castShadow = true;
-  const chimCrown = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.24, 1.3), icingMat);
-  chimCrown.position.y = 1.62;
+  chimShaft.receiveShadow = true;
+  const chimCrown = new THREE.Mesh(createRoundedBoxGeo(1.32, 0.24, 1.32, 0.04, 2), snowMat);
+  chimCrown.position.y = 2.62;
   const chimFlueVoid = new THREE.Mesh(
     new THREE.BoxGeometry(0.82, 0.12, 0.82),
     new THREE.MeshStandardMaterial({ color: 0x100c0e, roughness: 0.98 })
   );
-  chimFlueVoid.position.y = 1.71;
-  [-0.56, 0.56].forEach((cx) => {
-    [-0.56, 0.56].forEach((cz) => {
-      const cTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.48, 0.12), icingMat);
-      cTrim.position.set(cx, 0.78, cz);
-      bigChimney.add(cTrim);
-    });
-  });
-  bigChimney.add(chimShaft, chimCrown, chimFlueVoid);
+  chimFlueVoid.position.y = 2.71;
+  const chimCollar = new THREE.Mesh(createRoundedBoxGeo(1.26, 0.26, 1.26, 0.05, 2), woodMat);
+  chimCollar.position.y = 1.02;
+  bigChimney.add(chimShaft, chimCollar, chimCrown, chimFlueVoid);
   roofGroup.add(bigChimney);
   tagInteractive(frontFacade, {
     type: 'cozyCabin',
@@ -16363,6 +17178,7 @@ function createGabriadzeClockTower(haloTexture) {
 const __mod_23 = (() => {
 const { mergeStaticMeshes, tagInteractive } = __mod_3;
 const { createBoyPuppet, createGirlPuppet } = __mod_22;
+const { createArchPBRMaterial } = __mod_5;
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -16522,34 +17338,15 @@ function createGothicChurchTower(haloTexture) {
   const stoneTex = createGothicLimestoneTexture();
   const clockTex = createMunichClockTexture();
   const traceryTex = createGothicTraceryTexture();
-  const stoneMat = new THREE.MeshStandardMaterial({
-    map: stoneTex,
-    roughness: 0.84,
-    metalness: 0.04
-  });
-  const lightTrimMat = new THREE.MeshStandardMaterial({
-    color: 0xe6dfd0,
-    roughness: 0.72,
-    metalness: 0.05
-  });
-  const darkStoneMat = new THREE.MeshStandardMaterial({
-    color: 0x8e8678,
-    roughness: 0.88
-  });
+  const stoneMat = createArchPBRMaterial('cathedral_stone', { color: '#c4bdb0', accent: '#8e867a', roughness: 0.88, bumpScale: 0.056, repeatX: 1.8, repeatY: 2.6 });
+  const lightTrimMat = createArchPBRMaterial('ashlar_stone', { color: '#e6dfd0', roughness: 0.72, bumpScale: 0.032, repeatX: 1.5, repeatY: 1.5 });
+  const darkStoneMat = createArchPBRMaterial('cobblestone', { color: '#8a8274', accent: '#5a544c', roughness: 0.9, bumpScale: 0.054, repeatX: 1.8, repeatY: 2.2 });
   const recessMat = new THREE.MeshStandardMaterial({
     color: 0x1a1920,
     roughness: 0.95
   });
-  const verdigrisMat = new THREE.MeshStandardMaterial({
-    color: 0x3f7560,
-    roughness: 0.48,
-    metalness: 0.42
-  });
-  const verdigrisDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x284d3f,
-    roughness: 0.56,
-    metalness: 0.38
-  });
+  const verdigrisMat = createArchPBRMaterial('standing_seam_zinc', { color: '#3f7560', roughness: 0.46, metalness: 0.44, bumpScale: 0.044, repeatX: 2.2, repeatY: 1.8 });
+  const verdigrisDarkMat = createArchPBRMaterial('standing_seam_zinc', { color: '#284d3f', roughness: 0.54, metalness: 0.4, bumpScale: 0.044, repeatX: 2.2, repeatY: 1.8 });
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xffd668,
     emissive: 0x996b18,
@@ -17020,6 +17817,7 @@ const {
   addSnowCap,
   createAOBrickTexture,
   createAOPlasterTexture,
+  createArchPBRMaterial,
   createBrickBumpTexture,
   createHoundstoothWreath,
   createInteriorGlassTexture,
@@ -17088,11 +17886,11 @@ function makeWarmGlassMat(variant = 'warm') {
 function createSemperoperDresden(haloTexture) {
   const m = new THREE.Group();
   const w = 5.4;
-  const sandstone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#dac29a', '#5a4224', 0.28), roughness: 0.78 });
-  const rusticated = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#bfa276', '#7d623d', 8, 8), roughness: 0.84 });
-  const trimStone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f0e2c6', '#8a7248', 0.18), roughness: 0.66 });
+  const sandstone = createArchPBRMaterial('haussmann_stone', { color: '#dac29a', roughness: 0.78, bumpScale: 0.042 });
+  const rusticated = createArchPBRMaterial('ashlar_stone', { color: '#bfa276', roughness: 0.84, bumpScale: 0.052 });
+  const trimStone = createArchPBRMaterial('ashlar_stone', { color: '#f0e2c6', roughness: 0.66, bumpScale: 0.03 });
   const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b4d44, roughness: 0.34, metalness: 0.76 });
-  const roofSlate = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#4e5c68', '#263038'), roughness: 0.66 });
+  const roofSlate = createArchPBRMaterial('slate_shingle', { color: '#4e5c68', roughness: 0.66, bumpScale: 0.05, repeatX: 2.2, repeatY: 2.2 });
   const winMat = makeWarmGlassMat('warm');
   addFoundationPlinth(m, 5.2, 2.7, 0.24, rusticated);
   const rotundaBase = new THREE.Mesh(
@@ -17185,10 +17983,10 @@ function createSemperoperDresden(haloTexture) {
 function createGrandBudapestHotel(haloTexture) {
   const m = new THREE.Group();
   const w = 5.2;
-  const rosePink = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efa6b8', '#994258', 0.22), roughness: 0.72 });
-  const deepRose = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#e2869e', '#8c354c', 0.26), roughness: 0.74 });
-  const creamWhite = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#fff7ef', '#b89e8c', 0.16), roughness: 0.62 });
-  const slateDome = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#313845', '#181d24'), roughness: 0.48, metalness: 0.32 });
+  const rosePink = createArchPBRMaterial('limewash_plaster', { color: '#eea4b7', roughness: 0.72, bumpScale: 0.036, repeatX: 1.6, repeatY: 1.6 });
+  const deepRose = createArchPBRMaterial('limewash_plaster', { color: '#df849c', roughness: 0.76, bumpScale: 0.04, repeatX: 1.4, repeatY: 1.4 });
+  const creamWhite = createArchPBRMaterial('ashlar_stone', { color: '#fcf4ea', roughness: 0.62, bumpScale: 0.025, repeatX: 2.0, repeatY: 2.0 });
+  const slateDome = createArchPBRMaterial('standing_seam_zinc', { color: '#333b4a', roughness: 0.44, metalness: 0.42, bumpScale: 0.045, repeatX: 2.4, repeatY: 1.5 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4cd64, roughness: 0.24, metalness: 0.85 });
   addFoundationPlinth(m, 4.95, 2.6, 0.26, creamWhite);
   const baseLower = new THREE.Mesh(createRoundedBoxGeo(4.84, 1.56, 2.42, 0.05, 2), deepRose);
@@ -17276,10 +18074,10 @@ function createGrandBudapestHotel(haloTexture) {
 function createParisianBoulangerie(haloTexture) {
   const m = new THREE.Group();
   const w = 3.2;
-  const creamStone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f0e4cc', '#9c8462', 0.24), roughness: 0.78 });
-  const whitePilaster = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#fcf8f0', '#b5a68e', 0.14), roughness: 0.65 });
-  const navyWood = new THREE.MeshStandardMaterial({ color: 0x1d3458, roughness: 0.58 });
-  const slateRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#5c6670', '#2d333b'), roughness: 0.7 });
+  const creamStone = createArchPBRMaterial('haussmann_stone', { color: '#efe2c8', roughness: 0.78, bumpScale: 0.044, repeatX: 1.5, repeatY: 1.6 });
+  const whitePilaster = createArchPBRMaterial('ashlar_stone', { color: '#fcf8f0', roughness: 0.65, bumpScale: 0.026, repeatX: 1.4, repeatY: 2.0 });
+  const navyWood = createArchPBRMaterial('vertical_timber', { color: '#1d3458', roughness: 0.56, bumpScale: 0.036, repeatX: 1.8, repeatY: 1.4 });
+  const slateRoof = createArchPBRMaterial('slate_shingle', { color: '#56616c', roughness: 0.68, bumpScale: 0.052, repeatX: 2.2, repeatY: 2.2 });
   const breadGold = new THREE.MeshStandardMaterial({ color: 0xdc8d38, roughness: 0.62 });
   const darkIron = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.38, metalness: 0.78 });
   addFoundationPlinth(m, 3.06, 2.62, 0.2, whitePilaster);
@@ -17363,10 +18161,10 @@ function createParisianBoulangerie(haloTexture) {
 function createChristmasCinema(haloTexture) {
   const m = new THREE.Group();
   const w = 3.25;
-  const taupeWall = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#c4a082', '#6e4e34', 0.25), roughness: 0.78 });
+  const taupeWall = createArchPBRMaterial('ribbed_terracotta', { color: '#c29b7c', roughness: 0.76, bumpScale: 0.054, repeatX: 2.0, repeatY: 1.6 });
   const burgundy = new THREE.MeshStandardMaterial({ color: 0x7d1e2b, roughness: 0.62 });
   const crimsonRed = new THREE.MeshStandardMaterial({ color: 0xb8242e, roughness: 0.58 });
-  const creamTrim = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f7eee0', '#a69276', 0.15), roughness: 0.62 });
+  const creamTrim = createArchPBRMaterial('ashlar_stone', { color: '#f7eee0', roughness: 0.62, bumpScale: 0.028 });
   const pineGreen = new THREE.MeshStandardMaterial({ color: 0x1f5c36, roughness: 0.85 });
   const bulbGold = new THREE.MeshStandardMaterial({ color: 0xfff2b2, emissive: 0xffd25a, emissiveIntensity: 2.1, roughness: 0.18 });
   addFoundationPlinth(m, 3.12, 2.62, 0.2, burgundy);
@@ -17459,8 +18257,8 @@ function createChristmasCinema(haloTexture) {
 function createFlowerTruckCafe(haloTexture) {
   const m = new THREE.Group();
   const w = 3.2;
-  const pastelBlue = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#a6cbe0', '#5a829c', 0.16), roughness: 0.46 });
-  const peachWood = new THREE.MeshStandardMaterial({ color: 0xf4cfb8, roughness: 0.68 });
+  const pastelBlue = createArchPBRMaterial('clapboard', { color: '#9ec6dc', roughness: 0.56, bumpScale: 0.048, repeatX: 1.6, repeatY: 1.6 });
+  const peachWood = createArchPBRMaterial('vertical_timber', { color: '#e8c0a6', roughness: 0.68, bumpScale: 0.036, repeatX: 1.5, repeatY: 1.5 });
   const creamWhite = new THREE.MeshStandardMaterial({ color: 0xfdf8ef, roughness: 0.62 });
   const tireBlack = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85 });
   const woodCrate = new THREE.MeshStandardMaterial({ color: 0xc2935e, roughness: 0.8 });
@@ -17571,15 +18369,10 @@ function createFlowerTruckCafe(haloTexture) {
 function createLibrairieDesReves(haloTexture) {
   const m = new THREE.Group();
   const w = 3.05;
-  const redBrick = new THREE.MeshStandardMaterial({
-    map: createAOBrickTexture('#a44a34', '#63291b', 10, 6),
-    bumpMap: createBrickBumpTexture(10, 6),
-    bumpScale: 0.032,
-    roughness: 0.82
-  });
-  const cobaltBlue = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#164486', '#0a2248', 0.2), roughness: 0.5 });
+  const redBrick = createArchPBRMaterial('handmade_brick', { color: '#a44a34', roughness: 0.84, bumpScale: 0.056, repeatX: 1.6, repeatY: 1.8 });
+  const cobaltBlue = createArchPBRMaterial('vertical_timber', { color: '#1b4a8e', roughness: 0.54, bumpScale: 0.036, repeatX: 1.8, repeatY: 1.5 });
   const creamWhite = new THREE.MeshStandardMaterial({ color: 0xfaf5ea, roughness: 0.62 });
-  const slateRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#2f3640', '#161a20'), roughness: 0.65 });
+  const slateRoof = createArchPBRMaterial('slate_shingle', { color: '#2f3640', roughness: 0.64, bumpScale: 0.05, repeatX: 2.2, repeatY: 2.2 });
   const vineGreen = new THREE.MeshStandardMaterial({ color: 0x3a6e3e, roughness: 0.84 });
   const whiteFlower = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.72 });
   addFoundationPlinth(m, 2.98, 2.58, 0.18, cobaltBlue);
@@ -17656,9 +18449,9 @@ function createLibrairieDesReves(haloTexture) {
 function createMadamMalkins(haloTexture) {
   const m = new THREE.Group();
   const w = 2.95;
-  const paleStone = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#dedad0', '#9a9488', 10, 6), roughness: 0.84 });
-  const indigoPlum = new THREE.MeshStandardMaterial({ color: 0x3b385e, roughness: 0.58 });
-  const terracotta = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#bc6842', '#70381e'), roughness: 0.72 });
+  const paleStone = createArchPBRMaterial('tudor_stucco', { color: '#d8cab4', roughness: 0.88, bumpScale: 0.048, repeatX: 1.6, repeatY: 1.6 });
+  const indigoPlum = createArchPBRMaterial('vertical_timber', { color: '#3b385e', roughness: 0.6, bumpScale: 0.034 });
+  const terracotta = createArchPBRMaterial('slate_shingle', { color: '#bc6842', roughness: 0.72, bumpScale: 0.054, repeatX: 2.2, repeatY: 2.2 });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xecc252, roughness: 0.25, metalness: 0.84 });
   const robesGlassMat = makeWarmGlassMat('robes');
   addFoundationPlinth(m, 2.9, 2.58, 0.18, paleStone);
@@ -17728,9 +18521,9 @@ function createMadamMalkins(haloTexture) {
 function createEeylopsOwlEmporium(haloTexture) {
   const m = new THREE.Group();
   const w = 2.85;
-  const agedPlaster = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#d8d1be', '#786e58', 0.28), roughness: 0.86 });
-  const darkTimber = new THREE.MeshStandardMaterial({ color: 0x3b362e, roughness: 0.72 });
-  const shingleBrown = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#664834', '#2e1d12'), roughness: 0.76 });
+  const agedPlaster = createArchPBRMaterial('cobblestone', { color: '#8a8275', accent: '#625b50', roughness: 0.9, bumpScale: 0.062, repeatX: 1.6, repeatY: 1.5 });
+  const darkTimber = createArchPBRMaterial('vertical_timber', { color: '#3d3128', roughness: 0.74, bumpScale: 0.042, repeatX: 1.6, repeatY: 1.4 });
+  const shingleBrown = createArchPBRMaterial('slate_shingle', { color: '#634532', roughness: 0.76, bumpScale: 0.055, repeatX: 2.6, repeatY: 2.6 });
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.42, metalness: 0.78 });
   addFoundationPlinth(m, 2.74, 2.52, 0.18, darkTimber);
   const lower = new THREE.Mesh(createRoundedBoxGeo(2.66, 1.85, 2.45, 0.04, 2), darkTimber);
@@ -17799,10 +18592,10 @@ function createEeylopsOwlEmporium(haloTexture) {
 function createMagicalMenagerie(haloTexture) {
   const m = new THREE.Group();
   const w = 2.95;
-  const sandstone = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#daa97a', '#8e6238', 10, 6), roughness: 0.82 });
+  const sandstone = createArchPBRMaterial('handmade_brick', { color: '#b56042', roughness: 0.85, bumpScale: 0.056, repeatX: 1.8, repeatY: 1.8 });
   const terracotta = new THREE.MeshStandardMaterial({ color: 0xb66e42, roughness: 0.72 });
   const woodBrown = new THREE.MeshStandardMaterial({ color: 0x8a522d, roughness: 0.72 });
-  const slateRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#665d56', '#332d29'), roughness: 0.74 });
+  const slateRoof = createArchPBRMaterial('slate_shingle', { color: '#5f5750', roughness: 0.74, bumpScale: 0.052, repeatX: 2.2, repeatY: 2.2 });
   addFoundationPlinth(m, 2.86, 2.58, 0.18, terracotta);
   const body = new THREE.Mesh(createRoundedBoxGeo(2.82, 3.65, 2.5, 0.05, 2), sandstone);
   body.position.y = 0.16 + 1.825;
@@ -17852,8 +18645,8 @@ function createMagicalMenagerie(haloTexture) {
 function createGlassDomeGardenPavilion(haloTexture) {
   const m = new THREE.Group();
   const w = 3.25;
-  const marbleWhite = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f8f5ef', '#b8b0a0', 0.16), roughness: 0.58 });
-  const brickStep = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#a8523e', '#632d20', 6, 4), roughness: 0.82 });
+  const marbleWhite = createArchPBRMaterial('fluted_marble', { color: '#f4f1ea', roughness: 0.42, metalness: 0.06, bumpScale: 0.036, repeatX: 2.0, repeatY: 1.5 });
+  const brickStep = createArchPBRMaterial('handmade_brick', { color: '#a8523e', roughness: 0.82, bumpScale: 0.048, repeatX: 2.0, repeatY: 1.0 });
   const domeGlass = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     emissive: 0xfff0d0,
@@ -17951,10 +18744,10 @@ function createGlassDomeGardenPavilion(haloTexture) {
 function createFrenchPergolaTerrace(haloTexture) {
   const m = new THREE.Group();
   const w = 3.2;
-  const creamWall = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efe7d8', '#9c8f78', 0.22), roughness: 0.78 });
+  const creamWall = createArchPBRMaterial('limewash_plaster', { color: '#efe5d2', roughness: 0.8, bumpScale: 0.038, repeatX: 1.6, repeatY: 1.5 });
   const oakBeam = new THREE.MeshStandardMaterial({ color: 0x6b472a, roughness: 0.8 });
   const warmWood = new THREE.MeshStandardMaterial({ color: 0xd8c3a0, roughness: 0.74 });
-  const whiteStone = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f8f5ee', '#b2aa9a', 0.16), roughness: 0.66 });
+  const whiteStone = createArchPBRMaterial('ashlar_stone', { color: '#f6f2ea', roughness: 0.68, bumpScale: 0.028 });
   const foliageGreen = new THREE.MeshStandardMaterial({ color: 0x4c7442, roughness: 0.86 });
   const lilacWhite = new THREE.MeshStandardMaterial({ color: 0xfbf9f2, roughness: 0.72 });
   const blushPink = new THREE.MeshStandardMaterial({ color: 0xebb0be, roughness: 0.72 });
@@ -18028,9 +18821,9 @@ function createFrenchPergolaTerrace(haloTexture) {
 function createMinModGlasshouseCafe(haloTexture) {
   const m = new THREE.Group();
   const w = 3.55;
-  const stucco = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#efe7d4', '#948668', 0.25), roughness: 0.82 });
+  const stucco = createArchPBRMaterial('board_concrete', { color: '#cfd3d6', roughness: 0.84, bumpScale: 0.042, repeatX: 1.8, repeatY: 1.6 });
   const greenhouseGreen = new THREE.MeshStandardMaterial({ color: 0x244a38, roughness: 0.48, metalness: 0.35 });
-  const stoneStep = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#c2b69e', '#786e5a', 6, 4), roughness: 0.86 });
+  const stoneStep = createArchPBRMaterial('cobblestone', { color: '#a69e92', accent: '#7e786e', roughness: 0.88, bumpScale: 0.05 });
   const treeFoliage = new THREE.MeshStandardMaterial({ color: 0x4f8a42, roughness: 0.84 });
   const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.88 });
   const glassMat = makeWarmGlassMat('warm');
@@ -18098,9 +18891,9 @@ function createMinModGlasshouseCafe(haloTexture) {
 function createSnowdropGothicCottage(haloTexture) {
   const m = new THREE.Group();
   const w = 3.4;
-  const whiteBrick = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#e6e4de', '#a6a298', 12, 8), roughness: 0.82 });
+  const whiteBrick = createArchPBRMaterial('whitewashed_brick', { color: '#ece8e0', roughness: 0.86, bumpScale: 0.054, repeatX: 1.8, repeatY: 2.0 });
   const trimWhite = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.64 });
-  const charcoalRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#343942', '#171a20'), roughness: 0.68 });
+  const charcoalRoof = createArchPBRMaterial('slate_shingle', { color: '#343942', roughness: 0.66, bumpScale: 0.056, repeatX: 2.6, repeatY: 2.6 });
   const oakDoor = new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.72 });
   const snowWhite = new THREE.MeshStandardMaterial({ color: 0xf6f9ff, roughness: 0.65 });
   addFoundationPlinth(m, 3.3, 2.65, 0.2, trimWhite);
@@ -18159,11 +18952,11 @@ function createSnowdropGothicCottage(haloTexture) {
 function createMagicCoffeeShop(haloTexture) {
   const m = new THREE.Group();
   const w = 3.5;
-  const darkWalnut = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#3e2e24', '#1a120d', 0.26), roughness: 0.66 });
+  const darkWalnut = createArchPBRMaterial('vertical_timber', { color: '#4d3525', roughness: 0.68, bumpScale: 0.048, repeatX: 2.0, repeatY: 1.6 });
   const burgundyDoor = new THREE.MeshStandardMaterial({ color: 0x7a1c24, roughness: 0.56 });
   const creamTrim = new THREE.MeshStandardMaterial({ color: 0xf5efe2, roughness: 0.6 });
   const ironBlack = new THREE.MeshStandardMaterial({ color: 0x1c1e24, roughness: 0.42, metalness: 0.78 });
-  const cobbleStone = new THREE.MeshStandardMaterial({ map: createAOBrickTexture('#8c8276', '#4c453e', 4, 8), roughness: 0.88 });
+  const cobbleStone = createArchPBRMaterial('cobblestone', { color: '#847a6e', accent: '#5c544b', roughness: 0.9, bumpScale: 0.058, repeatX: 2.2, repeatY: 1.2 });
   addFoundationPlinth(m, 3.45, 2.45, 0.14, cobbleStone);
   const leftBody = new THREE.Mesh(createRoundedBoxGeo(1.65, 2.55, 2.1, 0.04, 2), darkWalnut);
   leftBody.position.set(-0.78, 1.4, -0.05);
@@ -18222,7 +19015,7 @@ function createMagicCoffeeShop(haloTexture) {
 function createAutumnPorchHouse(haloTexture) {
   const m = new THREE.Group();
   const w = 2.95;
-  const crispWhite = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#faf7f0', '#b2a898', 0.18), roughness: 0.7 });
+  const crispWhite = createArchPBRMaterial('terracotta_stucco', { color: '#d89162', roughness: 0.86, bumpScale: 0.048, repeatX: 1.6, repeatY: 1.6 });
   const warmWood = new THREE.MeshStandardMaterial({ color: 0x7c5236, roughness: 0.78 });
   const autumnLeaf = new THREE.MeshStandardMaterial({ color: 0xd97448, roughness: 0.78 });
   const persimmonOrange = new THREE.MeshStandardMaterial({ color: 0xf48824, roughness: 0.45 });
@@ -18283,8 +19076,8 @@ function createAutumnPorchHouse(haloTexture) {
 function createBlueRoofFrenchChateau(haloTexture) {
   const m = new THREE.Group();
   const w = 4.4;
-  const ivoryMarble = new THREE.MeshStandardMaterial({ map: createAOPlasterTexture('#f9f4ea', '#b6a892', 0.18), roughness: 0.62 });
-  const powderBlueRoof = new THREE.MeshStandardMaterial({ map: createShingleRoofTexture('#7bb4d4', '#467a98'), roughness: 0.56 });
+  const ivoryMarble = createArchPBRMaterial('ashlar_stone', { color: '#f4eee2', roughness: 0.64, bumpScale: 0.032, repeatX: 2.0, repeatY: 1.8 });
+  const powderBlueRoof = createArchPBRMaterial('standing_seam_zinc', { color: '#6e94b8', roughness: 0.46, metalness: 0.36, bumpScale: 0.045, repeatX: 2.6, repeatY: 1.8 });
   const goldGild = new THREE.MeshStandardMaterial({ color: 0xf4cf64, roughness: 0.24, metalness: 0.86 });
   const ironBlack = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.42, metalness: 0.78 });
   addFoundationPlinth(m, 4.3, 2.85, 0.24, ivoryMarble);
@@ -18358,8 +19151,8 @@ function createBlueRoofFrenchChateau(haloTexture) {
 function createAFrameGlassChalet(haloTexture) {
   const m = new THREE.Group();
   const w = 3.55;
-  const oakWood = new THREE.MeshStandardMaterial({ color: 0xa47c54, roughness: 0.78 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.82 });
+  const oakWood = createArchPBRMaterial('alpine_log', { color: '#9a6842', roughness: 0.82, bumpScale: 0.058, repeatX: 1.8, repeatY: 1.6 });
+  const darkWood = createArchPBRMaterial('vertical_timber', { color: '#5c3e26', roughness: 0.8, bumpScale: 0.044, repeatX: 1.8, repeatY: 1.6 });
   const snowMat = getSnowDustingMat();
   const glassMat = new THREE.MeshStandardMaterial({
     color: 0xfff8e6,

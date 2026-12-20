@@ -6,12 +6,12 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612170130';
-import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612170130';
+import { createTownDecor } from './models/townDecor.js?v=202612202100';
+import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202100';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612080135';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612202100';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080135';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';

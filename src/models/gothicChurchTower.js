@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeStaticMeshes, tagInteractive } from './helpers.js';
 import { createBoyPuppet, createGirlPuppet } from './gabriadzeClockTower.js';
+import { createArchPBRMaterial } from './proModelingKit.js?v=202612202100';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -193,34 +194,15 @@ export function createGothicChurchTower(haloTexture) {
   const clockTex = createMunichClockTexture();
   const traceryTex = createGothicTraceryTexture();
 
-  const stoneMat = new THREE.MeshStandardMaterial({
-    map: stoneTex,
-    roughness: 0.84,
-    metalness: 0.04
-  });
-  const lightTrimMat = new THREE.MeshStandardMaterial({
-    color: 0xe6dfd0,
-    roughness: 0.72,
-    metalness: 0.05
-  });
-  const darkStoneMat = new THREE.MeshStandardMaterial({
-    color: 0x8e8678,
-    roughness: 0.88
-  });
+  const stoneMat = createArchPBRMaterial('cathedral_stone', { color: '#c4bdb0', accent: '#8e867a', roughness: 0.88, bumpScale: 0.056, repeatX: 1.8, repeatY: 2.6 });
+  const lightTrimMat = createArchPBRMaterial('ashlar_stone', { color: '#e6dfd0', roughness: 0.72, bumpScale: 0.032, repeatX: 1.5, repeatY: 1.5 });
+  const darkStoneMat = createArchPBRMaterial('cobblestone', { color: '#8a8274', accent: '#5a544c', roughness: 0.9, bumpScale: 0.054, repeatX: 1.8, repeatY: 2.2 });
   const recessMat = new THREE.MeshStandardMaterial({
     color: 0x1a1920,
     roughness: 0.95
   });
-  const verdigrisMat = new THREE.MeshStandardMaterial({
-    color: 0x3f7560,
-    roughness: 0.48,
-    metalness: 0.42
-  });
-  const verdigrisDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x284d3f,
-    roughness: 0.56,
-    metalness: 0.38
-  });
+  const verdigrisMat = createArchPBRMaterial('standing_seam_zinc', { color: '#3f7560', roughness: 0.46, metalness: 0.44, bumpScale: 0.044, repeatX: 2.2, repeatY: 1.8 });
+  const verdigrisDarkMat = createArchPBRMaterial('standing_seam_zinc', { color: '#284d3f', roughness: 0.54, metalness: 0.4, bumpScale: 0.044, repeatX: 2.2, repeatY: 1.8 });
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xffd668,
     emissive: 0x996b18,

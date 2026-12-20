@@ -11,6 +11,7 @@ import {
   tagEditable,
   tagInteractive
 } from './helpers.js?v=202612170130';
+import { createArchPBRMaterial } from './proModelingKit.js?v=202612202100';
 
 /**
  * Rebuilt Gingerbread House faithfully matching Image 1:
@@ -32,17 +33,8 @@ export function createGingerbreadHouse(haloTexture) {
   const roofLatticeTex = createLatticeIcingRoofTexture();
   const candyTex = createCandyStripeTexture('#c81f2b', '#fffaf2');
 
-  const darkCookieMat = new THREE.MeshStandardMaterial({
-    map: cookieTex,
-    color: 0x7c4422, // Deep rich cocoa gingerbread (Image 1!)
-    roughness: 0.78,
-    metalness: 0.02
-  });
-  const warmBuddyCookieMat = new THREE.MeshStandardMaterial({
-    map: cookieTex,
-    color: 0xd08a4b, // Warm golden cookie for Image-3 gingerbread buddies
-    roughness: 0.74
-  });
+  const darkCookieMat = createArchPBRMaterial('gingerbread_crumb', { color: '#824724', roughness: 0.82, bumpScale: 0.048, repeatX: 2.0, repeatY: 2.0 });
+  const warmBuddyCookieMat = createArchPBRMaterial('gingerbread_crumb', { color: '#d08a4b', roughness: 0.76, bumpScale: 0.032, repeatX: 1.5, repeatY: 1.5 });
   const icingMat = new THREE.MeshStandardMaterial({
     color: 0xfffaf2,
     roughness: 0.3

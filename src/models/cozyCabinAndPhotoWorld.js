@@ -8,6 +8,7 @@ import {
   createWoodLogTexture
 } from '../textures.js';
 import { createFairyPineTree, mergeStaticMeshes, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
+import { createArchPBRMaterial, createRoundedBoxGeo } from './proModelingKit.js?v=202612202100';
 import { createParticlePhotoTreeWorld } from './particlePhotoTree.js?v=202612071825';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
 import {
@@ -31,20 +32,13 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const fleurRoofTex = createScallopedFleurRoofTexture();
   const joyTex = createJoyPlaqueTexture();
 
-  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 });
-  const manorWallMat = new THREE.MeshStandardMaterial({
-    map: honeyCookieTex,
-    color: 0xa46234, // Warm honey gingerbread manor facade (Image 2!)
-    roughness: 0.72
-  });
-  const fleurRoofMat = new THREE.MeshStandardMaterial({
-    map: fleurRoofTex,
-    roughness: 0.5
-  });
+  const woodMat = createArchPBRMaterial('vertical_timber', { color: '#7a4b2a', roughness: 0.78, bumpScale: 0.044, repeatX: 2.0, repeatY: 1.5 });
+  const manorWallMat = createArchPBRMaterial('alpine_log', { color: '#9c6238', roughness: 0.82, bumpScale: 0.06, repeatX: 2.2, repeatY: 1.6 });
+  const fleurRoofMat = createArchPBRMaterial('slate_shingle', { color: '#5d3e34', roughness: 0.72, bumpScale: 0.06, repeatX: 3.0, repeatY: 2.4 });
   const warmFloorMat = new THREE.MeshStandardMaterial({ color: 0x6b3e22, roughness: 0.72 });
   const icingMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.32 });
   const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.58 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7a7e8a, roughness: 0.9 });
+  const stoneMat = createArchPBRMaterial('cobblestone', { color: '#7f7b75', accent: '#5a5650', roughness: 0.9, bumpScale: 0.062, repeatX: 1.6, repeatY: 2.2 });
 
   // =========================================================================
   // IMAGE-2 ROUND SNOWY GARDEN TRAY BASE WITH PINE SPRIGS, SNOWMAN & "JOY" PINES
@@ -190,12 +184,12 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   frontWallUpper.castShadow = true;
   frontFacade.add(frontWallLeft, frontWallRight, frontWallUpper);
 
-  // Warm interior wooden ceiling board so the intact cabin looks cozy from inside too!
+  // Warm interior wooden ceiling board tucked cleanly INSIDE the walls so it NEVER pokes through the roof!
   const ceilingBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(4.28, 0.08, 3.44),
+    new THREE.BoxGeometry(4.18, 0.08, 3.28),
     new THREE.MeshStandardMaterial({ color: 0x5c3620, roughness: 0.85 })
   );
-  ceilingBoard.position.set(0, 2.83, 0);
+  ceilingBoard.position.set(0, 2.79, 0);
   cabinGroup.add(ceilingBoard);
 
   const winGlowMat = new THREE.MeshStandardMaterial({
@@ -268,75 +262,120 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   });
 
   // =========================================================================
-  // IMAGE-2 WIDE GABLED ROOF WITH SCALLOPED FLEUR ICING & TWIN FROSTED CHIMNEYS!
+  // EXACT TRIGONOMETRIC GABLED ROOF JOINERY (ZERO WALL/CEILING/GABLE/CHIMNEY CLIPPING!)
   // =========================================================================
   const roofGroup = new THREE.Group();
-  const rSlopeW = 4.95; // Wide front-facing roof slope (like Image 2!)
-  const rSlopeH = 2.65;
+  const eaveY = 2.85;
+  const wallHalfZ = 1.70;
+  const ridgeRise = 1.85;
+  const ridgeY = eaveY + ridgeRise; // 4.70
+  const overhangZ = 0.42;
+  const roofHalfZ = wallHalfZ + overhangZ; // 2.12
+  const roofWidth = 5.0;
+  const roofThick = 0.16;
+  const pitch = Math.atan2(ridgeRise, wallHalfZ); // exact roof pitch angle
+  const slopeLen = roofHalfZ / Math.cos(pitch); // exact length from ridge to eave overhang
+  const normalOff = roofThick * 0.5;
+  const midZ = roofHalfZ * 0.5 + normalOff * Math.sin(pitch);
+  const midY = ridgeY - roofHalfZ * 0.5 * Math.tan(pitch) + normalOff * Math.cos(pitch);
 
-  // Front & back steep roof slopes facing forward/backward
-  const frontRoof = new THREE.Mesh(new THREE.BoxGeometry(rSlopeW, rSlopeH, 0.18), fleurRoofMat);
-  frontRoof.position.set(0, 3.62, 0.98);
-  frontRoof.rotation.x = -0.68;
+  // Front & back structural roof slabs resting FLUSH along the ridge-to-eave line
+  const frontRoof = new THREE.Mesh(new THREE.BoxGeometry(roofWidth, roofThick, slopeLen), fleurRoofMat);
+  frontRoof.position.set(0, midY, midZ);
+  frontRoof.rotation.x = pitch;
   frontRoof.castShadow = true;
   frontRoof.receiveShadow = true;
   roofGroup.add(frontRoof);
 
-  const backRoof = new THREE.Mesh(new THREE.BoxGeometry(rSlopeW, rSlopeH, 0.18), fleurRoofMat);
-  backRoof.position.set(0, 3.62, -0.98);
-  backRoof.rotation.x = 0.68;
+  const backRoof = new THREE.Mesh(new THREE.BoxGeometry(roofWidth, roofThick, slopeLen), fleurRoofMat);
+  backRoof.position.set(0, midY, -midZ);
+  backRoof.rotation.x = -pitch;
   backRoof.castShadow = true;
+  backRoof.receiveShadow = true;
   roofGroup.add(backRoof);
 
-  // Side gable triangles closing the wide roof
+  // Soft beveled snow-drift caps sitting cleanly ON TOP of each shingle slope (+0.13 normal offset)
+  const snowThick = 0.10;
+  const snowOff = roofThick + snowThick * 0.5 - 0.01;
+  const sMidZ = roofHalfZ * 0.5 + snowOff * Math.sin(pitch);
+  const sMidY = ridgeY - roofHalfZ * 0.5 * Math.tan(pitch) + snowOff * Math.cos(pitch);
+  const snowDriftGeo = createRoundedBoxGeo(roofWidth + 0.08, snowThick, slopeLen + 0.04, 0.04, 2);
+  const frontSnow = new THREE.Mesh(snowDriftGeo, snowMat);
+  frontSnow.position.set(0, sMidY, sMidZ);
+  frontSnow.rotation.x = pitch;
+  frontSnow.receiveShadow = true;
+  const backSnow = new THREE.Mesh(snowDriftGeo, snowMat);
+  backSnow.position.set(0, sMidY, -sMidZ);
+  backSnow.rotation.x = -pitch;
+  backSnow.receiveShadow = true;
+  roofGroup.add(frontSnow, backSnow);
+
+  // Solid timber ridge beam + sculpted snow crest sealing the peak seam with ZERO gap
+  const ridgeBeam = new THREE.Mesh(createRoundedBoxGeo(roofWidth + 0.12, 0.22, 0.26, 0.04, 2), woodMat);
+  ridgeBeam.position.set(0, ridgeY + 0.10, 0);
+  const ridgeSnow = new THREE.Mesh(createRoundedBoxGeo(roofWidth + 0.14, 0.18, 0.30, 0.08, 2), snowMat);
+  ridgeSnow.position.set(0, ridgeY + 0.24, 0);
+  roofGroup.add(ridgeBeam, ridgeSnow);
+
+  // Exact-match side gable triangles tucked flush beneath the roof underside (ZERO poke-through!)
   const sideGableShape = new THREE.Shape();
-  sideGableShape.moveTo(-1.85, 0);
-  sideGableShape.lineTo(0, 1.75);
-  sideGableShape.lineTo(1.85, 0);
+  sideGableShape.moveTo(-wallHalfZ + 0.02, 0);
+  sideGableShape.lineTo(0, ridgeRise - 0.02);
+  sideGableShape.lineTo(wallHalfZ - 0.02, 0);
   sideGableShape.closePath();
-  const sideGableGeo = new THREE.ExtrudeGeometry(sideGableShape, { depth: 0.18, bevelEnabled: false });
-  [-2.18, 2.0].forEach((gx) => {
+  const sideGableGeo = new THREE.ExtrudeGeometry(sideGableShape, { depth: 0.22, bevelEnabled: false });
+  [-2.21, 1.99].forEach((gx) => {
     const sg = new THREE.Mesh(sideGableGeo, manorWallMat);
     sg.rotation.y = Math.PI / 2;
-    sg.position.set(gx, 2.85, 0);
+    sg.position.set(gx, eaveY - 0.01, 0);
+    sg.castShadow = true;
+    sg.receiveShadow = true;
     roofGroup.add(sg);
   });
 
-  // Meringue-kiss beaded white icing ridge along the top + front eaves!
+  // Crisp timber bargeboard fascia framing the left & right gable roof overhangs!
+  [-roofWidth * 0.5 + 0.06, roofWidth * 0.5 - 0.06].forEach((fx) => {
+    [1, -1].forEach((dir) => {
+      const barge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, slopeLen + 0.04), woodMat);
+      barge.position.set(fx, midY - 0.01, dir * midZ);
+      barge.rotation.x = dir * pitch;
+      roofGroup.add(barge);
+    });
+  });
+
+  // Decorative wood soffit trim boards & snow-icicle bead trim along exact eave edges!
+  const eaveLineY = ridgeY - roofHalfZ * Math.tan(pitch) + 0.02;
+  [1, -1].forEach((dir) => {
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(roofWidth + 0.04, 0.14, 0.08), woodMat);
+    fascia.position.set(0, eaveLineY, dir * (roofHalfZ + 0.01));
+    roofGroup.add(fascia);
+  });
   for (let i = 0; i < 16; i++) {
     const x = -2.35 + (i / 15) * 4.7;
-    const ridgeKiss = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), icingMat);
-    ridgeKiss.scale.set(1, 1.25, 1);
-    ridgeKiss.position.set(x, 4.66, 0);
-    roofGroup.add(ridgeKiss);
-
-    const eaveDot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), icingMat);
-    eaveDot.position.set(x, 2.74, 1.92);
+    const eaveDot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), icingMat);
+    eaveDot.scale.set(1.0, 1.25, 0.9);
+    eaveDot.position.set(x, eaveLineY - 0.02, roofHalfZ + 0.06);
     roofGroup.add(eaveDot);
   }
 
-  // ONE GRAND, WIDE FROSTED STONE-AND-BRICK CHIMNEY (Big enough for Santa to dive right in!)
+  // Grand stone-and-brick chimney seated DEEP into the back roof slope (ZERO floating gap!)
   const bigChimney = new THREE.Group();
-  bigChimney.position.set(-1.12, 4.35, -0.35);
-  const chimShaft = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.55, 1.12), stoneMat);
-  chimShaft.position.y = 0.78;
+  bigChimney.position.set(-1.12, 3.25, -0.58);
+  const chimShaft = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.55, 1.12), stoneMat);
+  chimShaft.position.y = 1.275;
   chimShaft.castShadow = true;
-  const chimCrown = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.24, 1.3), icingMat);
-  chimCrown.position.y = 1.62;
+  chimShaft.receiveShadow = true;
+  const chimCrown = new THREE.Mesh(createRoundedBoxGeo(1.32, 0.24, 1.32, 0.04, 2), snowMat);
+  chimCrown.position.y = 2.62;
   const chimFlueVoid = new THREE.Mesh(
     new THREE.BoxGeometry(0.82, 0.12, 0.82),
     new THREE.MeshStandardMaterial({ color: 0x100c0e, roughness: 0.98 })
   );
-  chimFlueVoid.position.y = 1.71;
-  // Snow-frosted icing trim down the corners of the big chimney
-  [-0.56, 0.56].forEach((cx) => {
-    [-0.56, 0.56].forEach((cz) => {
-      const cTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.48, 0.12), icingMat);
-      cTrim.position.set(cx, 0.78, cz);
-      bigChimney.add(cTrim);
-    });
-  });
-  bigChimney.add(chimShaft, chimCrown, chimFlueVoid);
+  chimFlueVoid.position.y = 2.71;
+  // Weather-tight flashing snow collar where chimney pierces the roof slope
+  const chimCollar = new THREE.Mesh(createRoundedBoxGeo(1.26, 0.26, 1.26, 0.05, 2), woodMat);
+  chimCollar.position.y = 1.02;
+  bigChimney.add(chimShaft, chimCollar, chimCrown, chimFlueVoid);
   roofGroup.add(bigChimney);
 
   tagInteractive(frontFacade, {

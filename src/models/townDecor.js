@@ -34,6 +34,246 @@ export function createTownDecor(haloTexture, snowTexture) {
   );
   group.add(skyDome);
 
+  /* === Dynamic Volumetric 3D Cloud System (Cirrus Veil + 20 Multi-Lobe Cumulus Formations) === */
+  const cloudUniforms = {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0.18, 0.44, -0.88).normalize() },
+    uTopColor: { value: new THREE.Color(0xd8e6ff) },
+    uMidColor: { value: new THREE.Color(0x526fae) },
+    uShadowColor: { value: new THREE.Color(0x1b2956) },
+    uRimColor: { value: new THREE.Color(0xffeab8) },
+    uOpacity: { value: 0.50 },
+    uCirrusOpacity: { value: 0.34 }
+  };
+
+  const cirrusMat = new THREE.ShaderMaterial({
+    uniforms: cloudUniforms,
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vDir = normalize(wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uTopColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uShadowColor;
+      uniform vec3 uRimColor;
+      uniform float uCirrusOpacity;
+      varying vec3 vDir;
+
+      float cHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float cNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(cHash(i), cHash(i + vec2(1.0, 0.0)), u.x),
+          mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float cFbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += a * cNoise(p);
+          p = rot * p * 2.04 + vec2(1.7, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        float elev = max(vDir.y, 0.0);
+        float horizonFade = smoothstep(0.03, 0.24, elev);
+        if (horizonFade <= 0.002) discard;
+
+        vec2 skyUv = vDir.xz / (elev + 0.24);
+        vec2 drift1 = vec2(uTime * 0.016, uTime * 0.005);
+        vec2 drift2 = vec2(-uTime * 0.009, uTime * 0.007);
+
+        float n1 = cFbm(skyUv * vec2(1.15, 2.35) + drift1);
+        float n2 = cFbm(skyUv * vec2(2.6, 4.2) + drift2 + n1 * 0.85);
+        float veil = smoothstep(0.40, 0.84, n1 * 0.62 + n2 * 0.44);
+        float alpha = veil * horizonFade * uCirrusOpacity;
+        if (alpha <= 0.004) discard;
+
+        float sunAlign = max(0.0, dot(normalize(vDir), normalize(uSunDir)));
+        float sunGlow = pow(sunAlign, 4.0) * 0.65 + pow(sunAlign, 18.0) * 0.55;
+        vec3 col = mix(uShadowColor, uMidColor, smoothstep(0.25, 0.72, n1));
+        col = mix(col, uTopColor, smoothstep(0.45, 0.88, n2));
+        col = mix(col, uRimColor, clamp(sunGlow * 0.85, 0.0, 0.82));
+
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.72));
+      }
+    `
+  });
+
+  const cirrusDome = new THREE.Mesh(
+    new THREE.SphereGeometry(142, 36, 20),
+    cirrusMat
+  );
+  cirrusDome.renderOrder = -2;
+  group.add(cirrusDome);
+
+  const cumulusMat = new THREE.ShaderMaterial({
+    uniforms: cloudUniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying float vLocalY;
+      varying float vPuffNoise;
+      void main() {
+        vec4 worldOrigin = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        float seed = worldOrigin.x * 0.07 + worldOrigin.z * 0.05;
+        float puff = sin(position.x * 3.1 + uTime * 0.42 + seed)
+                   * cos(position.y * 2.6 - uTime * 0.30 + seed)
+                   * sin(position.z * 2.9 + uTime * 0.25);
+        vec3 displaced = position + normal * (puff * 0.085);
+        vec4 wp = modelMatrix * vec4(displaced, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vLocalY = position.y;
+        vPuffNoise = puff;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uTopColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uShadowColor;
+      uniform vec3 uRimColor;
+      uniform float uOpacity;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying float vLocalY;
+      varying float vPuffNoise;
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(uSunDir);
+
+        float ndl = dot(N, L) * 0.5 + 0.5;
+        float upGrad = clamp(N.y * 0.55 + vLocalY * 0.30 + 0.48 + vPuffNoise * 0.14, 0.0, 1.0);
+        float lightMix = clamp(upGrad * 0.62 + ndl * 0.48, 0.0, 1.0);
+
+        vec3 col = mix(uShadowColor, uMidColor, smoothstep(0.08, 0.54, lightMix));
+        col = mix(col, uTopColor, smoothstep(0.46, 0.90, lightMix));
+
+        float rim = pow(1.0 - max(0.0, dot(N, V)), 2.2);
+        float sunForward = pow(max(0.0, dot(-V, L)), 3.0);
+        float silverLining = rim * (0.36 + sunForward * 0.92 + smoothstep(0.45, 1.0, upGrad) * 0.35);
+        col = mix(col, uRimColor, clamp(silverLining * 0.72, 0.0, 0.85));
+
+        float ndv = max(0.0, dot(N, V));
+        float softEdge = smoothstep(0.10, 0.64, ndv);
+        float bellyFade = smoothstep(-0.98, -0.35, vLocalY);
+        float alpha = softEdge * (0.48 + 0.52 * bellyFade) * uOpacity;
+        if (alpha <= 0.01) discard;
+
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+      }
+    `
+  });
+
+  const cloudsGroup = new THREE.Group();
+  cloudsGroup.renderOrder = -1;
+  const sharedLobeGeo = new THREE.IcosahedronGeometry(1, 2);
+  const cloudFormations = [];
+  const CLOUD_COUNT = 20;
+
+  for (let i = 0; i < CLOUD_COUNT; i++) {
+    const cg = new THREE.Group();
+    const isHeroRear = i < 12;
+    const xSpread = isHeroRear
+      ? -98 + (i / 11) * 196 + Math.sin(i * 4.7) * 9.0
+      : -102 + ((i - 12) / 7) * 204 + Math.cos(i * 3.9) * 14.0;
+    const zBase = isHeroRear
+      ? -68 - (i % 4) * 12.5
+      : -18 + (i % 3) * 34 + Math.sin(i * 2.3) * 10;
+    const yBase = isHeroRear
+      ? 31 + (i % 3) * 6.8 + Math.cos(i * 1.9) * 2.8
+      : 38 + (i % 3) * 5.2;
+
+    const lobeCount = 5 + (i % 5);
+    const scaleBase = isHeroRear ? 2.6 + (i % 3) * 0.82 : 2.35 + (i % 3) * 0.65;
+    for (let j = 0; j < lobeCount; j++) {
+      const lobe = new THREE.Mesh(sharedLobeGeo, cumulusMat);
+      const t = lobeCount > 1 ? j / (lobeCount - 1) - 0.5 : 0;
+      const arch = 1.0 - t * t * 2.4;
+      const lx = t * scaleBase * 3.4 + Math.sin(i * 7.1 + j * 2.9) * scaleBase * 0.48;
+      const ly = arch * scaleBase * 0.68 + Math.cos(i * 5.3 + j * 3.4) * scaleBase * 0.22;
+      const lz = Math.sin(i * 3.3 + j * 4.1) * scaleBase * 0.56;
+      const rx = scaleBase * (1.15 + Math.abs(Math.sin(i * 2.1 + j * 1.7)) * 0.55);
+      const ry = scaleBase * (0.58 + arch * 0.42 + (j === Math.floor(lobeCount / 2) ? 0.28 : 0));
+      const rz = scaleBase * (0.95 + Math.abs(Math.cos(i * 1.9 + j * 2.3)) * 0.35);
+      lobe.position.set(lx, ly, lz);
+      lobe.scale.set(rx, ry, rz);
+      cg.add(lobe);
+    }
+
+    cg.position.set(xSpread, yBase, zBase);
+    cg.userData = {
+      baseY: yBase,
+      speed: 1.05 + (i % 5) * 0.34,
+      bobAmp: 0.42 + (i % 4) * 0.14,
+      bobFreq: 0.22 + (i % 3) * 0.08,
+      phase: i * 1.37,
+      wrapHalf: 118
+    };
+    cloudsGroup.add(cg);
+    cloudFormations.push(cg);
+  }
+  group.add(cloudsGroup);
+
+  const CLOUD_PALETTES = {
+    blueMilkyWay: { top: 0xdceaff, mid: 0x4f6ea8, shadow: 0x1a2854, rim: 0xffe8b6, opacity: 0.52, cirrus: 0.32 },
+    auroraSnow:   { top: 0xcff8ee, mid: 0x3b8a8e, shadow: 0x123648, rim: 0x86ffd4, opacity: 0.54, cirrus: 0.38 },
+    purpleGalaxy: { top: 0xf2d4ff, mid: 0x764aa8, shadow: 0x261646, rim: 0xffb6ee, opacity: 0.56, cirrus: 0.38 },
+    cologneDusk:  { top: 0xffdad6, mid: 0xdf7b9b, shadow: 0x3b4274, rim: 0xffa6b6, opacity: 0.68, cirrus: 0.46 },
+    violetDawn:   { top: 0xffd2a0, mid: 0xb85a8e, shadow: 0x3c225c, rim: 0xff9452, opacity: 0.72, cirrus: 0.48 },
+    fierySunset:  { top: 0xffe498, mid: 0xea6a3c, shadow: 0x243b6e, rim: 0xffaa3e, opacity: 0.74, cirrus: 0.50 }
+  };
+
+  function syncCloudPaletteForMood(moodKey) {
+    const pal = CLOUD_PALETTES[moodKey] || CLOUD_PALETTES.blueMilkyWay;
+    cloudUniforms.uTopColor.value.setHex(pal.top);
+    cloudUniforms.uMidColor.value.setHex(pal.mid);
+    cloudUniforms.uShadowColor.value.setHex(pal.shadow);
+    cloudUniforms.uRimColor.value.setHex(pal.rim);
+    cloudUniforms.uOpacity.value = pal.opacity;
+    cloudUniforms.uCirrusOpacity.value = pal.cirrus;
+    cloudUniforms.uSunDir.value.copy(moon.position).normalize();
+  }
+
+  function updateDynamicClouds(dt, elapsed) {
+    cloudUniforms.uTime.value = elapsed;
+    for (let i = 0; i < cloudFormations.length; i++) {
+      const cg = cloudFormations[i];
+      const d = cg.userData;
+      cg.position.x += d.speed * dt;
+      if (cg.position.x > d.wrapHalf) cg.position.x -= d.wrapHalf * 2;
+      cg.position.y = d.baseY + Math.sin(elapsed * d.bobFreq + d.phase) * d.bobAmp;
+    }
+  }
+
   // Full luminous moon in the winter sky (positioned majestically above the Christmas Tree & Meili peaks!)
   const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
   const moon = new THREE.Mesh(new THREE.SphereGeometry(7.2, 28, 24), moonMat);
@@ -339,6 +579,7 @@ export function createTownDecor(haloTexture, snowTexture) {
       if (moonHalo) { moonHalo.position.copy(moon.position); moonHalo.material.color.setHex(0xffe9a6); moonHalo.scale.set(38, 38, 1); }
     }
     alpineBackdrop.setMoonAnchor(moon.position);
+    syncCloudPaletteForMood(moodKey);
   }
   // Initialize default Image-6 Milky Way & Moon sky!
   setSkyMood('blueMilkyWay');
@@ -354,6 +595,13 @@ export function createTownDecor(haloTexture, snowTexture) {
     }
     skyDomeMat.map = tex;
     skyDomeMat.needsUpdate = true;
+    const acc = new THREE.Color(accentHex);
+    cloudUniforms.uRimColor.value.copy(acc);
+    cloudUniforms.uTopColor.value.copy(acc).lerp(new THREE.Color(0xffffff), 0.52);
+    cloudUniforms.uMidColor.value.copy(acc).lerp(new THREE.Color(0x4c5888), 0.56);
+    cloudUniforms.uShadowColor.value.copy(acc).lerp(new THREE.Color(0x1b2244), 0.72);
+    cloudUniforms.uOpacity.value = 0.62;
+    cloudUniforms.uCirrusOpacity.value = 0.42;
   }
 
   // Dynamic 24-Hour Day-to-Night Simulation Canvas + Keyframe Interpolator (`🌅 模拟一天`)
@@ -485,6 +733,20 @@ export function createTownDecor(haloTexture, snowTexture) {
       alpineBackdrop.setMoonAnchor(moon.position);
     }
 
+    // Sync volumetric 3D clouds dynamically to the 24h solar/lunar lighting arc
+    if (isDaySun) {
+      cloudUniforms.uSunDir.value.copy(sunOrb.position).normalize();
+    } else if (moonVisible) {
+      cloudUniforms.uSunDir.value.copy(moon.position).normalize();
+    }
+    const dayWarmth = isDaySun ? Math.sin(THREE.MathUtils.clamp((h - 5.5) / 13.1, 0, 1) * Math.PI) : 0;
+    cloudUniforms.uTopColor.value.copy(_cDir).lerp(new THREE.Color(0xffffff), 0.36 + dayWarmth * 0.25);
+    cloudUniforms.uMidColor.value.copy(_cHor).lerp(_cMid, 0.46);
+    cloudUniforms.uShadowColor.value.copy(_cFog).lerp(_cZen, 0.42);
+    cloudUniforms.uRimColor.value.copy(_cDir).lerp(_cHor, 0.24);
+    cloudUniforms.uOpacity.value = 0.50 + (isDaySun ? 0.24 : 0.04) + (1.0 - dayWarmth) * 0.06;
+    cloudUniforms.uCirrusOpacity.value = isDaySun ? 0.44 : 0.32;
+
     const hh = String(Math.floor(h)).padStart(2, '0');
     const mm = String(Math.floor((h % 1) * 60)).padStart(2, '0');
     return {
@@ -504,17 +766,52 @@ export function createTownDecor(haloTexture, snowTexture) {
 
   // Sculpted, thick undulating crystalline snow landscape (real snowdrifts & rolling hills OUTSIDE the town plaza!)
   const sparklingSnowTex = createSparklingSnowTexture();
+  function createSnowMicroBumpTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, 256, 256);
+    // Soft wind-rippled snowdrifts
+    for (let y = 0; y < 256; y += 2) {
+      const w = Math.sin((y / 256) * Math.PI * 10) * 18 + Math.cos((y / 256) * Math.PI * 4) * 12;
+      const v = Math.max(0, Math.min(255, Math.round(128 + w)));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, y, 256, 2);
+    }
+    // Fine deterministic crystalline snow grain
+    let s = 4219;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let i = 0; i < 4200; i++) {
+      const gx = Math.floor(rnd() * 256);
+      const gy = Math.floor(rnd() * 256);
+      const v = rnd() > 0.45 ? 168 + Math.floor(rnd() * 72) : 82 + Math.floor(rnd() * 40);
+      ctx.fillStyle = `rgba(${v},${v},${v},0.42)`;
+      ctx.fillRect(gx, gy, rnd() > 0.85 ? 2 : 1, rnd() > 0.85 ? 2 : 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 16);
+    return tex;
+  }
+  const snowBumpTex = createSnowMicroBumpTexture();
   const outerSnowMat = new THREE.MeshStandardMaterial({
     map: sparklingSnowTex,
+    bumpMap: snowBumpTex,
+    bumpScale: 0.085,
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.52,
+    roughness: 0.54,
     metalness: 0.06
   });
   const snowMat = new THREE.MeshStandardMaterial({
     map: sparklingSnowTex,
+    bumpMap: snowBumpTex,
+    bumpScale: 0.06,
     color: 0xeef5ff,
-    roughness: 0.46,
+    roughness: 0.48,
     metalness: 0.08
   });
 
@@ -594,7 +891,13 @@ export function createTownDecor(haloTexture, snowTexture) {
   plazaGeo.rotateX(Math.PI / 2);
   const plazaPath = new THREE.Mesh(
     plazaGeo,
-    new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.86, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({
+      map: cobbleTex,
+      bumpMap: cobbleTex,
+      bumpScale: 0.045,
+      roughness: 0.86,
+      metalness: 0.04
+    })
   );
   plazaPath.position.set(0, 0.065, 0);
   plazaPath.receiveShadow = true;
@@ -1614,6 +1917,7 @@ export function createTownDecor(haloTexture, snowTexture) {
     baroqueManor.update(dt, elapsed);
     townAirship.update(dt, elapsed);
     christmasCoaster.update(dt, elapsed);
+    updateDynamicClouds(dt, elapsed);
 
     // Animate 4-instrument Nutcracker Marching Band Parade!
     // All 4 turn LEFT (-PI/2) in place without overlapping, march clockwise around town
