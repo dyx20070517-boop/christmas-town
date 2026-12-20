@@ -6,7 +6,7 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612210100';
+import { createTownDecor } from './models/townDecor.js?v=202612210130';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202100';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
@@ -3727,9 +3727,9 @@ function animate(nowTs) {
     }
   } else if (coasterFpvActive) {
     if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook, coasterLookYaw, coasterLookPitch, _coasterFpUp)) {
-      camera.position.lerp(_coasterFpPos, Math.min(1, dt * 16));
-      camera.up.lerp(_coasterFpUp, Math.min(1, dt * 12)).normalize();
-      controls.target.lerp(_coasterFpLook, Math.min(1, dt * 16));
+      camera.position.copy(_coasterFpPos);
+      camera.up.lerp(_coasterFpUp, Math.min(1, dt * 16)).normalize();
+      controls.target.copy(_coasterFpLook);
       camera.lookAt(controls.target);
     }
   } else if (airshipFpvActive) {

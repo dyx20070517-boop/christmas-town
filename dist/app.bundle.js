@@ -9248,9 +9248,9 @@ function createChristmasRollerCoaster(haloTexture) {
   function getFirstPersonCameraPose(outPos, outLook, lookYaw = 0, lookPitch = 0, outUp = null) {
     if (!curve) return false;
     sampleFrame(progressU, fpvPos, fpvTan, fpvRight, fpvUp);
-    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.85).addScaledVector(fpvTan, -0.15);
+    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.88).addScaledVector(fpvTan, -1.05);
     if (outUp) outUp.copy(fpvUp);
-    lookDir.copy(fpvTan).addScaledVector(fpvUp, -0.06).normalize();
+    lookDir.copy(fpvTan).addScaledVector(fpvUp, -0.10).normalize();
     lookDir.applyAxisAngle(fpvUp, lookYaw);
     const pitchAxis = new THREE.Vector3().crossVectors(lookDir, fpvUp).normalize();
     lookDir.applyAxisAngle(pitchAxis, THREE.MathUtils.clamp(lookPitch, -0.92, 0.55));
@@ -10916,6 +10916,9 @@ function createTownDecor(haloTexture, snowTexture) {
     gothicCathedral,
     baroqueManor.group,
     townAirship.group,
+    christmasCoaster.group,
+    cloudsGroup,
+    cirrusDome,
     ...musicians.map((m) => m.mesh)
   ]);
   const SETTLED_SNOW_COUNT = 850;
@@ -47149,9 +47152,9 @@ function animate(nowTs) {
     }
   } else if (coasterFpvActive) {
     if (townDecor.christmasCoaster?.getFirstPersonCameraPose(_coasterFpPos, _coasterFpLook, coasterLookYaw, coasterLookPitch, _coasterFpUp)) {
-      camera.position.lerp(_coasterFpPos, Math.min(1, dt * 16));
-      camera.up.lerp(_coasterFpUp, Math.min(1, dt * 12)).normalize();
-      controls.target.lerp(_coasterFpLook, Math.min(1, dt * 16));
+      camera.position.copy(_coasterFpPos);
+      camera.up.lerp(_coasterFpUp, Math.min(1, dt * 16)).normalize();
+      controls.target.copy(_coasterFpLook);
       camera.lookAt(controls.target);
     }
   } else if (airshipFpvActive) {

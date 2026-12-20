@@ -1340,9 +1340,10 @@ export function createChristmasRollerCoaster(haloTexture) {
   function getFirstPersonCameraPose(outPos, outLook, lookYaw = 0, lookPitch = 0, outUp = null) {
     if (!curve) return false;
     sampleFrame(progressU, fpvPos, fpvTan, fpvRight, fpvUp);
-    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.85).addScaledVector(fpvTan, -0.15);
+    // Seated comfortably inside lead car behind the sculpted nose cowl, wreath & U-restraint bar!
+    outPos.copy(fpvPos).addScaledVector(fpvUp, 1.88).addScaledVector(fpvTan, -1.05);
     if (outUp) outUp.copy(fpvUp);
-    lookDir.copy(fpvTan).addScaledVector(fpvUp, -0.06).normalize();
+    lookDir.copy(fpvTan).addScaledVector(fpvUp, -0.10).normalize();
     lookDir.applyAxisAngle(fpvUp, lookYaw);
     const pitchAxis = new THREE.Vector3().crossVectors(lookDir, fpvUp).normalize();
     lookDir.applyAxisAngle(pitchAxis, THREE.MathUtils.clamp(lookPitch, -0.92, 0.55));
