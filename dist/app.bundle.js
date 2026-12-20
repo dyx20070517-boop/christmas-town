@@ -38553,7 +38553,7 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   const btnDecorate = document.getElementById('btn-mn-decorate');
   const btnClose = document.getElementById('btn-mn-close');
   const extraBar = document.getElementById('mn-extra-bar');
-  const floatBtns = Array.from(document.querySelectorAll('.mn-float-btn'));
+  const floatBtns = Array.from(document.querySelectorAll('.mn-float-btn[data-floatie]'));
   const btnParasol = document.getElementById('btn-mn-parasol');
   const btnRideFloatie = document.getElementById('btn-mn-ride-floatie');
   const btnExitFloatie = document.getElementById('btn-mn-exit-floatie');
@@ -38848,12 +38848,17 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
   tagInteractive(harp.group, { type: 'concertHarp', message: '🎼 拨动皇家黄金竖琴，流淌出如梦似幻的竖琴琶音！' });
   mnScene.add(harp.group);
   const bsPortal = new THREE.Group(); bsPortal.position.set(-8.6, 0, -8.5);
-  const pArch = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 10, 24, Math.PI), goldMat); pArch.position.y = 1.95;
-  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.0, 0.34), whiteMarbleMat); pL.position.set(-1.18, 1.0, 0);
+  const pArch = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 10, 24, Math.PI), goldMat); pArch.position.y = 2.02;
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.02, 0.34), whiteMarbleMat); pL.position.set(-1.18, 1.01, 0);
   const pR = pL.clone(); pR.position.x = 1.18;
-  const pVoid = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 3.05), new THREE.MeshBasicMaterial({ color: 0x261a14 })); pVoid.position.set(0, 1.52, -0.10);
-  const pLamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd888 })); pLamp.position.set(0, 3.32, 0.25);
-  bsPortal.add(pArch, pL, pR, pVoid, pLamp);
+  const pVoid = new THREE.Mesh(new THREE.PlaneGeometry(2.16, 2.02), new THREE.MeshBasicMaterial({ color: 0x3b2c22 })); pVoid.position.set(0, 1.01, -0.10);
+  const pArchFill = new THREE.Mesh(new THREE.CircleGeometry(1.10, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3b2c22 })); pArchFill.position.set(0, 2.02, -0.10);
+  for (let s = 0; s < 5; s++) {
+    const miniSt = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0x9c8874, roughness: 0.85 }));
+    miniSt.position.set(0, 0.14 + s * 0.24, -0.02); bsPortal.add(miniSt);
+  }
+  const pLamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd888 })); pLamp.position.set(0, 3.38, 0.25);
+  bsPortal.add(pArch, pL, pR, pVoid, pArchFill, pLamp);
   tagInteractive(bsPortal, { type: 'basementPortal', message: '🪜 沿着石阶步入地下室牛排坊、皇家酒窖与奶酪窖！' });
   mnScene.add(bsPortal);
   const banquetGroup = new THREE.Group(); banquetGroup.position.set(-7.0, 0, 1.2);
@@ -39167,9 +39172,9 @@ function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onOpenDeco
       timeMode = 'night';
     }
     const sunArc = (p - 0.38) * Math.PI * 1.4;
-    const shiftX = Math.sin(sunArc) * 2.15;
-    const stretch = 1.0 + Math.abs(Math.sin(sunArc)) * 0.42;
-    stainedPoolFloor.position.set(shiftX, 0.026, -0.35 + Math.cos(sunArc) * 0.65);
+    const shiftX = Math.sin(sunArc) * 1.65;
+    const stretch = 1.0 + Math.abs(Math.sin(sunArc)) * 0.36;
+    stainedPoolFloor.position.set(shiftX, 0.026, -1.25 + Math.cos(sunArc) * 0.45);
     stainedPoolFloor.scale.set(1.0, stretch, 1.0);
     stainedPoolStairs.position.set(shiftX * 0.35, 2.392, -7.15);
     roseBeamGroup.rotation.z = Math.sin(sunArc) * 0.22;
@@ -39808,7 +39813,13 @@ function createCruiseShipWorld({ clientToNdc, onPlayChime, onShowToast } = {}) {
   shopGroup.add(sWall, sAwning, sSign);
   tagInteractive(shopGroup, { type: 'cruiseShop', message: '👙 欢迎光临「SOLAIRE SWIM」甲板泳装店！珊瑚红连体、碧海比基尼与草编遮阳帽任你挑选～' });
   ship.add(shopGroup);
-  const obsWall = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 3.8), glassMat); obsWall.position.set(0, 0.9, -5.6); ship.add(obsWall);
+  const obsGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.06, roughness: 0.02, clearcoat: 1.0, side: THREE.DoubleSide, depthWrite: false });
+  const obsWall = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 3.8), obsGlassMat); obsWall.position.set(0, 0.9, -5.6); ship.add(obsWall);
+  const uwBackdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 6.2),
+    new THREE.MeshBasicMaterial({ color: 0x0c5c88, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+  );
+  uwBackdrop.position.set(0, -2.25, -14.8); crScene.add(uwBackdrop);
   const obsArchT = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.36, 0.42), goldMat); obsArchT.position.set(0, 2.86, -5.6);
   const obsArchB = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.36, 0.42), goldMat); obsArchB.position.set(0, -0.84, -5.6);
   ship.add(obsArchT, obsArchB);
@@ -39828,9 +39839,13 @@ function createCruiseShipWorld({ clientToNdc, onPlayChime, onShowToast } = {}) {
     }
   });
   const seal = new THREE.Group(); seal.position.set(-0.6, -0.35, -7.8);
-  const sealMat = new THREE.MeshStandardMaterial({ color: 0xc2cad2, roughness: 0.58 });
-  const sealBelly = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.65 });
+  const sealMat = new THREE.MeshStandardMaterial({ color: 0x9aa8b8, roughness: 0.48 });
+  const sealSpotMat = new THREE.MeshStandardMaterial({ color: 0x5c6878, roughness: 0.56 });
+  const sealBelly = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.58 });
   const sBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.92, 10, 16), sealMat); sBody.rotation.z = Math.PI / 2;
+  [[-0.35, 0.25, 0.40], [-0.08, 0.14, 0.44], [-0.52, -0.05, 0.42], [0.08, 0.34, 0.34]].forEach(([sx, sy, sz]) => {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), sealSpotMat); sp.scale.set(1.2, 0.85, 0.35); sp.position.set(sx, sy, sz); seal.add(sp);
+  });
   const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.40, 16, 14), sealMat); sHead.position.set(0.72, 0.16, 0.1);
   const sMuz = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), sealBelly); sMuz.scale.set(1.2, 0.75, 0.9); sMuz.position.set(1.02, 0.08, 0.2);
   const eyeM = new THREE.MeshStandardMaterial({ color: 0x161414, roughness: 0.1 });
@@ -39919,6 +39934,7 @@ function createCruiseShipWorld({ clientToNdc, onPlayChime, onShowToast } = {}) {
   function setPreset(mode) {
     rideMode = null; activeView = VIEW_POSES[mode] ? mode : 'overview';
     const p = VIEW_POSES[activeView]; tgtPos.copy(p.pos); tgtYaw = p.yaw; tgtPitch = p.pitch;
+    crScene.fog.density = activeView === 'underwater_lounge' ? 0.0014 : 0.0040;
     viewBtns.forEach((b) => b.classList.toggle('active', b.dataset.crView === activeView));
   }
   function open() {

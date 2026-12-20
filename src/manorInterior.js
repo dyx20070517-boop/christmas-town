@@ -210,7 +210,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const btnClose = document.getElementById('btn-mn-close');
 
   const extraBar = document.getElementById('mn-extra-bar');
-  const floatBtns = Array.from(document.querySelectorAll('.mn-float-btn'));
+  const floatBtns = Array.from(document.querySelectorAll('.mn-float-btn[data-floatie]'));
   const btnParasol = document.getElementById('btn-mn-parasol');
   const btnRideFloatie = document.getElementById('btn-mn-ride-floatie');
   const btnExitFloatie = document.getElementById('btn-mn-exit-floatie');
@@ -563,12 +563,17 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
 
   // Rear-left Stone Arched Entrance Portal leading straight down stairs into the Basement!
   const bsPortal = new THREE.Group(); bsPortal.position.set(-8.6, 0, -8.5);
-  const pArch = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 10, 24, Math.PI), goldMat); pArch.position.y = 1.95;
-  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.0, 0.34), whiteMarbleMat); pL.position.set(-1.18, 1.0, 0);
+  const pArch = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 10, 24, Math.PI), goldMat); pArch.position.y = 2.02;
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.02, 0.34), whiteMarbleMat); pL.position.set(-1.18, 1.01, 0);
   const pR = pL.clone(); pR.position.x = 1.18;
-  const pVoid = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 3.05), new THREE.MeshBasicMaterial({ color: 0x261a14 })); pVoid.position.set(0, 1.52, -0.10);
-  const pLamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd888 })); pLamp.position.set(0, 3.32, 0.25);
-  bsPortal.add(pArch, pL, pR, pVoid, pLamp);
+  const pVoid = new THREE.Mesh(new THREE.PlaneGeometry(2.16, 2.02), new THREE.MeshBasicMaterial({ color: 0x3b2c22 })); pVoid.position.set(0, 1.01, -0.10);
+  const pArchFill = new THREE.Mesh(new THREE.CircleGeometry(1.10, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3b2c22 })); pArchFill.position.set(0, 2.02, -0.10);
+  for (let s = 0; s < 5; s++) {
+    const miniSt = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.12, 0.24), new THREE.MeshStandardMaterial({ color: 0x9c8874, roughness: 0.85 }));
+    miniSt.position.set(0, 0.14 + s * 0.24, -0.02); bsPortal.add(miniSt);
+  }
+  const pLamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd888 })); pLamp.position.set(0, 3.38, 0.25);
+  bsPortal.add(pArch, pL, pR, pVoid, pArchFill, pLamp);
   tagInteractive(bsPortal, { type: 'basementPortal', message: '🪜 沿着石阶步入地下室牛排坊、皇家酒窖与奶酪窖！' });
   mnScene.add(bsPortal);
 
@@ -915,9 +920,9 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     }
     // Dynamic drifting sun-arc stained-glass projection across marble floor & stairs!
     const sunArc = (p - 0.38) * Math.PI * 1.4;
-    const shiftX = Math.sin(sunArc) * 2.15;
-    const stretch = 1.0 + Math.abs(Math.sin(sunArc)) * 0.42;
-    stainedPoolFloor.position.set(shiftX, 0.026, -0.35 + Math.cos(sunArc) * 0.65);
+    const shiftX = Math.sin(sunArc) * 1.65;
+    const stretch = 1.0 + Math.abs(Math.sin(sunArc)) * 0.36;
+    stainedPoolFloor.position.set(shiftX, 0.026, -1.25 + Math.cos(sunArc) * 0.45);
     stainedPoolFloor.scale.set(1.0, stretch, 1.0);
     stainedPoolStairs.position.set(shiftX * 0.35, 2.392, -7.15);
     roseBeamGroup.rotation.z = Math.sin(sunArc) * 0.22;

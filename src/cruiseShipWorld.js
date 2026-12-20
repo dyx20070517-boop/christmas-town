@@ -200,7 +200,14 @@ export function createCruiseShipWorld({ clientToNdc, onPlayChime, onShowToast } 
   // =========================================================================
   // 3. LOWER PANORAMIC SUNRISE & UNDERWATER OBSERVATION LOUNGE (`y = -0.8`)
   // =========================================================================
-  const obsWall = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 3.8), glassMat); obsWall.position.set(0, 0.9, -5.6); ship.add(obsWall);
+  const obsGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.06, roughness: 0.02, clearcoat: 1.0, side: THREE.DoubleSide, depthWrite: false });
+  const obsWall = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 3.8), obsGlassMat); obsWall.position.set(0, 0.9, -5.6); ship.add(obsWall);
+  // Crystal-clear Deep-Ocean Aquarium Backdrop BELOW waterline so seal, clownfish & anemones POP vividly!
+  const uwBackdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 6.2),
+    new THREE.MeshBasicMaterial({ color: 0x0c5c88, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+  );
+  uwBackdrop.position.set(0, -2.25, -14.8); crScene.add(uwBackdrop);
   const obsArchT = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.36, 0.42), goldMat); obsArchT.position.set(0, 2.86, -5.6);
   const obsArchB = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.36, 0.42), goldMat); obsArchB.position.set(0, -0.84, -5.6);
   ship.add(obsArchT, obsArchB);
@@ -225,9 +232,13 @@ export function createCruiseShipWorld({ clientToNdc, onPlayChime, onShowToast } 
 
   // 1) SPOTTED BABY SEAL (`小海豹`) waving its front flipper right in front of the viewing window!
   const seal = new THREE.Group(); seal.position.set(-0.6, -0.35, -7.8);
-  const sealMat = new THREE.MeshStandardMaterial({ color: 0xc2cad2, roughness: 0.58 });
-  const sealBelly = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.65 });
+  const sealMat = new THREE.MeshStandardMaterial({ color: 0x9aa8b8, roughness: 0.48 });
+  const sealSpotMat = new THREE.MeshStandardMaterial({ color: 0x5c6878, roughness: 0.56 });
+  const sealBelly = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.58 });
   const sBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.92, 10, 16), sealMat); sBody.rotation.z = Math.PI / 2;
+  [[-0.35, 0.25, 0.40], [-0.08, 0.14, 0.44], [-0.52, -0.05, 0.42], [0.08, 0.34, 0.34]].forEach(([sx, sy, sz]) => {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), sealSpotMat); sp.scale.set(1.2, 0.85, 0.35); sp.position.set(sx, sy, sz); seal.add(sp);
+  });
   const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.40, 16, 14), sealMat); sHead.position.set(0.72, 0.16, 0.1);
   const sMuz = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), sealBelly); sMuz.scale.set(1.2, 0.75, 0.9); sMuz.position.set(1.02, 0.08, 0.2);
   const eyeM = new THREE.MeshStandardMaterial({ color: 0x161414, roughness: 0.1 });
@@ -329,6 +340,7 @@ export function createCruiseShipWorld({ clientToNdc, onPlayChime, onShowToast } 
   function setPreset(mode) {
     rideMode = null; activeView = VIEW_POSES[mode] ? mode : 'overview';
     const p = VIEW_POSES[activeView]; tgtPos.copy(p.pos); tgtYaw = p.yaw; tgtPitch = p.pitch;
+    crScene.fog.density = activeView === 'underwater_lounge' ? 0.0014 : 0.0040;
     viewBtns.forEach((b) => b.classList.toggle('active', b.dataset.crView === activeView));
   }
 
