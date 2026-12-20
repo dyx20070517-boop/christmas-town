@@ -19,7 +19,7 @@ import {
   buildRealStrawberryMesh,
   buildRealRoseMesh,
   buildRealMacaronMesh
-} from './artisanFoodCraft.js?v=202612211230';
+} from './artisanFoodCraft.js?v=202612211300';
 
 // =========================================================================
 // PROCEDURAL PALACE TEXTURES
@@ -479,13 +479,13 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const frontUpperL = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.0, 0.30), boiserieUpperMat); frontUpperL.position.set(-7.8, 7.15, 9.05);
   const frontUpperR = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.0, 0.30), boiserieUpperMat); frontUpperR.position.set(7.8, 7.15, 9.05);
   const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.95, 0.34), goldMat); frontHeader.position.set(0, 9.12, 9.05);
-  // Open angled gilded French glass doors flanking the terrace portal
+  // Open angled gilded French glass doors flanking the terrace portal (clear of plunge pool!)
   [-4.4, 4.4].forEach((dx, i) => {
-    const door = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.9, 0.08), crystalMat);
-    door.position.set(dx + (i === 0 ? 0.65 : -0.65), 6.62, 9.75);
-    door.rotation.y = i === 0 ? -0.95 : 0.95;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.14, 0.12), goldMat);
-    frame.position.set(door.position.x, 8.55, door.position.z); frame.rotation.y = door.rotation.y;
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.8, 0.08), crystalMat);
+    door.position.set(dx + (i === 0 ? 0.52 : -0.52), 6.62, 8.95);
+    door.rotation.y = i === 0 ? -1.32 : 1.32;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.14, 0.12), goldMat);
+    frame.position.set(door.position.x, 8.50, door.position.z); frame.rotation.y = door.rotation.y;
     mnScene.add(door, frame);
   });
 
@@ -579,12 +579,12 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const landingCarpet = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.03, 1.65), crimsonCarpetMat);
   landingCarpet.position.set(0, 2.365, -7.4);
   const roseWin = new THREE.Mesh(
-    new THREE.CircleGeometry(2.15, 36),
+    new THREE.CircleGeometry(2.05, 36),
     new THREE.MeshBasicMaterial({ map: createStainedRoseWindowTexture() })
   );
-  roseWin.position.set(0, 5.45, -8.84);
-  const roseRim = new THREE.Mesh(new THREE.TorusGeometry(2.18, 0.11, 10, 40), goldMat);
-  roseRim.position.set(0, 5.45, -8.82);
+  roseWin.position.set(0, 6.25, -8.84);
+  const roseRim = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.11, 10, 40), goldMat);
+  roseRim.position.set(0, 6.25, -8.82);
   stairGroup.add(landing, landingCarpet, roseWin, roseRim);
   stairGroup.add(buildColumn(-2.6, -8.4, 9.5), buildColumn(2.6, -8.4, 9.5));
 
@@ -702,11 +702,11 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const banquetGroup = new THREE.Group();
   banquetGroup.position.set(-7.0, 0, 1.2);
   const bCloth = new THREE.Mesh(createRoundedBoxGeo(1.78, 0.78, 3.12, 0.04, 2), ivoryMat);
-  bCloth.position.y = 0.39;
+  bCloth.position.y = 0.35; // Note: createRoundedBoxGeo adds 2*r=0.08 to height -> top = 0.78!
   // Raised lilac-rose & gold damask runner (`y = 0.798` — visibly proud of `bCloth`!)
-  const runnerTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.014, 3.18), princessRunnerMat);
-  runnerTop.position.y = 0.798;
-  [-1.60, 1.60].forEach((rz) => {
+  const runnerTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.016, 3.22), princessRunnerMat);
+  runnerTop.position.y = 0.796;
+  [-1.62, 1.62].forEach((rz) => {
     const drop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.58, 0.016), princessRunnerMat);
     drop.position.set(0, 0.51, rz);
     const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.038, 0.10, 10), goldMat);
@@ -892,12 +892,12 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   // =========================================================================
   // 5. 2F WRAP-AROUND GALLERY (`y = 4.65`): MASTER SUITE, GUEST SUITE & STARLIT POOL TERRACE
   // =========================================================================
+  // 2F Side Galleries + Front Terrace Bridge (NO horizontal bridge blocking the stained-glass rose window!)
   const f2Mat = marbleFloorMat;
   const f2Left = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.26, 17.8), f2Mat); f2Left.position.set(-7.85, 4.52, 0.0);
   const f2Right = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.26, 17.8), f2Mat); f2Right.position.set(7.85, 4.52, 0.0);
   const f2FrontBridge = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.26, 3.8), f2Mat); f2FrontBridge.position.set(0, 4.52, 7.05);
-  const f2BackBridge = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.26, 2.9), f2Mat); f2BackBridge.position.set(0, 4.52, -7.45);
-  mnScene.add(f2Left, f2Right, f2FrontBridge, f2BackBridge);
+  mnScene.add(f2Left, f2Right, f2FrontBridge);
 
   // Carved Balustrades overlooking the grand 1F Ballroom Atrium
   mnScene.add(
@@ -953,6 +953,10 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const gbDuvet = new THREE.Mesh(createRoundedBoxGeo(1.90, 0.18, 1.54, 0.06, 2), lilacVelvetMat); gbDuvet.position.set(0, 0.70, 0.30);
   const gbHead = new THREE.Mesh(createRoundedBoxGeo(2.02, 1.25, 0.14, 0.06, 2), lilacVelvetMat); gbHead.position.set(0, 1.05, -1.14);
   const gbArch = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.045, 10, 28, Math.PI), goldMat); gbArch.position.set(0, 1.95, -1.10);
+  [-0.95, 0.95].forEach((px) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.85, 10), goldMat);
+    post.position.set(px, 1.54, -1.10); guestBed.add(post);
+  });
   const gbCrown = buildMiniRoyalTiara(1.5, 0xa864e8); gbCrown.position.set(0, 2.88, -1.10);
   [-0.44, 0.44].forEach((px) => {
     const p = new THREE.Mesh(createRoundedBoxGeo(0.58, 0.18, 0.40, 0.05, 2), ivoryMat); p.position.set(px, 0.80, -0.78); guestBed.add(p);
@@ -997,8 +1001,8 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const terraceSofa = new THREE.Mesh(createRoundedBoxGeo(1.75, 0.56, 0.82, 0.08, 2), blushVelvetMat); terraceSofa.position.set(-4.2, 4.98, 13.45);
   mnScene.add(bistroTbl, bistroPed, bistroRose, terraceSofa);
 
-  // Right Terrace Heated Crystal Plunge Pool (`x = +2.4, z = 11.6`, `4.8m x 3.2m`)
-  const poolGroup = new THREE.Group(); poolGroup.position.set(2.4, 4.65, 11.6);
+  // Right Terrace Heated Crystal Plunge Pool (`x = +2.4, z = 12.0`, clear of open French doors!)
+  const poolGroup = new THREE.Group(); poolGroup.position.set(2.4, 4.65, 12.0);
   const poolBasin = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.12, 2.9), new THREE.MeshStandardMaterial({ map: createPoolMosaicTexture(), roughness: 0.25 }));
   poolBasin.position.y = 0.04;
   // Sculpted marble coping walls around pool
@@ -1058,12 +1062,12 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   ]);
 
   const VIEW_POSES = {
-    overview: makePose([0.0, 4.45, 8.35], [0.0, 2.55, -2.5]),
-    ballroom: makePose([4.4, 2.15, 6.2], [0.2, 1.35, 0.8]),
+    overview: makePose([0.0, 4.55, 8.65], [0.0, 2.65, -3.2]),
+    ballroom: makePose([4.4, 2.15, 6.2], [0.2, 1.55, 0.4]),
     patisserie: makePose([-4.1, 2.18, 2.75], [-7.0, 0.98, 1.15]),
-    master: makePose([-5.0, 6.38, 4.65], [-8.2, 5.55, 0.2]),
-    guest: makePose([5.0, 6.38, 4.65], [8.2, 5.55, 0.2]),
-    terrace: makePose([-4.6, 7.25, 14.35], [1.6, 5.15, 11.4])
+    master: makePose([-4.8, 6.65, 5.25], [-8.2, 5.75, 0.2]),
+    guest: makePose([4.8, 6.65, 5.25], [8.2, 5.75, 0.2]),
+    terrace: makePose([-4.6, 7.25, 14.35], [1.6, 5.15, 11.6])
   };
 
   let patisserieOpen = false;

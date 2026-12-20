@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
 import { tagInteractive } from './models/helpers.js?v=202612170130';
-import { buildLayeredShortcakeSliceMesh } from './artisanFoodCraft.js?v=202612211230';
+import { buildLayeredShortcakeSliceMesh } from './artisanFoodCraft.js?v=202612211300';
 
 /**
  * 3D Two-Story DIY Miniature A-Frame Christmas Cabin ("圣诞三角木屋")
