@@ -1273,6 +1273,47 @@ canvas {
   bottom: 118px;
 }
 
+.coaster-fab {
+  bottom: 168px;
+}
+
+.coaster-panel {
+  right: 70px;
+  bottom: 92px;
+  width: 292px;
+}
+
+.cst-status-pill {
+  font-size: 11px;
+  color: #ffe8a6;
+  background: rgba(255, 212, 102, 0.14);
+  border: 1px solid rgba(255, 212, 102, 0.35);
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.cst-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.cst-mode-btn.active {
+  background: linear-gradient(135deg, #ffd54f, #f57c00) !important;
+  color: #1c1002 !important;
+  font-weight: 700;
+  border-color: #fff3c4 !important;
+}
+
+.cst-mtn-btn.active {
+  background: linear-gradient(135deg, #4fc3f7, #0277bd) !important;
+  color: #fff !important;
+  font-weight: 700;
+  border-color: #b3e5fc !important;
+}
+
 .builder-panel {
   max-height: 78vh;
   overflow-y: auto !important;

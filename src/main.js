@@ -6,7 +6,7 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612202200';
+import { createTownDecor } from './models/townDecor.js?v=202612202300';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202100';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
@@ -15,6 +15,7 @@ import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612080135';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
+import { createCoasterBuilder } from './coasterBuilder.js?v=202612202300';
 import { createThirdPersonController } from './thirdPersonController.js?v=202612140110';
 import { createUmbrellaSnowOverlay } from './umbrellaSnowOverlay.js?v=202612142250';
 import { createSkiJumpGame } from './skiJumpGame.js?v=202612150110';
@@ -1576,6 +1577,17 @@ const terrainSculptor = createTerrainSculptor({
   showToast
 });
 
+// Interactive Custom Roller-Coaster Track & Station Builder!
+const coasterBuilder = createCoasterBuilder({
+  scene,
+  camera,
+  renderer,
+  controls,
+  christmasCoaster: townDecor.christmasCoaster,
+  sculptMeshes: townDecor.sculptMeshes || [],
+  showToast
+});
+
 // =========================================================================
 // GLOBAL SAVE BUTTON + TOP-RIGHT MULTI-SCHEME DESIGN LIBRARY (方案库)
 // =========================================================================
@@ -1631,6 +1643,7 @@ function saveDesignPresets(list) {
 function performGlobalSave(silent = false) {
   sceneBuilder.saveAllNow();
   terrainSculptor.saveTerrainToStorage();
+  coasterBuilder.saveNow();
   try {
     localStorage.setItem('christmas_town_sky_mood_v1', String(skyMoodIdx));
   } catch {
@@ -2872,6 +2885,11 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     isDraggingCamera = photoCamera.isScenicMode();
     return;
   }
+  if (worldUnlocked && currentWorld === 'town' && coasterBuilder.isEnabled()) {
+    coasterBuilder.handlePointerDown(e);
+    isDraggingCamera = true;
+    return;
+  }
   if (worldUnlocked && currentWorld === 'town' && terrainSculptor.handlePointerDown(e)) {
     isDraggingCamera = false;
     return;
@@ -2892,6 +2910,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     inTownOutdoor &&
     !sceneBuilder.isEnabled() &&
     !terrainSculptor.isEnabled() &&
+    !coasterBuilder.isEnabled() &&
     !umbrellaSnow.isOpen() &&
     !skiJumpGame.isOpen() &&
     !underwaterWorld.isOpen() &&
@@ -2938,6 +2957,9 @@ window.addEventListener('pointermove', (e) => {
   if (lpTargetIdx >= 0 && Math.hypot(e.clientX - lpStartPos.x, e.clientY - lpStartPos.y) > 14) {
     cancelLongPress();
   }
+  if (coasterBuilder.isEnabled() && currentWorld === 'town') {
+    coasterBuilder.handlePointerMove(e);
+  }
   if (terrainSculptor.isEnabled() && currentWorld === 'town') {
     terrainSculptor.handlePointerMove(e);
   }
@@ -2945,8 +2967,11 @@ window.addEventListener('pointermove', (e) => {
     sceneBuilder.handlePointerMove(e);
   }
 });
-window.addEventListener('pointerup', () => {
+window.addEventListener('pointerup', (e) => {
   cancelLongPress();
+  if (coasterBuilder.isEnabled() && currentWorld === 'town') {
+    coasterBuilder.handlePointerUp(e);
+  }
   if (terrainSculptor.isSculpting()) {
     terrainSculptor.handlePointerUp();
   }

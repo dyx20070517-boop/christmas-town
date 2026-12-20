@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612170600" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612202300" />
   <script type="importmap">
     {
       "imports": {
@@ -424,6 +424,14 @@
 
   <!-- Compact unobtrusive Free Builder, Forward Direction & Terrain Sculpting Toggle Icons (bottom-right) -->
   <button
+    id="btn-coaster-builder-toggle"
+    class="builder-fab coaster-fab"
+    title="开启/关闭自定义过山车轨道与站台工坊（支持逐柱连接、穿山打洞/越顶、高度/倾角/旋转微调与自由放置站台）"
+    aria-label="自定义过山车轨道工坊"
+  >
+    🎢
+  </button>
+  <button
     id="btn-terrain-toggle"
     class="builder-fab terrain-fab"
     title="开启/关闭雪山与地形雕刻工具（增高 / 凹陷 / 挖洞与挖穿山体）"
@@ -447,6 +455,79 @@
   >
     🛠️
   </button>
+
+  <!-- Dedicated Draggable Custom Roller-Coaster Track & Station Builder Panel -->
+  <aside id="coaster-builder-panel" class="builder-panel coaster-panel hidden" aria-label="自定义过山车轨道与站台面板">
+    <div id="coaster-panel-header" class="builder-panel-header" title="按住此处可自由拖动窗口">
+      <div class="builder-header-left">
+        <span class="builder-drag-grip">⋮⋮</span>
+        <span class="builder-title">🎢 过山车轨道与站台工坊</span>
+      </div>
+      <div class="builder-header-actions">
+        <button id="cst-undo" class="bld-mini-btn" disabled title="撤回上一步轨道操作">↩ 撤回</button>
+        <button id="cst-reset" class="bld-mini-btn" title="恢复默认双圈穿山过山车">🔄 默认</button>
+        <button id="cst-close" class="bld-icon-close" title="关闭轨道工坊" aria-label="关闭">✕</button>
+      </div>
+    </div>
+    <div class="builder-panel-body">
+      <div id="cst-status" class="cst-status-pill">节点 0 · 全长 0m · 柱距 12.5m</div>
+
+      <div class="bld-section-label">操作模式（再点已选可自由转视角）</div>
+      <div class="cst-grid-2">
+        <button type="button" class="bld-action-btn cst-mode-btn active" data-cst-mode="place_track">➕ 放置轨道/支撑柱</button>
+        <button type="button" class="bld-action-btn cst-mode-btn" data-cst-mode="edit_node">🎯 选中微调节点</button>
+        <button type="button" class="bld-action-btn cst-mode-btn" data-cst-mode="place_station">🏠 放置/移动站台</button>
+        <button type="button" class="bld-action-btn cst-mode-btn" data-cst-mode="view">👁️ 自由转视角</button>
+      </div>
+
+      <div class="bld-section-label" style="margin-top:8px;">山体穿行设定</div>
+      <div class="bld-btn-row">
+        <button type="button" class="bld-action-btn cst-mtn-btn active" data-cst-mtn="tunnel">🕳️ 自动穿山打洞</button>
+        <button type="button" class="bld-action-btn cst-mtn-btn" data-cst-mtn="over">⛰️ 越过山顶</button>
+      </div>
+      <label class="trn-slider-row">
+        <span>隧道洞口半径（车可通过） <b id="cst-tunnel-radius-val">4.6m</b></span>
+        <input id="cst-tunnel-radius" type="range" min="3.4" max="6.5" step="0.1" value="4.6" />
+      </label>
+      <label class="trn-slider-row">
+        <span>自动支撑柱间隔（已保存） <b id="cst-support-spacing-val">12.5m</b></span>
+        <input id="cst-support-spacing" type="range" min="6.0" max="24.0" step="0.5" value="12.5" />
+      </label>
+
+      <div class="bld-section-label" style="margin-top:8px;">节点 / 站台参数：<span id="cst-node-badge" style="color:#ffd878;">未选中</span></div>
+      <label class="trn-slider-row">
+        <span>高度 (Y / 离地高度) <b id="cst-node-y-val">+6.5m</b></span>
+        <input id="cst-node-y" type="range" min="2.5" max="42.0" step="0.2" value="6.5" />
+      </label>
+      <label class="trn-slider-row">
+        <span>轨道倾斜角 / 侧倾 (Bank) <b id="cst-node-bank-val">0°</b></span>
+        <input id="cst-node-bank" type="range" min="-65" max="65" step="1" value="0" />
+      </label>
+      <label class="trn-slider-row">
+        <span>水平旋转 (Yaw / Q·E) <b id="cst-node-yaw-val">0°</b></span>
+        <input id="cst-node-yaw" type="range" min="-180" max="180" step="1" value="0" />
+      </label>
+      <label class="trn-slider-row">
+        <span>垂直俯仰 / 坡度 (Pitch) <b id="cst-node-pitch-val">0°</b></span>
+        <input id="cst-node-pitch" type="range" min="-65" max="65" step="1" value="0" />
+      </label>
+
+      <div class="bld-btn-row" style="margin-top:6px;">
+        <button id="cst-insert-after" type="button" class="bld-mini-btn">➕ 后插节点</button>
+        <button id="cst-set-station" type="button" class="bld-mini-btn">🏠 设为站台</button>
+        <button id="cst-delete-node" type="button" class="bld-mini-btn">🗑️ 删除</button>
+      </div>
+
+      <div class="cst-grid-2" style="margin-top:8px;">
+        <button id="cst-close-loop" type="button" class="bld-action-btn" style="background:linear-gradient(135deg,#e53935,#b71c1c);color:#fff;border-color:#ffab91;">🔗 闭合试车</button>
+        <button id="cst-new-blank" type="button" class="bld-action-btn">✨ 新建空白轨</button>
+      </div>
+      <button id="cst-save" type="button" class="bld-action-btn" style="width:100%;margin-top:6px;background:linear-gradient(135deg,#f3c458,#d98d28);color:#1c1406;font-weight:700;">💾 保存轨道与支撑柱规格</button>
+      <p class="builder-empty-hint" style="margin-top:6px;">
+        💡 选「放置轨道」点击地形落柱，移动鼠标自动连接预览下一根；点「放置站台」可自由选址并自动平顺并轨！拖拽空白处可随时转视角。
+      </p>
+    </div>
+  </aside>
 
   <!-- Dedicated Draggable 3D Snow Mountain & Terrain Sculpting + Digging Window -->
   <aside id="terrain-panel" class="builder-panel terrain-panel hidden" aria-label="地形与雪山雕刻面板">
@@ -1512,6 +1593,6 @@
     <div class="dec-hint-pill">编辑模式支持拖拽移动/一二层异形房型/方案另存；点击顶部「🚶 第三人称去逛」即可亲自走进自己装修的家！</div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612202200"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612202300"></script>
 </body>
 </html>

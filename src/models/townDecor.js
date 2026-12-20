@@ -20,7 +20,7 @@ import { createSeasideWorld } from './seasideWorld.js';
 import { createTownAirship } from './townAirship.js';
 import { createGothicInfinityCathedral } from './gothicCathedral.js';
 import { createBaroqueManor } from './baroqueManor.js?v=202612202200';
-import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612202200';
+import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612202300';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
@@ -341,8 +341,9 @@ export function createTownDecor(haloTexture, snowTexture) {
   const townAirship = createTownAirship(haloTexture);
   group.add(townAirship.group);
 
-  // Outer-Ring Christmas Roller Coaster encircling the entire town with Garland Arch Tunnel!
+  // Outer-Ring Christmas Roller Coaster encircling the entire town with Garland Arch Tunnel & Auto-Tunneling!
   const christmasCoaster = createChristmasRollerCoaster(haloTexture);
+  christmasCoaster.setMountainMeshes(alpineBackdrop.sculptMeshes || []);
   group.add(christmasCoaster.group);
 
   const skyMoodTexCache = {};
