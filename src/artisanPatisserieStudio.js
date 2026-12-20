@@ -14,7 +14,7 @@ import {
   buildArtisanOrnamentMesh,
   getRecipePlatingSteps,
   buildPlatingStepGroup
-} from './artisanFoodCraft.js?v=202612211500';
+} from './artisanFoodCraft.js?v=202612211530';
 
 const CREATIONS_KEY = 'christmas_town_artisan_creations_v1';
 

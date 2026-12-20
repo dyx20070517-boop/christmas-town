@@ -19,8 +19,10 @@ import {
   buildRealStrawberryMesh,
   buildRealRoseMesh,
   buildRealMacaronMesh
-} from './artisanFoodCraft.js?v=202612211500';
+} from './artisanFoodCraft.js?v=202612211530';
 import {
+  createPalacePMREMEnv,
+  createGlowDotTexture,
   createScrollworkWallpaperMaps,
   createTuftedLeatherMaps,
   createPorcelainTileMaps,
@@ -34,7 +36,7 @@ import {
   buildCuteBallroomAnimals,
   buildPoolFloatie,
   buildAnimatedParasol
-} from './manorPalaceCraft.js?v=202612211500';
+} from './manorPalaceCraft.js?v=202612211530';
 
 // =========================================================================
 // COMPLEMENTARY PALACE TEXTURES
@@ -218,7 +220,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const mnScene = new THREE.Scene();
   mnScene.background = new THREE.Color(0x8dbce8);
   mnScene.fog = new THREE.FogExp2(0xcde2f8, 0.0055);
-  const mnCamera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
+  const mnCamera = new THREE.PerspectiveCamera(54, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
 
   const hemiLight = new THREE.HemisphereLight(0xfffaf4, 0x8a7482, 1.25);
   const keySunLight = new THREE.DirectionalLight(0xfff6e8, 1.55); keySunLight.position.set(-10, 12, 8);
@@ -241,7 +243,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const leatherIvoryPack = createTuftedLeatherMaps('#e8d8cc');
   let envReady = false;
 
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6be62, map: goldBrushed.map, bumpMap: goldBrushed.bumpMap, bumpScale: 0.010, roughnessMap: goldBrushed.roughnessMap, roughness: 0.24, metalness: 0.88 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4cf72, map: goldBrushed.map, bumpMap: goldBrushed.bumpMap, bumpScale: 0.008, roughnessMap: goldBrushed.roughnessMap, roughness: 0.24, metalness: 0.68, emissive: 0x422e0c, emissiveIntensity: 0.18 });
   const brassMat = goldMat;
   const silverSalverMat = new THREE.MeshStandardMaterial({ color: 0xeaf0f6, map: hammeredSilver.map, bumpMap: hammeredSilver.bumpMap, bumpScale: 0.016, roughness: 0.22, metalness: 0.92 });
   const ivoryMat = new THREE.MeshPhysicalMaterial({ color: 0xfffaf6, roughness: 0.30, clearcoat: 0.28 });
@@ -362,7 +364,8 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     starArr[i * 3 + 2] = 21.0 + (i % 7) * 2.0;
   }
   const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(starArr, 3));
-  const starPts = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff5d4, size: 0.24, transparent: true, opacity: 0.9 }));
+  const glowDotTex = createGlowDotTexture();
+  const starPts = new THREE.Points(starGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xfff5d4, size: 0.42, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
   const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(1.55, 28), new THREE.MeshBasicMaterial({ color: 0xfff4d0, side: THREE.DoubleSide }));
   moonDisc.position.set(7.2, 13.5, 25.0);
   const dayClouds = new THREE.Group();
@@ -452,7 +455,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const fairyCount = 42;
   const fairyArr = new Float32Array(fairyCount * 3);
   const fairyGeo = new THREE.BufferGeometry(); fairyGeo.setAttribute('position', new THREE.BufferAttribute(fairyArr, 3));
-  const fairyPts = new THREE.Points(fairyGeo, new THREE.PointsMaterial({ color: 0xffe89c, size: 0.11, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const fairyPts = new THREE.Points(fairyGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xffe89c, size: 0.22, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
   mnScene.add(fairyPts);
 
   // Concert Grand Piano + Auto-Playing Web Audio Royal Waltz!
@@ -497,8 +500,8 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   banquetGroup.add(bCloth, runnerTop);
   for (let sc = 0; sc < 14; sc++) {
     const sz = -1.42 + (sc / 13) * 2.84;
-    [-0.90, 0.90].forEach((sx) => {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), goldMat); puff.scale.y = 0.55; puff.position.set(sx, 0.76, sz); banquetGroup.add(puff);
+    [-0.935, 0.935].forEach((sx) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), goldMat); puff.scale.y = 0.62; puff.position.set(sx, 0.705, sz); banquetGroup.add(puff);
     });
   }
   [[-1.32, -0.78, Math.PI / 2], [-1.32, 0.78, Math.PI / 2], [1.32, -0.78, -Math.PI / 2], [1.32, 0.78, -Math.PI / 2]].forEach(([cx, cz, ry]) => {
@@ -725,10 +728,12 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   [-0.30, 0.30].forEach((lx) => {
     const rail = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.026, 8, 16, Math.PI), goldMat); rail.rotation.y = Math.PI / 2; rail.position.set(-3.98, 0.50, lx); poolGroup.add(rail);
   });
-  // Marble Shell Fountain + Water Arc
-  const shellBack = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 0.92, 18, 1, false, 0, Math.PI), whiteMarbleMat);
-  shellBack.position.set(4.15, 0.72, 0); shellBack.rotation.y = -Math.PI / 2;
-  const jetMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(3.95, 1.02, 0), new THREE.Vector3(2.9, 1.56, 0), new THREE.Vector3(2.15, 0.34, 0)), 18, 0.036, 8, false), new THREE.MeshBasicMaterial({ color: 0xc2f8ff, transparent: true, opacity: 0.80 }));
+  // Grounded Classical Marble Wall Fountain mounted cleanly ON East Coping (`x = 4.22`)
+  const fPed = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.64, 0.96), whiteMarbleMat); fPed.position.set(4.22, 0.68, -1.2);
+  const fCap = new THREE.Mesh(createRoundedBoxGeo(0.54, 0.12, 1.06, 0.03, 2), whiteMarbleMat); fCap.position.set(4.22, 1.04, -1.2);
+  const fSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.068, 0.16, 12), goldMat); fSpout.rotation.z = Math.PI / 2; fSpout.position.set(3.96, 0.86, -1.2);
+  const jetMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(3.92, 0.86, -1.2), new THREE.Vector3(3.05, 1.38, -1.2), new THREE.Vector3(2.35, 0.34, -1.2)), 18, 0.032, 8, false), new THREE.MeshBasicMaterial({ color: 0xc2f8ff, transparent: true, opacity: 0.76 }));
+  poolGroup.add(fPed, fCap, fSpout);
 
   // Switchable Interactive Pool Floatie Holder (`double-click to ride in FPV!`)
   const floatieHolder = new THREE.Group(); floatieHolder.position.set(-0.6, 0.42, 0.3);
@@ -742,7 +747,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     floatBtns.forEach((b) => b.classList.toggle('active', b.dataset.floatie === style));
   }
   rebuildFloatie('swan');
-  poolGroup.add(poolBasin, copingN, copingW, copingE, infGlass, infOverflow, poolWater, shellBack, jetMesh, floatieHolder);
+  poolGroup.add(poolBasin, copingN, copingW, copingE, infGlass, infOverflow, poolWater, jetMesh, floatieHolder);
   mnScene.add(poolGroup);
 
   // Twin Cabana Sun Loungers + ANIMATED FOLDING PARASOL (`click to open/close!`)
@@ -795,9 +800,9 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     new THREE.Vector3(-2.6, 4.35, -7.4), new THREE.Vector3(-6.4, 6.28, -7.4), new THREE.Vector3(-6.4, 6.28, -4.2)
   ]);
 
-  // Overview moved INSIDE the atrium (`z = 5.1`) so f2FrontBridge NEVER crosses the rose window!
+  // Overview frames T-staircase, translucent rose window, AND Marie-Thérèse chandelier!
   const VIEW_POSES = {
-    overview: makePose([0.0, 3.65, 5.1], [0.0, 2.85, -3.5]),
+    overview: makePose([0.0, 3.10, 5.45], [0.0, 3.60, -4.5]),
     ballroom: makePose([4.4, 2.15, 6.2], [1.2, 1.35, 0.8]),
     patisserie: makePose([-4.1, 2.18, 2.75], [-7.0, 0.98, 1.15]),
     master: makePose([-4.8, 6.65, 5.25], [-8.2, 5.75, 0.2]),
@@ -879,7 +884,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     floatieFpActive = forceOn !== null ? forceOn : !floatieFpActive;
     if (floatieFpActive) {
       activeView = 'terrace'; curFloor = 2;
-      tgtYaw = 2.65; tgtPitch = 0.08;
+      tgtYaw = -0.82; tgtPitch = -0.02;
       onShowToast?.('🛟 已坐上泳圈开启第一视角漂浮！拖拽环顾星空泳池，双击或点「✕ 离开泳圈」返回～', 3800);
     } else {
       setPreset('terrace');
@@ -940,8 +945,8 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   function render(renderer, dt, elapsed) {
     if (!openFlag) return;
     if (!envReady) {
-      const envTex = createStudioPMREMEnvironment(renderer);
-      if (envTex) { mnScene.environment = envTex; if ('environmentIntensity' in mnScene) mnScene.environmentIntensity = 0.85; }
+      const envTex = createPalacePMREMEnv(renderer) || createStudioPMREMEnvironment(renderer);
+      if (envTex) { mnScene.environment = envTex; if ('environmentIntensity' in mnScene) mnScene.environmentIntensity = 0.95; }
       envReady = true;
     }
     const stepDt = Math.min(dt || 0.016, 0.05);
@@ -964,13 +969,13 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
       piano.keys.forEach((wk, i) => { wk.position.y = i === lastStruckKey ? 0.79 - lastStrikeT * 0.025 : 0.79; });
     }
     if (pianoPlayer.isPlaying()) {
-      piano.notePts.material.opacity = 0.85;
+      piano.notePts.material.opacity = 0.92;
       const na = piano.noteGeo.attributes.position.array;
-      for (let i = 0; i < 18; i++) {
-        const tau = (elapsed * 0.65 + i * 0.17) % 1.0;
-        na[i * 3] = Math.sin(i * 1.9 + elapsed * 1.5) * 0.6;
+      for (let i = 0; i < 14; i++) {
+        const tau = (elapsed * 0.65 + i * 0.22) % 1.0;
+        na[i * 3] = Math.sin(i * 1.9 + elapsed * 1.5) * 0.55;
         na[i * 3 + 1] = tau * 1.65;
-        na[i * 3 + 2] = Math.cos(i * 2.1 + elapsed) * 0.4;
+        na[i * 3 + 2] = Math.cos(i * 2.1 + elapsed) * 0.35;
       }
       piano.noteGeo.attributes.position.needsUpdate = true;
     } else {
