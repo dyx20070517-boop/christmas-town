@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612211530" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612211700" />
   <script type="importmap">
     {
       "imports": {
@@ -1407,6 +1407,7 @@
         <button type="button" class="mn-view-btn" data-mn-view="master">👑 二楼主卧</button>
         <button type="button" class="mn-view-btn" data-mn-view="guest">🛏️ 二楼次卧</button>
         <button type="button" class="mn-view-btn" data-mn-view="terrace">🏊 露台泳池</button>
+        <button type="button" class="mn-view-btn" data-mn-view="basement">🍷 地下室</button>
       </div>
       <div class="mn-actions">
         <button id="btn-mn-lights" type="button" class="mn-btn-pill">🌤️ 烛光舞会</button>
@@ -1425,7 +1426,17 @@
       <button id="btn-mn-ride-floatie" type="button" class="mn-btn-pill patisserie">🛟 坐上泳圈</button>
       <button id="btn-mn-exit-floatie" type="button" class="mn-btn-pill danger" hidden>✕ 离开泳圈</button>
     </div>
-    <div class="mn-hint-pill">拖拽环顾 · 长按舞池圆徽召唤小动物舞会 · 长按三角钢琴自动弹奏名曲 · 双击泳圈第一视角漂浮 · 点击阳伞开合</div>
+    <div id="mn-basement-bar" class="mn-extra-bar" hidden aria-label="地下室牛排坊、酒窖与奶酪窖">
+      <button type="button" class="mn-float-btn mn-bs-btn active" data-bs-view="basement_kitchen">🥩 牛排甜品坊</button>
+      <button type="button" class="mn-float-btn mn-bs-btn" data-bs-view="basement_wine">🍷 皇家酒窖</button>
+      <button type="button" class="mn-float-btn mn-bs-btn" data-bs-view="basement_cheese">🧀 奶酪窖</button>
+      <button id="btn-mn-sear-steak" type="button" class="mn-btn-pill patisserie">🔥 煎烤牛排</button>
+      <button id="btn-mn-base-dessert" type="button" class="mn-btn-pill">🍮 地下甜品</button>
+      <button id="btn-mn-pour-wine" type="button" class="mn-btn-pill">🍷 醒酒倒杯</button>
+      <button id="btn-mn-cut-cheese" type="button" class="mn-btn-pill">🧀 切熟成奶酪</button>
+      <button id="btn-mn-up-1f" type="button" class="mn-btn-pill stair">⬆️ 回一楼大厅</button>
+    </div>
+    <div class="mn-hint-pill">拖拽环顾 · 双击法式格子窗开合赏花圃 · 长按舞池召小动物 · 长按钢琴自动演奏 · 顶部可前往地下室牛排坊/酒窖/奶酪窖</div>
     <!-- Royal 1st-Floor Dessert Crafting Drawer (`🍰 皇家甜点台`) -->
     <aside id="mn-dessert-panel" class="mn-dessert-panel" hidden aria-label="庄园一楼皇家甜点工坊">
       <div class="mn-ds-header">
@@ -1685,6 +1696,6 @@
     </aside>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612211530"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612211700"></script>
 </body>
 </html>

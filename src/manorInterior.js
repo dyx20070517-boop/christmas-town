@@ -19,7 +19,7 @@ import {
   buildRealStrawberryMesh,
   buildRealRoseMesh,
   buildRealMacaronMesh
-} from './artisanFoodCraft.js?v=202612211530';
+} from './artisanFoodCraft.js?v=202612211700';
 import {
   createPalacePMREMEnv,
   createGlowDotTexture,
@@ -35,8 +35,11 @@ import {
   createGrandPianoPlayer,
   buildCuteBallroomAnimals,
   buildPoolFloatie,
-  buildAnimatedParasol
-} from './manorPalaceCraft.js?v=202612211530';
+  buildAnimatedParasol,
+  buildMullionedCasementWindow,
+  buildWindowExteriorVista
+} from './manorPalaceCraft.js?v=202612211700';
+import { buildManorBasement } from './manorBasement.js?v=202612211700';
 
 // =========================================================================
 // COMPLEMENTARY PALACE TEXTURES
@@ -97,21 +100,22 @@ function createTranslucentRoseWindowTexture() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
   const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 246);
-  g.addColorStop(0, 'rgba(255,248,200,0.92)');
-  g.addColorStop(0.28, 'rgba(255,180,220,0.78)');
-  g.addColorStop(0.58, 'rgba(186,138,242,0.76)');
-  g.addColorStop(0.86, 'rgba(104,178,246,0.78)');
-  g.addColorStop(1, 'rgba(64,46,112,0.90)');
+  g.addColorStop(0, 'rgba(255,232,120,0.96)');
+  g.addColorStop(0.28, 'rgba(238,68,128,0.88)');
+  g.addColorStop(0.58, 'rgba(148,72,226,0.86)');
+  g.addColorStop(0.84, 'rgba(42,128,238,0.88)');
+  g.addColorStop(1, 'rgba(38,24,78,0.96)');
   ctx.beginPath(); ctx.arc(cx, cy, 242, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
-  ctx.lineWidth = 12; ctx.strokeStyle = '#e5be64'; ctx.stroke();
+  ctx.lineWidth = 12; ctx.strokeStyle = '#d4a64a'; ctx.stroke();
+  const petalCols = ['#ff6896', '#ffd254', '#56a8ff', '#be74f8', '#44d6c4', '#ff8c66'];
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 240, cy + Math.sin(a) * 240);
-    ctx.lineWidth = 6; ctx.strokeStyle = '#e5be64'; ctx.stroke();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#3a2438'; ctx.stroke();
     ctx.beginPath();
     ctx.arc(cx + Math.cos(a + 0.26) * 155, cy + Math.sin(a + 0.26) * 155, 34, 0, Math.PI * 2);
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,216,238,0.68)' : 'rgba(188,228,255,0.66)';
-    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = petalCols[i % petalCols.length];
+    ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#e5be64'; ctx.stroke();
   }
   ctx.beginPath(); ctx.arc(cx, cy, 62, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,244,192,0.90)'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = '#e5be64'; ctx.stroke();
@@ -204,6 +208,14 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const btnParasol = document.getElementById('btn-mn-parasol');
   const btnRideFloatie = document.getElementById('btn-mn-ride-floatie');
   const btnExitFloatie = document.getElementById('btn-mn-exit-floatie');
+
+  const basementBar = document.getElementById('mn-basement-bar');
+  const bsViewBtns = Array.from(document.querySelectorAll('.mn-bs-btn'));
+  const btnSearSteak = document.getElementById('btn-mn-sear-steak');
+  const btnBaseDessert = document.getElementById('btn-mn-base-dessert');
+  const btnPourWine = document.getElementById('btn-mn-pour-wine');
+  const btnCutCheese = document.getElementById('btn-mn-cut-cheese');
+  const btnUp1F = document.getElementById('btn-mn-up-1f');
 
   const dessertPanel = document.getElementById('mn-dessert-panel');
   const btnDsClose = document.getElementById('btn-mn-ds-close');
@@ -300,8 +312,22 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
 
   const backLower = new THREE.Mesh(new THREE.BoxGeometry(22.4, 4.65, 0.30), wallLowerMat); backLower.position.set(0, 2.325, -9.05);
   const backUpper = new THREE.Mesh(new THREE.BoxGeometry(22.4, 5.0, 0.30), wallUpperMat); backUpper.position.set(0, 7.15, -9.05);
-  const leftLower = new THREE.Mesh(new THREE.BoxGeometry(0.30, 4.65, 18.4), wallLowerMat); leftLower.position.set(-11.05, 2.325, 0);
-  const leftUpper = new THREE.Mesh(new THREE.BoxGeometry(0.30, 5.0, 18.4), wallUpperMat); leftUpper.position.set(-11.05, 7.15, 0);
+  // Pierced Left Wall (`x = -11.05`) leaving 3 crisp apertures for 1F (`y=0.95..4.15`) & 2F (`y=5.35..8.45`) mullioned windows!
+  const WIN_ZS = [-4.6, 1.0, 5.6];
+  const leftSpansZ = [[-9.2, -5.72], [-3.48, -0.12], [2.12, 4.48], [6.72, 9.2]];
+  leftSpansZ.forEach(([z0, z1]) => {
+    const len = z1 - z0, zc = (z0 + z1) * 0.5;
+    const pLow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 4.65, len), wallLowerMat); pLow.position.set(-11.05, 2.325, zc);
+    const pUp = new THREE.Mesh(new THREE.BoxGeometry(0.30, 5.0, len), wallUpperMat); pUp.position.set(-11.05, 7.15, zc);
+    mnScene.add(pLow, pUp);
+  });
+  WIN_ZS.forEach((wz) => {
+    const apron1 = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.95, 2.24), wallLowerMat); apron1.position.set(-11.05, 0.475, wz);
+    const lintel1 = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.50, 2.24), wallLowerMat); lintel1.position.set(-11.05, 4.40, wz);
+    const apron2 = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.70, 2.24), wallUpperMat); apron2.position.set(-11.05, 5.00, wz);
+    const lintel2 = new THREE.Mesh(new THREE.BoxGeometry(0.30, 1.20, 2.24), wallUpperMat); lintel2.position.set(-11.05, 9.05, wz);
+    mnScene.add(apron1, lintel1, apron2, lintel2);
+  });
   const rightLower = new THREE.Mesh(new THREE.BoxGeometry(0.30, 4.65, 18.4), wallLowerMat); rightLower.position.set(11.05, 2.325, 0);
   const rightUpper = new THREE.Mesh(new THREE.BoxGeometry(0.30, 5.0, 18.4), wallUpperMat); rightUpper.position.set(11.05, 7.15, 0);
   const frontLower = new THREE.Mesh(new THREE.BoxGeometry(22.4, 4.65, 0.30), wallLowerMat); frontLower.position.set(0, 2.325, 9.05);
@@ -317,7 +343,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   });
   const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(22.4, 18.4), new THREE.MeshStandardMaterial({ map: createFrescoCeilingTexture(), roughness: 0.62 }));
   ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 9.58;
-  mnScene.add(backLower, backUpper, leftLower, leftUpper, rightLower, rightUpper, frontLower, frontUpperL, frontUpperR, frontHeader, ceiling);
+  mnScene.add(backLower, backUpper, rightLower, rightUpper, frontLower, frontUpperL, frontUpperR, frontHeader, ceiling);
 
   // Authentic 16-Fluted Roman Corinthian Columns!
   [-10.4, 10.4].forEach((cx) => [-6.0, -1.8, 2.6, 6.8].forEach((cz) => mnScene.add(buildRomanCorinthianColumn(cx, cz, 9.55, whiteMarbleMat, goldMat))));
@@ -335,19 +361,37 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   addPainting(6.4, 2.55, -8.82, 0, 1);
   addPainting(10.82, 2.65, 3.6, -Math.PI / 2, 2);
 
-  // Dynamic Sky-Lit Palace Windows + Rose-Amethyst Velvet Drapes
-  const winPaneMat = new THREE.MeshBasicMaterial({ color: 0xbde0ff });
-  [-4.6, 1.0, 5.6].forEach((wz) => {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 5.6), winPaneMat);
-    pane.rotation.y = Math.PI / 2; pane.position.set(-10.86, 4.1, wz);
-    const pelmet = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 2.8), goldMat); pelmet.position.set(-10.72, 7.05, wz);
-    [-1.18, 1.18].forEach((dz) => {
-      const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 6.6, 12), roseVelvetMat); drape.position.set(-10.68, 3.6, wz + dz);
-      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 8, 18), goldMat); tie.rotation.x = Math.PI / 2; tie.position.set(-10.66, 2.35, wz + dz);
-      mnScene.add(drape, tie);
-    });
-    mnScene.add(pane, pelmet);
+  // Openable 3D Mullioned French Casement Windows (`1F` & `2F`) + Exterior Flower Boxes + Outdoor Vista!
+  const glowDotTex = createGlowDotTexture();
+  const palaceWindows = [];
+  const winSunBeams = [];
+  const winFloorLights = [];
+  WIN_ZS.forEach((wz, wi) => {
+    const w1 = buildMullionedCasementWindow(wi, { width: 2.24, height: 3.20, ivoryMat, goldMat, roseVelvetMat, hasFlowerBox: true });
+    w1.group.position.set(-11.02, 2.55, wz);
+    mnScene.add(w1.group); palaceWindows.push(w1);
+
+    const w2 = buildMullionedCasementWindow(wi + 3, { width: 2.24, height: 3.10, ivoryMat, goldMat, roseVelvetMat, hasFlowerBox: true });
+    w2.group.position.set(-11.02, 6.90, wz);
+    mnScene.add(w2.group); palaceWindows.push(w2);
+
+    // Dynamic slanted sunlight shaft entering through each 1F window + floor light oval
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffeec0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.8), beamMat);
+    beam.position.set(-9.1, 1.85, wz); beam.rotation.z = -0.62;
+    mnScene.add(beam); winSunBeams.push(beam);
+
+    const flMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false });
+    const flOval = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.1), flMat);
+    flOval.rotation.x = -Math.PI / 2; flOval.position.set(-8.2, 0.022, wz);
+    mnScene.add(flOval); winFloorLights.push(flOval);
   });
+  const windowVista = buildWindowExteriorVista({ glowDotTex });
+  mnScene.add(windowVista.group);
+
+  // Build 3-Zone Vaulted Chateau Basement (`y = -5.6`: Steak & Dessert Kitchen, Wine Cellar, Cheese Cave)
+  const basement = buildManorBasement({ goldMat, ivoryMat, crystalMat, glowDotTex });
+  mnScene.add(basement.group);
 
   // 3 Authentic Marie-Thérèse Crystal Chandeliers
   const chandCenter = buildMarieThereseChandelier(goldMat, crystalMat, ivoryMat, 1.12, 12); chandCenter.position.set(0, 9.55, 1.6);
@@ -364,7 +408,6 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     starArr[i * 3 + 2] = 21.0 + (i % 7) * 2.0;
   }
   const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(starArr, 3));
-  const glowDotTex = createGlowDotTexture();
   const starPts = new THREE.Points(starGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xfff5d4, size: 0.42, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
   const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(1.55, 28), new THREE.MeshBasicMaterial({ color: 0xfff4d0, side: THREE.DoubleSide }));
   moonDisc.position.set(7.2, 13.5, 25.0);
@@ -413,12 +456,28 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   const roseWin = new THREE.Mesh(new THREE.CircleGeometry(2.10, 36), new THREE.MeshBasicMaterial({ map: createTranslucentRoseWindowTexture(), transparent: true, opacity: 0.90 }));
   roseWin.position.set(0, 6.25, -8.84);
   const roseRim = new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.12, 10, 40), goldMat); roseRim.position.set(0, 6.25, -8.82);
-  const stainedPoolMat = new THREE.MeshBasicMaterial({ map: createStainedGlassLightPoolTexture(), transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
-  const stainedPoolFloor = new THREE.Mesh(new THREE.CircleGeometry(2.85, 36), stainedPoolMat);
-  stainedPoolFloor.rotation.x = -Math.PI / 2; stainedPoolFloor.position.set(0, 0.025, -0.5);
-  const stainedPoolStairs = new THREE.Mesh(new THREE.CircleGeometry(1.75, 28), stainedPoolMat);
-  stainedPoolStairs.rotation.x = -Math.PI / 2; stainedPoolStairs.position.set(0, 2.385, -7.2);
-  stairGroup.add(landing, landingCarpet, roseBack, roseWin, roseRim, stainedPoolFloor, stainedPoolStairs);
+  // Vivid Colored Stained-Glass Projections (`NormalBlending` so jewel colors show clearly over white marble!)
+  const rosePoolTex = createStainedGlassLightPoolTexture();
+  const stainedPoolMat = new THREE.MeshBasicMaterial({ map: rosePoolTex, transparent: true, opacity: 0.64, blending: THREE.NormalBlending, depthWrite: false });
+  const stainedPoolFloor = new THREE.Mesh(new THREE.CircleGeometry(3.35, 42), stainedPoolMat);
+  stainedPoolFloor.rotation.x = -Math.PI / 2; stainedPoolFloor.position.set(0, 0.026, -0.35);
+  const stainedPoolStairs = new THREE.Mesh(new THREE.CircleGeometry(1.98, 36), stainedPoolMat);
+  stainedPoolStairs.rotation.x = -Math.PI / 2; stainedPoolStairs.position.set(0, 2.392, -7.15);
+  const stainedPoolMid = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.2), stainedPoolMat);
+  stainedPoolMid.rotation.x = -0.98; stainedPoolMid.position.set(0, 1.38, -4.05);
+
+  // Diagonal Translucent Colored Sunbeam Shafts pouring from the Rose Window
+  const roseBeamGroup = new THREE.Group();
+  const roseBeamMats = [];
+  [[0xff80b4, -0.9, 0.16], [0xffe078, 0.0, 0.18], [0x78aaff, 0.9, 0.16]].forEach(([hex, ox, opa]) => {
+    const bm = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: opa, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    roseBeamMats.push(bm);
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 8.8), bm);
+    beam.position.set(ox, 3.65, -4.65);
+    beam.rotation.set(0.76, ox * 0.12, 0);
+    roseBeamGroup.add(beam);
+  });
+  stairGroup.add(landing, landingCarpet, roseBack, roseWin, roseRim, stainedPoolFloor, stainedPoolStairs, stainedPoolMid, roseBeamGroup);
 
   // Symmetrical Left & Right Upper T-Wings w/ SOLID Marble Stair Carriages!
   [-1, 1].forEach((dir) => {
@@ -767,12 +826,19 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   // =========================================================================
   let timeMode = 'day'; // 'day' | 'sunset' | 'night'
   function applyTimeMode() {
-    if (timeMode === 'day') {
+    if (curFloor === -1) {
+      mnScene.background.setHex(0x1f1916); mnScene.fog.color.setHex(0x28201c); mnScene.fog.density = 0.016;
+      hemiLight.color.setHex(0xffe0be); hemiLight.intensity = 0.72;
+      keySunLight.intensity = 0.15;
+    } else if (timeMode === 'day') {
       mnScene.background.setHex(0x8ec2f0); mnScene.fog.color.setHex(0xcbe2fa); mnScene.fog.density = 0.0045;
       hemiLight.color.setHex(0xfffaf4); hemiLight.intensity = 1.28;
       keySunLight.color.setHex(0xfff8ea); keySunLight.intensity = 1.65;
       centerChandLight.intensity = 3.2; poolGlowLight.intensity = 1.4;
-      winPaneMat.color.setHex(0xbfe4ff); roseBackMat.color.setHex(0xfff6dc); stainedPoolMat.opacity = 0.68;
+      roseBackMat.color.setHex(0xfff6dc); stainedPoolMat.opacity = 0.66;
+      roseBeamMats.forEach((m, i) => { m.opacity = i === 1 ? 0.18 : 0.14; });
+      winSunBeams.forEach((b) => { b.material.color.setHex(0xfff0c8); b.material.opacity = 0.15; b.rotation.z = -0.62; });
+      winFloorLights.forEach((f) => { f.material.color.setHex(0xfff4d0); f.material.opacity = 0.24; });
       starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
       if (btnLights) btnLights.textContent = '☀️ 晴朗白昼';
     } else if (timeMode === 'sunset') {
@@ -780,7 +846,10 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
       hemiLight.color.setHex(0xffe0d8); hemiLight.intensity = 0.92;
       keySunLight.color.setHex(0xffb478); keySunLight.intensity = 1.45;
       centerChandLight.intensity = 4.2; poolGlowLight.intensity = 2.6;
-      winPaneMat.color.setHex(0xf6a8b2); roseBackMat.color.setHex(0xffc49c); stainedPoolMat.opacity = 0.82;
+      roseBackMat.color.setHex(0xffb88c); stainedPoolMat.opacity = 0.76;
+      roseBeamMats.forEach((m, i) => { m.opacity = i === 0 ? 0.22 : 0.18; });
+      winSunBeams.forEach((b) => { b.material.color.setHex(0xffa468); b.material.opacity = 0.22; b.rotation.z = -0.82; });
+      winFloorLights.forEach((f) => { f.material.color.setHex(0xffb878); f.material.opacity = 0.34; });
       starPts.visible = false; moonDisc.visible = false; dayClouds.visible = true;
       if (btnLights) btnLights.textContent = '🌇 粉金晚霞';
     } else {
@@ -788,7 +857,10 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
       hemiLight.color.setHex(0xbec8f4); hemiLight.intensity = 0.46;
       keySunLight.color.setHex(0xa8b8ff); keySunLight.intensity = 0.42;
       centerChandLight.intensity = 5.4; poolGlowLight.intensity = 4.4;
-      winPaneMat.color.setHex(0x243462); roseBackMat.color.setHex(0x7c86d8); stainedPoolMat.opacity = 0.36;
+      roseBackMat.color.setHex(0x7c86d8); stainedPoolMat.opacity = 0.34;
+      roseBeamMats.forEach((m) => { m.opacity = 0.05; });
+      winSunBeams.forEach((b) => { b.material.color.setHex(0x7ca2ff); b.material.opacity = 0.06; b.rotation.z = -0.52; });
+      winFloorLights.forEach((f) => { f.material.color.setHex(0x88b0ff); f.material.opacity = 0.10; });
       starPts.visible = true; moonDisc.visible = true; dayClouds.visible = false;
       if (btnLights) btnLights.textContent = '🌙 星空夜宴';
     }
@@ -800,14 +872,18 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     new THREE.Vector3(-2.6, 4.35, -7.4), new THREE.Vector3(-6.4, 6.28, -7.4), new THREE.Vector3(-6.4, 6.28, -4.2)
   ]);
 
-  // Overview frames T-staircase, translucent rose window, AND Marie-Thérèse chandelier!
+  // Overview frames T-staircase, translucent rose window, colored floor projection & sunbeams!
   const VIEW_POSES = {
-    overview: makePose([0.0, 3.10, 5.45], [0.0, 3.60, -4.5]),
+    overview: makePose([0.0, 3.10, 5.45], [0.0, 3.20, -4.5]),
     ballroom: makePose([4.4, 2.15, 6.2], [1.2, 1.35, 0.8]),
-    patisserie: makePose([-4.1, 2.18, 2.75], [-7.0, 0.98, 1.15]),
+    patisserie: makePose([-4.1, 2.18, 2.75], [-7.0, 1.15, 1.15]),
     master: makePose([-4.8, 6.65, 5.25], [-8.2, 5.75, 0.2]),
     guest: makePose([4.8, 6.65, 5.25], [8.2, 5.75, 0.2]),
-    terrace: makePose([-5.2, 7.65, 16.5], [2.4, 5.05, 13.6])
+    terrace: makePose([-5.2, 7.65, 16.5], [2.4, 5.05, 13.6]),
+    basement: makePose([-2.6, -2.55, 5.4], [-6.2, -4.15, -1.6]),
+    basement_kitchen: makePose([-2.6, -2.65, 4.8], [-6.4, -4.15, -1.8]),
+    basement_wine: makePose([1.8, -2.65, 5.6], [1.8, -3.75, -3.6]),
+    basement_cheese: makePose([5.2, -2.65, 5.6], [8.2, -3.95, -1.2])
   };
 
   let patisserieOpen = false, activeRecipeKey = null, craftStepIdx = 0;
@@ -819,7 +895,7 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   let camYaw = VIEW_POSES.overview.yaw, camPitch = VIEW_POSES.overview.pitch, tgtYaw = camYaw, tgtPitch = camPitch;
   let stairWalking = false, stairDir = 1, stairT = 0, fireBoostTimer = 0;
   let draggingLook = false, ptrDownPos = { x: 0, y: 0 }, lastPtr = { x: 0, y: 0 };
-  let longPressTimer = null, longPressFired = false, lastTapTime = 0, lastTapType = '';
+  let longPressTimer = null, longPressFired = false, lastTapTime = 0, lastTapType = '', lastTapId = null;
   const keysHeld = new Set();
   const raycaster = new THREE.Raycaster(), pointerNdc = new THREE.Vector2();
 
@@ -863,9 +939,12 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   }
 
   function updateUiButtons() {
-    viewBtns.forEach((b) => b.classList.toggle('active', b.dataset.mnView === activeView));
+    const isBs = activeView.startsWith('basement');
+    viewBtns.forEach((b) => b.classList.toggle('active', b.dataset.mnView === activeView || (b.dataset.mnView === 'basement' && isBs)));
+    bsViewBtns.forEach((b) => b.classList.toggle('active', b.dataset.bsView === activeView || (activeView === 'basement' && b.dataset.bsView === 'basement_kitchen')));
     if (btnWalkStairs) btnWalkStairs.textContent = curFloor === 2 ? '🪜 T形楼梯下楼' : '🪜 T形楼梯上楼';
     if (extraBar) extraBar.hidden = activeView !== 'terrace' && !floatieFpActive;
+    if (basementBar) basementBar.hidden = !isBs;
     if (btnParasol) btnParasol.textContent = parasolTargetOpen > 0.5 ? '⛱️ 收起阳伞' : '⛱️ 展开阳伞';
     if (btnRideFloatie) btnRideFloatie.hidden = floatieFpActive;
     if (btnExitFloatie) btnExitFloatie.hidden = !floatieFpActive;
@@ -876,7 +955,8 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     activeView = VIEW_POSES[mode] ? mode : 'overview';
     const p = VIEW_POSES[activeView];
     tgtPos.copy(p.pos); tgtYaw = p.yaw; tgtPitch = p.pitch;
-    curFloor = (activeView === 'master' || activeView === 'guest' || activeView === 'terrace') ? 2 : 1;
+    curFloor = activeView.startsWith('basement') ? -1 : ((activeView === 'master' || activeView === 'guest' || activeView === 'terrace') ? 2 : 1);
+    applyTimeMode();
     updateUiButtons();
   }
 
@@ -1002,6 +1082,18 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     parasolCurOpen += (parasolTargetOpen - parasolCurOpen) * Math.min(1, stepDt * 5.0);
     parasol.setOpenAmount(parasolCurOpen);
 
+    // 3b. Openable Mullioned Windows + Exterior Garden Vista + Basement Vault Animations!
+    palaceWindows.forEach((w, idx) => {
+      w.curOpen += (w.targetOpen - w.curOpen) * Math.min(1, stepDt * 4.5);
+      w.setOpen(w.curOpen);
+      if (idx < 3 && winSunBeams[idx] && curFloor !== -1) {
+        const boostOpa = timeMode === 'night' ? 0.06 : timeMode === 'sunset' ? 0.22 : 0.15;
+        winSunBeams[idx].material.opacity = boostOpa * (1 + w.curOpen * 0.55);
+      }
+    });
+    windowVista.updateTheme(timeMode, elapsed);
+    basement.update(elapsed, stepDt);
+
     // 4. Hearth Flicker & Stair Walk / WASD
     if (fireBoostTimer > 0) fireBoostTimer = Math.max(0, fireBoostTimer - stepDt);
     const boost = fireBoostTimer > 0 ? 1.45 : 1.0;
@@ -1045,6 +1137,13 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   btnRideFloatie?.addEventListener('click', () => toggleFloatieRide(true));
   btnExitFloatie?.addEventListener('click', () => toggleFloatieRide(false));
 
+  bsViewBtns.forEach((b) => b.addEventListener('click', () => { setPatisserieOpen(false); setPreset(b.dataset.bsView); onPlayChime?.(); }));
+  btnSearSteak?.addEventListener('click', () => { onShowToast?.(basement.advanceSteakStage(), 3200); });
+  btnBaseDessert?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(`🍮 已现做：${basement.addBasementDessert()}！`, 3200); });
+  btnPourWine?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.pourWine(), 3200); });
+  btnCutCheese?.addEventListener('click', () => { onPlayChime?.(); onShowToast?.(basement.cutCheese(), 3200); });
+  btnUp1F?.addEventListener('click', () => { setPreset('overview'); onPlayChime?.(); });
+
   btnPatisserie?.addEventListener('click', () => setPatisserieOpen(!patisserieOpen));
   btnDsClose?.addEventListener('click', () => setPatisserieOpen(false));
   btnDsClear?.addEventListener('click', () => { clearManorDesserts(); syncBanquetDesserts(); renderDessertPanel(); onShowToast?.('🧹 已收拾长桌上的甜点，准备迎接下一批新品～', 2200); });
@@ -1075,7 +1174,11 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
   function hitInteract(clientX, clientY) {
     const ndc = clientToNdc ? clientToNdc(clientX, clientY) : { x: (clientX / window.innerWidth) * 2 - 1, y: -(clientY / window.innerHeight) * 2 + 1 };
     pointerNdc.set(ndc.x, ndc.y); raycaster.setFromCamera(pointerNdc, mnCamera);
-    const hits = raycaster.intersectObjects([medallion, piano.group, floatieHolder, parasol.group, fireplaceGroup, canopyBed, banquetGroup], true);
+    const hits = raycaster.intersectObjects([
+      medallion, piano.group, floatieHolder, parasol.group, fireplaceGroup, canopyBed, banquetGroup,
+      ...palaceWindows.map((w) => w.group),
+      ...basement.interactRoots
+    ], true);
     for (const h of hits) { if (h.object.userData?.interact) return h.object.userData.interact; }
     return null;
   }
@@ -1115,11 +1218,24 @@ export function createManorInterior({ clientToNdc, onPlayChime, onShowToast, onO
     if (meta.type === 'poolFloatie' && now - lastTapTime < 380 && lastTapType === 'poolFloatie') {
       toggleFloatieRide(); lastTapTime = 0; return;
     }
-    lastTapTime = now; lastTapType = meta.type;
+    if (meta.type === 'palaceWindow' && now - lastTapTime < 420 && lastTapType === 'palaceWindow' && lastTapId === meta.winIdx) {
+      const pw = palaceWindows[meta.winIdx];
+      if (pw) {
+        pw.targetOpen = pw.targetOpen > 0.5 ? 0 : 1;
+        onPlayChime?.();
+        onShowToast?.(pw.targetOpen > 0.5 ? '🪟 已推开法式格子窗，花圃玫瑰清香与阳光涌入大厅！' : '🪟 已轻轻合上法式格子窗～', 2800);
+      }
+      lastTapTime = 0; return;
+    }
+    lastTapTime = now; lastTapType = meta.type; lastTapId = meta.winIdx ?? null;
     onPlayChime?.();
     if (meta.type === 'manorFireplace') fireBoostTimer = 2.4;
     if (meta.type === 'manorBanquet') setPatisserieOpen(true);
     if (meta.type === 'parasol') { parasolTargetOpen = parasolTargetOpen > 0.5 ? 0.05 : 1.0; updateUiButtons(); }
+    if (meta.type === 'basementSteak') { onShowToast?.(basement.advanceSteakStage(), 3200); return; }
+    if (meta.type === 'basementDessert') { onShowToast?.(`🍮 已现做：${basement.addBasementDessert()}！`, 3200); return; }
+    if (meta.type === 'basementWine') { onShowToast?.(basement.pourWine(), 3200); return; }
+    if (meta.type === 'basementCheese') { onShowToast?.(basement.cutCheese(), 3200); return; }
     onShowToast?.(meta.message, 3200);
   }
   function onKeyDown(e) {

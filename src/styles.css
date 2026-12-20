@@ -5679,6 +5679,11 @@ body.subworld-active .hover-tooltip {
   color: #24101a;
   font-weight: 700;
 }
+.mn-bs-btn.active {
+  background: linear-gradient(135deg, #e5b864, #c68642);
+  border-color: #fff2c6;
+  color: #241208;
+}
 .mn-hint-pill {
   position: absolute;
   left: 50%;

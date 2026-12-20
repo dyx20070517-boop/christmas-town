@@ -20,7 +20,7 @@ import {
   createMinModGlasshouseCafe,
   createParisianBoulangerie,
   createSnowdropGothicCottage
-} from './iconicLandmarks.js?v=202612211530';
+} from './iconicLandmarks.js?v=202612211700';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');

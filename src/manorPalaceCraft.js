@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { createRoundedBoxGeo } from './models/proModelingKit.js?v=202612080135';
+import { tagInteractive } from './models/helpers.js?v=202612170130';
+import { buildRealRoseMesh } from './artisanFoodCraft.js?v=202612211700';
 
 const _cache = new Map();
 
@@ -418,27 +420,62 @@ export function createPalacePaintingTexture(themeIdx = 0) {
 }
 
 export function createStainedGlassLightPoolTexture() {
-  const key = 'sgPool';
+  const key = 'sgPoolV2';
   if (_cache.has(key)) return _cache.get(key);
   const c = makeCanvas(512, 512);
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
-  const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 240);
-  g.addColorStop(0, 'rgba(255,242,190,0.68)');
-  g.addColorStop(0.35, 'rgba(255,180,224,0.48)');
-  g.addColorStop(0.68, 'rgba(170,130,248,0.34)');
-  g.addColorStop(0.88, 'rgba(110,185,255,0.22)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(cx, cy, 240, 0, Math.PI * 2); ctx.fill();
+  // Soft jewel outer halo so edges blend naturally onto white marble
+  const outerG = ctx.createRadialGradient(cx, cy, 40, cx, cy, 248);
+  outerG.addColorStop(0, 'rgba(255,212,96,0.72)');
+  outerG.addColorStop(0.36, 'rgba(232,68,128,0.58)');
+  outerG.addColorStop(0.68, 'rgba(72,126,238,0.48)');
+  outerG.addColorStop(0.88, 'rgba(154,72,226,0.24)');
+  outerG.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = outerG;
+  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
+
+  const sliceCols = ['#e6306c', '#ffbc24', '#2878ea', '#9a42e2', '#2ec4b6', '#f2608a'];
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,212,238,0.36)' : 'rgba(162,216,255,0.34)';
+    const a0 = (i / 12) * Math.PI * 2;
+    const a1 = ((i + 1) / 12) * Math.PI * 2;
+    const mid = (a0 + a1) * 0.5;
     ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * 140, cy + Math.sin(a) * 140, 34, 0, Math.PI * 2);
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, 224, a0, a1);
+    ctx.closePath();
+    ctx.fillStyle = sliceCols[i % sliceCols.length];
+    ctx.globalAlpha = 0.68;
     ctx.fill();
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = 'rgba(42,28,58,0.55)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Jewel petal medallion
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(mid) * 144, cy + Math.sin(mid) * 144, 34, 0, Math.PI * 2);
+    ctx.fillStyle = sliceCols[(i + 2) % sliceCols.length];
+    ctx.globalAlpha = 0.82;
+    ctx.fill();
+    ctx.stroke();
   }
+  ctx.globalAlpha = 0.92;
+  ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffe072'; ctx.fill();
+  ctx.strokeStyle = 'rgba(42,28,58,0.58)'; ctx.lineWidth = 5; ctx.stroke();
+
+  // Outer feather mask so pool fades cleanly into marble
+  ctx.globalCompositeOperation = 'destination-in';
+  const mask = ctx.createRadialGradient(cx, cy, 110, cx, cy, 248);
+  mask.addColorStop(0, 'rgba(255,255,255,1)');
+  mask.addColorStop(0.75, 'rgba(255,255,255,0.88)');
+  mask.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.globalCompositeOperation = 'source-over';
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   _cache.set(key, tex);
@@ -904,6 +941,243 @@ export function buildAnimatedParasol(goldMat, fabricMat) {
       const clamped = Math.max(0.04, Math.min(1.0, t));
       panelPivots.forEach((rp) => { rp.rotation.z = -(1 - clamped) * 1.18; });
       canopyPivot.position.y = 2.68 - (1 - clamped) * 0.12;
+    }
+  };
+}
+
+// =========================================================================
+// 6. OPENABLE MULLIONED FRENCH CASEMENT WINDOWS + EXTERIOR FLOWER BOX + VISTA
+// =========================================================================
+export function buildMullionedCasementWindow(winIdx, { width = 2.24, height = 3.20, ivoryMat, goldMat, roseVelvetMat, hasFlowerBox = true } = {}) {
+  const group = new THREE.Group();
+  const halfW = width * 0.5;
+  const halfH = height * 0.5;
+
+  // Deep architectural window jamb frame + interior & exterior sill
+  const frameT = 0.12, frameD = 0.38;
+  const jambL = new THREE.Mesh(new THREE.BoxGeometry(frameD, height + 0.16, frameT), ivoryMat); jambL.position.set(0, 0, -halfW - frameT * 0.35);
+  const jambR = jambL.clone(); jambR.position.z = halfW + frameT * 0.35;
+  const headB = new THREE.Mesh(new THREE.BoxGeometry(frameD + 0.04, frameT, width + 0.28), ivoryMat); headB.position.set(0, halfH + 0.04, 0);
+  const sillB = new THREE.Mesh(createRoundedBoxGeo(frameD + 0.20, 0.14, width + 0.34, 0.025, 2), ivoryMat); sillB.position.set(0.04, -halfH - 0.05, 0);
+  group.add(jambL, jambR, headB, sillB);
+
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdff2ff, transparent: true, opacity: 0.22, roughness: 0.04, clearcoat: 1.0, side: THREE.DoubleSide, depthWrite: false
+  });
+  const muntinMat = ivoryMat;
+
+  function buildLeaf(side) {
+    // Hinge placed at outer edge (`z = ±halfW`), swings outward toward `-X`
+    const leafW = halfW - 0.02;
+    const leafH = height - 0.08;
+    const pivot = new THREE.Group();
+    pivot.position.set(-0.04, 0, side * halfW);
+    const dirZ = -side; // points inward toward window center
+
+    // Perimeter stiles & rails
+    const stOuter = new THREE.Mesh(new THREE.BoxGeometry(0.06, leafH, 0.075), muntinMat); stOuter.position.set(0, 0, dirZ * 0.038);
+    const stInner = new THREE.Mesh(new THREE.BoxGeometry(0.06, leafH, 0.075), muntinMat); stInner.position.set(0, 0, dirZ * (leafW - 0.038));
+    const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, leafW), muntinMat); railTop.position.set(0, leafH * 0.5 - 0.04, dirZ * leafW * 0.5);
+    const railBot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, leafW), muntinMat); railBot.position.set(0, -leafH * 0.5 + 0.05, dirZ * leafW * 0.5);
+    // Crisp 3D mullion grid dividers (`格子`): 1 vertical center muntin + 3 horizontal transoms => 2x4 panes per leaf!
+    const vMuntin = new THREE.Mesh(new THREE.BoxGeometry(0.048, leafH - 0.12, 0.036), muntinMat); vMuntin.position.set(0, 0, dirZ * leafW * 0.5);
+    pivot.add(stOuter, stInner, railTop, railBot, vMuntin);
+    for (let r = 1; r <= 3; r++) {
+      const hy = -leafH * 0.5 + (r / 4) * leafH;
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.036, leafW - 0.06), muntinMat);
+      hBar.position.set(0, hy, dirZ * leafW * 0.5); pivot.add(hBar);
+    }
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(leafW - 0.08, leafH - 0.10), glassMat);
+    pane.rotation.y = Math.PI / 2; pane.position.set(0, 0, dirZ * leafW * 0.5);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 8), goldMat);
+    handle.position.set(0.055, -0.18, dirZ * (leafW - 0.05));
+    pivot.add(pane, handle);
+    return pivot;
+  }
+
+  const hingeL = buildLeaf(-1);
+  const hingeR = buildLeaf(1);
+  group.add(hingeL, hingeR);
+
+  // Exterior Window Flower Box (`窗外小花圃`) mounted outside (`-X`) below sill
+  if (hasFlowerBox) {
+    const fb = new THREE.Group();
+    fb.position.set(-0.46, -halfH - 0.24, 0);
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0xeee4d8, roughness: 0.78 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x483224, roughness: 0.96 });
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3b7a44, roughness: 0.76 });
+    const box = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.30, width + 0.08, 0.03, 2), boxMat);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.045, width + 0.14), goldMat); rim.position.y = 0.15;
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, width - 0.04), soilMat); soil.position.y = 0.135;
+    fb.add(box, rim, soil);
+    // Twin gold scroll support brackets against exterior wall
+    [-0.75, 0.75].forEach((bz) => {
+      const brk = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.06), goldMat); brk.position.set(0.10, -0.18, bz);
+      const diag = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.05), goldMat); diag.position.set(0.18, -0.26, bz); diag.rotation.z = 0.65;
+      fb.add(brk, diag);
+    });
+    // Lush trailing greenery mounds + 5 real blooming roses + cheerful white/yellow daisies & lavender spikes
+    for (let i = 0; i < 9; i++) {
+      const fz = -width * 0.42 + (i / 8) * width * 0.84;
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(0.14 + (i % 2) * 0.03, 10, 8), foliageMat);
+      bush.scale.set(1.0, 0.72, 1.25); bush.position.set(-0.04 + (i % 3 - 1) * 0.05, 0.22, fz);
+      fb.add(bush);
+      if (i % 2 === 0) {
+        const vine = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), foliageMat);
+        vine.scale.set(0.7, 1.8, 0.9); vine.position.set(-0.25, 0.02, fz); fb.add(vine);
+      }
+    }
+    const roseOffsets = [-0.76, -0.38, 0.0, 0.38, 0.76];
+    roseOffsets.forEach((rz, ri) => {
+      const rose = buildRealRoseMesh(0.82);
+      rose.position.set(-0.05 + (ri % 2 === 0 ? -0.05 : 0.05), 0.34, rz);
+      fb.add(rose);
+    });
+    [-0.58, -0.18, 0.22, 0.60].forEach((dz) => {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.26, 6), foliageMat); stem.position.set(-0.14, 0.28, dz);
+      const petal = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.016, 10), new THREE.MeshStandardMaterial({ color: 0xfff8f2, roughness: 0.6 }));
+      petal.position.set(-0.14, 0.42, dz); petal.rotation.z = 0.28;
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd242 })); core.position.set(-0.14, 0.435, dz);
+      fb.add(stem, petal, core);
+    });
+    group.add(fb);
+  }
+
+  // Interior gold pelmet + flanking tied velvet drapes safely OUTSIDE casement swing clearance
+  const pelmet = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, width + 0.72), goldMat); pelmet.position.set(0.28, halfH + 0.20, 0);
+  group.add(pelmet);
+  [-1, 1].forEach((side) => {
+    const dz = side * (halfW + 0.26);
+    const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, height + 0.28, 12), roseVelvetMat);
+    drape.position.set(0.30, 0.02, dz);
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.028, 8, 16), goldMat);
+    tie.rotation.x = Math.PI / 2; tie.position.set(0.30, -0.45, dz);
+    group.add(drape, tie);
+  });
+
+  tagInteractive(group, {
+    type: 'palaceWindow',
+    winIdx,
+    message: '🪟 双击这扇法式格子窗即可推开或合上，欣赏窗外花圃与花园雪景！'
+  });
+
+  return {
+    group,
+    hingeL,
+    hingeR,
+    targetOpen: 0,
+    curOpen: 0,
+    setOpen(t) {
+      // Positive t swings both leaves outward toward `-X` above the exterior flower box
+      const ang = t * 1.18;
+      hingeL.rotation.y = -ang;
+      hingeR.rotation.y = ang;
+    }
+  };
+}
+
+export function buildWindowExteriorVista({ glowDotTex }) {
+  const group = new THREE.Group();
+
+  // Dynamic sky backdrop outside left wall (`x = -34`)
+  const skyMat = new THREE.MeshBasicMaterial({ color: 0x8cc2f2, side: THREE.DoubleSide });
+  const skyWall = new THREE.Mesh(new THREE.PlaneGeometry(58, 30), skyMat);
+  skyWall.rotation.y = Math.PI / 2; skyWall.position.set(-34, 10, 0);
+  group.add(skyWall);
+
+  // Rolling snowy winter garden ground
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 0.90 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(24, 34), snowMat);
+  ground.rotation.x = -Math.PI / 2; ground.position.set(-22.8, -0.05, 0);
+  group.add(ground);
+
+  // Distant stone garden balustrade wall
+  const railMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d8, roughness: 0.85 });
+  const lowWall = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 28), railMat);
+  lowWall.position.set(-24.5, 0.42, 0); group.add(lowWall);
+
+  // 10 frosted snow-dusted cypress & pine trees of varied heights
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x563c28, roughness: 0.9 });
+  const pineMat = new THREE.MeshStandardMaterial({ color: 0x2f6048, roughness: 0.85 });
+  [
+    [-16.8, -8.2, 1.15], [-19.4, -5.6, 1.45], [-17.5, -2.1, 0.95], [-21.2, 0.8, 1.55],
+    [-16.5, 3.6, 1.05], [-20.0, 6.2, 1.35], [-22.8, -7.2, 1.65], [-23.4, 3.2, 1.50],
+    [-18.6, 9.2, 1.25], [-22.0, -3.5, 1.20]
+  ].forEach(([tx, tz, sc]) => {
+    const t = new THREE.Group(); t.position.set(tx, 0, tz);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * sc, 0.20 * sc, 1.2 * sc, 8), trunkMat); tr.position.y = 0.6 * sc;
+    t.add(tr);
+    for (let l = 0; l < 3; l++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry((1.15 - l * 0.26) * sc, 1.85 * sc, 9), pineMat);
+      cone.position.y = (1.6 + l * 1.1) * sc;
+      const snowCap = new THREE.Mesh(new THREE.ConeGeometry((0.88 - l * 0.20) * sc, 0.72 * sc, 9), snowMat);
+      snowCap.position.y = (2.22 + l * 1.1) * sc;
+      t.add(cone, snowCap);
+    }
+    group.add(t);
+  });
+
+  // 4 European garden wrought-iron lanterns (glow warmly at Sunset & Night!)
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x26242a, roughness: 0.5, metalness: 0.7 });
+  const lanternBulbMats = [];
+  [-6.2, -1.6, 3.0, 7.6].forEach((lz) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 3.1, 8), ironMat); pole.position.set(-15.0, 1.55, lz);
+    const bMat = new THREE.MeshBasicMaterial({ color: 0xfff0c4 });
+    lanternBulbMats.push(bMat);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), bMat); bulb.position.set(-15.0, 3.25, lz);
+    group.add(pole, bulb);
+  });
+
+  // Layered distant alpine snowy mountain ridges
+  const mtnMat = new THREE.MeshStandardMaterial({ color: 0xb8cde4, roughness: 0.88 });
+  [[-31.2, -10, 8.5, 6.2], [-31.8, -1, 10.6, 7.5], [-31.0, 8.5, 9.2, 6.5]].forEach(([mx, mz, mh, mr]) => {
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 7), mtnMat);
+    mtn.position.set(mx, mh * 0.45, mz); mtn.rotation.y = mz * 0.4;
+    group.add(mtn);
+  });
+
+  // Exterior clouds (Day/Sunset) + Moon & Stars (Night)
+  const clouds = new THREE.Group();
+  [[-29, 11.5, -6, 1.8], [-29.5, 13.0, 4.5, 2.2]].forEach(([cx, cy, cz, cs]) => {
+    const cg = new THREE.Group(); cg.position.set(cx, cy, cz);
+    [[-1.0, 0, 0, 0.9], [0, 0.45, 0, 1.2], [1.0, 0.05, 0, 0.85]].forEach(([ox, oy, oz, r]) => {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfffaf6, transparent: true, opacity: 0.86 }));
+      p.position.set(0, oy * cs * 0.5, ox * cs * 0.6); p.scale.set(0.45 * cs, 0.55 * cs, cs);
+      cg.add(p);
+    });
+    clouds.add(cg);
+  });
+  const nightGroup = new THREE.Group();
+  const extStarArr = new Float32Array(120 * 3);
+  for (let i = 0; i < 120; i++) {
+    extStarArr[i * 3] = -32.6;
+    extStarArr[i * 3 + 1] = 4.5 + Math.abs(Math.sin(i * 4.3)) * 14;
+    extStarArr[i * 3 + 2] = (Math.cos(i * 9.7)) * 22;
+  }
+  const extStarGeo = new THREE.BufferGeometry(); extStarGeo.setAttribute('position', new THREE.BufferAttribute(extStarArr, 3));
+  nightGroup.add(new THREE.Points(extStarGeo, new THREE.PointsMaterial({ map: glowDotTex, color: 0xfff4d0, size: 0.45, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false })));
+  const extMoon = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0xfff4c8, side: THREE.DoubleSide }));
+  extMoon.rotation.y = Math.PI / 2; extMoon.position.set(-32.4, 11.2, 1.2);
+  nightGroup.add(extMoon);
+  group.add(clouds, nightGroup);
+
+  return {
+    group,
+    updateTheme(mode, elapsed) {
+      if (mode === 'day') {
+        skyMat.color.setHex(0x88c4f4); mtnMat.color.setHex(0xd4e4f4);
+        clouds.visible = true; nightGroup.visible = false;
+        lanternBulbMats.forEach((m) => m.color.setHex(0xefe6cc));
+      } else if (mode === 'sunset') {
+        skyMat.color.setHex(0xe88ca0); mtnMat.color.setHex(0xd298a8);
+        clouds.visible = true; nightGroup.visible = false;
+        lanternBulbMats.forEach((m) => m.color.setHex(0xffd270));
+      } else {
+        skyMat.color.setHex(0x161838); mtnMat.color.setHex(0x2a345c);
+        clouds.visible = false; nightGroup.visible = true;
+        lanternBulbMats.forEach((m) => m.color.setHex(0xffe488));
+      }
+      clouds.position.z = Math.sin(elapsed * 0.08) * 3.0;
     }
   };
 }
