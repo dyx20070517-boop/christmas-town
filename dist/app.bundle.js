@@ -8054,7 +8054,7 @@ function createBaroqueManor(haloTexture) {
 })();
 const __mod_12 = (() => {
 const { tagInteractive } = __mod_3;
-const STORAGE_KEY = 'christmas_town_custom_coaster_v1';
+const STORAGE_KEY = 'christmas_town_custom_coaster_v2';
 function buildRefinedRider(kind, accentHex) {
   const g = new THREE.Group();
   const palette = {
@@ -9158,54 +9158,6 @@ function createChristmasRollerCoaster(haloTexture) {
             spawnTunnelPortal(p, t.clone().negate(), r.clone().negate(), uVec, tunnelRadius);
           }
           spanStart = -1;
-        }
-      }
-    }
-    const westUs = [];
-    for (let i = 0; i < SAMPLES; i++) {
-      if (!inTunnel[i] && samplePositions[i].x < -44 && samplePositions[i].z > -34 && samplePositions[i].z < 18) {
-        westUs.push(i / SAMPLES);
-      }
-    }
-    if (westUs.length >= 6) {
-      if (activeConfig.preset === 'crimsonComet') {
-        const segPts = westUs.map((wu) => curve.getPointAt(wu));
-        trackRoot.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(segPts, false), 42, 4.15, 16, false), tunnelLinerMat));
-        const neonCols = [0xffea00, 0x39ff14, 0x00f5ff, 0x3b82f6, 0x9b5de5, 0xff2a85, 0xff4500];
-        const RING_COUNT = 14;
-        for (let a = 0; a < RING_COUNT; a++) {
-          const idx = Math.floor((a / (RING_COUNT - 1)) * (westUs.length - 1));
-          sampleFrame(westUs[idx], p, t, r, uVec);
-          const col = neonCols[a % neonCols.length];
-          const ring = new THREE.Mesh(
-            new THREE.TorusGeometry(3.65, 0.22, 8, 24, Math.PI * 1.18),
-            new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.85, roughness: 0.2 })
-          );
-          ring.rotation.z = -Math.PI * 0.09;
-          rotMat.makeBasis(r, uVec, t);
-          ring.quaternion.setFromRotationMatrix(rotMat);
-          ring.position.copy(p).addScaledVector(uVec, 0.85);
-          trackRoot.add(ring);
-        }
-      } else {
-        const ARCH_COUNT = Math.min(12, Math.max(4, Math.floor(westUs.length / 2)));
-        for (let a = 0; a < ARCH_COUNT; a++) {
-          const idx = Math.floor((a / Math.max(1, ARCH_COUNT - 1)) * (westUs.length - 1));
-          sampleFrame(westUs[idx], p, t, r, uVec);
-          const ring = new THREE.Group();
-          const torus = new THREE.Mesh(new THREE.TorusGeometry(3.85, 0.30, 8, 22, Math.PI * 1.18), pineMat);
-          torus.rotation.z = -Math.PI * 0.09;
-          ring.add(torus);
-          for (let k = 0; k < 12; k++) {
-            const ang = -Math.PI * 0.06 + (k / 11) * Math.PI * 1.12;
-            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), warmBulbMat);
-            bulb.position.set(Math.cos(ang) * 3.65, Math.sin(ang) * 3.65, 0.2);
-            ring.add(bulb);
-          }
-          rotMat.makeBasis(r, uVec, t);
-          ring.quaternion.setFromRotationMatrix(rotMat);
-          ring.position.copy(p).addScaledVector(uVec, 1.05);
-          trackRoot.add(ring);
         }
       }
     }

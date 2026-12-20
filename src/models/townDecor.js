@@ -20,7 +20,7 @@ import { createSeasideWorld } from './seasideWorld.js';
 import { createTownAirship } from './townAirship.js';
 import { createGothicInfinityCathedral } from './gothicCathedral.js';
 import { createBaroqueManor } from './baroqueManor.js?v=202612202200';
-import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612210000';
+import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612210100';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();
