@@ -15,12 +15,12 @@ import {
 } from './helpers.js?v=202612170130';
 import { createFairyLampVillage } from './fairyLampVillage.js?v=202612140110';
 import { createVintageCarousel } from './vintageCarousel.js?v=202612080135';
-import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612081125';
+import { createAlpineWorldBackdrop } from './alpineWorldBackdrop.js?v=202612210230';
 import { createSeasideWorld } from './seasideWorld.js';
 import { createTownAirship } from './townAirship.js';
 import { createGothicInfinityCathedral } from './gothicCathedral.js';
 import { createBaroqueManor } from './baroqueManor.js?v=202612202200';
-import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612210130';
+import { createChristmasRollerCoaster } from './christmasRollerCoaster.js?v=202612210230';
 
 export function createTownDecor(haloTexture, snowTexture) {
   const group = new THREE.Group();

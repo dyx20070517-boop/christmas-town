@@ -131,9 +131,9 @@ function createCheckeredBannerTexture() {
       ctx.fillRect(x, y, sq, sq);
     }
   }
-  ctx.fillStyle = 'rgba(255, 112, 34, 0.90)';
+  ctx.fillStyle = 'rgba(184, 24, 34, 0.92)';
   ctx.fillRect(18, 22, 220, 52);
-  ctx.strokeStyle = '#fff5d0';
+  ctx.strokeStyle = '#ffd76c';
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 22, 220, 52);
   ctx.fillStyle = '#ffffff';
@@ -371,31 +371,31 @@ export function createChristmasRollerCoaster(haloTexture) {
   const pineMat = new THREE.MeshStandardMaterial({ color: 0x164c2c, roughness: 0.82 });
   const redBaubleMat = new THREE.MeshStandardMaterial({ color: 0xe6293d, emissive: 0x4f0710, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.45 });
 
-  const signTexRex = createStationSignTexture("REX'S RACER · CHRISTMAS", '★ 抱抱龙冲天赛车（圣诞版）★', '#d95b16', '#ffe066');
-  const signTexComet = createStationSignTexture('CRIMSON COMET · 3D', '★ 绯红彗星 · 极速过山车 ★', '#8f1620', '#ffd878');
+  const signTexRex = createStationSignTexture("REX'S RACER · ROYAL", '★ 红金圣诞冲天赛车 ★', '#8f121c', '#ffd76c');
+  const signTexComet = createStationSignTexture('CRIMSON COMET · 3D', '★ 红金绯红彗星过山车 ★', '#8f121c', '#ffd878');
   const stationSignMat = new THREE.MeshStandardMaterial({ map: signTexRex, emissive: 0x5c2410, emissiveMap: signTexRex, emissiveIntensity: 0.52, roughness: 0.34 });
   const clockTex = createStationClockTexture();
   const clockMat = new THREE.MeshStandardMaterial({ map: clockTex, emissive: 0xffe2a0, emissiveIntensity: 0.38, roughness: 0.28 });
   const stainedWinTex = createStainedWindowTexture();
   const stainedWinMat = new THREE.MeshStandardMaterial({ map: stainedWinTex, emissive: 0xffc668, emissiveMap: stainedWinTex, emissiveIntensity: 1.2, roughness: 0.24 });
-  const goYellowTex = createGoArchTexture('#ffcf24', '#1d2228');
-  const goGreenTex = createGoArchTexture('#4ef058', '#152018');
+  const goYellowTex = createGoArchTexture('#ffd766', '#6c0d16');
+  const goGreenTex = createGoArchTexture('#ffe8a0', '#8f1420');
   const bannerTex = createCheckeredBannerTexture();
 
   function syncThemePalette(preset) {
     if (preset === 'crimsonComet') {
-      mainTrackMat.color.setHex(0xc81c28); mainTrackMat.emissive.setHex(0x3a070c); mainTrackMat.metalness = 0.56;
-      loopTrackMat.color.setHex(0xc81c28); loopTrackMat.emissive.setHex(0x3a070c);
-      supportMat.color.setHex(0xf2f5fa); supportMat.metalness = 0.25;
-      carHullMat.color.setHex(0x1f283a); carHullMat.emissive.setHex(0x0c1426);
-      carAccentMat.color.setHex(0xe8be4a); carAccentMat.emissive.setHex(0x6e520e);
+      mainTrackMat.color.setHex(0xc81a28); mainTrackMat.emissive.setHex(0x3d060c); mainTrackMat.metalness = 0.56;
+      loopTrackMat.color.setHex(0xd92634); loopTrackMat.emissive.setHex(0x4a0810);
+      supportMat.color.setHex(0xf4efe6); supportMat.metalness = 0.28;
+      carHullMat.color.setHex(0xd41c2c); carHullMat.emissive.setHex(0x4c0810); carHullMat.emissiveIntensity = 0.42;
+      carAccentMat.color.setHex(0xffd466); carAccentMat.emissive.setHex(0x7c520c); carAccentMat.emissiveIntensity = 0.52;
       stationSignMat.map = signTexComet; stationSignMat.emissiveMap = signTexComet; stationSignMat.needsUpdate = true;
     } else {
-      mainTrackMat.color.setHex(0xff7426); mainTrackMat.emissive.setHex(0x3c1504); mainTrackMat.metalness = 0.32;
-      loopTrackMat.color.setHex(0x7e74d6); loopTrackMat.emissive.setHex(0x1e1848);
-      supportMat.color.setHex(0x8e7ee0); supportMat.metalness = 0.42;
-      carHullMat.color.setHex(0x4ed948); carHullMat.emissive.setHex(0x144612);
-      carAccentMat.color.setHex(0x1aa4de); carAccentMat.emissive.setHex(0x0c3d58);
+      mainTrackMat.color.setHex(0xc81a28); mainTrackMat.emissive.setHex(0x3d060c); mainTrackMat.metalness = 0.54;
+      loopTrackMat.color.setHex(0xffcf5c); loopTrackMat.emissive.setHex(0x6e4a0c);
+      supportMat.color.setHex(0xe8c778); supportMat.metalness = 0.72;
+      carHullMat.color.setHex(0xd41c2c); carHullMat.emissive.setHex(0x4c0810); carHullMat.emissiveIntensity = 0.42;
+      carAccentMat.color.setHex(0xffd466); carAccentMat.emissive.setHex(0x7c520c); carAccentMat.emissiveIntensity = 0.52;
       stationSignMat.map = signTexRex; stationSignMat.emissiveMap = signTexRex; stationSignMat.needsUpdate = true;
     }
   }
@@ -767,16 +767,18 @@ export function createChristmasRollerCoaster(haloTexture) {
       themePropsRoot.add(arch);
     });
 
-    // 3. Orange Inverted-U Checkered Entrance Arch (`REX'S RACER`) beside Station
+    // 3. Royal Crimson & Gold Inverted-U Checkered Entrance Arch (`REX'S RACER`) beside Station
     const ent = new THREE.Group();
     ent.position.set(18.5, 0.1, 35.5);
-    const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff6d24, roughness: 0.36 });
-    const archU = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.58, 10, 20, Math.PI), orangeMat);
+    const entCrimMat = new THREE.MeshStandardMaterial({ color: 0xb81826, roughness: 0.30, metalness: 0.42 });
+    const archU = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.58, 10, 20, Math.PI), entCrimMat);
     archU.position.y = 3.2;
     [-3.6, 3.6].forEach((ex) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 3.4, 12), orangeMat);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 3.4, 12), entCrimMat);
       leg.position.set(ex, 1.7, 0);
-      ent.add(leg);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.28, 12), goldTrimMat);
+      collar.position.set(ex, 3.2, 0);
+      ent.add(leg, collar);
     });
     const banner = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 2.1),
@@ -1247,7 +1249,7 @@ export function createChristmasRollerCoaster(haloTexture) {
 
   tagInteractive(group, {
     type: 'christmasCoaster',
-    label: '🎢 双主题圣诞过山车（抱抱龙冲天赛车 ⇄ 绯红彗星3D！双击切视角/乘车）'
+    label: '🎢 红金圣诞过山车（双击立即以第一视角乘坐！可在右侧🎢工坊自定义轨道/站台）'
   });
 
   const p = new THREE.Vector3(), t = new THREE.Vector3(), r = new THREE.Vector3(), uVec = new THREE.Vector3();

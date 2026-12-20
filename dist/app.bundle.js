@@ -5822,46 +5822,233 @@ function createAlpineWorldBackdrop(haloTexture) {
   });
   mergeStaticMeshes(cottageGroup, cottageList);
   group.add(cottageGroup);
-  const sleighGroup = new THREE.Group();
-  const sleighTex = createSantaSleighSilhouetteTexture();
-  const sleighMat = new THREE.MeshBasicMaterial({
-    map: sleighTex,
-    transparent: false,
-    alphaTest: 0.45,
-    fog: false,
-    depthWrite: true,
-    side: THREE.DoubleSide
+  const sleighSystemGroup = new THREE.Group();
+  const silDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x161b2c,
+    emissive: 0x090d18,
+    emissiveIntensity: 0.25,
+    roughness: 0.48,
+    metalness: 0.24
   });
-  const sleighPlane = new THREE.Mesh(new THREE.PlaneGeometry(22, 6.8), sleighMat);
-  sleighGroup.add(sleighPlane);
-  const trailCount = 28;
-  const trailPos = new Float32Array(trailCount * 3);
-  for (let i = 0; i < trailCount; i++) {
-    trailPos[i * 3] = -6.5 - (i / trailCount) * 14.0;
-    trailPos[i * 3 + 1] = (Math.sin(i * 1.7) * 0.8) - (i / trailCount) * 1.6;
-    trailPos[i * 3 + 2] = -0.2;
+  const silCrimsonMat = new THREE.MeshStandardMaterial({
+    color: 0x6e1824,
+    emissive: 0x2a070c,
+    emissiveIntensity: 0.30,
+    roughness: 0.52
+  });
+  const silGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xe6be5c,
+    emissive: 0x7c5410,
+    emissiveIntensity: 0.52,
+    roughness: 0.24,
+    metalness: 0.85
+  });
+  const silFurMat = new THREE.MeshStandardMaterial({
+    color: 0xd9dce6,
+    roughness: 0.80
+  });
+  const rudolphNoseMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
+  const sleighBody = new THREE.Group();
+  const sleighProfile = new THREE.Shape();
+  sleighProfile.moveTo(-2.6, 0.3);
+  sleighProfile.lineTo(2.0, 0.3);
+  sleighProfile.quadraticCurveTo(3.2, 0.65, 2.8, 1.55);
+  sleighProfile.quadraticCurveTo(2.1, 1.35, 1.3, 1.15);
+  sleighProfile.lineTo(-0.8, 1.15);
+  sleighProfile.quadraticCurveTo(-2.2, 1.55, -2.9, 2.55);
+  sleighProfile.quadraticCurveTo(-3.4, 1.55, -2.6, 0.3);
+  const sideGeo = new THREE.ExtrudeGeometry(sleighProfile, {
+    depth: 0.16,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.04,
+    bevelSegments: 2
+  });
+  [-0.95, 0.79].forEach((sz) => {
+    const sideWall = new THREE.Mesh(sideGeo, silCrimsonMat);
+    sideWall.position.z = sz;
+    sleighBody.add(sideWall);
+  });
+  const floorDeck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 1.9), silDarkMat);
+  floorDeck.position.set(-0.2, 0.38, 0);
+  const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.95, 1.9), silCrimsonMat);
+  backPanel.position.set(-2.55, 1.45, 0);
+  backPanel.rotation.z = 0.24;
+  const goldTrimTop = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.10, 2.02), silGoldMat);
+  goldTrimTop.position.set(-0.25, 1.18, 0);
+  sleighBody.add(floorDeck, backPanel, goldTrimTop);
+  [-0.86, 0.86].forEach((rz) => {
+    const runCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-3.0, -0.18, rz),
+      new THREE.Vector3(-1.4, -0.22, rz),
+      new THREE.Vector3(1.5, -0.22, rz),
+      new THREE.Vector3(3.1, 0.28, rz),
+      new THREE.Vector3(3.45, 0.92, rz)
+    ]);
+    sleighBody.add(new THREE.Mesh(new THREE.TubeGeometry(runCurve, 18, 0.09, 8, false), silGoldMat));
+    [-1.4, 1.2].forEach((sx) => {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 6), silGoldMat);
+      strut.position.set(sx, 0.08, rz);
+      sleighBody.add(strut);
+    });
+  });
+  const sack = new THREE.Mesh(new THREE.DodecahedronGeometry(0.88, 1), silDarkMat);
+  sack.scale.set(1.05, 1.22, 0.96);
+  sack.position.set(-1.55, 1.45, -0.15);
+  const gift1 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.58, 0.65), silCrimsonMat);
+  gift1.position.set(-1.25, 1.35, 0.52);
+  gift1.rotation.set(0.15, 0.4, -0.1);
+  const gift2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), silGoldMat);
+  gift2.position.set(-1.85, 1.98, 0.25);
+  gift2.rotation.z = 0.25;
+  sleighBody.add(sack, gift1, gift2);
+  const santa = new THREE.Group();
+  santa.position.set(0.35, 0.95, 0);
+  const santaTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.52, 0.55, 8, 12), silCrimsonMat);
+  santaTorso.position.y = 0.55;
+  const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), silDarkMat);
+  santaHead.position.y = 1.25;
+  const santaBeard = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), silFurMat);
+  santaBeard.scale.set(0.95, 1.15, 0.90);
+  santaBeard.position.set(0.24, 1.06, 0);
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 6, 12), silFurMat);
+  hatBrim.rotation.x = Math.PI / 2;
+  hatBrim.position.y = 1.48;
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.72, 10), silCrimsonMat);
+  hatCone.position.set(-0.18, 1.82, 0);
+  hatCone.rotation.z = 0.52;
+  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), silFurMat);
+  hatPom.position.set(-0.44, 2.10, 0);
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.58, 6, 8), silCrimsonMat);
+  armL.position.set(0.45, 0.82, -0.45);
+  armL.rotation.z = -1.1;
+  const santaWaveArm = new THREE.Group();
+  santaWaveArm.position.set(0.15, 1.0, 0.52);
+  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.62, 6, 8), silCrimsonMat);
+  armR.position.set(0.15, 0.38, 0.08);
+  armR.rotation.z = -0.35;
+  santaWaveArm.add(armR);
+  santa.add(santaTorso, santaHead, santaBeard, hatBrim, hatCone, hatPom, armL, santaWaveArm);
+  sleighBody.add(santa);
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+  lantern.position.set(2.85, 1.55, 0);
+  sleighBody.add(lantern);
+  if (haloTexture) {
+    const lanHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd268, transparent: true, opacity: 0.75, depthWrite: false })
+    );
+    lanHalo.scale.set(3.2, 3.2, 1);
+    lanHalo.position.copy(lantern.position);
+    sleighBody.add(lanHalo);
   }
+  const hitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 6, 5),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitBox.position.set(0.5, 1.2, 0);
+  sleighBody.add(hitBox);
+  tagInteractive(sleighBody, {
+    type: 'santaMoonSleigh',
+    label: '🛷 3D 圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
+  });
+  sleighSystemGroup.add(sleighBody);
+  function build3DReindeer(isRudolph = false) {
+    const rg = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.38, 8, 12), silDarkMat);
+    torso.rotation.z = Math.PI / 2;
+    torso.position.set(0, 0.25, 0);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.92, 10), silDarkMat);
+    neck.position.set(0.95, 0.78, 0);
+    neck.rotation.z = -0.58;
+    const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.44, 6, 10), silDarkMat);
+    head.rotation.z = Math.PI / 2 - 0.18;
+    head.position.set(1.42, 1.15, 0);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 6), silDarkMat);
+    tail.position.set(-1.12, 0.45, 0);
+    tail.rotation.z = 0.85;
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.065, 6, 12), silGoldMat);
+    collar.rotation.y = Math.PI / 2;
+    collar.rotation.x = 0.35;
+    collar.position.set(0.68, 0.42, 0);
+    rg.add(torso, neck, head, tail, collar);
+    [-0.14, 0.14].forEach((az) => {
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.052, 0.98, 6), silDarkMat);
+      beam.position.set(1.22, 1.62, az * 1.9);
+      beam.rotation.z = 0.42;
+      beam.rotation.x = az > 0 ? 0.45 : -0.45;
+      const tine1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 0.45, 5), silDarkMat);
+      tine1.position.set(1.36, 1.72, az * 2.5);
+      tine1.rotation.z = -0.45;
+      const tine2 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.38, 5), silDarkMat);
+      tine2.position.set(1.06, 1.88, az * 2.8);
+      tine2.rotation.z = -0.25;
+      rg.add(beam, tine1, tine2);
+    });
+    if (isRudolph) {
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), rudolphNoseMat);
+      nose.position.set(1.78, 1.12, 0);
+      rg.add(nose);
+      if (haloTexture) {
+        const nh = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: haloTexture, color: 0xff4242, transparent: true, opacity: 0.92, depthWrite: false })
+        );
+        nh.scale.set(2.8, 2.8, 1);
+        nh.position.copy(nose.position);
+        rg.add(nh);
+      }
+    }
+    const legs = {};
+    [
+      { key: 'fl', x: 0.68, z: -0.28 },
+      { key: 'fr', x: 0.68, z: 0.28 },
+      { key: 'bl', x: -0.68, z: -0.28 },
+      { key: 'br', x: -0.68, z: 0.28 }
+    ].forEach((cfg) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(cfg.x, 0.05, cfg.z);
+      const legMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.88, 5, 8), silDarkMat);
+      legMesh.position.y = -0.46;
+      pivot.add(legMesh);
+      rg.add(pivot);
+      legs[cfg.key] = pivot;
+    });
+    rg.scale.setScalar(1.08);
+    rg.userData = { legs };
+    return rg;
+  }
+  const reindeerTeam = [];
+  for (let i = 0; i < 4; i++) {
+    const r = build3DReindeer(i === 3);
+    tagInteractive(r, {
+      type: 'santaMoonSleigh',
+      label: '🛷 3D 圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
+    });
+    sleighSystemGroup.add(r);
+    reindeerTeam.push(r);
+  }
+  const REIN_PTS = 5;
+  const reinPositionsL = new Float32Array(REIN_PTS * 3);
+  const reinPositionsR = new Float32Array(REIN_PTS * 3);
+  const reinGeoL = new THREE.BufferGeometry();
+  const reinGeoR = new THREE.BufferGeometry();
+  reinGeoL.setAttribute('position', new THREE.BufferAttribute(reinPositionsL, 3));
+  reinGeoR.setAttribute('position', new THREE.BufferAttribute(reinPositionsR, 3));
+  const reinMat = new THREE.LineBasicMaterial({ color: 0xffe288, transparent: true, opacity: 0.88 });
+  sleighSystemGroup.add(new THREE.Line(reinGeoL, reinMat), new THREE.Line(reinGeoR, reinMat));
+  const TRAIL_COUNT = 44;
+  const trailPos = new Float32Array(TRAIL_COUNT * 3);
   const trailGeo = new THREE.BufferGeometry();
   trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
   const trailMat = new THREE.PointsMaterial({
     color: 0xffe694,
-    size: 0.65,
+    size: 0.72,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.78,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
   const stardustTrail = new THREE.Points(trailGeo, trailMat);
-  sleighGroup.add(stardustTrail);
-  const hitBox = new THREE.Mesh(
-    new THREE.PlaneGeometry(25, 9.5),
-    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
-  );
-  sleighGroup.add(hitBox);
-  tagInteractive(sleighGroup, {
-    type: 'santaMoonSleigh',
-    label: '🛷 绕雪山穿月飞行的圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
-  });
+  sleighSystemGroup.add(stardustTrail);
   const moonAnchor = new THREE.Vector3(14, 34, -62);
   let flightCurve = null;
   function buildFlightCurve(anchor) {
@@ -5871,22 +6058,22 @@ function createAlpineWorldBackdrop(haloTexture) {
     const signLeft = ax >= 0 ? -1 : 1;
     flightCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(ax - 28, ay - 3, az + 8),
-        new THREE.Vector3(ax, ay, az), // Sweeps right across the glowing Moon face!
-        new THREE.Vector3(ax + 34, ay - 2, az + 12),
-        new THREE.Vector3(64, 24, -42), // Wraps around the eastern snow mountain shoulder
-        new THREE.Vector3(36, 33, -72), // Soars behind east Meili peak
-        new THREE.Vector3(0, 41, -78), // Arches high above Kawagarbo main snow peak
-        new THREE.Vector3(-40, 32, -70), // Wraps behind west snow ridge
-        new THREE.Vector3(-64, 23, -44), // Circles left alpine ridge
-        new THREE.Vector3(signLeft * 26, Math.max(25, ay - 6), -36)
+        new THREE.Vector3(ax - 32, ay - 5, az + 10),
+        new THREE.Vector3(ax - 12, ay + 2, az + 3),
+        new THREE.Vector3(ax + 4, ay - 1, az),       // Swoops right across the glowing Moon face!
+        new THREE.Vector3(ax + 34, ay + 4, az + 12),
+        new THREE.Vector3(64, 24, -42),
+        new THREE.Vector3(38, 35, -72),
+        new THREE.Vector3(0, 42, -78),
+        new THREE.Vector3(-40, 32, -70),
+        new THREE.Vector3(-64, 23, -44),
+        new THREE.Vector3(signLeft * 26, Math.max(25, ay - 7), -34)
       ],
       true
     );
   }
   buildFlightCurve(moonAnchor);
-  sleighGroup.position.copy(moonAnchor);
-  group.add(sleighGroup);
+  group.add(sleighSystemGroup);
   const sleighState = {
     swoopTimer: 0
   };
@@ -5897,30 +6084,102 @@ function createAlpineWorldBackdrop(haloTexture) {
   function triggerSleighGreet() {
     sleighState.swoopTimer = 3.2;
   }
-  const _flightPos = new THREE.Vector3();
-  const _flightTan = new THREE.Vector3();
+  const _fPos = new THREE.Vector3();
+  const _fTan = new THREE.Vector3();
+  const _fNextTan = new THREE.Vector3();
+  const _fRight = new THREE.Vector3();
+  const _fUp = new THREE.Vector3();
+  const _worldUp = new THREE.Vector3(0, 1, 0);
+  const _orientMat = new THREE.Matrix4();
+  const _tmpOffset = new THREE.Vector3();
+  function sampleFlightPose(uRaw, elapsed, wavePhase, outPos, outMat) {
+    const u = ((uRaw % 1) + 1) % 1;
+    flightCurve.getPointAt(u, outPos);
+    flightCurve.getTangentAt(u, _fTan).normalize();
+    flightCurve.getTangentAt(((u + 0.015) % 1 + 1) % 1, _fNextTan).normalize();
+    const waveY = Math.sin(elapsed * 1.4 + wavePhase) * 2.1 + Math.cos(elapsed * 0.58 + wavePhase * 0.5) * 1.15;
+    outPos.y += waveY;
+    const waveDeriv = Math.cos(elapsed * 1.4 + wavePhase) * 0.24;
+    _fRight.crossVectors(_fTan, _worldUp).normalize();
+    _fUp.crossVectors(_fRight, _fTan).normalize();
+    const turnCurv = _fNextTan.clone().sub(_fTan).dot(_fRight);
+    const bankAngle = THREE.MathUtils.clamp(-turnCurv * 3.2, -0.46, 0.46);
+    if (Math.abs(bankAngle) > 0.004) {
+      _fRight.applyAxisAngle(_fTan, bankAngle);
+      _fUp.applyAxisAngle(_fTan, bankAngle);
+    }
+    _fTan.y += waveDeriv;
+    _fTan.normalize();
+    _fUp.crossVectors(_fRight, _fTan).normalize();
+    outMat.makeBasis(_fTan, _fUp, _fRight);
+  }
   function update(dt, elapsed) {
     if (!flightCurve) return;
-    const u = ((elapsed / 32.0) % 1 + 1) % 1;
-    flightCurve.getPointAt(u, _flightPos);
-    flightCurve.getTangentAt(u, _flightTan);
+    const baseU = ((elapsed / 32.0) % 1 + 1) % 1;
+    let boostY = 0;
     let boostScale = 1.0;
     if (sleighState.swoopTimer > 0) {
       sleighState.swoopTimer = Math.max(0, sleighState.swoopTimer - dt);
       const k = 1 - sleighState.swoopTimer / 3.2;
-      _flightPos.y += Math.sin(k * Math.PI) * 3.4;
-      boostScale = 1.0 + Math.sin(k * Math.PI) * 0.22;
-      trailMat.size = 1.15;
+      boostY = Math.sin(k * Math.PI) * 3.6;
+      boostScale = 1.0 + Math.sin(k * Math.PI) * 0.16;
+      trailMat.size = 1.25;
       trailMat.opacity = 0.98;
     } else {
-      trailMat.size = 0.65;
+      trailMat.size = 0.72;
       trailMat.opacity = 0.68 + Math.sin(elapsed * 3.5) * 0.16;
     }
-    sleighGroup.position.copy(_flightPos);
-    sleighGroup.scale.setScalar(boostScale);
-    sleighGroup.rotation.order = 'YXZ';
-    sleighGroup.rotation.y = Math.atan2(-_flightTan.z, _flightTan.x);
-    sleighGroup.rotation.z = Math.atan2(_flightTan.y, Math.hypot(_flightTan.x, _flightTan.z)) * 0.65;
+    sampleFlightPose(baseU, elapsed, 0.0, _fPos, _orientMat);
+    _fPos.y += boostY;
+    sleighBody.position.copy(_fPos);
+    sleighBody.quaternion.setFromRotationMatrix(_orientMat);
+    sleighBody.scale.setScalar(boostScale);
+    santaWaveArm.rotation.z = -0.35 + Math.sin(elapsed * 5.2) * 0.35;
+    reinPositionsL[0] = _fPos.x + _fRight.x * -0.42 + _fUp.x * 1.45;
+    reinPositionsL[1] = _fPos.y + _fRight.y * -0.42 + _fUp.y * 1.45;
+    reinPositionsL[2] = _fPos.z + _fRight.z * -0.42 + _fUp.z * 1.45;
+    reinPositionsR[0] = _fPos.x + _fRight.x * 0.42 + _fUp.x * 1.45;
+    reinPositionsR[1] = _fPos.y + _fRight.y * 0.42 + _fUp.y * 1.45;
+    reinPositionsR[2] = _fPos.z + _fRight.z * 0.42 + _fUp.z * 1.45;
+    for (let i = 0; i < reindeerTeam.length; i++) {
+      const rObj = reindeerTeam[i];
+      const ru = baseU + (i + 1) * 0.0175;
+      sampleFlightPose(ru, elapsed, -(i + 1) * 0.42, _fPos, _orientMat);
+      const strideBob = Math.sin(elapsed * 5.8 - i * 0.85) * 0.32;
+      _fPos.y += boostY + strideBob;
+      _tmpOffset.copy(_fRight).multiplyScalar(i % 2 === 0 ? -0.55 : 0.55);
+      _fPos.add(_tmpOffset);
+      rObj.position.copy(_fPos);
+      rObj.quaternion.setFromRotationMatrix(_orientMat);
+      rObj.scale.setScalar(boostScale * (1.06 + i * 0.02));
+      const ph = elapsed * 6.8 - i * 0.9;
+      const fAng = Math.sin(ph) * 0.72;
+      const bAng = -Math.sin(ph + 0.65) * 0.72;
+      const legs = rObj.userData.legs;
+      legs.fl.rotation.z = fAng + 0.15;
+      legs.fr.rotation.z = fAng - 0.12;
+      legs.bl.rotation.z = bAng - 0.18;
+      legs.br.rotation.z = bAng + 0.15;
+      const ri3 = (i + 1) * 3;
+      reinPositionsL[ri3] = _fPos.x + _fRight.x * -0.35 + _fUp.x * 0.45;
+      reinPositionsL[ri3 + 1] = _fPos.y + _fRight.y * -0.35 + _fUp.y * 0.45;
+      reinPositionsL[ri3 + 2] = _fPos.z + _fRight.z * -0.35 + _fUp.z * 0.45;
+      reinPositionsR[ri3] = _fPos.x + _fRight.x * 0.35 + _fUp.x * 0.45;
+      reinPositionsR[ri3 + 1] = _fPos.y + _fRight.y * 0.35 + _fUp.y * 0.45;
+      reinPositionsR[ri3 + 2] = _fPos.z + _fRight.z * 0.35 + _fUp.z * 0.45;
+    }
+    reinGeoL.attributes.position.needsUpdate = true;
+    reinGeoR.attributes.position.needsUpdate = true;
+    const tArr = trailGeo.attributes.position.array;
+    for (let k = 0; k < TRAIL_COUNT; k++) {
+      const tu = baseU - (k + 1) * 0.0028;
+      sampleFlightPose(tu, elapsed, (k + 1) * 0.06, _fPos, _orientMat);
+      const t3 = k * 3;
+      tArr[t3] = _fPos.x + Math.sin(elapsed * 3.0 + k * 0.9) * 0.8;
+      tArr[t3 + 1] = _fPos.y + boostY + Math.cos(elapsed * 2.4 + k * 1.1) * 0.65 - 0.15;
+      tArr[t3 + 2] = _fPos.z + Math.cos(elapsed * 2.8 + k * 0.7) * 0.8;
+    }
+    trailGeo.attributes.position.needsUpdate = true;
   }
   return {
     group,
@@ -7646,29 +7905,92 @@ function createBaroqueManor(haloTexture) {
   balMatrices.forEach((m, idx) => balInst.setMatrixAt(idx, m));
   balInst.instanceMatrix.needsUpdate = true;
   group.add(balInst);
-  [-5.1, 5.1].forEach((gx, sideIdx) => {
-    const border = new THREE.Mesh(createRoundedBoxGeo(4.8, 0.18, 5.4, 0.04, 1), trimStoneMat);
-    border.position.set(gx, 0.48, 5.4);
-    const lawn = new THREE.Mesh(createRoundedBoxGeo(4.25, 0.14, 4.85, 0.04, 1), hedgeDarkMat);
-    lawn.position.set(gx, 0.55, 5.4);
-    group.add(border, lawn);
-    const ringHedge = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.23, 8, 20), hedgeLightMat);
-    ringHedge.rotation.x = Math.PI / 2;
-    ringHedge.position.set(gx, 0.74, 5.4);
-    const flowerSpray = createRealFlowerCluster({
-      petalColor: sideIdx === 0 ? 0xf5a9bc : 0xffdf8e,
-      leafColor: 0x3b6e3c,
-      blossoms: 8,
-      spread: 0.78,
-      scale: 0.98
+  const gardenBulbMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3c8,
+    emissive: 0xffcf6a,
+    emissiveIntensity: 1.55,
+    roughness: 0.25
+  });
+  const crushedStoneMat = createArchPBRMaterial('ashlar_stone', {
+    color: 0xe6dfd3,
+    repeat: [3, 3],
+    bumpScale: 0.03,
+    roughness: 0.88
+  });
+  function createTopiaryUrn(scale = 1.0) {
+    const ug = new THREE.Group();
+    const ped = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.34, 0.42, 0.03, 1), trimStoneMat);
+    ped.position.y = 0.17;
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.14, 0.34, 14), marbleMat);
+    bowl.position.y = 0.48;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.045, 8, 16), goldTrimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.64;
+    const flowers = createRealFlowerCluster({
+      petalColor: 0xd9324c,
+      leafColor: 0x2f6338,
+      blossoms: 9,
+      spread: 0.24,
+      scale: 0.82
     });
-    flowerSpray.position.set(gx, 0.68, 5.4);
-    group.add(ringHedge, flowerSpray);
-    const cypress1 = createSculptedCypress(3.35);
-    cypress1.position.set(gx + (sideIdx === 0 ? -2.25 : 2.25), 0.45, 7.35);
-    const cypress2 = createSculptedCypress(2.65);
-    cypress2.position.set(gx + (sideIdx === 0 ? -2.25 : 2.25), 0.45, 3.6);
-    group.add(cypress1, cypress2);
+    flowers.position.y = 0.64;
+    ug.add(ped, bowl, rim, flowers);
+    ug.scale.setScalar(scale);
+    return ug;
+  }
+  [-5.1, 5.1].forEach((gx, sideIdx) => {
+    const border = new THREE.Mesh(createRoundedBoxGeo(4.95, 0.22, 5.55, 0.05, 1), trimStoneMat);
+    border.position.set(gx, 0.48, 5.4);
+    const gravel = new THREE.Mesh(createRoundedBoxGeo(4.42, 0.14, 5.02, 0.03, 1), crushedStoneMat);
+    gravel.position.set(gx, 0.56, 5.4);
+    group.add(border, gravel);
+    [[-2.25, -2.55], [2.25, -2.55], [-2.25, 2.55], [2.25, 2.55]].forEach(([dx, dz]) => {
+      const pBase = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.56, 0.46, 0.03, 1), marbleMat);
+      pBase.position.set(gx + dx, 0.72, 5.4 + dz);
+      const pCap = new THREE.Mesh(createRoundedBoxGeo(0.54, 0.08, 0.54, 0.02, 1), goldTrimMat);
+      pCap.position.set(gx + dx, 1.02, 5.4 + dz);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), gardenBulbMat);
+      orb.position.set(gx + dx, 1.18, 5.4 + dz);
+      group.add(pBase, pCap, orb);
+    });
+    const petalSet = sideIdx === 0
+      ? [0xd9324c, 0xf7a8bc, 0xfff3d6, 0xf08ea8]
+      : [0xffd978, 0xd9324c, 0xfff4dc, 0xf5a9bc];
+    [[-1.08, -1.25], [1.08, -1.25], [-1.08, 1.25], [1.08, 1.25]].forEach(([qx, qz], qi) => {
+      const hedgePad = new THREE.Mesh(createRoundedBoxGeo(1.62, 0.24, 1.88, 0.08, 1), hedgeDarkMat);
+      hedgePad.position.set(gx + qx, 0.68, 5.4 + qz);
+      const trimEdge = new THREE.Mesh(createRoundedBoxGeo(1.42, 0.28, 1.66, 0.06, 1), hedgeLightMat);
+      trimEdge.position.set(gx + qx, 0.72, 5.4 + qz);
+      const spray = createRealFlowerCluster({
+        petalColor: petalSet[qi],
+        leafColor: 0x356c3a,
+        blossoms: 9,
+        spread: 0.62,
+        scale: 0.92
+      });
+      spray.position.set(gx + qx, 0.85, 5.4 + qz);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), gardenBulbMat);
+      bulb.position.set(gx + qx * 1.45, 0.86, 5.4 + qz * 1.42);
+      group.add(hedgePad, trimEdge, spray, bulb);
+    });
+    const medRing = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.98, 0.22, 8), marbleMat);
+    medRing.position.set(gx, 0.68, 5.4);
+    const medGold = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.045, 6, 8), goldTrimMat);
+    medGold.rotation.x = Math.PI / 2;
+    medGold.position.set(gx, 0.79, 5.4);
+    const urnCenter = createTopiaryUrn(1.08);
+    urnCenter.position.set(gx, 0.76, 5.4);
+    group.add(medRing, medGold, urnCenter);
+    const outerSide = sideIdx === 0 ? -2.25 : 2.25;
+    const cypress1 = createSculptedCypress(3.45);
+    cypress1.position.set(gx + outerSide, 0.45, 7.35);
+    const cypress2 = createSculptedCypress(2.75);
+    cypress2.position.set(gx + outerSide, 0.45, 3.6);
+    const topiaryOrb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), hedgeLightMat);
+    topiaryOrb.position.set(gx + (sideIdx === 0 ? 1.85 : -1.85), 1.02, 7.6);
+    const topPot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.20, 0.36, 12), trimStoneMat);
+    topPot.position.set(gx + (sideIdx === 0 ? 1.85 : -1.85), 0.64, 7.6);
+    group.add(cypress1, cypress2, topPot, topiaryOrb);
   });
   const fountainGroup = new THREE.Group();
   fountainGroup.position.set(0, 0.46, 5.55);
@@ -7932,6 +8254,13 @@ function createBaroqueManor(haloTexture) {
     addBaroqueWindow(group, 1.62, 1.98, px, baseY + 1.25, 0.41, 0);
     addBaroqueWindow(group, 1.62, 1.86, px, baseY + 3.85, 0.41, 0);
     addBaroqueWindow(group, 1.85, 1.82, px + (pIdx === 0 ? -1.81 : 1.81), baseY + 3.85, -2.7, pIdx === 0 ? -Math.PI / 2 : Math.PI / 2);
+    const dentilCourse = new THREE.Mesh(createRoundedBoxGeo(3.96, 0.22, 6.56, 0.02, 1), trimStoneMat);
+    dentilCourse.position.set(px, baseY + 5.62, -2.7);
+    for (let dx = -1.7; dx <= 1.7; dx += 0.34) {
+      const dentil = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), marbleMat);
+      dentil.position.set(px + dx, baseY + 5.46, 0.56);
+      group.add(dentil);
+    }
     const pedGold = new THREE.Mesh(new THREE.ConeGeometry(1.42, 1.12, 3), goldTrimMat);
     pedGold.rotation.y = Math.PI;
     pedGold.scale.z = 0.24;
@@ -7940,19 +8269,62 @@ function createBaroqueManor(haloTexture) {
     roofPav.rotation.y = Math.PI / 4;
     roofPav.scale.set(1.06, 1, 1.72);
     roofPav.position.set(px, baseY + 6.46, -2.7);
-    group.add(pedGold, roofPav);
-    const dormer = new THREE.Mesh(createRoundedBoxGeo(0.95, 0.92, 0.55, 0.04, 1), trimStoneMat);
+    group.add(dentilCourse, pedGold, roofPav);
+    [-1.1, -0.36, 0.36, 1.1].forEach((rx) => {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.88, 0.09), zincRidgeMat);
+      rib.position.set(px + rx, baseY + 6.46, -0.32);
+      rib.rotation.x = -0.34;
+      group.add(rib);
+    });
+    const dormer = new THREE.Mesh(createRoundedBoxGeo(1.02, 1.04, 0.62, 0.04, 1), trimStoneMat);
     dormer.position.set(px, baseY + 6.32, -0.58);
-    const dormerWin = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), warmWinMat);
-    dormerWin.position.set(px, baseY + 6.32, -0.29);
-    group.add(dormer, dormerWin);
-    const crownRail = new THREE.Mesh(createRoundedBoxGeo(2.02, 0.42, 2.62, 0.02, 1), goldTrimMat);
-    crownRail.position.set(px, baseY + 7.52, -2.7);
-    const crownCap = new THREE.Mesh(createRoundedBoxGeo(1.88, 0.16, 2.48, 0.02, 1), zincRidgeMat);
+    const dormerArch = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.58, 14, 1, false, 0, Math.PI), goldTrimMat);
+    dormerArch.rotation.z = Math.PI / 2;
+    dormerArch.rotation.y = Math.PI / 2;
+    dormerArch.position.set(px, baseY + 6.72, -0.58);
+    const dormerWin = new THREE.Mesh(new THREE.CircleGeometry(0.30, 14), warmWinMat);
+    dormerWin.position.set(px, baseY + 6.30, -0.25);
+    const dFinial = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6), goldTrimMat);
+    dFinial.scale.y = 1.6;
+    dFinial.position.set(px, baseY + 7.36, -0.45);
+    group.add(dormer, dormerArch, dormerWin, dFinial);
+    const crownCap = new THREE.Mesh(createRoundedBoxGeo(2.04, 0.16, 2.66, 0.02, 1), zincRidgeMat);
     crownCap.position.set(px, baseY + 7.36, -2.7);
-    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.50, 12), goldTrimMat);
-    urn.position.set(px, baseY + 7.84, -2.7);
-    group.add(crownRail, crownCap, urn);
+    group.add(crownCap);
+    [[-0.98, -1.28], [0.98, -1.28], [-0.98, 1.28], [0.98, 1.28]].forEach(([cx, cz]) => {
+      const cp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.22), goldTrimMat);
+      cp.position.set(px + cx, baseY + 7.62, -2.7 + cz);
+      const cf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), goldTrimMat);
+      cf.scale.y = 1.45;
+      cf.position.set(px + cx, baseY + 7.98, -2.7 + cz);
+      group.add(cp, cf);
+    });
+    [-1.28, 1.28].forEach((cz) => {
+      const hr = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.08, 0.10), goldTrimMat);
+      hr.position.set(px, baseY + 7.82, -2.7 + cz);
+      group.add(hr);
+      for (let bx = -0.72; bx <= 0.72; bx += 0.36) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 6), goldTrimMat);
+        b.position.set(px + bx, baseY + 7.60, -2.7 + cz);
+        group.add(b);
+      }
+    });
+    [-0.98, 0.98].forEach((cx) => {
+      const hr = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 2.66), goldTrimMat);
+      hr.position.set(px + cx, baseY + 7.82, -2.7);
+      group.add(hr);
+      for (let bz = -0.92; bz <= 0.92; bz += 0.46) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 6), goldTrimMat);
+        b.position.set(px + cx, baseY + 7.60, -2.7 + bz);
+        group.add(b);
+      }
+    });
+    const urnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.38, 12), marbleMat);
+    urnBase.position.set(px, baseY + 7.62, -2.7);
+    const urnGold = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), goldTrimMat);
+    urnGold.scale.y = 1.45;
+    urnGold.position.set(px, baseY + 7.98, -2.7);
+    group.add(urnBase, urnGold);
   });
   const porticoDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.24, 22), trimStoneMat);
   porticoDeck.position.set(6.5, baseY + 2.45, -1.6);
@@ -7973,17 +8345,47 @@ function createBaroqueManor(haloTexture) {
   mainRoof.rotation.y = Math.PI / 4;
   mainRoof.scale.set(1.85, 1, 1.45);
   mainRoof.position.set(0, baseY + 6.06, -3.1);
-  const ridgeTrim = new THREE.Mesh(createRoundedBoxGeo(5.96, 0.16, 1.76, 0.04, 1), zincRidgeMat);
-  ridgeTrim.position.set(0, baseY + 6.80, -3.1);
-  const skylight = new THREE.Mesh(createRoundedBoxGeo(5.6, 0.42, 1.52, 0.08, 1), skylightGlassMat);
-  skylight.position.set(0, baseY + 7.00, -3.1);
-  group.add(mainRoof, ridgeTrim, skylight);
+  const ridgeTrim = new THREE.Mesh(createRoundedBoxGeo(6.02, 0.18, 1.84, 0.04, 1), zincRidgeMat);
+  ridgeTrim.position.set(0, baseY + 6.84, -3.1);
+  group.add(mainRoof, ridgeTrim);
+  const skyVault = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.76, 0.76, 5.56, 18, 1, false, 0, Math.PI),
+    skylightGlassMat
+  );
+  skyVault.rotation.z = Math.PI / 2;
+  skyVault.position.set(0, baseY + 6.94, -3.1);
+  group.add(skyVault);
+  for (let sx = -2.4; sx <= 2.4; sx += 0.96) {
+    const archRib = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.055, 8, 18, Math.PI), goldTrimMat);
+    archRib.rotation.y = Math.PI / 2;
+    archRib.position.set(sx, baseY + 6.94, -3.1);
+    group.add(archRib);
+  }
+  const skySpine = new THREE.Mesh(new THREE.BoxGeometry(5.68, 0.10, 0.12), goldTrimMat);
+  skySpine.position.set(0, baseY + 7.72, -3.1);
+  group.add(skySpine);
+  [[-2.2, -4.6], [2.2, -4.6], [-4.5, -4.8], [4.5, -4.8]].forEach(([cx, cz]) => {
+    const stack = new THREE.Mesh(createRoundedBoxGeo(0.68, 1.75, 0.68, 0.04, 1), trimStoneMat);
+    stack.position.set(cx, baseY + 7.18, cz);
+    const cap = new THREE.Mesh(createRoundedBoxGeo(0.84, 0.18, 0.84, 0.03, 1), marbleMat);
+    cap.position.set(cx, baseY + 8.08, cz);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.34, 10), goldTrimMat);
+    pot.position.set(cx, baseY + 8.32, cz);
+    group.add(stack, cap, pot);
+  });
   [-1.6, 0, 1.6].forEach((dx) => {
-    const dm = new THREE.Mesh(createRoundedBoxGeo(0.76, 0.78, 0.48, 0.03, 1), trimStoneMat);
+    const dm = new THREE.Mesh(createRoundedBoxGeo(0.82, 0.86, 0.52, 0.03, 1), trimStoneMat);
     dm.position.set(dx, baseY + 6.06, -1.18);
-    const dw = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), warmWinMat);
-    dw.position.set(dx, baseY + 6.06, -0.92);
-    group.add(dm, dw);
+    const dmArch = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.48, 12, 1, false, 0, Math.PI), goldTrimMat);
+    dmArch.rotation.z = Math.PI / 2;
+    dmArch.rotation.y = Math.PI / 2;
+    dmArch.position.set(dx, baseY + 6.44, -1.18);
+    const dw = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), warmWinMat);
+    dw.position.set(dx, baseY + 6.06, -0.90);
+    const df = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), goldTrimMat);
+    df.scale.y = 1.5;
+    df.position.set(dx, baseY + 6.92, -1.06);
+    group.add(dm, dmArch, dw, df);
   });
   if (haloTexture) {
     const fGlow = new THREE.Sprite(
@@ -8173,9 +8575,9 @@ function createCheckeredBannerTexture() {
       ctx.fillRect(x, y, sq, sq);
     }
   }
-  ctx.fillStyle = 'rgba(255, 112, 34, 0.90)';
+  ctx.fillStyle = 'rgba(184, 24, 34, 0.92)';
   ctx.fillRect(18, 22, 220, 52);
-  ctx.strokeStyle = '#fff5d0';
+  ctx.strokeStyle = '#ffd76c';
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 22, 220, 52);
   ctx.fillStyle = '#ffffff';
@@ -8401,30 +8803,30 @@ function createChristmasRollerCoaster(haloTexture) {
   const ledHeadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0c8, emissiveIntensity: 2.2, roughness: 0.15 });
   const pineMat = new THREE.MeshStandardMaterial({ color: 0x164c2c, roughness: 0.82 });
   const redBaubleMat = new THREE.MeshStandardMaterial({ color: 0xe6293d, emissive: 0x4f0710, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.45 });
-  const signTexRex = createStationSignTexture("REX'S RACER · CHRISTMAS", '★ 抱抱龙冲天赛车（圣诞版）★', '#d95b16', '#ffe066');
-  const signTexComet = createStationSignTexture('CRIMSON COMET · 3D', '★ 绯红彗星 · 极速过山车 ★', '#8f1620', '#ffd878');
+  const signTexRex = createStationSignTexture("REX'S RACER · ROYAL", '★ 红金圣诞冲天赛车 ★', '#8f121c', '#ffd76c');
+  const signTexComet = createStationSignTexture('CRIMSON COMET · 3D', '★ 红金绯红彗星过山车 ★', '#8f121c', '#ffd878');
   const stationSignMat = new THREE.MeshStandardMaterial({ map: signTexRex, emissive: 0x5c2410, emissiveMap: signTexRex, emissiveIntensity: 0.52, roughness: 0.34 });
   const clockTex = createStationClockTexture();
   const clockMat = new THREE.MeshStandardMaterial({ map: clockTex, emissive: 0xffe2a0, emissiveIntensity: 0.38, roughness: 0.28 });
   const stainedWinTex = createStainedWindowTexture();
   const stainedWinMat = new THREE.MeshStandardMaterial({ map: stainedWinTex, emissive: 0xffc668, emissiveMap: stainedWinTex, emissiveIntensity: 1.2, roughness: 0.24 });
-  const goYellowTex = createGoArchTexture('#ffcf24', '#1d2228');
-  const goGreenTex = createGoArchTexture('#4ef058', '#152018');
+  const goYellowTex = createGoArchTexture('#ffd766', '#6c0d16');
+  const goGreenTex = createGoArchTexture('#ffe8a0', '#8f1420');
   const bannerTex = createCheckeredBannerTexture();
   function syncThemePalette(preset) {
     if (preset === 'crimsonComet') {
-      mainTrackMat.color.setHex(0xc81c28); mainTrackMat.emissive.setHex(0x3a070c); mainTrackMat.metalness = 0.56;
-      loopTrackMat.color.setHex(0xc81c28); loopTrackMat.emissive.setHex(0x3a070c);
-      supportMat.color.setHex(0xf2f5fa); supportMat.metalness = 0.25;
-      carHullMat.color.setHex(0x1f283a); carHullMat.emissive.setHex(0x0c1426);
-      carAccentMat.color.setHex(0xe8be4a); carAccentMat.emissive.setHex(0x6e520e);
+      mainTrackMat.color.setHex(0xc81a28); mainTrackMat.emissive.setHex(0x3d060c); mainTrackMat.metalness = 0.56;
+      loopTrackMat.color.setHex(0xd92634); loopTrackMat.emissive.setHex(0x4a0810);
+      supportMat.color.setHex(0xf4efe6); supportMat.metalness = 0.28;
+      carHullMat.color.setHex(0xd41c2c); carHullMat.emissive.setHex(0x4c0810); carHullMat.emissiveIntensity = 0.42;
+      carAccentMat.color.setHex(0xffd466); carAccentMat.emissive.setHex(0x7c520c); carAccentMat.emissiveIntensity = 0.52;
       stationSignMat.map = signTexComet; stationSignMat.emissiveMap = signTexComet; stationSignMat.needsUpdate = true;
     } else {
-      mainTrackMat.color.setHex(0xff7426); mainTrackMat.emissive.setHex(0x3c1504); mainTrackMat.metalness = 0.32;
-      loopTrackMat.color.setHex(0x7e74d6); loopTrackMat.emissive.setHex(0x1e1848);
-      supportMat.color.setHex(0x8e7ee0); supportMat.metalness = 0.42;
-      carHullMat.color.setHex(0x4ed948); carHullMat.emissive.setHex(0x144612);
-      carAccentMat.color.setHex(0x1aa4de); carAccentMat.emissive.setHex(0x0c3d58);
+      mainTrackMat.color.setHex(0xc81a28); mainTrackMat.emissive.setHex(0x3d060c); mainTrackMat.metalness = 0.54;
+      loopTrackMat.color.setHex(0xffcf5c); loopTrackMat.emissive.setHex(0x6e4a0c);
+      supportMat.color.setHex(0xe8c778); supportMat.metalness = 0.72;
+      carHullMat.color.setHex(0xd41c2c); carHullMat.emissive.setHex(0x4c0810); carHullMat.emissiveIntensity = 0.42;
+      carAccentMat.color.setHex(0xffd466); carAccentMat.emissive.setHex(0x7c520c); carAccentMat.emissiveIntensity = 0.52;
       stationSignMat.map = signTexRex; stationSignMat.emissiveMap = signTexRex; stationSignMat.needsUpdate = true;
     }
   }
@@ -8744,13 +9146,15 @@ function createChristmasRollerCoaster(haloTexture) {
     });
     const ent = new THREE.Group();
     ent.position.set(18.5, 0.1, 35.5);
-    const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff6d24, roughness: 0.36 });
-    const archU = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.58, 10, 20, Math.PI), orangeMat);
+    const entCrimMat = new THREE.MeshStandardMaterial({ color: 0xb81826, roughness: 0.30, metalness: 0.42 });
+    const archU = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.58, 10, 20, Math.PI), entCrimMat);
     archU.position.y = 3.2;
     [-3.6, 3.6].forEach((ex) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 3.4, 12), orangeMat);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 3.4, 12), entCrimMat);
       leg.position.set(ex, 1.7, 0);
-      ent.add(leg);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.28, 12), goldTrimMat);
+      collar.position.set(ex, 3.2, 0);
+      ent.add(leg, collar);
     });
     const banner = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 2.1),
@@ -9167,7 +9571,7 @@ function createChristmasRollerCoaster(haloTexture) {
   rebuildTrack(activeConfig);
   tagInteractive(group, {
     type: 'christmasCoaster',
-    label: '🎢 双主题圣诞过山车（抱抱龙冲天赛车 ⇄ 绯红彗星3D！双击切视角/乘车）'
+    label: '🎢 红金圣诞过山车（双击立即以第一视角乘坐！可在右侧🎢工坊自定义轨道/站台）'
   });
   const p = new THREE.Vector3(), t = new THREE.Vector3(), r = new THREE.Vector3(), uVec = new THREE.Vector3();
   const fpvPos = new THREE.Vector3(), fpvTan = new THREE.Vector3(), fpvRight = new THREE.Vector3(), fpvUp = new THREE.Vector3(), lookDir = new THREE.Vector3();
@@ -46833,14 +47237,11 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
   if (meta.type === 'christmasCoaster') {
-    const st = townDecor.christmasCoaster?.cycleStage() ?? 1;
     playMagicChime();
-    if (st === 1) {
-      showToast('🎢 哇！帕丁顿熊、小狐狸、小兔子、小松鼠和姜饼人已经坐上红金过山车啦！再次双击即可第一视角一起坐上去！', 5200);
-    } else if (st === 2) {
-      enterCoasterFpv();
-    } else {
+    if (coasterFpvActive) {
       exitCoasterFpv();
+    } else {
+      enterCoasterFpv();
     }
     return;
   }

@@ -281,32 +281,105 @@ export function createBaroqueManor(haloTexture) {
   balInst.instanceMatrix.needsUpdate = true;
   group.add(balInst);
 
-  // Symmetrical Left & Right Formal French Parterre Gardens + Layered Cypresses + Petal Flowers
-  [-5.1, 5.1].forEach((gx, sideIdx) => {
-    const border = new THREE.Mesh(createRoundedBoxGeo(4.8, 0.18, 5.4, 0.04, 1), trimStoneMat);
-    border.position.set(gx, 0.48, 5.4);
-    const lawn = new THREE.Mesh(createRoundedBoxGeo(4.25, 0.14, 4.85, 0.04, 1), hedgeDarkMat);
-    lawn.position.set(gx, 0.55, 5.4);
-    group.add(border, lawn);
+  // Symmetrical Left & Right Ornate Versailles Broderie Parterre Gardens flanking the Fountain
+  const gardenBulbMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3c8,
+    emissive: 0xffcf6a,
+    emissiveIntensity: 1.55,
+    roughness: 0.25
+  });
+  const crushedStoneMat = createArchPBRMaterial('ashlar_stone', {
+    color: 0xe6dfd3,
+    repeat: [3, 3],
+    bumpScale: 0.03,
+    roughness: 0.88
+  });
 
-    const ringHedge = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.23, 8, 20), hedgeLightMat);
-    ringHedge.rotation.x = Math.PI / 2;
-    ringHedge.position.set(gx, 0.74, 5.4);
-    const flowerSpray = createRealFlowerCluster({
-      petalColor: sideIdx === 0 ? 0xf5a9bc : 0xffdf8e,
-      leafColor: 0x3b6e3c,
-      blossoms: 8,
-      spread: 0.78,
-      scale: 0.98
+  function createTopiaryUrn(scale = 1.0) {
+    const ug = new THREE.Group();
+    const ped = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.34, 0.42, 0.03, 1), trimStoneMat);
+    ped.position.y = 0.17;
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.14, 0.34, 14), marbleMat);
+    bowl.position.y = 0.48;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.045, 8, 16), goldTrimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.64;
+    const flowers = createRealFlowerCluster({
+      petalColor: 0xd9324c,
+      leafColor: 0x2f6338,
+      blossoms: 9,
+      spread: 0.24,
+      scale: 0.82
     });
-    flowerSpray.position.set(gx, 0.68, 5.4);
-    group.add(ringHedge, flowerSpray);
+    flowers.position.y = 0.64;
+    ug.add(ped, bowl, rim, flowers);
+    ug.scale.setScalar(scale);
+    return ug;
+  }
 
-    const cypress1 = createSculptedCypress(3.35);
-    cypress1.position.set(gx + (sideIdx === 0 ? -2.25 : 2.25), 0.45, 7.35);
-    const cypress2 = createSculptedCypress(2.65);
-    cypress2.position.set(gx + (sideIdx === 0 ? -2.25 : 2.25), 0.45, 3.6);
-    group.add(cypress1, cypress2);
+  [-5.1, 5.1].forEach((gx, sideIdx) => {
+    // Carved raised coping border + pale crushed-stone courtyard bed
+    const border = new THREE.Mesh(createRoundedBoxGeo(4.95, 0.22, 5.55, 0.05, 1), trimStoneMat);
+    border.position.set(gx, 0.48, 5.4);
+    const gravel = new THREE.Mesh(createRoundedBoxGeo(4.42, 0.14, 5.02, 0.03, 1), crushedStoneMat);
+    gravel.position.set(gx, 0.56, 5.4);
+    group.add(border, gravel);
+
+    // 4 Corner stone pedestals topped with gilded garden urns / warm lanterns
+    [[-2.25, -2.55], [2.25, -2.55], [-2.25, 2.55], [2.25, 2.55]].forEach(([dx, dz]) => {
+      const pBase = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.56, 0.46, 0.03, 1), marbleMat);
+      pBase.position.set(gx + dx, 0.72, 5.4 + dz);
+      const pCap = new THREE.Mesh(createRoundedBoxGeo(0.54, 0.08, 0.54, 0.02, 1), goldTrimMat);
+      pCap.position.set(gx + dx, 1.02, 5.4 + dz);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), gardenBulbMat);
+      orb.position.set(gx + dx, 1.18, 5.4 + dz);
+      group.add(pBase, pCap, orb);
+    });
+
+    // Crushed-stone cross walkways framing 4 manicured boxwood quadrant beds
+    const petalSet = sideIdx === 0
+      ? [0xd9324c, 0xf7a8bc, 0xfff3d6, 0xf08ea8]
+      : [0xffd978, 0xd9324c, 0xfff4dc, 0xf5a9bc];
+    [[-1.08, -1.25], [1.08, -1.25], [-1.08, 1.25], [1.08, 1.25]].forEach(([qx, qz], qi) => {
+      const hedgePad = new THREE.Mesh(createRoundedBoxGeo(1.62, 0.24, 1.88, 0.08, 1), hedgeDarkMat);
+      hedgePad.position.set(gx + qx, 0.68, 5.4 + qz);
+      const trimEdge = new THREE.Mesh(createRoundedBoxGeo(1.42, 0.28, 1.66, 0.06, 1), hedgeLightMat);
+      trimEdge.position.set(gx + qx, 0.72, 5.4 + qz);
+      const spray = createRealFlowerCluster({
+        petalColor: petalSet[qi],
+        leafColor: 0x356c3a,
+        blossoms: 9,
+        spread: 0.62,
+        scale: 0.92
+      });
+      spray.position.set(gx + qx, 0.85, 5.4 + qz);
+      // Warm fairy micro-bulb tucked into corner scroll
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), gardenBulbMat);
+      bulb.position.set(gx + qx * 1.45, 0.86, 5.4 + qz * 1.42);
+      group.add(hedgePad, trimEdge, spray, bulb);
+    });
+
+    // Central Octagonal Stone-Rimmed Floral Medallion + Sculpted Focal Stone Urn!
+    const medRing = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.98, 0.22, 8), marbleMat);
+    medRing.position.set(gx, 0.68, 5.4);
+    const medGold = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.045, 6, 8), goldTrimMat);
+    medGold.rotation.x = Math.PI / 2;
+    medGold.position.set(gx, 0.79, 5.4);
+    const urnCenter = createTopiaryUrn(1.08);
+    urnCenter.position.set(gx, 0.76, 5.4);
+    group.add(medRing, medGold, urnCenter);
+
+    // Clipped topiary spheres & layered Italian cypresses at outer corners
+    const outerSide = sideIdx === 0 ? -2.25 : 2.25;
+    const cypress1 = createSculptedCypress(3.45);
+    cypress1.position.set(gx + outerSide, 0.45, 7.35);
+    const cypress2 = createSculptedCypress(2.75);
+    cypress2.position.set(gx + outerSide, 0.45, 3.6);
+    const topiaryOrb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), hedgeLightMat);
+    topiaryOrb.position.set(gx + (sideIdx === 0 ? 1.85 : -1.85), 1.02, 7.6);
+    const topPot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.20, 0.36, 12), trimStoneMat);
+    topPot.position.set(gx + (sideIdx === 0 ? 1.85 : -1.85), 0.64, 7.6);
+    group.add(cypress1, cypress2, topPot, topiaryOrb);
   });
 
   // =========================================================================
@@ -628,7 +701,14 @@ export function createBaroqueManor(haloTexture) {
     addBaroqueWindow(group, 1.62, 1.86, px, baseY + 3.85, 0.41, 0);
     addBaroqueWindow(group, 1.85, 1.82, px + (pIdx === 0 ? -1.81 : 1.81), baseY + 3.85, -2.7, pIdx === 0 ? -Math.PI / 2 : Math.PI / 2);
 
-    // Gilded Ornamental Roof Crest Pediment + Steep Blue-Slate Pavilion Mansard Roof
+    // Gilded Ornamental Roof Crest Pediment + Steep Blue-Slate Pavilion Mansard Roof + Zinc Seam Ribs
+    const dentilCourse = new THREE.Mesh(createRoundedBoxGeo(3.96, 0.22, 6.56, 0.02, 1), trimStoneMat);
+    dentilCourse.position.set(px, baseY + 5.62, -2.7);
+    for (let dx = -1.7; dx <= 1.7; dx += 0.34) {
+      const dentil = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), marbleMat);
+      dentil.position.set(px + dx, baseY + 5.46, 0.56);
+      group.add(dentil);
+    }
     const pedGold = new THREE.Mesh(new THREE.ConeGeometry(1.42, 1.12, 3), goldTrimMat);
     pedGold.rotation.y = Math.PI;
     pedGold.scale.z = 0.24;
@@ -637,23 +717,71 @@ export function createBaroqueManor(haloTexture) {
     roofPav.rotation.y = Math.PI / 4;
     roofPav.scale.set(1.06, 1, 1.72);
     roofPav.position.set(px, baseY + 6.46, -2.7);
-    group.add(pedGold, roofPav);
+    group.add(dentilCourse, pedGold, roofPav);
 
-    // Sculpted Mansard Dormer Window on front slope
-    const dormer = new THREE.Mesh(createRoundedBoxGeo(0.95, 0.92, 0.55, 0.04, 1), trimStoneMat);
+    // Vertical raised standing-seam zinc ribs down front slope of pavilion mansard
+    [-1.1, -0.36, 0.36, 1.1].forEach((rx) => {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.88, 0.09), zincRidgeMat);
+      rib.position.set(px + rx, baseY + 6.46, -0.32);
+      rib.rotation.x = -0.34;
+      group.add(rib);
+    });
+
+    // Ornate Lucarne Mansard Dormer Window (arch + cheek pilasters + gold finial!)
+    const dormer = new THREE.Mesh(createRoundedBoxGeo(1.02, 1.04, 0.62, 0.04, 1), trimStoneMat);
     dormer.position.set(px, baseY + 6.32, -0.58);
-    const dormerWin = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), warmWinMat);
-    dormerWin.position.set(px, baseY + 6.32, -0.29);
-    group.add(dormer, dormerWin);
+    const dormerArch = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.58, 14, 1, false, 0, Math.PI), goldTrimMat);
+    dormerArch.rotation.z = Math.PI / 2;
+    dormerArch.rotation.y = Math.PI / 2;
+    dormerArch.position.set(px, baseY + 6.72, -0.58);
+    const dormerWin = new THREE.Mesh(new THREE.CircleGeometry(0.30, 14), warmWinMat);
+    dormerWin.position.set(px, baseY + 6.30, -0.25);
+    const dFinial = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6), goldTrimMat);
+    dFinial.scale.y = 1.6;
+    dFinial.position.set(px, baseY + 7.36, -0.45);
+    group.add(dormer, dormerArch, dormerWin, dFinial);
 
-    // Twin Gilded Roof Balustrade Terraces atop Left & Right Pavilions
-    const crownRail = new THREE.Mesh(createRoundedBoxGeo(2.02, 0.42, 2.62, 0.02, 1), goldTrimMat);
-    crownRail.position.set(px, baseY + 7.52, -2.7);
-    const crownCap = new THREE.Mesh(createRoundedBoxGeo(1.88, 0.16, 2.48, 0.02, 1), zincRidgeMat);
+    // Openwork Gilded Crown Terrace Balustrade (replaces solid gold box!)
+    const crownCap = new THREE.Mesh(createRoundedBoxGeo(2.04, 0.16, 2.66, 0.02, 1), zincRidgeMat);
     crownCap.position.set(px, baseY + 7.36, -2.7);
-    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.50, 12), goldTrimMat);
-    urn.position.set(px, baseY + 7.84, -2.7);
-    group.add(crownRail, crownCap, urn);
+    group.add(crownCap);
+    // 4 Corner Pedestals with gilded pineapple finials
+    [[-0.98, -1.28], [0.98, -1.28], [-0.98, 1.28], [0.98, 1.28]].forEach(([cx, cz]) => {
+      const cp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.22), goldTrimMat);
+      cp.position.set(px + cx, baseY + 7.62, -2.7 + cz);
+      const cf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), goldTrimMat);
+      cf.scale.y = 1.45;
+      cf.position.set(px + cx, baseY + 7.98, -2.7 + cz);
+      group.add(cp, cf);
+    });
+    // Top gold handrails around crown perimeter
+    [-1.28, 1.28].forEach((cz) => {
+      const hr = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.08, 0.10), goldTrimMat);
+      hr.position.set(px, baseY + 7.82, -2.7 + cz);
+      group.add(hr);
+      for (let bx = -0.72; bx <= 0.72; bx += 0.36) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 6), goldTrimMat);
+        b.position.set(px + bx, baseY + 7.60, -2.7 + cz);
+        group.add(b);
+      }
+    });
+    [-0.98, 0.98].forEach((cx) => {
+      const hr = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 2.66), goldTrimMat);
+      hr.position.set(px + cx, baseY + 7.82, -2.7);
+      group.add(hr);
+      for (let bz = -0.92; bz <= 0.92; bz += 0.46) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 6), goldTrimMat);
+        b.position.set(px + cx, baseY + 7.60, -2.7 + bz);
+        group.add(b);
+      }
+    });
+    // Central carved sculpted roof urn
+    const urnBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.38, 12), marbleMat);
+    urnBase.position.set(px, baseY + 7.62, -2.7);
+    const urnGold = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), goldTrimMat);
+    urnGold.scale.y = 1.45;
+    urnGold.position.set(px, baseY + 7.98, -2.7);
+    group.add(urnBase, urnGold);
   });
 
   // Right Side Curved Porte-Cochère Balcony Portico
@@ -673,24 +801,58 @@ export function createBaroqueManor(haloTexture) {
   });
   group.add(porticoDeck, porticoRail);
 
-  // Central Long Steep Blue-Slate Mansard Roof + Zinc Crest + Luminous Glass Skylight Atrium Ridge
+  // Central Long Steep Blue-Slate Mansard Roof + Zinc Ribs + Vaulted Glass Skylight Atrium
   const mainRoof = new THREE.Mesh(new THREE.CylinderGeometry(2.12, 3.65, 1.72, 4), slateMansardMat);
   mainRoof.rotation.y = Math.PI / 4;
   mainRoof.scale.set(1.85, 1, 1.45);
   mainRoof.position.set(0, baseY + 6.06, -3.1);
-  const ridgeTrim = new THREE.Mesh(createRoundedBoxGeo(5.96, 0.16, 1.76, 0.04, 1), zincRidgeMat);
-  ridgeTrim.position.set(0, baseY + 6.80, -3.1);
-  const skylight = new THREE.Mesh(createRoundedBoxGeo(5.6, 0.42, 1.52, 0.08, 1), skylightGlassMat);
-  skylight.position.set(0, baseY + 7.00, -3.1);
-  group.add(mainRoof, ridgeTrim, skylight);
+  const ridgeTrim = new THREE.Mesh(createRoundedBoxGeo(6.02, 0.18, 1.84, 0.04, 1), zincRidgeMat);
+  ridgeTrim.position.set(0, baseY + 6.84, -3.1);
+  group.add(mainRoof, ridgeTrim);
 
-  // Front mansard dormers across central wing
+  // Vaulted Curved Glass Skylight Atrium with raised gilded structural ribs!
+  const skyVault = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.76, 0.76, 5.56, 18, 1, false, 0, Math.PI),
+    skylightGlassMat
+  );
+  skyVault.rotation.z = Math.PI / 2;
+  skyVault.position.set(0, baseY + 6.94, -3.1);
+  group.add(skyVault);
+  for (let sx = -2.4; sx <= 2.4; sx += 0.96) {
+    const archRib = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.055, 8, 18, Math.PI), goldTrimMat);
+    archRib.rotation.y = Math.PI / 2;
+    archRib.position.set(sx, baseY + 6.94, -3.1);
+    group.add(archRib);
+  }
+  const skySpine = new THREE.Mesh(new THREE.BoxGeometry(5.68, 0.10, 0.12), goldTrimMat);
+  skySpine.position.set(0, baseY + 7.72, -3.1);
+  group.add(skySpine);
+
+  // 4 Symmetrical Carved Stone Chimneys with Molded Corbel Caps & Terracotta Pots
+  [[-2.2, -4.6], [2.2, -4.6], [-4.5, -4.8], [4.5, -4.8]].forEach(([cx, cz]) => {
+    const stack = new THREE.Mesh(createRoundedBoxGeo(0.68, 1.75, 0.68, 0.04, 1), trimStoneMat);
+    stack.position.set(cx, baseY + 7.18, cz);
+    const cap = new THREE.Mesh(createRoundedBoxGeo(0.84, 0.18, 0.84, 0.03, 1), marbleMat);
+    cap.position.set(cx, baseY + 8.08, cz);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.34, 10), goldTrimMat);
+    pot.position.set(cx, baseY + 8.32, cz);
+    group.add(stack, cap, pot);
+  });
+
+  // Ornate Lucarne Mansard Dormers across central wing with gilded crests
   [-1.6, 0, 1.6].forEach((dx) => {
-    const dm = new THREE.Mesh(createRoundedBoxGeo(0.76, 0.78, 0.48, 0.03, 1), trimStoneMat);
+    const dm = new THREE.Mesh(createRoundedBoxGeo(0.82, 0.86, 0.52, 0.03, 1), trimStoneMat);
     dm.position.set(dx, baseY + 6.06, -1.18);
-    const dw = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), warmWinMat);
-    dw.position.set(dx, baseY + 6.06, -0.92);
-    group.add(dm, dw);
+    const dmArch = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.48, 12, 1, false, 0, Math.PI), goldTrimMat);
+    dmArch.rotation.z = Math.PI / 2;
+    dmArch.rotation.y = Math.PI / 2;
+    dmArch.position.set(dx, baseY + 6.44, -1.18);
+    const dw = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), warmWinMat);
+    dw.position.set(dx, baseY + 6.06, -0.90);
+    const df = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), goldTrimMat);
+    df.scale.y = 1.5;
+    df.position.set(dx, baseY + 6.92, -1.06);
+    group.add(dm, dmArch, dw, df);
   });
 
   if (haloTexture) {

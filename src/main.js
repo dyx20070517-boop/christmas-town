@@ -6,7 +6,7 @@ import {
   createGlowSpriteTexture,
   createSnowflakeTexture
 } from './textures.js';
-import { createTownDecor } from './models/townDecor.js?v=202612210130';
+import { createTownDecor } from './models/townDecor.js?v=202612210230';
 import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202100';
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
@@ -3366,14 +3366,11 @@ function handleDoubleAction(clientX, clientY) {
   }
 
   if (meta.type === 'christmasCoaster') {
-    const st = townDecor.christmasCoaster?.cycleStage() ?? 1;
     playMagicChime();
-    if (st === 1) {
-      showToast('🎢 哇！帕丁顿熊、小狐狸、小兔子、小松鼠和姜饼人已经坐上红金过山车啦！再次双击即可第一视角一起坐上去！', 5200);
-    } else if (st === 2) {
-      enterCoasterFpv();
-    } else {
+    if (coasterFpvActive) {
       exitCoasterFpv();
+    } else {
+      enterCoasterFpv();
     }
     return;
   }

@@ -459,91 +459,304 @@ export function createAlpineWorldBackdrop(haloTexture) {
   mergeStaticMeshes(cottageGroup, cottageList);
   group.add(cottageGroup);
 
-  // 3. Image 7 — Interactive Flying Santa & 4-Reindeer Sleigh Silhouette
-  //    Zero white-edge alphaTest cutout, continuous forward flight wrapping around the Snow Mountains & sweeping across the Moon!
-  const sleighGroup = new THREE.Group();
-  const sleighTex = createSantaSleighSilhouetteTexture();
-  const sleighMat = new THREE.MeshBasicMaterial({
-    map: sleighTex,
-    transparent: false,
-    alphaTest: 0.45,
-    fog: false,
-    depthWrite: true,
-    side: THREE.DoubleSide
+  // 3. Full 3D Volumetric Flying Santa & 4 Articulated Galloping Reindeer Sleigh!
+  //    Cinematic sine-wave undulating flight with aerodynamic curve banking, path-following
+  //    galloping reindeer team, flexing golden reins, glowing bow lantern & Rudolph nose!
+  const sleighSystemGroup = new THREE.Group();
+  const silDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x161b2c,
+    emissive: 0x090d18,
+    emissiveIntensity: 0.25,
+    roughness: 0.48,
+    metalness: 0.24
   });
-  const sleighPlane = new THREE.Mesh(new THREE.PlaneGeometry(22, 6.8), sleighMat);
-  sleighGroup.add(sleighPlane);
+  const silCrimsonMat = new THREE.MeshStandardMaterial({
+    color: 0x6e1824,
+    emissive: 0x2a070c,
+    emissiveIntensity: 0.30,
+    roughness: 0.52
+  });
+  const silGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xe6be5c,
+    emissive: 0x7c5410,
+    emissiveIntensity: 0.52,
+    roughness: 0.24,
+    metalness: 0.85
+  });
+  const silFurMat = new THREE.MeshStandardMaterial({
+    color: 0xd9dce6,
+    roughness: 0.80
+  });
+  const rudolphNoseMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
 
-  // Shimmering golden stardust trail streaming behind Santa's sleigh
-  const trailCount = 28;
-  const trailPos = new Float32Array(trailCount * 3);
-  for (let i = 0; i < trailCount; i++) {
-    trailPos[i * 3] = -6.5 - (i / trailCount) * 14.0;
-    trailPos[i * 3 + 1] = (Math.sin(i * 1.7) * 0.8) - (i / trailCount) * 1.6;
-    trailPos[i * 3 + 2] = -0.2;
+  // Local convention: +X = forward direction of flight, +Y = up, +Z = right wing
+  const sleighBody = new THREE.Group();
+  // Classic curved sleigh side profile extruded in 3D
+  const sleighProfile = new THREE.Shape();
+  sleighProfile.moveTo(-2.6, 0.3);
+  sleighProfile.lineTo(2.0, 0.3);
+  sleighProfile.quadraticCurveTo(3.2, 0.65, 2.8, 1.55);
+  sleighProfile.quadraticCurveTo(2.1, 1.35, 1.3, 1.15);
+  sleighProfile.lineTo(-0.8, 1.15);
+  sleighProfile.quadraticCurveTo(-2.2, 1.55, -2.9, 2.55);
+  sleighProfile.quadraticCurveTo(-3.4, 1.55, -2.6, 0.3);
+  const sideGeo = new THREE.ExtrudeGeometry(sleighProfile, {
+    depth: 0.16,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.04,
+    bevelSegments: 2
+  });
+  [-0.95, 0.79].forEach((sz) => {
+    const sideWall = new THREE.Mesh(sideGeo, silCrimsonMat);
+    sideWall.position.z = sz;
+    sleighBody.add(sideWall);
+  });
+  // Sleigh floor, backrest & front dashboard
+  const floorDeck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 1.9), silDarkMat);
+  floorDeck.position.set(-0.2, 0.38, 0);
+  const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.95, 1.9), silCrimsonMat);
+  backPanel.position.set(-2.55, 1.45, 0);
+  backPanel.rotation.z = 0.24;
+  const goldTrimTop = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.10, 2.02), silGoldMat);
+  goldTrimTop.position.set(-0.25, 1.18, 0);
+  sleighBody.add(floorDeck, backPanel, goldTrimTop);
+
+  // Twin curved golden sleigh runners underneath
+  [-0.86, 0.86].forEach((rz) => {
+    const runCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-3.0, -0.18, rz),
+      new THREE.Vector3(-1.4, -0.22, rz),
+      new THREE.Vector3(1.5, -0.22, rz),
+      new THREE.Vector3(3.1, 0.28, rz),
+      new THREE.Vector3(3.45, 0.92, rz)
+    ]);
+    sleighBody.add(new THREE.Mesh(new THREE.TubeGeometry(runCurve, 18, 0.09, 8, false), silGoldMat));
+    [-1.4, 1.2].forEach((sx) => {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 6), silGoldMat);
+      strut.position.set(sx, 0.08, rz);
+      sleighBody.add(strut);
+    });
+  });
+
+  // Overflowing 3D Toy Sack & Gift Boxes behind Santa
+  const sack = new THREE.Mesh(new THREE.DodecahedronGeometry(0.88, 1), silDarkMat);
+  sack.scale.set(1.05, 1.22, 0.96);
+  sack.position.set(-1.55, 1.45, -0.15);
+  const gift1 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.58, 0.65), silCrimsonMat);
+  gift1.position.set(-1.25, 1.35, 0.52);
+  gift1.rotation.set(0.15, 0.4, -0.1);
+  const gift2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), silGoldMat);
+  gift2.position.set(-1.85, 1.98, 0.25);
+  gift2.rotation.z = 0.25;
+  sleighBody.add(sack, gift1, gift2);
+
+  // 3D Sculpted Santa Claus with animated waving right arm!
+  const santa = new THREE.Group();
+  santa.position.set(0.35, 0.95, 0);
+  const santaTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.52, 0.55, 8, 12), silCrimsonMat);
+  santaTorso.position.y = 0.55;
+  const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), silDarkMat);
+  santaHead.position.y = 1.25;
+  const santaBeard = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), silFurMat);
+  santaBeard.scale.set(0.95, 1.15, 0.90);
+  santaBeard.position.set(0.24, 1.06, 0);
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 6, 12), silFurMat);
+  hatBrim.rotation.x = Math.PI / 2;
+  hatBrim.position.y = 1.48;
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.72, 10), silCrimsonMat);
+  hatCone.position.set(-0.18, 1.82, 0);
+  hatCone.rotation.z = 0.52;
+  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), silFurMat);
+  hatPom.position.set(-0.44, 2.10, 0);
+  // Left arm holding reins forward
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.58, 6, 8), silCrimsonMat);
+  armL.position.set(0.45, 0.82, -0.45);
+  armL.rotation.z = -1.1;
+  // Right arm waving joyfully!
+  const santaWaveArm = new THREE.Group();
+  santaWaveArm.position.set(0.15, 1.0, 0.52);
+  const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.62, 6, 8), silCrimsonMat);
+  armR.position.set(0.15, 0.38, 0.08);
+  armR.rotation.z = -0.35;
+  santaWaveArm.add(armR);
+  santa.add(santaTorso, santaHead, santaBeard, hatBrim, hatCone, hatPom, armL, santaWaveArm);
+  sleighBody.add(santa);
+
+  // Warm glowing brass bow lantern on sleigh prow
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+  lantern.position.set(2.85, 1.55, 0);
+  sleighBody.add(lantern);
+  if (haloTexture) {
+    const lanHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: haloTexture, color: 0xffd268, transparent: true, opacity: 0.75, depthWrite: false })
+    );
+    lanHalo.scale.set(3.2, 3.2, 1);
+    lanHalo.position.copy(lantern.position);
+    sleighBody.add(lanHalo);
   }
+
+  // Generous invisible hitbox moving with Santa's sleigh for effortless double-click!
+  const hitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 6, 5),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitBox.position.set(0.5, 1.2, 0);
+  sleighBody.add(hitBox);
+  tagInteractive(sleighBody, {
+    type: 'santaMoonSleigh',
+    label: '🛷 3D 圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
+  });
+  sleighSystemGroup.add(sleighBody);
+
+  // Build 4 Individually Articulated 3D Galloping Reindeer!
+  function build3DReindeer(isRudolph = false) {
+    const rg = new THREE.Group();
+    // Tapered barrel torso (+X forward)
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.38, 8, 12), silDarkMat);
+    torso.rotation.z = Math.PI / 2;
+    torso.position.set(0, 0.25, 0);
+    // Arched neck & sculpted head/muzzle
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.92, 10), silDarkMat);
+    neck.position.set(0.95, 0.78, 0);
+    neck.rotation.z = -0.58;
+    const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.44, 6, 10), silDarkMat);
+    head.rotation.z = Math.PI / 2 - 0.18;
+    head.position.set(1.42, 1.15, 0);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 6), silDarkMat);
+    tail.position.set(-1.12, 0.45, 0);
+    tail.rotation.z = 0.85;
+    // Golden harness collar
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.065, 6, 12), silGoldMat);
+    collar.rotation.y = Math.PI / 2;
+    collar.rotation.x = 0.35;
+    collar.position.set(0.68, 0.42, 0);
+    rg.add(torso, neck, head, tail, collar);
+
+    // Branched 3D multi-tine antlers
+    [-0.14, 0.14].forEach((az) => {
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.052, 0.98, 6), silDarkMat);
+      beam.position.set(1.22, 1.62, az * 1.9);
+      beam.rotation.z = 0.42;
+      beam.rotation.x = az > 0 ? 0.45 : -0.45;
+      const tine1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 0.45, 5), silDarkMat);
+      tine1.position.set(1.36, 1.72, az * 2.5);
+      tine1.rotation.z = -0.45;
+      const tine2 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.38, 5), silDarkMat);
+      tine2.position.set(1.06, 1.88, az * 2.8);
+      tine2.rotation.z = -0.25;
+      rg.add(beam, tine1, tine2);
+    });
+
+    // Rudolph glowing red nose beacon!
+    if (isRudolph) {
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), rudolphNoseMat);
+      nose.position.set(1.78, 1.12, 0);
+      rg.add(nose);
+      if (haloTexture) {
+        const nh = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: haloTexture, color: 0xff4242, transparent: true, opacity: 0.92, depthWrite: false })
+        );
+        nh.scale.set(2.8, 2.8, 1);
+        nh.position.copy(nose.position);
+        rg.add(nh);
+      }
+    }
+
+    // 4 Individually Pivoted Galloping Legs
+    const legs = {};
+    [
+      { key: 'fl', x: 0.68, z: -0.28 },
+      { key: 'fr', x: 0.68, z: 0.28 },
+      { key: 'bl', x: -0.68, z: -0.28 },
+      { key: 'br', x: -0.68, z: 0.28 }
+    ].forEach((cfg) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(cfg.x, 0.05, cfg.z);
+      const legMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.88, 5, 8), silDarkMat);
+      legMesh.position.y = -0.46;
+      pivot.add(legMesh);
+      rg.add(pivot);
+      legs[cfg.key] = pivot;
+    });
+
+    rg.scale.setScalar(1.08);
+    rg.userData = { legs };
+    return rg;
+  }
+
+  const reindeerTeam = [];
+  for (let i = 0; i < 4; i++) {
+    const r = build3DReindeer(i === 3);
+    tagInteractive(r, {
+      type: 'santaMoonSleigh',
+      label: '🛷 3D 圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
+    });
+    sleighSystemGroup.add(r);
+    reindeerTeam.push(r);
+  }
+
+  // Dynamic flexing golden reins linking Santa's hands through all 4 reindeer collars!
+  const REIN_PTS = 5;
+  const reinPositionsL = new Float32Array(REIN_PTS * 3);
+  const reinPositionsR = new Float32Array(REIN_PTS * 3);
+  const reinGeoL = new THREE.BufferGeometry();
+  const reinGeoR = new THREE.BufferGeometry();
+  reinGeoL.setAttribute('position', new THREE.BufferAttribute(reinPositionsL, 3));
+  reinGeoR.setAttribute('position', new THREE.BufferAttribute(reinPositionsR, 3));
+  const reinMat = new THREE.LineBasicMaterial({ color: 0xffe288, transparent: true, opacity: 0.88 });
+  sleighSystemGroup.add(new THREE.Line(reinGeoL, reinMat), new THREE.Line(reinGeoR, reinMat));
+
+  // Waving 44-particle golden stardust wake trailing behind the sleigh runners
+  const TRAIL_COUNT = 44;
+  const trailPos = new Float32Array(TRAIL_COUNT * 3);
   const trailGeo = new THREE.BufferGeometry();
   trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
   const trailMat = new THREE.PointsMaterial({
     color: 0xffe694,
-    size: 0.65,
+    size: 0.72,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.78,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
   const stardustTrail = new THREE.Points(trailGeo, trailMat);
-  sleighGroup.add(stardustTrail);
-
-  // Generous invisible hitbox so double-clicking the flying sleigh silhouette is effortless!
-  const hitBox = new THREE.Mesh(
-    new THREE.PlaneGeometry(25, 9.5),
-    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
-  );
-  sleighGroup.add(hitBox);
-
-  tagInteractive(sleighGroup, {
-    type: 'santaMoonSleigh',
-    label: '🛷 绕雪山穿月飞行的圣诞老人驯鹿雪橇（双击听驯鹿欢叫与圣诞老人标志性的“吼吼吼”！）'
-  });
+  sleighSystemGroup.add(stardustTrail);
 
   // Base anchor right in front of the Moon so the grand loop sweeps squarely across the Moon disk!
   const moonAnchor = new THREE.Vector3(14, 34, -62);
   let flightCurve = null;
 
   function buildFlightCurve(anchor) {
-    // Closed scenic 3D loop:
-    // Approach from upper-left sky -> sweep forward across the Moon -> curve behind & around the right/central/left Meili Snow Mountains -> climb back across the Moon!
     const ax = anchor.x;
     const ay = anchor.y;
     const az = anchor.z;
     const signLeft = ax >= 0 ? -1 : 1;
     flightCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(ax - 28, ay - 3, az + 8),
-        new THREE.Vector3(ax, ay, az), // Sweeps right across the glowing Moon face!
-        new THREE.Vector3(ax + 34, ay - 2, az + 12),
-        new THREE.Vector3(64, 24, -42), // Wraps around the eastern snow mountain shoulder
-        new THREE.Vector3(36, 33, -72), // Soars behind east Meili peak
-        new THREE.Vector3(0, 41, -78), // Arches high above Kawagarbo main snow peak
-        new THREE.Vector3(-40, 32, -70), // Wraps behind west snow ridge
-        new THREE.Vector3(-64, 23, -44), // Circles left alpine ridge
-        new THREE.Vector3(signLeft * 26, Math.max(25, ay - 6), -36)
+        new THREE.Vector3(ax - 32, ay - 5, az + 10),
+        new THREE.Vector3(ax - 12, ay + 2, az + 3),
+        new THREE.Vector3(ax + 4, ay - 1, az),       // Swoops right across the glowing Moon face!
+        new THREE.Vector3(ax + 34, ay + 4, az + 12),
+        new THREE.Vector3(64, 24, -42),
+        new THREE.Vector3(38, 35, -72),
+        new THREE.Vector3(0, 42, -78),
+        new THREE.Vector3(-40, 32, -70),
+        new THREE.Vector3(-64, 23, -44),
+        new THREE.Vector3(signLeft * 26, Math.max(25, ay - 7), -34)
       ],
       true
     );
   }
 
   buildFlightCurve(moonAnchor);
-  sleighGroup.position.copy(moonAnchor);
-  group.add(sleighGroup);
+  group.add(sleighSystemGroup);
 
   const sleighState = {
     swoopTimer: 0
   };
 
   function setMoonAnchor(posVec) {
-    // Sit slightly in front of the moon toward the town camera so it silhouettes cleanly across the moon face!
     moonAnchor.copy(posVec).multiplyScalar(0.76);
     buildFlightCurve(moonAnchor);
   }
@@ -552,36 +765,123 @@ export function createAlpineWorldBackdrop(haloTexture) {
     sleighState.swoopTimer = 3.2;
   }
 
-  const _flightPos = new THREE.Vector3();
-  const _flightTan = new THREE.Vector3();
+  const _fPos = new THREE.Vector3();
+  const _fTan = new THREE.Vector3();
+  const _fNextTan = new THREE.Vector3();
+  const _fRight = new THREE.Vector3();
+  const _fUp = new THREE.Vector3();
+  const _worldUp = new THREE.Vector3(0, 1, 0);
+  const _orientMat = new THREE.Matrix4();
+  const _tmpOffset = new THREE.Vector3();
+
+  function sampleFlightPose(uRaw, elapsed, wavePhase, outPos, outMat) {
+    const u = ((uRaw % 1) + 1) % 1;
+    flightCurve.getPointAt(u, outPos);
+    flightCurve.getTangentAt(u, _fTan).normalize();
+    flightCurve.getTangentAt(((u + 0.015) % 1 + 1) % 1, _fNextTan).normalize();
+
+    // Organic cinematic multi-wave swoop & galloping undulation!
+    const waveY = Math.sin(elapsed * 1.4 + wavePhase) * 2.1 + Math.cos(elapsed * 0.58 + wavePhase * 0.5) * 1.15;
+    outPos.y += waveY;
+    const waveDeriv = Math.cos(elapsed * 1.4 + wavePhase) * 0.24;
+
+    _fRight.crossVectors(_fTan, _worldUp).normalize();
+    _fUp.crossVectors(_fRight, _fTan).normalize();
+
+    // Dynamic aerodynamic banking into horizontal curves!
+    const turnCurv = _fNextTan.clone().sub(_fTan).dot(_fRight);
+    const bankAngle = THREE.MathUtils.clamp(-turnCurv * 3.2, -0.46, 0.46);
+    if (Math.abs(bankAngle) > 0.004) {
+      _fRight.applyAxisAngle(_fTan, bankAngle);
+      _fUp.applyAxisAngle(_fTan, bankAngle);
+    }
+    // Gentle pitch matching vertical wave velocity
+    _fTan.y += waveDeriv;
+    _fTan.normalize();
+    _fUp.crossVectors(_fRight, _fTan).normalize();
+    // Basis: local +X = forward (_fTan), +Y = up (_fUp), +Z = right (_fRight)
+    outMat.makeBasis(_fTan, _fUp, _fRight);
+  }
 
   function update(dt, elapsed) {
     if (!flightCurve) return;
-    // Continuous forward scenic flight wrapping around snow mountains & sweeping across the Moon (32s per loop)
-    const u = ((elapsed / 32.0) % 1 + 1) % 1;
-    flightCurve.getPointAt(u, _flightPos);
-    flightCurve.getTangentAt(u, _flightTan);
-
+    const baseU = ((elapsed / 32.0) % 1 + 1) % 1;
+    let boostY = 0;
     let boostScale = 1.0;
+
     if (sleighState.swoopTimer > 0) {
       sleighState.swoopTimer = Math.max(0, sleighState.swoopTimer - dt);
       const k = 1 - sleighState.swoopTimer / 3.2;
-      _flightPos.y += Math.sin(k * Math.PI) * 3.4;
-      boostScale = 1.0 + Math.sin(k * Math.PI) * 0.22;
-      trailMat.size = 1.15;
+      boostY = Math.sin(k * Math.PI) * 3.6;
+      boostScale = 1.0 + Math.sin(k * Math.PI) * 0.16;
+      trailMat.size = 1.25;
       trailMat.opacity = 0.98;
     } else {
-      trailMat.size = 0.65;
+      trailMat.size = 0.72;
       trailMat.opacity = 0.68 + Math.sin(elapsed * 3.5) * 0.16;
     }
 
-    sleighGroup.position.copy(_flightPos);
-    sleighGroup.scale.setScalar(boostScale);
+    // 1. Update 3D Santa Sleigh pose + waving arm!
+    sampleFlightPose(baseU, elapsed, 0.0, _fPos, _orientMat);
+    _fPos.y += boostY;
+    sleighBody.position.copy(_fPos);
+    sleighBody.quaternion.setFromRotationMatrix(_orientMat);
+    sleighBody.scale.setScalar(boostScale);
+    santaWaveArm.rotation.z = -0.35 + Math.sin(elapsed * 5.2) * 0.35;
 
-    // Orient sleigh strictly FORWARD so local +X (reindeer noses) ALWAYS leads along _flightTan!
-    sleighGroup.rotation.order = 'YXZ';
-    sleighGroup.rotation.y = Math.atan2(-_flightTan.z, _flightTan.x);
-    sleighGroup.rotation.z = Math.atan2(_flightTan.y, Math.hypot(_flightTan.x, _flightTan.z)) * 0.65;
+    reinPositionsL[0] = _fPos.x + _fRight.x * -0.42 + _fUp.x * 1.45;
+    reinPositionsL[1] = _fPos.y + _fRight.y * -0.42 + _fUp.y * 1.45;
+    reinPositionsL[2] = _fPos.z + _fRight.z * -0.42 + _fUp.z * 1.45;
+    reinPositionsR[0] = _fPos.x + _fRight.x * 0.42 + _fUp.x * 1.45;
+    reinPositionsR[1] = _fPos.y + _fRight.y * 0.42 + _fUp.y * 1.45;
+    reinPositionsR[2] = _fPos.z + _fRight.z * 0.42 + _fUp.z * 1.45;
+
+    // 2. Update 4 Independently Path-Following Galloping 3D Reindeer!
+    for (let i = 0; i < reindeerTeam.length; i++) {
+      const rObj = reindeerTeam[i];
+      const ru = baseU + (i + 1) * 0.0175;
+      sampleFlightPose(ru, elapsed, -(i + 1) * 0.42, _fPos, _orientMat);
+      const strideBob = Math.sin(elapsed * 5.8 - i * 0.85) * 0.32;
+      _fPos.y += boostY + strideBob;
+      _tmpOffset.copy(_fRight).multiplyScalar(i % 2 === 0 ? -0.55 : 0.55);
+      _fPos.add(_tmpOffset);
+
+      rObj.position.copy(_fPos);
+      rObj.quaternion.setFromRotationMatrix(_orientMat);
+      rObj.scale.setScalar(boostScale * (1.06 + i * 0.02));
+
+      // Realistic bounding quadruped gallop cycle
+      const ph = elapsed * 6.8 - i * 0.9;
+      const fAng = Math.sin(ph) * 0.72;
+      const bAng = -Math.sin(ph + 0.65) * 0.72;
+      const legs = rObj.userData.legs;
+      legs.fl.rotation.z = fAng + 0.15;
+      legs.fr.rotation.z = fAng - 0.12;
+      legs.bl.rotation.z = bAng - 0.18;
+      legs.br.rotation.z = bAng + 0.15;
+
+      const ri3 = (i + 1) * 3;
+      reinPositionsL[ri3] = _fPos.x + _fRight.x * -0.35 + _fUp.x * 0.45;
+      reinPositionsL[ri3 + 1] = _fPos.y + _fRight.y * -0.35 + _fUp.y * 0.45;
+      reinPositionsL[ri3 + 2] = _fPos.z + _fRight.z * -0.35 + _fUp.z * 0.45;
+      reinPositionsR[ri3] = _fPos.x + _fRight.x * 0.35 + _fUp.x * 0.45;
+      reinPositionsR[ri3 + 1] = _fPos.y + _fRight.y * 0.35 + _fUp.y * 0.45;
+      reinPositionsR[ri3 + 2] = _fPos.z + _fRight.z * 0.35 + _fUp.z * 0.45;
+    }
+    reinGeoL.attributes.position.needsUpdate = true;
+    reinGeoR.attributes.position.needsUpdate = true;
+
+    // 3. Dynamic Waving Stardust Wake trailing behind the sleigh!
+    const tArr = trailGeo.attributes.position.array;
+    for (let k = 0; k < TRAIL_COUNT; k++) {
+      const tu = baseU - (k + 1) * 0.0028;
+      sampleFlightPose(tu, elapsed, (k + 1) * 0.06, _fPos, _orientMat);
+      const t3 = k * 3;
+      tArr[t3] = _fPos.x + Math.sin(elapsed * 3.0 + k * 0.9) * 0.8;
+      tArr[t3 + 1] = _fPos.y + boostY + Math.cos(elapsed * 2.4 + k * 1.1) * 0.65 - 0.15;
+      tArr[t3 + 2] = _fPos.z + Math.cos(elapsed * 2.8 + k * 0.7) * 0.8;
+    }
+    trailGeo.attributes.position.needsUpdate = true;
   }
 
   return {
