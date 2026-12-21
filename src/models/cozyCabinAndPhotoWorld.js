@@ -20,6 +20,7 @@ import {
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
 } from './cabinInteriorUpgrades.js?v=202612071630';
+import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212100';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -595,7 +596,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 
   // 1b. Image-3 Carved Lotus-Mandala Round Side Table + Image-4 Vintage Striped Dome Table Lamp!
   const mandalaTable = createCarvedMandalaSideTable();
-  mandalaTable.group.position.set(0.92, 0.32, -1.15);
+  mandalaTable.group.position.set(0.18, 0.32, -1.48);
   tagEditable(mandalaTable.group, '🪵 法式浮雕圆边几（含台灯）');
   const stripedLamp = createVintageStripedDomeLamp(haloTexture);
   stripedLamp.group.position.set(0, mandalaTable.topY, 0);
@@ -605,13 +606,13 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 
   // 2. Plush Powder-Blue Velvet Cloud Sofa + Smooth Defect-Free Crescent Moon Pillow!
   const sofa = new THREE.Group();
-  sofa.position.set(-0.78, 0.32, -1.15);
-  sofa.rotation.y = 0.05;
+  sofa.position.set(-1.25, 0.32, -1.35);
+  sofa.rotation.y = 0.18;
   tagEditable(sofa, '☁️ 云朵绒布沙发');
 
   // Image-4 Plush Minimalist White Christmas Round Rug tucked under the sofa leaning toward the Christmas Tree!
   const roundRug = createPlushChristmasRug(1.26);
-  roundRug.position.set(0.32, 0.322, 0.12);
+  roundRug.position.set(-0.35, 0.322, 0.22);
   tagEditable(roundRug, '❄️ 白色毛绒圣诞圆地毯');
   grandRoom.add(roundRug);
 
@@ -720,7 +721,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     lightsBucket: cabinTreeLights,
     haloTexture
   });
-  cabinTree.position.set(2.38, 0.32, -1.08);
+  cabinTree.position.set(2.55, 0.32, -1.45);
   tagEditable(cabinTree, '🎄 室内圣诞树');
 
   tagInteractive(cabinTree, {
@@ -731,11 +732,11 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 
   // Stacked Burgundy, Dusty-Blue & Cream Ribbon-Tied Gift Boxes neatly arranged in front of the Cabin Tree (flush on floor!)
   [
-    [1.82, 0.32 + 0.14, -0.18, 0.32, 0.28, 0.32, 0x7d1422, 0xe8dec9],
-    [1.82, 0.32 + 0.28 + 0.10, -0.18, 0.22, 0.20, 0.22, 0xe8dec9, 0x7d1422],
-    [2.24, 0.32 + 0.11, 0.08, 0.28, 0.22, 0.28, 0x6f94b0, 0xf5ebd8],
-    [2.68, 0.32 + 0.15, -0.16, 0.34, 0.30, 0.30, 0x5c1824, 0x9ab8cf],
-    [2.38, 0.32 + 0.12, -0.36, 0.28, 0.24, 0.28, 0x8f2230, 0xfff5e4]
+    [1.92, 0.32 + 0.14, -0.82, 0.32, 0.28, 0.32, 0x7d1422, 0xe8dec9],
+    [1.92, 0.32 + 0.28 + 0.10, -0.82, 0.22, 0.20, 0.22, 0xe8dec9, 0x7d1422],
+    [2.32, 0.32 + 0.11, -0.62, 0.28, 0.22, 0.28, 0x6f94b0, 0xf5ebd8],
+    [2.78, 0.32 + 0.15, -0.78, 0.34, 0.30, 0.30, 0x5c1824, 0x9ab8cf],
+    [2.45, 0.32 + 0.12, -0.96, 0.28, 0.24, 0.28, 0x8f2230, 0xfff5e4]
   ].forEach(([gx, gy, gz, w, h, d, bCol, rCol], idx) => {
     const gBox = new THREE.Group();
     gBox.position.set(gx, gy, gz);
@@ -753,12 +754,27 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
 
   // Mini Vintage Illuminated Carousel resting on the cozy round rug in the Warm Cabin!
   const cabinCarousel = createVintageCarousel({ scale: 0.28, mode: 'cabin', haloTexture });
-  cabinCarousel.group.position.set(0.28, 0.34, 0.65);
+  cabinCarousel.group.position.set(-0.25, 0.34, 0.52);
   grandRoom.add(cabinCarousel.group);
+
+  // Scandinavian IKEA Furniture Suite (Designer Oak Table + 4 Switchable Polaroids + Vintage Jazz Vinyl Turntable + Birch Bed + Nightstand + KALLAX Shelf + Tripod Lamp + Monstera + Pendant!)
+  const ikeaSuite = buildCabinIkeaSuite({ floorY: 0.32 });
+  grandRoom.add(ikeaSuite.group);
+
+  function setLightingMode(mode) {
+    const m = mode === 'cool' ? 'cool' : mode === 'neutral' ? 'neutral' : 'warm';
+    const ambHex = m === 'cool' ? 0xd6ecff : m === 'neutral' ? 0xfff5e6 : 0xffd08c;
+    const ambInt = m === 'cool' ? 4.4 : m === 'neutral' ? 4.8 : 4.2;
+    grandAmbLight.color.setHex(ambHex);
+    grandAmbLight.intensity = ambInt;
+    starLampLights.forEach((sl) => sl.light.color.setHex(ambHex));
+    ikeaSuite.applyLightTemp(m);
+  }
+  setLightingMode('warm');
 
   // Mini Nutcracker standing cleanly beside the gifts on the floor
   const miniNc = new THREE.Group();
-  miniNc.position.set(1.76, 0.32, 0.25);
+  miniNc.position.set(1.68, 0.32, -0.45);
   tagEditable(miniNc, '💂 迷你胡桃夹子');
   miniNc.rotation.y = -0.3;
   const ncCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 10), burgundyVelvet);
@@ -812,6 +828,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   function setInsideCabin(flag) {
     exteriorDoorOpen = flag;
     if (!flag) {
+      ikeaSuite.stopAudio();
       santaAnim.active = false;
       santaAnim.phase = 'idle';
       roofSanta.visible = false;
@@ -912,6 +929,7 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
         sl.light.intensity = 3.2 + Math.sin(elapsed * 2.1 + sl.phase) * 0.35;
       }
       cabinCarousel.update(dt, elapsed);
+      ikeaSuite.update(dt, elapsed);
     }
 
     // Only update 18,000-particle 圣诞树2.0 Photo World when actually inside it!
@@ -932,6 +950,12 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     particleWorld,
     setInsideCabin,
     setImmersiveWallVisible,
+    setLightingMode,
+    setPolaroid: ikeaSuite.setPolaroid,
+    snapPolaroid: ikeaSuite.snapPolaroid,
+    setVinylAlbum: ikeaSuite.setVinylAlbum,
+    toggleVinylPlay: ikeaSuite.toggleVinylPlay,
+    getVinylState: ikeaSuite.getVinylState,
     openExteriorDoor,
     triggerSantaChimneyEntry,
     rebuildPhotoFrames: particleWorld.rebuildPhotoFrames,

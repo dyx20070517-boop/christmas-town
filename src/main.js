@@ -11,7 +11,7 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612202100';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212100';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211900';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
@@ -559,6 +559,7 @@ function applyWorldImmediate(worldKey) {
   cabinAndPhotos.setInsideCabin(worldKey === 'cabin');
   btnExitWorld.classList.toggle('hidden', worldKey === 'town');
   if (btnCabinCamMode) btnCabinCamMode.classList.toggle('hidden', worldKey !== 'cabin');
+  document.getElementById('cabin-studio-bar')?.classList.toggle('hidden', worldKey !== 'cabin');
   if (btnTrainFpv) btnTrainFpv.classList.toggle('hidden', worldKey !== 'snowGlobe');
   if (worldKey !== 'snowGlobe' && trainFpvActive) setTrainFpvMode(false);
   btnOpenPhotos.classList.toggle('hidden', worldKey !== 'photoWorld');
@@ -2769,6 +2770,56 @@ if (crEntryBtn) {
   });
 }
 
+// Warm Cabin Scandinavian IKEA Studio Bar Controls (3 Lights / 4 Polaroids / 5 Jazz Vinyl Records!)
+const cabinLightBtns = Array.from(document.querySelectorAll('[data-cabin-light]'));
+cabinLightBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.cabinLight;
+    cabinAndPhotos.setLightingMode(mode);
+    cabinLightBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    playMagicChime();
+    showToast(mode === 'warm' ? '🔥 已切换至 2700K 暖光灯，温馨舒适～' : mode === 'neutral' ? '🌤️ 已切换至 4200K 自然中性光，通透明亮～' : '❄️ 已切换至 6500K 清爽冷光灯！', 2600);
+  });
+});
+const cabinPolBtns = Array.from(document.querySelectorAll('[data-cabin-polaroid]'));
+cabinPolBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const info = cabinAndPhotos.setPolaroid(btn.dataset.cabinPolaroid);
+    cabinPolBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    playMagicChime();
+    showToast(`📸 已切换桌面宝丽来为：${info.name}`, 2800);
+  });
+});
+document.getElementById('btn-cabin-snap')?.addEventListener('click', () => {
+  const info = cabinAndPhotos.snapPolaroid();
+  playMagicChime();
+  showToast(`✨ 咔嚓！用「${info.name}」拍下温暖小屋纪念照并吐出相纸～`, 3200);
+});
+const btnVinylPlay = document.getElementById('btn-cabin-vinyl-play');
+const selVinyl = document.getElementById('cabin-vinyl-select');
+function syncVinylBtnText(state) {
+  if (btnVinylPlay) btnVinylPlay.textContent = state.playing ? '⏸ 暂停唱片' : '▶️ 播放唱片';
+}
+btnVinylPlay?.addEventListener('click', () => {
+  const st = cabinAndPhotos.toggleVinylPlay();
+  syncVinylBtnText(st);
+  showToast(st.playing ? `🎵 正在播放黑胶：《${st.album.track}》— ${st.album.artist} (${st.album.year})` : '⏸ 黑胶唱臂已归位暂停播放～', 3600);
+});
+selVinyl?.addEventListener('change', () => {
+  const alb = cabinAndPhotos.setVinylAlbum(selVinyl.value);
+  playMagicChime();
+  showToast(`💿 已换上黑胶唱片：《${alb.title}》— ${alb.artist} (${alb.year})`, 3200);
+});
+let cabinTableFocused = false;
+document.getElementById('btn-cabin-table-focus')?.addEventListener('click', (e) => {
+  cabinTableFocused = !cabinTableFocused;
+  e.currentTarget.textContent = cabinTableFocused ? '🏠 全屋总览' : '🔎 特写桌面';
+  const endPos = cabinTableFocused ? new THREE.Vector3(2.35, 4.35, -172.0) : WORLD_PRESETS.cabin.pos.clone();
+  const endTarget = cabinTableFocused ? new THREE.Vector3(4.26, 3.30, -175.74) : WORLD_PRESETS.cabin.target.clone();
+  camTransition = { startPos: camera.position.clone(), viaPos: null, endPos, startTarget: controls.target.clone(), endTarget, progress: 0, speed: 2.0 };
+  playMagicChime();
+});
+
 const hoverCache = new Map();
 function getInteractiveRaycastMeshes(worldKey) {
   if (worldKey === 'photoWorld') return [cabinAndPhotos.photoWorld];
@@ -3425,6 +3476,18 @@ function handleDoubleAction(clientX, clientY) {
   if (meta.type === 'underwaterSea') {
     playMagicChime();
     underwaterWorld.open();
+    return;
+  }
+  if (meta.type === 'cabinPolaroid') {
+    const info = cabinAndPhotos.snapPolaroid();
+    playMagicChime();
+    showToast(`✨ 咔嚓！用「${info.name}」拍下纪念照并吐出相纸～`, 3200);
+    return;
+  }
+  if (meta.type === 'cabinTurntable') {
+    const st = cabinAndPhotos.toggleVinylPlay();
+    syncVinylBtnText(st);
+    showToast(st.playing ? `🎵 正在播放黑胶：《${st.album.track}》— ${st.album.artist}` : '⏸ 黑胶唱臂已归位暂停播放～', 3400);
     return;
   }
   if (meta.type === 'cruiseShip') {

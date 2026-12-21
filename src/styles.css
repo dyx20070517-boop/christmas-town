@@ -5701,6 +5701,36 @@ body.subworld-active .hover-tooltip {
 .mn-fc-label { font-size: 11px; font-weight: 700; color: #f2c862; margin-top: 6px; margin-bottom: 2px; }
 .mn-fc-text { font-size: 12px; line-height: 1.5; color: #f8f0e8; }
 .mn-fc-tip { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.14); font-size: 11px; color: #a8e4f0; }
+
+/* Warm Cabin Scandinavian IKEA Studio Bar */
+.cabin-studio-bar {
+  position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); z-index: 36;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  max-width: 94vw; padding: 7px 14px; border-radius: 999px;
+  background: rgba(34, 26, 22, 0.88); backdrop-filter: blur(12px);
+  border: 1px solid rgba(230, 198, 138, 0.45); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+.cabin-studio-bar.hidden { display: none; }
+.csb-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.csb-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.2); margin: 0 2px; }
+.csb-btn {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08); color: #f8f0e4; font-size: 11.5px; cursor: pointer;
+  transition: all 0.16s ease;
+}
+.csb-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.csb-btn.active {
+  background: linear-gradient(135deg, #e8c47a, #c99244); color: #24140a;
+  border-color: #fff2c4; font-weight: 700;
+}
+.csb-btn.accent {
+  background: linear-gradient(135deg, #2b6e42, #1f4f30); color: #fff8ea;
+  border-color: #ec8a32; font-weight: 600;
+}
+.csb-select {
+  background: rgba(24, 18, 16, 0.92); color: #ffeac8; border: 1px solid rgba(232, 196, 122, 0.45);
+  border-radius: 999px; padding: 3px 10px; font-size: 11px; max-width: 240px; cursor: pointer;
+}
 .mn-hint-pill {
   position: absolute;
   left: 50%;

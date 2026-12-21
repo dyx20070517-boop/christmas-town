@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612211900" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612212100" />
   <script type="importmap">
     {
       "imports": {
@@ -273,6 +273,35 @@
       <button id="btn-reset-view" class="btn-ghost" title="重置当前视角">🧭 重置视角</button>
     </div>
   </footer>
+
+  <!-- Warm Cabin Scandinavian IKEA Studio Bar (3-Mode Light / 4 Classic Polaroids / 5 Jazz Vinyl Records) -->
+  <div id="cabin-studio-bar" class="cabin-studio-bar hidden" aria-label="温暖小屋宜家灯光、宝丽来与黑胶唱片机控制台">
+    <div class="csb-group">
+      <button type="button" class="csb-btn active" data-cabin-light="warm">🔥 暖光</button>
+      <button type="button" class="csb-btn" data-cabin-light="neutral">🌤️ 自然光</button>
+      <button type="button" class="csb-btn" data-cabin-light="cool">❄️ 冷光</button>
+    </div>
+    <div class="csb-sep"></div>
+    <div class="csb-group">
+      <button type="button" class="csb-btn active" data-cabin-polaroid="beagle_scouts">🐶 史努比600</button>
+      <button type="button" class="csb-btn" data-cabin-polaroid="sx70">🎞️ SX-70</button>
+      <button type="button" class="csb-btn" data-cabin-polaroid="onestep_rainbow">🌈 彩虹OneStep</button>
+      <button type="button" class="csb-btn" data-cabin-polaroid="slr680">📷 SLR 680</button>
+      <button id="btn-cabin-snap" type="button" class="csb-btn accent">📸 拍一张</button>
+    </div>
+    <div class="csb-sep"></div>
+    <div class="csb-group">
+      <button id="btn-cabin-vinyl-play" type="button" class="csb-btn accent">▶️ 播放唱片</button>
+      <select id="cabin-vinyl-select" class="csb-select" aria-label="切换经典黑胶唱片">
+        <option value="charlie_brown">Vince Guaraldi - Christmastime Is Here (1965)</option>
+        <option value="nat_king_cole">Nat King Cole - The Christmas Song (1963)</option>
+        <option value="ella_swing">Ella Fitzgerald - What Are You Doing NYE (1960)</option>
+        <option value="ellington_nutcracker">Duke Ellington - Sugar Rum Cherry (1960)</option>
+        <option value="kenny_burrell">Kenny Burrell - Soulful Little Christmas (1966)</option>
+      </select>
+      <button id="btn-cabin-table-focus" type="button" class="csb-btn">🔎 特写桌面</button>
+    </div>
+  </div>
 
   <!-- Photo World Customizer Drawer -->
   <aside id="photo-modal" class="photo-modal hidden" role="dialog" aria-labelledby="photo-modal-title">
@@ -1745,6 +1774,6 @@
     <div class="mn-hint-pill">拖拽环顾 · WASD甲板漫步 · 点击水滑梯/漂浮圆圈第一视角体验 · 底层点击小海豹看招手打招呼</div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612211920"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612212100"></script>
 </body>
 </html>
