@@ -11,7 +11,7 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212300';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212320';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211900';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
@@ -2833,10 +2833,12 @@ function enterCabinRestPose(mode) {
   cabinRestPose = mode;
   let pose = null;
   if (mode === 'bed') {
+    cabinAndPhotos.setImmersiveWallVisible(true);
     pose = cabinAndPhotos.getBedLieDownPose();
     if (cabinPoseLabel) cabinPoseLabel.textContent = '🛏️ 正躺在蓝白条纹床上仰望新吊灯与壁炉暖火～（再次双击床或点右侧起身）';
     if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
   } else if (mode === 'sofa') {
+    cabinAndPhotos.setImmersiveWallVisible(true);
     pose = cabinAndPhotos.getSofaSitPose();
     if (cabinPoseLabel) cabinPoseLabel.textContent = '☁️ 正坐在云朵绒布沙发上欣赏旋转木马、黑胶与圣诞树～';
     if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
@@ -2861,6 +2863,7 @@ function exitCabinRestPose(silent = false) {
   if (!cabinRestPose) return;
   cabinRestPose = null;
   if (cabinPoseExitBar) cabinPoseExitBar.classList.add('hidden');
+  cabinAndPhotos.setImmersiveWallVisible(cabinCameraMode === 'immersive');
   polaroidStudio?.hideDevelopHud?.();
   if (!silent && currentWorld === 'cabin') {
     camTransition = {

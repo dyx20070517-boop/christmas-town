@@ -18866,8 +18866,8 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     });
     ch.add(seat, back); tableZone.add(ch);
   });
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.095, 14), creamMat); mug.position.set(-0.76, 0.84, -0.22);
-  const candle = buildSculptedCandle(); candle.group.position.set(-0.14, 0.79, -0.25);
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.095, 14), creamMat); mug.position.set(-0.78, 0.84, -0.10);
+  const candle = buildSculptedCandle(); candle.group.position.set(-0.56, 0.79, -0.22);
   const vase = buildNordicVaseWithEucalyptus(); vase.position.set(0.04, 0.79, -0.34);
   const book1 = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.04, 0.20, 0.006, 1), sageMat); book1.position.set(-0.70, 0.81, -0.02);
   const book2 = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.032, 0.18, 0.006, 1), oatLinenMat); book2.position.set(-0.70, 0.846, -0.02); book2.rotation.y = 0.16;
@@ -18966,7 +18966,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   bedGroup.add(bFrame, mattress, duvet, sheetCuff, throwBlanket);
   tagInteractive(bedGroup, { type: 'cabinBed', label: '🛏️ 蓝白条纹北欧双人床（双击两下躺下休息，仰望吊灯与壁炉暖火～）' });
   group.add(bedGroup);
-  const nightstand = new THREE.Group(); nightstand.position.set(-3.18, floorY, 3.30);
+  const nightstand = new THREE.Group(); nightstand.position.set(-3.16, floorY, 1.32);
   const nsLegs = [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]];
   nsLegs.forEach(([lx, lz]) => {
     const nl = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.16, 8), oakMat);
@@ -19043,8 +19043,8 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   }
   function getBedLieDownPose() {
     bedGroup.updateWorldMatrix(true, false);
-    const pos = new THREE.Vector3(0.0, 0.92, -0.66);
-    const target = new THREE.Vector3(0.18, 1.85, 2.65);
+    const pos = new THREE.Vector3(0.0, 0.96, -0.62);
+    const target = new THREE.Vector3(0.22, 2.38, 2.65);
     bedGroup.localToWorld(pos);
     bedGroup.localToWorld(target);
     return { pos, target };
@@ -19907,11 +19907,11 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     frontCurtainWall.group.visible = Boolean(flag);
   }
   function getSofaSitPose() {
-    sofa.updateWorldMatrix(true, false);
-    const pos = new THREE.Vector3(0.0, 0.72, 0.14);
-    const target = new THREE.Vector3(0.45, 0.68, 2.35);
-    sofa.localToWorld(pos);
-    sofa.localToWorld(target);
+    grandRoom.updateWorldMatrix(true, false);
+    const pos = new THREE.Vector3(-1.22, 1.12, -1.16);
+    const target = new THREE.Vector3(0.95, 1.18, 0.68);
+    grandRoom.localToWorld(pos);
+    grandRoom.localToWorld(target);
     return { pos, target };
   }
   return {
@@ -55210,10 +55210,12 @@ function enterCabinRestPose(mode) {
   cabinRestPose = mode;
   let pose = null;
   if (mode === 'bed') {
+    cabinAndPhotos.setImmersiveWallVisible(true);
     pose = cabinAndPhotos.getBedLieDownPose();
     if (cabinPoseLabel) cabinPoseLabel.textContent = '🛏️ 正躺在蓝白条纹床上仰望新吊灯与壁炉暖火～（再次双击床或点右侧起身）';
     if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
   } else if (mode === 'sofa') {
+    cabinAndPhotos.setImmersiveWallVisible(true);
     pose = cabinAndPhotos.getSofaSitPose();
     if (cabinPoseLabel) cabinPoseLabel.textContent = '☁️ 正坐在云朵绒布沙发上欣赏旋转木马、黑胶与圣诞树～';
     if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
@@ -55237,6 +55239,7 @@ function exitCabinRestPose(silent = false) {
   if (!cabinRestPose) return;
   cabinRestPose = null;
   if (cabinPoseExitBar) cabinPoseExitBar.classList.add('hidden');
+  cabinAndPhotos.setImmersiveWallVisible(cabinCameraMode === 'immersive');
   polaroidStudio?.hideDevelopHud?.();
   if (!silent && currentWorld === 'cabin') {
     camTransition = {

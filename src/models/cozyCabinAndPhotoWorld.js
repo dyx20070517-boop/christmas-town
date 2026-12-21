@@ -20,7 +20,7 @@ import {
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
 } from './cabinInteriorUpgrades.js?v=202612071630';
-import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212300';
+import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212320';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -943,11 +943,11 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   }
 
   function getSofaSitPose() {
-    sofa.updateWorldMatrix(true, false);
-    const pos = new THREE.Vector3(0.0, 0.72, 0.14);
-    const target = new THREE.Vector3(0.45, 0.68, 2.35);
-    sofa.localToWorld(pos);
-    sofa.localToWorld(target);
+    grandRoom.updateWorldMatrix(true, false);
+    const pos = new THREE.Vector3(-1.22, 1.12, -1.16);
+    const target = new THREE.Vector3(0.95, 1.18, 0.68);
+    grandRoom.localToWorld(pos);
+    grandRoom.localToWorld(target);
     return { pos, target };
   }
 

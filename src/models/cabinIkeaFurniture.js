@@ -1175,8 +1175,8 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   });
 
   // Upgraded Tabletop Props: stoneware mug, fluted amber scented candle, Nordic ceramic vase w/ eucalyptus & blossoms, linen books
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.095, 14), creamMat); mug.position.set(-0.76, 0.84, -0.22);
-  const candle = buildSculptedCandle(); candle.group.position.set(-0.14, 0.79, -0.25);
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.095, 14), creamMat); mug.position.set(-0.78, 0.84, -0.10);
+  const candle = buildSculptedCandle(); candle.group.position.set(-0.56, 0.79, -0.22);
   const vase = buildNordicVaseWithEucalyptus(); vase.position.set(0.04, 0.79, -0.34);
   const book1 = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.04, 0.20, 0.006, 1), sageMat); book1.position.set(-0.70, 0.81, -0.02);
   const book2 = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.032, 0.18, 0.006, 1), oatLinenMat); book2.position.set(-0.70, 0.846, -0.02); book2.rotation.y = 0.16;
@@ -1296,8 +1296,8 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   tagInteractive(bedGroup, { type: 'cabinBed', label: '🛏️ 蓝白条纹北欧双人床（双击两下躺下休息，仰望吊灯与壁炉暖火～）' });
   group.add(bedGroup);
 
-  // Upgraded Oak Drawer Nightstand + Sculpted Star & Crescent Brass Bedside Lamp!
-  const nightstand = new THREE.Group(); nightstand.position.set(-3.18, floorY, 3.30);
+  // Upgraded Oak Drawer Nightstand + Sculpted Star & Crescent Brass Bedside Lamp (positioned clearly beside bed headboard!)
+  const nightstand = new THREE.Group(); nightstand.position.set(-3.16, floorY, 1.32);
   const nsLegs = [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]];
   nsLegs.forEach(([lx, lz]) => {
     const nl = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.16, 8), oakMat);
@@ -1387,9 +1387,9 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
 
   function getBedLieDownPose() {
     bedGroup.updateWorldMatrix(true, false);
-    // Head resting comfortably on the white/pastel-blue pillows looking upward across chandelier & fireplace!
-    const pos = new THREE.Vector3(0.0, 0.92, -0.66);
-    const target = new THREE.Vector3(0.18, 1.85, 2.65);
+    // Head resting comfortably on the white/pastel-blue pillows looking upward across chandelier & hollow cabinet!
+    const pos = new THREE.Vector3(0.0, 0.96, -0.62);
+    const target = new THREE.Vector3(0.22, 2.38, 2.65);
     bedGroup.localToWorld(pos);
     bedGroup.localToWorld(target);
     return { pos, target };
