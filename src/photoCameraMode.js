@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { playCameraShutterSound } from './audio.js';
-import { addPhotoToPolaroidAlbum } from './polaroidAlbumStudio.js?v=202612212300';
+import { addPhotoToPolaroidAlbum } from './polaroidAlbumStudio.js?v=202612212400';
 
 const CAM_FILTERS = [
   { id: 'none', label: '原图蓝调', css: 'none' },

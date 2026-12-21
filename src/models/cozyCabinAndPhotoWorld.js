@@ -20,7 +20,7 @@ import {
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
 } from './cabinInteriorUpgrades.js?v=202612071630';
-import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212320';
+import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212400';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -532,8 +532,56 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const burgundyVelvet = new THREE.MeshStandardMaterial({ color: 0x7d1422, roughness: 0.78 });
   const dustyBlueMat = new THREE.MeshStandardMaterial({ color: 0x5a85ad, roughness: 0.82 });
   const creamCurtainMat = new THREE.MeshStandardMaterial({ color: 0xe8dec9, roughness: 0.88 });
-  const cloudBlueSofaMat = new THREE.MeshStandardMaterial({ color: 0xa8d4f2, roughness: 0.84 });
-  const moonPillowMat = new THREE.MeshStandardMaterial({ color: 0xf7ebd2, roughness: 0.86 });
+  function createPlushVelvetTextures(baseHex = '#a8d4f2', fleeceHex = '#dff2ff') {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 256);
+    const bc = document.createElement('canvas');
+    bc.width = 256; bc.height = 256;
+    const bctx = bc.getContext('2d');
+    bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 256, 256);
+    let s = 48271;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 4200; i++) {
+      const x = rnd() * 256, y = rnd() * 256, r = 1 + rnd() * 1.8;
+      ctx.fillStyle = rnd() > 0.5 ? fleeceHex : 'rgba(62,92,126,0.16)';
+      ctx.globalAlpha = 0.08 + rnd() * 0.14;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      bctx.fillStyle = rnd() > 0.5 ? 'rgba(235,235,235,0.34)' : 'rgba(42,42,42,0.32)';
+      bctx.beginPath(); bctx.arc(x, y, r * 0.9, 0, Math.PI * 2); bctx.fill();
+    }
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(3, 3);
+    const bumpMap = new THREE.CanvasTexture(bc);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+    bumpMap.repeat.set(4, 4);
+    return { map, bumpMap };
+  }
+  const sofaVelvet = createPlushVelvetTextures('#a6d2f0', '#eaf6ff');
+  const moonVelvet = createPlushVelvetTextures('#f7ebd2', '#fffdf8');
+  const cloudBlueSofaMat = new THREE.MeshPhysicalMaterial({
+    map: sofaVelvet.map,
+    bumpMap: sofaVelvet.bumpMap,
+    bumpScale: 0.032,
+    roughness: 0.96,
+    metalness: 0.0,
+    sheen: 1.0,
+    sheenRoughness: 0.66,
+    sheenColor: new THREE.Color(0xeef8ff)
+  });
+  const moonPillowMat = new THREE.MeshPhysicalMaterial({
+    map: moonVelvet.map,
+    bumpMap: moonVelvet.bumpMap,
+    bumpScale: 0.028,
+    roughness: 0.95,
+    metalness: 0.0,
+    sheen: 0.95,
+    sheenRoughness: 0.68,
+    sheenColor: new THREE.Color(0xfffaf0)
+  });
 
   const starLampLights = [];
   const wallStarMaterials = [];
@@ -965,6 +1013,8 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     setTurntableStyle: ikeaSuite.setTurntableStyle,
     snapPolaroid: ikeaSuite.snapPolaroid,
     startDevelopingPrint: ikeaSuite.startDevelopingPrint,
+    discardEjectedPrint: ikeaSuite.discardEjectedPrint,
+    pressPolaroidShutterAnim: ikeaSuite.pressPolaroidShutterAnim,
     getDevelopProgress: ikeaSuite.getDevelopProgress,
     getPolaroidWorldFocusPose: ikeaSuite.getPolaroidWorldFocusPose,
     getBedLieDownPose: ikeaSuite.getBedLieDownPose,

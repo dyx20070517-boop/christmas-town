@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612212340" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612212400" />
   <script type="importmap">
     {
       "imports": {
@@ -289,8 +289,9 @@
         <button type="button" class="csb-btn" data-cabin-polaroid="sx70">🎞️ SX-70</button>
         <button type="button" class="csb-btn" data-cabin-polaroid="onestep_rainbow">🌈 彩虹OneStep</button>
         <button type="button" class="csb-btn" data-cabin-polaroid="slr680">📷 SLR 680</button>
-        <button id="btn-cabin-webcam" type="button" class="csb-btn accent">📸 摄像头拍照</button>
-        <button id="btn-cabin-album" type="button" class="csb-btn">🖼️ 宝丽来相册</button>
+        <button id="btn-cabin-webcam" type="button" class="csb-btn accent">📸 拍照</button>
+        <span id="cabin-film-badge" class="csb-film-badge">🎞️ 黑片+8/8</span>
+        <button id="btn-cabin-album" type="button" class="csb-btn">📖 宝丽来相册</button>
       </div>
     </div>
     <div class="csb-row">
@@ -1787,11 +1788,14 @@
     <div class="mn-hint-pill">拖拽环顾 · WASD甲板漫步 · 点击水滑梯/漂浮圆圈第一视角体验 · 底层点击小海豹看招手打招呼</div>
   </section>
 
-  <!-- Polaroid Live Webcam / Mobile Camera Viewfinder Modal -->
+  <!-- Polaroid Live Camera Viewfinder Modal (Red Tactile Shutter + 9-Sheet Film Pack) -->
   <div id="polaroid-cam-modal" class="pol-modal hidden" role="dialog" aria-modal="true" aria-label="宝丽来实拍取景器">
     <div class="pol-cam-card">
       <div class="pol-modal-head">
-        <div class="pol-modal-title">📸 宝丽来即时拍照 · 真实显影</div>
+        <div>
+          <div class="pol-modal-title">📸 宝丽来取景器 · 按下红色快门</div>
+          <div id="pol-pack-counter" class="pol-pack-counter">🎞️ 第 1 盒相纸 · 首张黑遮光片 + 8/8 张</div>
+        </div>
         <button id="btn-pol-cam-close" type="button" class="pol-icon-close" aria-label="关闭取景器">✕</button>
       </div>
       <div class="pol-viewfinder">
@@ -1802,34 +1806,43 @@
       <input id="pol-cam-caption" type="text" class="pol-caption-input" maxlength="32" placeholder="写一句相纸底边配文（可选，如 Cozy Cabin 2026）" />
       <div class="pol-cam-actions">
         <button id="btn-pol-flip-cam" type="button" class="csb-btn">🔄 切换镜头</button>
-        <button id="btn-pol-shutter" type="button" class="csb-btn accent pol-shutter-big">📸 按下快门</button>
+        <button id="btn-pol-shutter" type="button" class="pol-red-shutter" title="按下红色快门拍照！">
+          <span class="pol-red-shutter-core">🔴 拍!</span>
+        </button>
         <button id="btn-pol-snap-scene" type="button" class="csb-btn">🏡 拍当前小屋</button>
+      </div>
+      <div class="pol-cam-sub-actions">
         <label class="csb-btn pol-file-lbl">
           📁 选本地照片冲印
           <input id="pol-file-develop" type="file" accept="image/*" hidden />
         </label>
+        <button id="btn-pol-reload-pack" type="button" class="csb-btn">🎞️ 换新相纸盒</button>
       </div>
     </div>
   </div>
 
-  <!-- Polaroid 3D Close-Up Real-Time Developing HUD -->
+  <!-- Polaroid 3D Close-Up Real-Time Developing / Darkslide Action HUD -->
   <div id="pol-develop-hud" class="pol-develop-hud hidden" aria-live="polite">
     <div id="pol-dev-text" class="pol-dev-text">🎞️ 宝丽来相纸显影中... 0%</div>
-    <div class="pol-dev-track"><div id="pol-dev-fill" class="pol-dev-fill"></div></div>
-    <div class="pol-dev-btns">
-      <button id="btn-pol-dev-album" type="button" class="csb-btn accent">🖼️ 查看宝丽来相册</button>
+    <div id="pol-dev-track" class="pol-dev-track"><div id="pol-dev-fill" class="pol-dev-fill"></div></div>
+    <div id="pol-darkslide-btns" class="pol-dev-btns hidden">
+      <button id="btn-pol-keep-darkslide" type="button" class="csb-btn accent">📖 收入相册收藏</button>
+      <button id="btn-pol-toss-darkslide" type="button" class="csb-btn pol-danger">🗑️ 撇掉遮光片</button>
+    </div>
+    <div id="pol-normal-dev-btns" class="pol-dev-btns">
+      <button id="btn-pol-dev-album" type="button" class="csb-btn accent">📖 翻开宝丽来相册</button>
       <button id="btn-pol-dev-retake" type="button" class="csb-btn">📸 再拍一张</button>
       <button id="btn-pol-dev-back" type="button" class="csb-btn">🏠 返回全景</button>
     </div>
   </div>
 
-  <!-- Unified In-Game Polaroid Photo Album Modal -->
-  <div id="polaroid-album-modal" class="pol-modal hidden" role="dialog" aria-modal="true" aria-label="宝丽来相册">
-    <div class="pol-album-card">
+  <!-- Flippable Open-Book Polaroid Photo Album Modal (4 Photos / Page) -->
+  <div id="polaroid-album-modal" class="pol-modal hidden" role="dialog" aria-modal="true" aria-label="宝丽来翻页相册">
+    <div class="pol-album-card pol-book-shell">
       <div class="pol-modal-head">
         <div>
-          <div class="pol-modal-title">🖼️ 游戏内宝丽来相册 <span id="pol-album-count" class="pol-count-badge">0 张</span></div>
-          <div class="pol-modal-sub">自动收录摄像头宝丽来实拍、小镇拍照模式拍立得，也可导入之前保存的拍立得照片～</div>
+          <div class="pol-modal-title">📖 宝丽来精装翻页相册 <span id="pol-album-count" class="pol-count-badge">0 张 · 每页 4 张</span></div>
+          <div class="pol-modal-sub">每页可放 4 张照片 · 支持收藏随机图案黑色遮光片、小镇拍立得与导入照片～</div>
         </div>
         <div class="pol-album-head-actions">
           <label class="csb-btn accent pol-file-lbl">
@@ -1839,7 +1852,27 @@
           <button id="btn-pol-album-close" type="button" class="pol-icon-close" aria-label="关闭相册">✕</button>
         </div>
       </div>
-      <div id="pol-album-grid" class="pol-album-grid"></div>
+
+      <div class="pol-book-stage">
+        <div id="pol-book-spread" class="pol-book-spread">
+          <div class="pol-book-page pol-page-l">
+            <div id="pol-page-left" class="pol-page-grid"></div>
+            <div id="pol-page-left-num" class="pol-page-num">P.1</div>
+          </div>
+          <div class="pol-book-spine"></div>
+          <div class="pol-book-page pol-page-r">
+            <div id="pol-page-right" class="pol-page-grid"></div>
+            <div id="pol-page-right-num" class="pol-page-num">P.2</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pol-book-pager">
+        <button id="btn-pol-page-prev" type="button" class="csb-btn">◀ 上一页</button>
+        <span id="pol-page-indicator" class="pol-page-indicator">第 1–2 页 / 共 2 页</span>
+        <button id="btn-pol-page-next" type="button" class="csb-btn active">下一页 ▶</button>
+      </div>
+
       <div id="pol-album-lightbox" class="pol-album-lightbox hidden">
         <div class="pol-lb-card">
           <button id="btn-pol-lb-close" type="button" class="pol-icon-close pol-lb-x" aria-label="关闭大图">✕</button>
@@ -1864,6 +1897,6 @@
     <button id="btn-cabin-pose-exit" type="button" class="csb-btn active">起身离开 (ESC)</button>
   </div>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612212335"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612212400"></script>
 </body>
 </html>

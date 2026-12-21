@@ -11,7 +11,7 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212320';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212400';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211900';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
@@ -28,8 +28,8 @@ import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=2026122119
 import { createManorInterior } from './manorInterior.js?v=202612211900';
 import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612211900';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
-import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212300';
-import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212300';
+import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212400';
+import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212400';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
 import { createElectricCinema } from './electricCinema.js?v=202612160125';
@@ -45,6 +45,7 @@ import {
   playGingerbreadHello,
   playGoldenBurstSound,
   playMagicChime,
+  playCameraShutterSound,
   playPageFlipSound,
   playPhotoFlyInSound,
   playPhotoReturnSound,
@@ -2888,7 +2889,9 @@ const polaroidStudio = createPolaroidAlbumStudio({
   cabinAndPhotos,
   showToast,
   onFocusPolaroid: () => enterCabinRestPose('polaroidFocus'),
-  onRestoreView: () => exitCabinRestPose()
+  onRestoreView: () => exitCabinRestPose(),
+  playPageFlipSound,
+  playCameraShutterSound
 });
 
 document.getElementById('btn-cabin-webcam')?.addEventListener('click', () => {
@@ -3505,8 +3508,17 @@ renderer.domElement.addEventListener('click', (e) => {
       playMagicChime();
       christmasPostcards.open();
       break;
+    case 'cabinPolaroidShutter':
+      cabinAndPhotos.pressPolaroidShutterAnim?.();
+      playMagicChime();
+      polaroidStudio.openCameraModal();
+      break;
+    case 'cabinPhotoAlbum':
+      playPageFlipSound();
+      polaroidStudio.openAlbumModal();
+      break;
     case 'cabinPolaroid':
-      showToast('📸 【双击】宝丽来相机，即可开启电脑/手机摄像头拍照，镜头拉近观看相纸逐渐显影并存入宝丽来相册！', 4600);
+      showToast('📸 点宝丽来红色快门（或双击机身）开启拍照！每盒 9 张：第 1 张随机黑遮光片 + 8 张相纸～', 4600);
       break;
     case 'cabinBed':
       showToast('🛏️ 【双击】蓝白条纹床，即可第一视角躺下仰望吊灯与壁炉暖火！', 4200);
@@ -3605,9 +3617,15 @@ function handleDoubleAction(clientX, clientY) {
     underwaterWorld.open();
     return;
   }
-  if (meta.type === 'cabinPolaroid') {
+  if (meta.type === 'cabinPolaroidShutter' || meta.type === 'cabinPolaroid') {
+    cabinAndPhotos.pressPolaroidShutterAnim?.();
     playMagicChime();
     polaroidStudio.openCameraModal();
+    return;
+  }
+  if (meta.type === 'cabinPhotoAlbum') {
+    playPageFlipSound();
+    polaroidStudio.openAlbumModal();
     return;
   }
   if (meta.type === 'cabinBed') {

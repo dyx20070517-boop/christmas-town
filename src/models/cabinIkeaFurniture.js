@@ -441,7 +441,133 @@ function createAlbumSleeveTex(album) {
   _ciCache.set(key, tex); return tex;
 }
 
-function drawDevelopingPrintFrame(ctx, w, h, srcCanvas, progress, caption = '') {
+function createCottonWeaveBumpTex() {
+  const key = 'cottonWeaveBump';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? 'rgba(225,225,225,0.28)' : 'rgba(60,60,60,0.22)';
+    ctx.fillRect(0, y, 256, 2);
+  }
+  for (let x = 0; x < 256; x += 4) {
+    ctx.fillStyle = x % 8 === 0 ? 'rgba(215,215,215,0.24)' : 'rgba(55,55,55,0.20)';
+    ctx.fillRect(x, 0, 2, 256);
+  }
+  const rnd = makeRng(9123);
+  for (let i = 0; i < 18; i++) {
+    const gx = rnd() * 256;
+    const gr = ctx.createLinearGradient(gx - 18, 0, gx + 18, 0);
+    gr.addColorStop(0, 'rgba(128,128,128,0)');
+    gr.addColorStop(0.5, i % 2 === 0 ? 'rgba(210,210,210,0.18)' : 'rgba(65,65,65,0.18)');
+    gr.addColorStop(1, 'rgba(128,128,128,0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(gx - 18, 0, 36, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 5);
+  _ciCache.set(key, tex);
+  return tex;
+}
+
+function createBotanicalLeafTex(baseHex = '#5f8564', veinHex = '#8fb494') {
+  const key = `botLeaf:${baseHex}`;
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(128, 128);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = veinHex;
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(64, 124); ctx.lineTo(64, 10); ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const y = 104 - i * 19;
+    ctx.beginPath(); ctx.moveTo(64, y); ctx.quadraticCurveTo(42, y - 8, 22, y - 20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(64, y); ctx.quadraticCurveTo(86, y - 8, 106, y - 20); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _ciCache.set(key, tex);
+  return tex;
+}
+
+function createCactusRibTex() {
+  const key = 'cactusRibTex';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#4e7d4c';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 22) {
+    const g = ctx.createLinearGradient(x, 0, x + 22, 0);
+    g.addColorStop(0, '#365a34');
+    g.addColorStop(0.5, '#689c62');
+    g.addColorStop(1, '#365a34');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, 22, 256);
+    for (let y = 14; y < 256; y += 28) {
+      ctx.fillStyle = '#e8dfc4';
+      ctx.beginPath(); ctx.arc(x + 11, y, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  _ciCache.set(key, tex);
+  return tex;
+}
+
+function createPhotoAlbumCoverTex() {
+  const key = 'polAlbumCover';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(384, 460);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#4e6656';
+  ctx.fillRect(0, 0, 384, 460);
+  // Subtle woven linen grain
+  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  for (let i = 0; i < 460; i += 6) ctx.fillRect(0, i, 384, 2);
+  for (let i = 0; i < 384; i += 6) ctx.fillRect(i, 0, 2, 460);
+  ctx.strokeStyle = '#e6c67c';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(24, 24, 336, 412);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(36, 36, 312, 388);
+  // Embossed window cut-out with Polaroid illustration
+  ctx.fillStyle = '#faf5ea';
+  ctx.fillRect(108, 96, 168, 198);
+  const pg = ctx.createLinearGradient(0, 110, 0, 252);
+  pg.addColorStop(0, '#78a2c4'); pg.addColorStop(1, '#f4c6a8');
+  ctx.fillStyle = pg; ctx.fillRect(120, 108, 144, 142);
+  ctx.fillStyle = '#2e5e3e';
+  ctx.beginPath(); ctx.moveTo(192, 134); ctx.lineTo(148, 242); ctx.lineTo(236, 242); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffe684';
+  ctx.beginPath(); ctx.arc(192, 134, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f0d48a';
+  ctx.font = 'bold 26px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('POLAROID', 192, 342);
+  ctx.font = 'italic 20px Georgia, serif';
+  ctx.fillText('Memories Album', 192, 376);
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = 'rgba(240, 212, 138, 0.78)';
+  ctx.fillText('4 Photos / Page', 192, 408);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _ciCache.set(key, tex);
+  return tex;
+}
+
+function drawDevelopingPrintFrame(ctx, w, h, srcCanvas, progress, caption = '', isDarkslide = false) {
+  if (isDarkslide && srcCanvas) {
+    ctx.drawImage(srcCanvas, 0, 0, w, h);
+    return;
+  }
   const p = Math.max(0, Math.min(1, progress));
   // Creamy Polaroid frame always visible
   ctx.fillStyle = '#faf6ee';
@@ -451,31 +577,26 @@ function drawDevelopingPrintFrame(ctx, w, h, srcCanvas, progress, caption = '') 
   ctx.strokeRect(1, 1, w - 2, h - 2);
 
   const wx = 14, wy = 14, ww = w - 28, wh = ww;
-  // Stage 1: Dark olive-slate unexposed chemical emulsion
-  ctx.fillStyle = '#202622';
+  ctx.fillStyle = '#1c221e';
   ctx.fillRect(wx, wy, ww, wh);
 
   if (srcCanvas) {
-    // Draw developed photo fading in with organic chemical curve
-    const reveal = Math.pow(p, 0.78);
+    const reveal = Math.pow(p, 0.72);
     ctx.save();
     ctx.beginPath();
     ctx.rect(wx, wy, ww, wh);
     ctx.clip();
     ctx.globalAlpha = reveal;
-    // Draw only the inner square photo window from graded 540x650 canvas
     ctx.drawImage(srcCanvas, 28, 28, 484, 484, wx, wy, ww, wh);
     ctx.restore();
 
-    // Stage 2: Classic Polaroid cyan-olive to warm cream chemical haze clearing away
     if (p < 0.98) {
-      const haze = (1 - p) * (1 - p * 0.55);
-      ctx.fillStyle = p < 0.45 ? `rgba(56, 78, 72, ${0.65 * haze})` : `rgba(218, 198, 168, ${0.42 * haze})`;
+      const haze = (1 - p) * (1 - p * 0.58);
+      ctx.fillStyle = p < 0.42 ? `rgba(42, 62, 58, ${0.58 * haze})` : `rgba(218, 198, 168, ${0.32 * haze})`;
       ctx.fillRect(wx, wy, ww, wh);
     }
   }
 
-  // Bottom margin caption fades in gently as print develops
   ctx.save();
   ctx.globalAlpha = 0.25 + p * 0.75;
   ctx.fillStyle = '#3a322c';
@@ -551,6 +672,8 @@ export function createVinylAudioPlayer() {
 export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
   const g = new THREE.Group();
   const glassLensMat = new THREE.MeshPhysicalMaterial({ color: 0x161a20, roughness: 0.04, clearcoat: 1.0, metalness: 0.25 });
+  const redShutterMat = new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.22, clearcoat: 0.9, emissive: 0x520808, emissiveIntensity: 0.24 });
+  let redShutterMesh = null;
 
   if (modelKey === 'sx70') {
     const chrome = new THREE.MeshStandardMaterial({ color: 0xeef2f7, metalness: 0.32, roughness: 0.24, emissive: 0x26282e, emissiveIntensity: 0.12 });
@@ -561,8 +684,8 @@ export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
     const face = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.13, 0.04), leather); face.position.set(0, 0.10, 0.08);
     const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.05, 0.03, 20), chrome); lensRing.rotation.x = Math.PI / 2; lensRing.position.set(0, 0.10, 0.11);
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.034, 20), glassLensMat); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.10, 0.115);
-    const shutter = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 12), new THREE.MeshStandardMaterial({ color: 0xc92828 })); shutter.rotation.x = Math.PI / 2; shutter.position.set(0.072, 0.10, 0.11);
-    g.add(base, baseL, hood, face, lensRing, lens, shutter);
+    redShutterMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.026, 16), redShutterMat); redShutterMesh.rotation.x = Math.PI / 2; redShutterMesh.position.set(0.074, 0.10, 0.112);
+    g.add(base, baseL, hood, face, lensRing, lens, redShutterMesh);
   } else if (modelKey === 'onestep_rainbow') {
     const ivory = new THREE.MeshStandardMaterial({ color: 0xfaf6ee, roughness: 0.36 });
     const blk = new THREE.MeshStandardMaterial({ color: 0x1a1a20, roughness: 0.45 });
@@ -574,8 +697,8 @@ export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
       s.position.set(-0.028 + si * 0.014, 0.056, 0.146); g.add(s);
     });
     const lens = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.035), glassLensMat); lens.position.set(0, 0.12, 0.145);
-    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.026, 12), new THREE.MeshStandardMaterial({ color: 0xe02828 })); btn.rotation.x = Math.PI / 2; btn.position.set(0.08, 0.09, 0.155);
-    g.add(body, face, lens, btn);
+    redShutterMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.03, 16), redShutterMat); redShutterMesh.rotation.x = Math.PI / 2; redShutterMesh.position.set(0.082, 0.09, 0.156);
+    g.add(body, face, lens, redShutterMesh);
   } else if (modelKey === 'slr680') {
     const matBlk = new THREE.MeshStandardMaterial({ color: 0x1c1c20, roughness: 0.62 });
     const leather = new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.78 });
@@ -586,7 +709,8 @@ export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
     const sonar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 16), gold); sonar.rotation.x = Math.PI / 2; sonar.position.set(-0.055, 0.26, 0.13);
     const flashLens = new THREE.Mesh(new THREE.PlaneGeometry(0.095, 0.055), new THREE.MeshStandardMaterial({ map: createFresnelFlashTex() })); flashLens.position.set(0.05, 0.26, 0.132);
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 18), glassLensMat); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.11, 0.12);
-    g.add(base, body, flashBar, sonar, flashLens, lens);
+    redShutterMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.025, 0.028, 16), redShutterMat); redShutterMesh.rotation.x = Math.PI / 2; redShutterMesh.position.set(0.076, 0.10, 0.124);
+    g.add(base, body, flashBar, sonar, flashLens, lens, redShutterMesh);
   } else {
     // DEFAULT: FAITHFUL REPLICA OF USER'S POLAROID 600 "BEAGLE SCOUTS" (est. 1974)!
     const greenMat = new THREE.MeshStandardMaterial({ color: 0x246036, roughness: 0.42 });
@@ -609,9 +733,10 @@ export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
     const lensGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.026, 18), glassLensMat); lensGlass.rotation.x = Math.PI / 2; lensGlass.position.set(0.008, 0.146, 0.072);
     const vfFrame = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.074, 0.022), orangeMat); vfFrame.position.set(0.078, 0.142, 0.070);
     const vfGlass = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.026), glassLensMat); vfGlass.position.set(0.078, 0.155, 0.072);
-    const gripSide = new THREE.Mesh(createRoundedBoxGeo(0.036, 0.044, 0.072, 0.008, 2), greenMat); gripSide.position.set(-0.142, 0.078, 0.045);
-    const shutter = new THREE.Mesh(createRoundedBoxGeo(0.026, 0.032, 0.034, 0.005, 1), orangeMat); shutter.position.set(-0.142, 0.076, 0.082);
-    const whiteGrip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.024, 0.014), new THREE.MeshStandardMaterial({ color: 0xffffff })); whiteGrip.position.set(-0.142, 0.076, 0.10);
+    // Iconic chunky side grip + glossy RED tactile shutter trigger!
+    const gripSide = new THREE.Mesh(createRoundedBoxGeo(0.042, 0.048, 0.076, 0.009, 2), greenMat); gripSide.position.set(-0.144, 0.078, 0.046);
+    redShutterMesh = new THREE.Mesh(createRoundedBoxGeo(0.034, 0.040, 0.038, 0.008, 2), redShutterMat); redShutterMesh.position.set(-0.144, 0.078, 0.086);
+    const shutterCollar = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.048, 0.01), new THREE.MeshStandardMaterial({ color: 0xe6dcc9, roughness: 0.4 })); shutterCollar.position.set(-0.144, 0.078, 0.070);
 
     const strutL = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.085, 0.05), creamMat); strutL.position.set(-0.108, 0.21, 0.04);
     const strutR = strutL.clone(); strutR.position.x = 0.108;
@@ -625,7 +750,12 @@ export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
       new THREE.Vector3(-0.07, 0.03, -0.14), new THREE.Vector3(-0.16, 0.012, -0.22), new THREE.Vector3(-0.10, 0.01, -0.32), new THREE.Vector3(0.04, 0.01, -0.28)
     ]);
     const strap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 18, 0.008, 6, false), orangeMat);
-    g.add(lowerBase, rearWedge, badgeBar, slot, lip, face, snoopyPlaque, lensFrame, lensGlass, vfFrame, vfGlass, gripSide, shutter, whiteGrip, strutL, strutR, hood, hoodFront, flashPane, strap);
+    g.add(lowerBase, rearWedge, badgeBar, slot, lip, face, snoopyPlaque, lensFrame, lensGlass, vfFrame, vfGlass, gripSide, shutterCollar, redShutterMesh, strutL, strutR, hood, hoodFront, flashPane, strap);
+  }
+  if (redShutterMesh) {
+    tagInteractive(redShutterMesh, { type: 'cabinPolaroidShutter', label: '🔴 按下红色快门拍照！（每盒9张：第1张随机黑遮光片 + 8张相纸）' });
+    g.userData.redShutterMesh = redShutterMesh;
+    g.userData.shutterBaseZ = redShutterMesh.position.z;
   }
   return g;
 }
@@ -858,9 +988,9 @@ function buildNordicVaseWithEucalyptus() {
   collar.position.y = 0.195;
   vg.add(vaseBody, collar);
 
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0x627c62, roughness: 0.78 });
-  const leafMatA = new THREE.MeshStandardMaterial({ color: 0x7c9c82, roughness: 0.68, side: THREE.DoubleSide });
-  const leafMatB = new THREE.MeshStandardMaterial({ color: 0x92b098, roughness: 0.72, side: THREE.DoubleSide });
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x5c785c, roughness: 0.78 });
+  const leafMatA = new THREE.MeshStandardMaterial({ map: createBotanicalLeafTex('#6e9678', '#98bfa0'), roughness: 0.64, side: THREE.DoubleSide });
+  const leafMatB = new THREE.MeshStandardMaterial({ map: createBotanicalLeafTex('#84aa8c', '#b0d2b6'), roughness: 0.68, side: THREE.DoubleSide });
   const petalCream = new THREE.MeshStandardMaterial({ color: 0xfff8f2, roughness: 0.55, side: THREE.DoubleSide });
   const petalBlush = new THREE.MeshStandardMaterial({ color: 0xf4cdd2, roughness: 0.55, side: THREE.DoubleSide });
 
@@ -1038,7 +1168,7 @@ function buildDetailedDisplayCabinet({ oakMat, creamMat, brassMat, sageMat, oatL
   // Cubby 5 (Top-Left): Small terracotta pot with trailing pothos vine draping over shelf edge!
   const floor2Y = s2Y + t * 0.425;
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.068, 0.14, 16), terraMat); pot.position.set(-0.46, floor2Y + 0.07, 0.04);
-  const leafM = new THREE.MeshStandardMaterial({ color: 0x3b7a4a, roughness: 0.62, side: THREE.DoubleSide });
+  const leafM = new THREE.MeshStandardMaterial({ map: createBotanicalLeafTex('#367844', '#6ea872'), roughness: 0.60, side: THREE.DoubleSide });
   for (let vi = 0; vi < 4; vi++) {
     const startX = -0.46 + (vi - 1.5) * 0.032;
     const dropLen = 0.22 + (vi % 2) * 0.18;
@@ -1174,13 +1304,131 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     ch.add(seat, back); tableZone.add(ch);
   });
 
-  // Upgraded Tabletop Props: stoneware mug, fluted amber scented candle, Nordic ceramic vase w/ eucalyptus & blossoms, linen books
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.095, 14), creamMat); mug.position.set(-0.78, 0.84, -0.10);
-  const candle = buildSculptedCandle(); candle.group.position.set(-0.56, 0.79, -0.22);
+  // Tactile 3D Vintage Linen & Leather Polaroid Album sitting to the LEFT of the Polaroid Camera!
+  function buildTablePhotoAlbum(brassMatRef) {
+    const ab = new THREE.Group();
+    const coverGreenMat = new THREE.MeshStandardMaterial({ color: 0x4b6352, roughness: 0.82 });
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xf5eedf, roughness: 0.90 });
+    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xb63232, roughness: 0.68 });
+    const bodyBack = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), coverGreenMat); bodyBack.position.y = 0.008;
+    const pages = new THREE.Mesh(createRoundedBoxGeo(0.298, 0.044, 0.356, 0.003, 1), pageMat); pages.position.set(0.006, 0.036, 0);
+    const spine = new THREE.Mesh(createRoundedBoxGeo(0.028, 0.068, 0.384, 0.01, 2), coverGreenMat); spine.position.set(-0.15, 0.034, 0);
+    const coverTop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), [
+      coverGreenMat, coverGreenMat,
+      new THREE.MeshStandardMaterial({ map: createPhotoAlbumCoverTex(), roughness: 0.72 }),
+      coverGreenMat, coverGreenMat, coverGreenMat
+    ]);
+    coverTop.position.y = 0.062;
+    // Raised leather spine ribs & brass corner protectors
+    [-0.12, -0.04, 0.04, 0.12].forEach((rz) => {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.072, 0.014), brassMatRef); rib.position.set(-0.15, 0.034, rz); ab.add(rib);
+    });
+    [[0.148, -0.178], [0.148, 0.178]].forEach(([cx, cz]) => {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.02, 0.036), brassMatRef); cap.position.set(cx, 0.064, cz); ab.add(cap);
+    });
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.12), ribbonMat); ribbon.position.set(0.04, 0.056, 0.21); ribbon.rotation.y = 0.15;
+    ab.add(bodyBack, pages, spine, coverTop, ribbon);
+    return ab;
+  }
+
+  function buildArtisanCactusPlanter() {
+    const cg = new THREE.Group();
+    const creamPotMat = new THREE.MeshStandardMaterial({ color: 0xf4ece0, roughness: 0.66 });
+    const terraPotMat = new THREE.MeshStandardMaterial({ color: 0xc27652, roughness: 0.76 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2d22, roughness: 0.96 });
+    const pebbleMatA = new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.8 });
+    const pebbleMatB = new THREE.MeshStandardMaterial({ color: 0x9b948a, roughness: 0.86 });
+    const cactusMat = new THREE.MeshStandardMaterial({ map: createCactusRibTex(), roughness: 0.74 });
+    const spineMat = new THREE.MeshStandardMaterial({ color: 0xf0e4be, roughness: 0.6 });
+    const flowerCoral = new THREE.MeshStandardMaterial({ color: 0xf07882, roughness: 0.5, side: THREE.DoubleSide });
+    const flowerCream = new THREE.MeshStandardMaterial({ color: 0xffe4b8, roughness: 0.45, side: THREE.DoubleSide });
+
+    // Sculpted two-tone ceramic planter via LatheGeometry
+    const potPts = [
+      new THREE.Vector2(0.002, 0), new THREE.Vector2(0.18, 0.004),
+      new THREE.Vector2(0.24, 0.14), new THREE.Vector2(0.27, 0.30),
+      new THREE.Vector2(0.26, 0.44), new THREE.Vector2(0.28, 0.465),
+      new THREE.Vector2(0.24, 0.475)
+    ];
+    cg.add(new THREE.Mesh(new THREE.LatheGeometry(potPts, 28), terraPotMat));
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.268, 0.270, 0.15, 28, 1, true), creamPotMat);
+    band.position.y = 0.36; cg.add(band);
+    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.04, 24), soilMat); soil.position.y = 0.445; cg.add(soil);
+    // Decorative river pebbles
+    const pRng = makeRng(3318);
+    for (let i = 0; i < 16; i++) {
+      const a = pRng() * Math.PI * 2;
+      const r = 0.08 + pRng() * 0.14;
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.026 + pRng() * 0.012, 8, 6), i % 2 ? pebbleMatA : pebbleMatB);
+      p.scale.set(1.2, 0.55, 0.9);
+      p.position.set(Math.cos(a) * r, 0.468, Math.sin(a) * r);
+      cg.add(p);
+    }
+    // Helper to build a blooming cactus flower
+    function addBloom(parent, x, y, z, scale = 1) {
+      const f = new THREE.Group(); f.position.set(x, y, z); f.scale.setScalar(scale);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const pt = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), i % 2 === 0 ? flowerCoral : flowerCream);
+        pt.scale.set(0.55, 1.35, 0.24);
+        pt.position.set(Math.cos(a) * 0.024, 0.018, Math.sin(a) * 0.024);
+        pt.rotation.set(0.55, -a, 0);
+        f.add(pt);
+      }
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd258 }));
+      center.position.y = 0.02; f.add(center);
+      parent.add(f);
+    }
+    // Tall 12-ribbed Saguaro Cactus + 2 organically curved arms!
+    const mainTrunk = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.72, 10, 18), cactusMat);
+    mainTrunk.position.set(-0.04, 0.88, -0.02); cg.add(mainTrunk);
+    const armCurveR = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.02, 0.76, -0.02),
+      new THREE.Vector3(0.18, 0.78, -0.02),
+      new THREE.Vector3(0.22, 0.96, 0.0),
+      new THREE.Vector3(0.21, 1.12, 0.01)
+    ]);
+    const armR = new THREE.Mesh(new THREE.TubeGeometry(armCurveR, 16, 0.056, 12, false), cactusMat);
+    const armCapR = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), cactusMat); armCapR.position.set(0.21, 1.12, 0.01);
+    const armCurveL = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.09, 0.90, -0.02),
+      new THREE.Vector3(-0.22, 0.94, 0.02),
+      new THREE.Vector3(-0.24, 1.10, 0.04)
+    ]);
+    const armL = new THREE.Mesh(new THREE.TubeGeometry(armCurveL, 14, 0.048, 12, false), cactusMat);
+    const armCapL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), cactusMat); armCapL.position.set(-0.24, 1.10, 0.04);
+    cg.add(armR, armCapR, armL, armCapL);
+
+    // Medium Golden Barrel Cactus sitting beside the tall Saguaro
+    const barrel = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 14), cactusMat);
+    barrel.scale.set(1.0, 0.92, 1.0); barrel.position.set(0.12, 0.56, 0.11);
+    cg.add(barrel);
+
+    // Delicate golden spine tufts along trunk ridge
+    for (let si = 0; si < 18; si++) {
+      const a = (si / 6) * Math.PI * 2;
+      const y = 0.62 + Math.floor(si / 6) * 0.24;
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.032, 4), spineMat);
+      sp.position.set(-0.04 + Math.cos(a) * 0.094, y, -0.02 + Math.sin(a) * 0.094);
+      sp.rotation.set(Math.sin(a) * 1.4, 0, -Math.cos(a) * 1.4);
+      cg.add(sp);
+    }
+    // 3 sculpted coral-pink & cream cactus blossoms!
+    addBloom(cg, -0.04, 1.32, -0.02, 1.15);
+    addBloom(cg, 0.21, 1.17, 0.01, 0.85);
+    addBloom(cg, 0.12, 0.66, 0.11, 0.92);
+    return cg;
+  }
+
+  // Upgraded Tabletop Props: stoneware mug, fluted amber scented candle, Nordic ceramic vase w/ eucalyptus & blossoms, AND 3D Photo Album!
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.095, 14), creamMat); mug.position.set(-0.78, 0.84, -0.22);
+  const candle = buildSculptedCandle(); candle.group.position.set(-0.46, 0.79, -0.26);
   const vase = buildNordicVaseWithEucalyptus(); vase.position.set(0.04, 0.79, -0.34);
-  const book1 = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.04, 0.20, 0.006, 1), sageMat); book1.position.set(-0.70, 0.81, -0.02);
-  const book2 = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.032, 0.18, 0.006, 1), oatLinenMat); book2.position.set(-0.70, 0.846, -0.02); book2.rotation.y = 0.16;
-  tableZone.add(mug, candle.group, vase, book1, book2);
+  const tableAlbum = buildTablePhotoAlbum(brassMat);
+  tableAlbum.position.set(-0.76, 0.79, 0.14);
+  tableAlbum.rotation.y = 0.22;
+  tagInteractive(tableAlbum, { type: 'cabinPhotoAlbum', label: '📖 宝丽来精装相册（点击翻开相册，每页可放 4 张照片，支持翻页！）' });
+  tableZone.add(mug, candle.group, vase, tableAlbum);
 
   // Interactive POLAROID CAMERA + Real-Time Developing Ejected Print!
   const polaroidHolder = new THREE.Group();
@@ -1199,24 +1447,27 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     new THREE.PlaneGeometry(0.145, 0.174),
     new THREE.MeshBasicMaterial({ map: devTex, side: THREE.DoubleSide })
   );
-  // Tilted gently upward right out of the Polaroid film slot for dramatic close-up developing!
-  ejectedPrint.rotation.x = -Math.PI * 0.36;
-  ejectedPrint.position.set(0, 0.055, 0.16);
+  // Positioned right out of the front film slot so ZERO clipping with BEAGLE SCOUTS bezel!
+  ejectedPrint.rotation.x = -Math.PI * 0.26;
+  ejectedPrint.position.set(0, 0.034, 0.156);
   ejectedPrint.visible = false;
   polaroidHolder.add(ejectedPrint);
 
   let activePolaroid = 'beagle_scouts';
+  let activeCameraRef = null;
   function setPolaroid(modelKey) {
     activePolaroid = POLAROID_MODELS[modelKey] ? modelKey : 'beagle_scouts';
     while (polaroidBodyMount.children.length > 0) polaroidBodyMount.remove(polaroidBodyMount.children[0]);
     const cam = buildPolaroidCamera(activePolaroid);
-    tagInteractive(cam, { type: 'cabinPolaroid', label: `📸 双击开启摄像头/拍照显影！当前：${POLAROID_MODELS[activePolaroid].name}` });
+    tagInteractive(cam, { type: 'cabinPolaroid', label: `📸 双击机身或点红色快门拍照！当前：${POLAROID_MODELS[activePolaroid].name}` });
     polaroidBodyMount.add(cam);
+    activeCameraRef = cam;
     return POLAROID_MODELS[activePolaroid];
   }
   setPolaroid('beagle_scouts');
 
   let flashT = 0, ejectT = 0, developT = 0, developDrawAcc = 0, developingActive = false;
+  let discardT = 0, shutterPressT = 0, curIsDarkslide = false;
   let devSourceCanvas = null, devCaption = 'Cozy Cabin · 2026';
   const flashLight = new THREE.PointLight(0xffffff, 0, 4.5); flashLight.position.set(-0.34, 1.15, 0.38);
   tableZone.add(polaroidHolder, flashLight);
@@ -1255,10 +1506,11 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   // =========================================================================
   const bedGroup = new THREE.Group(); bedGroup.position.set(-2.35, floorY, 2.32); bedGroup.rotation.y = Math.PI / 2;
   tagEditable(bedGroup, '🛏️ 蓝白条纹北欧双人床');
-  const stripeDuvetMat = new THREE.MeshStandardMaterial({ map: createBlueWhiteStripeTex(), roughness: 0.86 });
-  const pastelBlueKnitMat = new THREE.MeshStandardMaterial({ map: createPastelBlueKnitTex(), roughness: 0.9 });
-  const crispWhiteBedMat = new THREE.MeshStandardMaterial({ color: 0xfbfdff, roughness: 0.82 });
-  const paleBluePillowMat = new THREE.MeshStandardMaterial({ color: 0xbfd9f0, roughness: 0.84 });
+  const cottonBumpTex = createCottonWeaveBumpTex();
+  const stripeDuvetMat = new THREE.MeshPhysicalMaterial({ map: createBlueWhiteStripeTex(), bumpMap: cottonBumpTex, bumpScale: 0.018, roughness: 0.94, metalness: 0.0, sheen: 0.36, sheenRoughness: 0.88, sheenColor: 0xffffff });
+  const pastelBlueKnitMat = new THREE.MeshPhysicalMaterial({ map: createPastelBlueKnitTex(), bumpMap: cottonBumpTex, bumpScale: 0.026, roughness: 0.96, metalness: 0.0, sheen: 0.45, sheenRoughness: 0.85, sheenColor: 0xf4faff });
+  const crispWhiteBedMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfdff, bumpMap: cottonBumpTex, bumpScale: 0.014, roughness: 0.92, metalness: 0.0, sheen: 0.32, sheenRoughness: 0.88, sheenColor: 0xffffff });
+  const paleBluePillowMat = new THREE.MeshPhysicalMaterial({ color: 0xbfd9f0, bumpMap: cottonBumpTex, bumpScale: 0.016, roughness: 0.94, metalness: 0.0, sheen: 0.38, sheenRoughness: 0.86, sheenColor: 0xf2f8ff });
 
   const bFrame = new THREE.Mesh(createRoundedBoxGeo(1.74, 0.18, 2.14, 0.03, 2), whiteWoodMat); bFrame.position.y = 0.28;
   [[-0.76, -0.94], [0.76, -0.94], [-0.76, 0.94], [0.76, 0.94]].forEach(([lx, lz]) => {
@@ -1315,7 +1567,8 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   group.add(nightstand);
 
   // =========================================================================
-  // 3. DETAILED HOLLOW 2×3 CABINET + TRIPOD LAMP + MONSTERA + ORNATE CHANDELIER
+  // 3. DETAILED HOLLOW 2×3 CABINET + ARTISAN BLOOMING CACTUS + ORNATE CHANDELIER
+  // (Removed ugly tripod floor lamp behind carousel!)
   // =========================================================================
   const kallax = buildDetailedDisplayCabinet({ oakMat, creamMat, brassMat, sageMat, oatLinenMat, terraMat });
   kallax.position.set(3.26, floorY, 0.15);
@@ -1323,27 +1576,10 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   tagEditable(kallax, '🗄️ 北欧六格镂空展示收纳柜');
   group.add(kallax);
 
-  const floorLamp = new THREE.Group(); floorLamp.position.set(-2.92, floorY, -2.02);
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2;
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 1.38, 8), birchMat);
-    leg.position.set(Math.cos(a) * 0.18, 0.68, Math.sin(a) * 0.18); leg.rotation.set(Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16); floorLamp.add(leg);
-  }
-  const shadeMat = new THREE.MeshStandardMaterial({ color: 0xfff6e8, emissive: 0xffd288, emissiveIntensity: 0.72, roughness: 0.85, side: THREE.DoubleSide });
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.36, 20, 1, true), shadeMat); shade.position.y = 1.48;
-  const flLight = new THREE.PointLight(0xffd288, 2.8, 10, 1.3); flLight.position.set(0, 1.48, 0);
-  floorLamp.add(shade, flLight); group.add(floorLamp);
-
-  const plant = new THREE.Group(); plant.position.set(3.16, floorY, 2.68);
-  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 16), new THREE.MeshStandardMaterial({ map: createWovenRattanTex(), roughness: 0.92 })); basket.position.y = 0.21;
-  const foliageM = new THREE.MeshStandardMaterial({ color: 0x2f6e44, roughness: 0.68 });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.56, 6), foliageM); stem.position.set(Math.cos(a) * 0.08, 0.60, Math.sin(a) * 0.08); stem.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), foliageM); leaf.scale.set(1.2, 0.18, 0.85); leaf.position.set(Math.cos(a) * 0.22, 0.86 + (i % 2) * 0.12, Math.sin(a) * 0.22);
-    plant.add(stem, leaf);
-  }
-  plant.add(basket); group.add(plant);
+  const cactusPlanter = buildArtisanCactusPlanter();
+  cactusPlanter.position.set(3.16, floorY, 2.68);
+  tagEditable(cactusPlanter, '🌵 陶瓷盆栽开花仙人掌');
+  group.add(cactusPlanter);
 
   // Artistic French-Nordic 8-Globe Brushed-Brass Branching Chandelier!
   const pBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff8ea, emissive: 0xffd288, emissiveIntensity: 1.48, roughness: 0.2 });
@@ -1359,21 +1595,35 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   function applyLightTemp(mode) {
     const hex = mode === 'cool' ? 0xd2ecff : mode === 'neutral' ? 0xfff4e2 : 0xffcc88;
     const em = mode === 'cool' ? 0xb4dcff : mode === 'neutral' ? 0xffeed0 : 0xffc472;
-    [starLight, flLight, pLight].forEach((lt) => lt.color.setHex(hex));
-    [starLampMat, shadeMat, pBulbMat].forEach((m) => m.emissive.setHex(em));
+    [starLight, pLight].forEach((lt) => lt.color.setHex(hex));
+    [starLampMat, pBulbMat].forEach((m) => m.emissive.setHex(em));
   }
 
-  function startDevelopingPrint(gradedCanvas, caption = 'Cozy Cabin · 2026') {
+  function pressPolaroidShutterAnim() {
+    shutterPressT = 1.0;
+  }
+
+  function startDevelopingPrint(gradedCanvas, caption = 'Cozy Cabin · 2026', opts = {}) {
     devSourceCanvas = gradedCanvas || null;
     devCaption = caption || 'Cozy Cabin · 2026';
-    flashT = 1.0;
+    curIsDarkslide = Boolean(opts.isDarkslide);
+    discardT = 0;
+    flashT = curIsDarkslide ? 0.25 : 1.0;
     ejectT = 1.0;
-    developT = 0.0;
+    developT = curIsDarkslide ? 1.0 : 0.0;
     developDrawAcc = 0.0;
-    developingActive = true;
+    developingActive = !curIsDarkslide;
     ejectedPrint.visible = true;
-    drawDevelopingPrintFrame(devCtx, 280, 336, devSourceCanvas, 0.0, devCaption);
+    ejectedPrint.position.set(0, 0.034, 0.156);
+    ejectedPrint.rotation.set(-Math.PI * 0.26, 0, 0);
+    drawDevelopingPrintFrame(devCtx, 280, 336, devSourceCanvas, curIsDarkslide ? 1.0 : 0.0, devCaption, curIsDarkslide);
     devTex.needsUpdate = true;
+  }
+
+  function discardEjectedPrint() {
+    if (!ejectedPrint.visible) return;
+    discardT = 1.0;
+    developingActive = false;
   }
 
   function getPolaroidWorldFocusPose() {
@@ -1405,6 +1655,8 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
       return POLAROID_MODELS[activePolaroid];
     },
     startDevelopingPrint,
+    discardEjectedPrint,
+    pressPolaroidShutterAnim,
     getDevelopProgress: () => (developingActive ? Math.min(1, developT) : 1),
     getPolaroidWorldFocusPose,
     getBedLieDownPose,
@@ -1441,18 +1693,29 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
         flashT = Math.max(0, flashT - dt * 4.8);
         flashLight.intensity = flashT * 8.5;
       }
+      if (shutterPressT > 0) {
+        shutterPressT = Math.max(0, shutterPressT - dt * 5.0);
+        const sm = activeCameraRef?.userData?.redShutterMesh;
+        if (sm) sm.position.z = (activeCameraRef.userData.shutterBaseZ || 0.086) - Math.sin(shutterPressT * Math.PI) * 0.016;
+      }
       if (ejectT > 0) {
-        ejectT = Math.max(0, ejectT - dt * 0.85);
+        ejectT = Math.max(0, ejectT - dt * 0.9);
         const eased = 1 - Math.pow(1 - (1 - ejectT), 3);
-        ejectedPrint.position.z = 0.12 + eased * 0.22;
-        ejectedPrint.position.y = 0.045 + eased * 0.055;
+        ejectedPrint.position.set(0, 0.034 + eased * 0.038, 0.156 + eased * 0.16);
+      }
+      if (discardT > 0) {
+        discardT = Math.max(0, discardT - dt * 1.45);
+        const t = 1 - discardT;
+        ejectedPrint.position.set(t * 0.36, 0.072 + Math.sin(t * Math.PI) * 0.16, 0.316 + t * 0.24);
+        ejectedPrint.rotation.set(-Math.PI * 0.26 + t * 2.1, t * 0.85, t * 1.2);
+        if (discardT <= 0) ejectedPrint.visible = false;
       }
       if (developingActive) {
         developT = Math.min(1, developT + dt / 4.8);
         developDrawAcc += dt;
         if (developDrawAcc >= 0.065 || developT >= 1) {
           developDrawAcc = 0;
-          drawDevelopingPrintFrame(devCtx, 280, 336, devSourceCanvas, developT, devCaption);
+          drawDevelopingPrintFrame(devCtx, 280, 336, devSourceCanvas, developT, devCaption, false);
           devTex.needsUpdate = true;
         }
         if (developT >= 1) developingActive = false;
