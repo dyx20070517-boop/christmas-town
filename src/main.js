@@ -30,7 +30,7 @@ import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612211900';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212600';
 import { createGeoRipplePhotoStudio } from './geoRipplePhotoStudio.js?v=202612212600';
-import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212600';
+import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212700';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
 import { createElectricCinema } from './electricCinema.js?v=202612160125';
@@ -2824,14 +2824,21 @@ cabinLightBtns.forEach((btn) => {
   });
 });
 const cabinPolBtns = Array.from(document.querySelectorAll('[data-cabin-polaroid]'));
+function selectCabinPolaroidModel(modelKey, silent = false) {
+  if (!modelKey) return null;
+  const info = cabinAndPhotos.setPolaroid(modelKey);
+  hoverCache.delete('cabin');
+  polaroidStudio?.syncCameraSeries?.();
+  cabinPolBtns.forEach((b) => b.classList.toggle('active', b.dataset.cabinPolaroid === modelKey));
+  if (!silent) {
+    playMagicChime();
+    showToast(`📸 已切换宝丽来机型为：${info.name}`, 2800);
+  }
+  return info;
+}
 cabinPolBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
-    const info = cabinAndPhotos.setPolaroid(btn.dataset.cabinPolaroid);
-    hoverCache.delete('cabin');
-    polaroidStudio?.syncCameraSeries?.();
-    cabinPolBtns.forEach((b) => b.classList.toggle('active', b === btn));
-    playMagicChime();
-    showToast(`📸 已切换桌面宝丽来为：${info.name}`, 2800);
+    selectCabinPolaroidModel(btn.dataset.cabinPolaroid);
   });
 });
 
@@ -2918,6 +2925,7 @@ const polaroidStudio = createPolaroidAlbumStudio({
   showToast,
   onFocusPolaroid: () => enterCabinRestPose('polaroidFocus'),
   onRestoreView: () => exitCabinRestPose(),
+  onSelectPolaroid: (key) => selectCabinPolaroidModel(key),
   playPageFlipSound,
   playCameraShutterSound
 });

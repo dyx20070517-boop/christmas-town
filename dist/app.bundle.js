@@ -47887,6 +47887,44 @@ function createPolaroidGradedCanvas(sourceEl, {
   ctx.restore();
   return c;
 }
+const POLAROID_CAMERA_UI_META = {
+  beagle_scouts: {
+    brand: 'Polaroid',
+    chinLeft: 'BEAGLE SCOUTS',
+    chinRight: 'est. 1974',
+    lensBot: '106mm · f/14',
+    vfFocal: '600 · f/14',
+    animClass: 'anim-beagle',
+    flashMode: 'warm'
+  },
+  sx70: {
+    brand: 'SX-70 LAND',
+    chinLeft: 'SX-70 LAND CAMERA',
+    chinRight: '1972',
+    lensBot: '116mm · f/8',
+    vfFocal: 'SX-70 · f/8',
+    animClass: 'anim-sx70',
+    flashMode: 'none'
+  },
+  onestep_rainbow: {
+    brand: 'POLAROID',
+    chinLeft: 'POLAROID ORIGINALS',
+    chinRight: '1977',
+    lensBot: '103mm · f/14.6',
+    vfFocal: '1Step · f/14.6',
+    animClass: 'anim-rainbow',
+    flashMode: 'pop'
+  },
+  slr680: {
+    brand: 'SLR 680',
+    chinLeft: 'SLR 680 · SONAR AF',
+    chinRight: '1982',
+    lensBot: '116mm · f/8',
+    vfFocal: 'SLR680 · AF',
+    animClass: 'anim-slr680',
+    flashMode: 'crisp'
+  }
+};
 function createPolaroidAlbumStudio({
   camera,
   controls,
@@ -47896,6 +47934,7 @@ function createPolaroidAlbumStudio({
   showToast,
   onFocusPolaroid,
   onRestoreView,
+  onSelectPolaroid,
   playPageFlipSound,
   playCameraShutterSound
 }) {
@@ -47911,8 +47950,17 @@ function createPolaroidAlbumStudio({
   let activeMapStyle = 'off';
   let climate = { locationLabel: '自动定位中...', tempC: 18, isManual: false, loaded: false };
   let developTimerId = 0;
+  let sonarTimerId = 0;
+  let shootFxTimerId = 0;
   const camModal = document.getElementById('polaroid-cam-modal');
   const camBody = document.getElementById('pol-sk-camera');
+  const camModelSwitchBtns = Array.from(document.querySelectorAll('#pol-modal-cam-switch .pol-model-pill'));
+  const skBrandEl = document.getElementById('pol-sk-brand');
+  const skChinLeftEl = document.getElementById('pol-sk-chin-left');
+  const skChinRightEl = document.getElementById('pol-sk-chin-right');
+  const skLensBotEl = document.getElementById('pol-sk-lens-bot');
+  const extVfMetaEl = document.getElementById('pol-ext-vf-meta');
+  const bsSideTriggerBtn = document.querySelector('.pol-bs-side-trigger');
   const ejectStage = document.getElementById('pol-eject-stage');
   const ejectedSheet = document.getElementById('pol-ejected-sheet');
   const ejectedImg = document.getElementById('pol-ejected-img');
@@ -47994,6 +48042,22 @@ function createPolaroidAlbumStudio({
   function getActiveCameraKey() {
     return cabinAndPhotos?.getActivePolaroidInfo?.()?.key || 'beagle_scouts';
   }
+  function syncCameraChassisUI() {
+    const camKey = getActiveCameraKey();
+    const meta = POLAROID_CAMERA_UI_META[camKey] || POLAROID_CAMERA_UI_META.beagle_scouts;
+    if (camBody) camBody.dataset.model = camKey;
+    if (skBrandEl) skBrandEl.textContent = meta.brand;
+    if (skChinLeftEl) skChinLeftEl.textContent = meta.chinLeft;
+    if (skChinRightEl) skChinRightEl.textContent = meta.chinRight;
+    if (skLensBotEl) skLensBotEl.textContent = meta.lensBot;
+    if (extVfMetaEl) {
+      const evStr = exposureEv > 0 ? `+${exposureEv}` : `${exposureEv}`;
+      extVfMetaEl.textContent = `${meta.vfFocal} · ${Math.round(climate.tempC)}°C · EV ${evStr}`;
+    }
+    camModelSwitchBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.polModel === camKey);
+    });
+  }
   function syncViewfinderLook() {
     const profile = getSeriesProfile(getActiveCameraKey());
     const shift = getTempShiftMeta(climate.tempC);
@@ -48003,6 +48067,7 @@ function createPolaroidAlbumStudio({
       videoEl.style.filter = `contrast(${profile.contrast}) saturate(${profile.saturate}) brightness(${(profile.brightness * evMult).toFixed(3)}) sepia(${profile.sepia})`;
     }
     if (vfTintEl) vfTintEl.style.background = shift.cssTint;
+    syncCameraChassisUI();
   }
   function syncClimateUI() {
     const shift = getTempShiftMeta(climate.tempC);
@@ -48099,16 +48164,20 @@ function createPolaroidAlbumStudio({
   }
   function resetEjectionStage() {
     if (developTimerId) { window.clearTimeout(developTimerId); developTimerId = 0; }
-    camBody?.classList.remove('is-ejecting');
+    if (sonarTimerId) { window.clearTimeout(sonarTimerId); sonarTimerId = 0; }
+    if (shootFxTimerId) { window.clearTimeout(shootFxTimerId); shootFxTimerId = 0; }
+    camBody?.classList.remove('is-ejecting', 'fx-shooting', 'fx-sonar-lock');
     ejectStage?.classList.add('hidden');
-    ejectedSheet?.classList.remove('is-out', 'is-developing', 'is-developed');
+    ejectedSheet?.classList.remove('is-out', 'is-developing', 'is-developed', 'anim-beagle', 'anim-sx70', 'anim-rainbow', 'anim-slr680');
     ejectDarkBtns?.classList.add('hidden');
     ejectPhotoBtns?.classList.add('hidden');
   }
-  function triggerFlashPulse() {
-    if (!flashOverlay) return;
-    flashOverlay.classList.remove('active');
+  function triggerFlashPulse(flashMode = 'pop') {
+    if (!flashOverlay || flashMode === 'none') return;
+    flashOverlay.classList.remove('active', 'warm', 'crisp');
     void flashOverlay.offsetWidth;
+    if (flashMode === 'warm') flashOverlay.classList.add('warm');
+    else if (flashMode === 'crisp') flashOverlay.classList.add('crisp');
     flashOverlay.classList.add('active');
   }
   async function startCameraStream() {
@@ -48153,32 +48222,60 @@ function createPolaroidAlbumStudio({
   }
   function runSkeuomorphicEjection(dataUrl, { isDarkslide = false, statusText = '', developDurationSec = 4.6 } = {}) {
     if (!ejectStage || !ejectedSheet || !ejectedImg) return;
-    triggerFlashPulse();
-    camBody?.classList.add('is-ejecting');
-    ejectStage.classList.remove('hidden');
-    ejectedImg.src = dataUrl;
-    ejectedSheet.classList.remove('is-out', 'is-developing', 'is-developed');
-    if (ejectStatus) ejectStatus.textContent = statusText;
-    if (isDarkslide) {
-      ejectDarkBtns?.classList.remove('hidden');
-      ejectPhotoBtns?.classList.add('hidden');
-      requestAnimationFrame(() => {
-        ejectedSheet.classList.add('is-out', 'is-developed');
-      });
-    } else {
+    if (sonarTimerId) { window.clearTimeout(sonarTimerId); sonarTimerId = 0; }
+    if (shootFxTimerId) { window.clearTimeout(shootFxTimerId); shootFxTimerId = 0; }
+    if (developTimerId) { window.clearTimeout(developTimerId); developTimerId = 0; }
+    const camKey = getActiveCameraKey();
+    const meta = POLAROID_CAMERA_UI_META[camKey] || POLAROID_CAMERA_UI_META.beagle_scouts;
+    camBody?.classList.remove('is-ejecting', 'fx-shooting', 'fx-sonar-lock');
+    ejectedSheet.classList.remove('is-out', 'is-developing', 'is-developed', 'anim-beagle', 'anim-sx70', 'anim-rainbow', 'anim-slr680');
+    const performShutterAndEject = () => {
+      if (camBody) {
+        void camBody.offsetWidth;
+        camBody.classList.add('fx-shooting', 'is-ejecting');
+      }
+      triggerFlashPulse(meta.flashMode);
+      shootFxTimerId = window.setTimeout(() => {
+        camBody?.classList.remove('fx-shooting');
+      }, 520);
+      ejectStage.classList.remove('hidden');
+      ejectedImg.src = dataUrl;
+      ejectedSheet.classList.add(meta.animClass);
+      if (ejectStatus) ejectStatus.textContent = statusText;
+      if (isDarkslide) {
+        ejectDarkBtns?.classList.remove('hidden');
+        ejectPhotoBtns?.classList.add('hidden');
+        requestAnimationFrame(() => {
+          ejectedSheet.classList.add('is-out', 'is-developed');
+        });
+      } else {
+        ejectDarkBtns?.classList.add('hidden');
+        ejectPhotoBtns?.classList.remove('hidden');
+        ejectedSheet.classList.add('is-developing');
+        requestAnimationFrame(() => {
+          ejectedSheet.classList.add('is-out');
+        });
+        developTimerId = window.setTimeout(() => {
+          ejectedSheet.classList.remove('is-developing');
+          ejectedSheet.classList.add('is-developed');
+          const shift = getTempShiftMeta(climate.tempC);
+          if (ejectStatus) ejectStatus.textContent = `✨ 显影完成 · ${Math.round(climate.tempC)}°C(${shift.label}) · 剩余 ${pack.remaining}/8 张`;
+        }, Math.min(2600, Math.round(developDurationSec * 520)));
+      }
+    };
+    if (camKey === 'slr680' && camBody) {
+      ejectStage.classList.remove('hidden');
       ejectDarkBtns?.classList.add('hidden');
-      ejectPhotoBtns?.classList.remove('hidden');
-      ejectedSheet.classList.add('is-developing');
-      requestAnimationFrame(() => {
-        ejectedSheet.classList.add('is-out');
-      });
-      if (developTimerId) window.clearTimeout(developTimerId);
-      developTimerId = window.setTimeout(() => {
-        ejectedSheet.classList.remove('is-developing');
-        ejectedSheet.classList.add('is-developed');
-        const shift = getTempShiftMeta(climate.tempC);
-        if (ejectStatus) ejectStatus.textContent = `✨ 显影完成 · ${Math.round(climate.tempC)}°C(${shift.label}) · 剩余 ${pack.remaining}/8 张`;
-      }, Math.min(2600, Math.round(developDurationSec * 520)));
+      ejectPhotoBtns?.classList.add('hidden');
+      if (ejectStatus) ejectStatus.textContent = '📡 声呐自动对焦锁定中...';
+      void camBody.offsetWidth;
+      camBody.classList.add('fx-sonar-lock');
+      sonarTimerId = window.setTimeout(() => {
+        camBody?.classList.remove('fx-sonar-lock');
+        performShutterAndEject();
+      }, 280);
+    } else {
+      performShutterAndEject();
     }
   }
   function ejectDarkslideNow() {
@@ -48280,6 +48377,7 @@ function createPolaroidAlbumStudio({
     if (camModal) camModal.classList.remove('hidden');
     syncFilmCounterUI();
     syncClimateUI();
+    syncCameraChassisUI();
     autoDetectClimateByIp(true);
     startCameraStream();
   }
@@ -48380,6 +48478,17 @@ function createPolaroidAlbumStudio({
       : `🎞️ ${Math.round(climate.tempC)}°C(${shift.label}) 显影中... ${pct}%`;
   }
   btnCloseCam?.addEventListener('click', closeCameraModal);
+  camModelSwitchBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const modelKey = btn.dataset.polModel;
+      if (!modelKey) return;
+      if (onSelectPolaroid) onSelectPolaroid(modelKey);
+      else cabinAndPhotos?.setPolaroid?.(modelKey);
+      resetEjectionStage();
+      syncViewfinderLook();
+    });
+  });
+  bsSideTriggerBtn?.addEventListener('click', captureFromRedShutter);
   btnLocate?.addEventListener('click', locatePreciselyWithGps);
   mapSelect?.addEventListener('change', () => { activeMapStyle = mapSelect.value; });
   tempSlider?.addEventListener('input', () => { climate.tempC = Number(tempSlider.value); climate.isManual = true; syncClimateUI(); });
@@ -48502,7 +48611,7 @@ function createPolaroidAlbumStudio({
     updateDevelopProgress
   };
 }
-  return { getPolaroidAlbumPhotos, addPhotoToPolaroidAlbum, createRandomDarkslideCanvas, createPolaroidGradedCanvas, createPolaroidAlbumStudio, POLAROID_ALBUM_KEY, POLAROID_PACK_KEY, POLAROID_FILM_FRAMES, POLAROID_SERIES_PROFILES };
+  return { getPolaroidAlbumPhotos, addPhotoToPolaroidAlbum, createRandomDarkslideCanvas, createPolaroidGradedCanvas, createPolaroidAlbumStudio, POLAROID_ALBUM_KEY, POLAROID_PACK_KEY, POLAROID_FILM_FRAMES, POLAROID_SERIES_PROFILES, POLAROID_CAMERA_UI_META };
 })();
 const __mod_47 = (() => {
 const { playCameraShutterSound } = __mod_48;
@@ -56463,14 +56572,21 @@ cabinLightBtns.forEach((btn) => {
   });
 });
 const cabinPolBtns = Array.from(document.querySelectorAll('[data-cabin-polaroid]'));
+function selectCabinPolaroidModel(modelKey, silent = false) {
+  if (!modelKey) return null;
+  const info = cabinAndPhotos.setPolaroid(modelKey);
+  hoverCache.delete('cabin');
+  polaroidStudio?.syncCameraSeries?.();
+  cabinPolBtns.forEach((b) => b.classList.toggle('active', b.dataset.cabinPolaroid === modelKey));
+  if (!silent) {
+    playMagicChime();
+    showToast(`📸 已切换宝丽来机型为：${info.name}`, 2800);
+  }
+  return info;
+}
 cabinPolBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
-    const info = cabinAndPhotos.setPolaroid(btn.dataset.cabinPolaroid);
-    hoverCache.delete('cabin');
-    polaroidStudio?.syncCameraSeries?.();
-    cabinPolBtns.forEach((b) => b.classList.toggle('active', b === btn));
-    playMagicChime();
-    showToast(`📸 已切换桌面宝丽来为：${info.name}`, 2800);
+    selectCabinPolaroidModel(btn.dataset.cabinPolaroid);
   });
 });
 const cabinTtBtns = Array.from(document.querySelectorAll('[data-cabin-turntable]'));
@@ -56549,6 +56665,7 @@ const polaroidStudio = createPolaroidAlbumStudio({
   showToast,
   onFocusPolaroid: () => enterCabinRestPose('polaroidFocus'),
   onRestoreView: () => exitCabinRestPose(),
+  onSelectPolaroid: (key) => selectCabinPolaroidModel(key),
   playPageFlipSound,
   playCameraShutterSound
 });

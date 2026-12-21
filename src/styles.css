@@ -5790,22 +5790,27 @@ body.in-cabin-world .guide-card {
   background: #a6b87a; color: #141812; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 
-/* Ref #4 Skeuomorphic Polaroid Camera + Ejection Stage */
+/* Multi-Model Skeuomorphic Polaroid Studio + Separate Live Viewfinder + 4 Distinct Animations */
 .pol-flash-overlay {
   position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; z-index: 120;
 }
-@keyframes polFlashPop { 0% { opacity: 0.92; } 100% { opacity: 0; } }
+@keyframes polFlashPop { 0% { opacity: 0.88; } 100% { opacity: 0; } }
+@keyframes polFlashWarm { 0% { opacity: 0.72; } 100% { opacity: 0; } }
+@keyframes polFlashCrisp { 0% { opacity: 0.84; } 100% { opacity: 0; } }
 .pol-flash-overlay.active { animation: polFlashPop 0.36s ease-out; }
+.pol-flash-overlay.active.warm { background: #fff7e6; animation: polFlashWarm 0.38s ease-out; }
+.pol-flash-overlay.active.crisp { background: #f2f8ff; animation: polFlashCrisp 0.28s ease-out; }
+
 .pol-studio-wrap {
-  width: min(96vw, 820px); max-height: 92vh; overflow-y: auto;
-  display: flex; align-items: stretch; gap: 18px;
-  padding: 18px; border-radius: 24px;
+  width: min(96vw, 960px); max-height: 92vh; overflow-y: auto;
+  display: flex; align-items: stretch; gap: 16px;
+  padding: 16px; border-radius: 24px;
   background: #e8e9ec; border: 2px solid #d4d6dc;
   box-shadow: 0 28px 72px rgba(0,0,0,0.58); color: #222428;
 }
 .pol-side-controls {
-  width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
-  background: #f5f5f7; border-radius: 16px; padding: 14px; border: 1px solid #dcdfe6;
+  width: 282px; flex-shrink: 0; display: flex; flex-direction: column; gap: 7px;
+  background: #f5f5f7; border-radius: 16px; padding: 12px; border: 1px solid #dcdfe6;
 }
 .pol-side-controls .pol-modal-title { color: #1f2226; }
 .pol-side-controls .pol-pack-counter { color: #8c5a18; }
@@ -5816,6 +5821,14 @@ body.in-cabin-world .guide-card {
 .pol-side-controls .pol-lbl-warm { color: #8a3ab8; }
 .pol-side-controls .csb-btn { background: #26292e; color: #f6f6f6; border-color: #3a3e46; }
 .pol-side-controls .csb-select { background: #fff; color: #222; border-color: #cfd4de; max-width: 100%; flex: 1; }
+.pol-cam-model-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.pol-model-pill {
+  padding: 5px 2px; border-radius: 8px; border: 1.5px solid #cfd4dc;
+  background: #fff; color: #2d3138; font-size: 9.5px; font-weight: 700;
+  cursor: pointer; white-space: nowrap; transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.pol-model-pill:hover { background: #edf1ef; }
+.pol-model-pill.active { background: #204e32; color: #fff; border-color: #204e32; box-shadow: 0 2px 6px rgba(32,78,50,0.28); }
 .pol-sec-lbl { font-size: 11px; font-weight: 700; color: #40464e; margin-top: 2px; }
 .pol-frame-swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .pol-frame-swatch {
@@ -5827,46 +5840,188 @@ body.in-cabin-world .guide-card {
 .pol-frame-swatch i { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.18); display: block; }
 .pol-map-row { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: #40464e; font-weight: 600; }
 
-.pol-sk-stage {
-  flex: 1; min-width: 300px; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; position: relative; padding: 8px 0; overflow: hidden;
+/* Right Studio Desk: Dedicated External Viewfinder + Multi-Model Camera Stage */
+.pol-camera-desk {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 20px;
+  min-height: 440px; padding: 6px 4px; flex-wrap: wrap;
 }
+.pol-external-vf {
+  width: 220px; flex-shrink: 0; border-radius: 16px; padding: 10px;
+  background: linear-gradient(165deg, #2d3038, #181a20);
+  border: 1.5px solid #444954;
+  box-shadow: 0 16px 34px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.16);
+  display: flex; flex-direction: column; gap: 7px;
+}
+.pol-ext-vf-head {
+  display: flex; align-items: center; gap: 6px; padding: 0 2px;
+}
+@keyframes polVfDotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.pol-ext-vf-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #34d399;
+  box-shadow: 0 0 8px rgba(52,211,153,0.85); animation: polVfDotPulse 1.8s ease-in-out infinite;
+}
+.pol-ext-vf-title {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.8px; color: #d8e2dd;
+}
+.pol-ext-vf-screen {
+  position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 10px;
+  overflow: hidden; background: #0e1210; border: 2px solid #090b0d;
+  box-shadow: inset 0 0 18px rgba(0,0,0,0.75);
+}
+.pol-ext-vf-reticle { position: absolute; inset: 12px; pointer-events: none; }
+.pol-ext-vf-reticle i { position: absolute; width: 14px; height: 14px; border: 1.6px solid rgba(255,255,255,0.68); }
+.pol-ext-vf-reticle i.tl { top: 0; left: 0; border-right: none; border-bottom: none; border-top-left-radius: 2px; }
+.pol-ext-vf-reticle i.tr { top: 0; right: 0; border-left: none; border-bottom: none; border-top-right-radius: 2px; }
+.pol-ext-vf-reticle i.bl { bottom: 0; left: 0; border-right: none; border-top: none; border-bottom-left-radius: 2px; }
+.pol-ext-vf-reticle i.br { bottom: 0; right: 0; border-left: none; border-top: none; border-bottom-right-radius: 2px; }
+.pol-ext-vf-reticle .cross {
+  position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%);
+}
+.pol-ext-vf-reticle .cross::before, .pol-ext-vf-reticle .cross::after {
+  content: ''; position: absolute; background: rgba(255,255,255,0.52);
+}
+.pol-ext-vf-reticle .cross::before { left: 5px; top: 0; width: 1.5px; height: 12px; }
+.pol-ext-vf-reticle .cross::after { top: 5px; left: 0; width: 12px; height: 1.5px; }
+.pol-ext-vf-screen .pol-vf-status { font-size: 10.5px; padding: 12px; line-height: 1.45; }
+.pol-ext-vf-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px; color: #b7c6be; text-align: center; letter-spacing: 0.4px;
+  padding: 3px 4px; border-radius: 6px; background: rgba(255,255,255,0.06);
+}
+
+.pol-sk-stage {
+  flex: 1; min-width: 296px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; position: relative; padding: 6px 0; overflow: visible;
+}
+
+/* Shared Base Camera Shell & Solid Multi-Ring Optical Glass Lens */
 .pol-sk-camera {
-  width: 288px; border-radius: 26px; background: linear-gradient(180deg, #fafaf8, #ecece8);
-  box-shadow: 0 18px 40px rgba(0,0,0,0.24), inset 0 2px 0 #fff;
-  display: flex; flex-direction: column; align-items: center; overflow: hidden;
-  border: 1px solid #d8d8d2; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative; width: 288px; border-radius: 26px;
+  display: flex; flex-direction: column; align-items: center; overflow: visible;
+  box-shadow: 0 20px 44px rgba(0,0,0,0.28), inset 0 2px 0 rgba(255,255,255,0.65);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease;
   z-index: 3;
 }
-.pol-sk-camera.is-ejecting { transform: translateY(-28px) scale(0.86); }
-.pol-sk-top {
-  width: 100%; padding: 12px 18px 4px; display: flex; align-items: center; justify-content: space-between;
+.pol-sk-hood {
+  width: 100%; padding: 11px 16px 6px; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; border-radius: 24px 24px 0 0; position: relative; box-sizing: border-box;
 }
-.pol-sk-brand { font-size: 9.5px; font-weight: 800; letter-spacing: 1.5px; color: #a4a6aa; }
+.pol-sk-brand { font-size: 10px; font-weight: 800; letter-spacing: 1.2px; white-space: nowrap; }
 .pol-sk-flash-win {
-  width: 42px; height: 24px; border-radius: 5px;
-  background: repeating-linear-gradient(90deg, #dfe2e8, #dfe2e8 3px, #b8bcc4 4px);
-  border: 1px solid #c6c8ce;
+  width: 48px; height: 26px; border-radius: 5px;
+  background: repeating-linear-gradient(90deg, #dfe4ea, #dfe4ea 3px, #adb3bc 4px);
+  border: 1px solid #9ea4ae; box-shadow: inset 0 0 6px rgba(255,255,255,0.7);
+  transition: filter 0.14s ease, box-shadow 0.14s ease;
 }
-.pol-sk-rainbow { display: flex; height: 10px; width: 46px; border-radius: 2px; overflow: hidden; }
+.pol-sk-rainbow { display: none; height: 11px; width: 48px; border-radius: 2px; overflow: hidden; }
 .pol-sk-rainbow i { flex: 1; display: block; }
 .pol-sk-rainbow i:nth-child(1) { background: #e53935; }
 .pol-sk-rainbow i:nth-child(2) { background: #fb8c00; }
 .pol-sk-rainbow i:nth-child(3) { background: #fdd835; }
 .pol-sk-rainbow i:nth-child(4) { background: #43a047; }
 .pol-sk-rainbow i:nth-child(5) { background: #1e88e5; }
-.pol-sk-vf-win { width: 26px; height: 26px; border-radius: 6px; background: #1a1d22; border: 2px solid #cfd2d8; }
+.pol-sk-sonar { display: none; position: relative; width: 44px; height: 44px; align-items: center; justify-content: center; flex-shrink: 0; }
+.pol-sonar-disc {
+  width: 42px; height: 42px; border-radius: 50%; display: block;
+  background:
+    repeating-radial-gradient(circle, #c89a38 0 2px, #8f671a 2px 3.5px),
+    radial-gradient(circle at 32% 30%, #f7dfa0, #b88a2d 62%, #6d4c10 100%);
+  border: 2px solid #d9b25c;
+  box-shadow: inset 0 2px 5px rgba(255,244,200,0.45), 0 3px 8px rgba(0,0,0,0.45);
+}
+.pol-sonar-wave {
+  position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(244,199,92,0.88);
+  opacity: 0; pointer-events: none;
+}
+@keyframes polSonarRipple {
+  0% { transform: scale(0.95); opacity: 0.95; }
+  100% { transform: scale(2.35); opacity: 0; }
+}
+.pol-sk-camera.fx-sonar-lock .pol-sonar-wave.w1 { animation: polSonarRipple 0.38s ease-out forwards; }
+.pol-sk-camera.fx-sonar-lock .pol-sonar-wave.w2 { animation: polSonarRipple 0.38s 0.14s ease-out forwards; }
+
+.pol-sk-vf-win {
+  width: 26px; height: 26px; border-radius: 6px;
+  background: radial-gradient(circle at 35% 32%, #4a5464, #14171c 68%);
+  border: 2px solid #cfd2d8; box-shadow: inset 0 1px 3px rgba(255,255,255,0.35);
+}
+.pol-sk-led { display: none; width: 9px; height: 9px; border-radius: 50%; background: #4a3a20; border: 1px solid #2b2416; }
+
+.pol-sk-face {
+  position: relative; width: 100%; padding: 8px 16px 8px;
+  display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box;
+}
+.pol-bs-snoopy-card {
+  display: none; width: 92px; height: 100px; border-radius: 12px; overflow: hidden;
+  border: 4px solid #e87722; background: #f3ecd9; flex-shrink: 0;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.16), 0 4px 10px rgba(0,0,0,0.18);
+}
+.pol-bs-snoopy-svg { width: 100%; height: 100%; display: block; }
+.pol-bs-side-trigger {
+  display: none; position: absolute; left: -11px; bottom: 14px; width: 16px; height: 34px;
+  border-radius: 5px 3px 3px 5px; border: 1.5px solid #9f400c;
+  background: linear-gradient(90deg, #e87722, #f39543 60%, #fefefe 62%, #d8d8d4);
+  cursor: pointer; box-shadow: -3px 4px 10px rgba(0,0,0,0.28); padding: 0;
+}
+.pol-bs-side-trigger:active { transform: translateX(3px); }
+
+/* Solid Glossy Multi-Ring Optical Glass Camera Lens (NO Hollow Video!) */
 .pol-sk-lens-ring {
-  margin: 6px 0 10px; width: 176px; height: 176px; border-radius: 50%;
-  background: radial-gradient(circle, #2a2c32 58%, #101114 78%, #34373e 100%);
-  padding: 12px; box-shadow: 0 10px 22px rgba(0,0,0,0.34), inset 0 2px 4px rgba(255,255,255,0.22);
+  position: relative; width: 164px; height: 164px; border-radius: 50%;
+  background: radial-gradient(circle, #24262c 52%, #0e0f12 72%, #32353d 90%, #16181c 100%);
+  padding: 16px; box-sizing: border-box;
+  box-shadow: 0 12px 26px rgba(0,0,0,0.38), inset 0 2px 4px rgba(255,255,255,0.22);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.pol-sk-lens {
-  position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #121614;
+.pol-lens-engraving-top, .pol-lens-engraving-bot {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 7px; font-weight: 800; letter-spacing: 1.6px; color: #7e838c;
+  pointer-events: none; white-space: nowrap;
 }
-.pol-sk-lens .pol-vf-status { font-size: 11px; padding: 14px; }
+.pol-lens-engraving-top { top: 6px; }
+.pol-lens-engraving-bot { bottom: 6px; font-size: 6.5px; letter-spacing: 1px; }
+.pol-sk-lens-glass {
+  position: relative; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #16191f 55%, #08090c 82%, #2b303a 100%);
+  padding: 9px; box-sizing: border-box;
+  box-shadow: inset 0 4px 12px rgba(0,0,0,0.88), inset 0 -1px 2px rgba(255,255,255,0.12);
+}
+.pol-glass-ring-1 {
+  position: absolute; inset: 5px; border-radius: 50%;
+  border: 1.2px solid rgba(160,175,190,0.22); pointer-events: none;
+}
+.pol-glass-core {
+  position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+  background:
+    radial-gradient(circle at 38% 34%, rgba(64,132,168,0.44) 0%, rgba(28,44,68,0.35) 28%, rgba(8,10,14,0.96) 62%, #020305 100%);
+  border: 2px solid #1d2128;
+  box-shadow: inset 0 8px 18px rgba(0,0,0,0.9), inset 0 -6px 14px rgba(56,118,148,0.26);
+}
+.pol-glass-coat {
+  position: absolute; inset: 14%; border-radius: 50%;
+  background: radial-gradient(circle at 65% 72%, rgba(92,196,178,0.28), transparent 58%);
+  pointer-events: none;
+}
+.pol-glass-glint {
+  position: absolute; border-radius: 50%; background: rgba(255,255,255,0.75);
+  pointer-events: none; filter: blur(0.6px);
+}
+.pol-glass-glint.g1 { top: 18%; left: 22%; width: 22%; height: 12%; transform: rotate(-32deg); opacity: 0.62; }
+.pol-glass-glint.g2 { bottom: 22%; right: 24%; width: 10%; height: 8%; transform: rotate(-20deg); opacity: 0.34; }
+.pol-glass-shutter-iris {
+  position: absolute; inset: 0; border-radius: 50%; background: #050507;
+  transform: scale(0); opacity: 0; pointer-events: none;
+}
+@keyframes polLensIrisSnap {
+  0% { transform: scale(0); opacity: 0; }
+  38% { transform: scale(1.06); opacity: 0.96; }
+  100% { transform: scale(0); opacity: 0; }
+}
+.pol-sk-camera.fx-shooting .pol-glass-shutter-iris { animation: polLensIrisSnap 0.24s ease-in-out; }
+
 .pol-sk-btns {
-  width: 100%; padding: 0 26px 12px; display: flex; align-items: center; justify-content: space-between;
+  width: 100%; padding: 4px 26px 11px; display: flex; align-items: center; justify-content: space-between;
+  box-sizing: border-box;
 }
 .pol-sk-round-btn {
   width: 48px; height: 48px; border-radius: 50%; border: 2px solid #d4d6dc;
@@ -5874,16 +6029,190 @@ body.in-cabin-world .guide-card {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.25);
 }
-.pol-sk-round-btn small { font-size: 8.5px; opacity: 0.85; margin-top: -1px; }
+.pol-sk-round-btn small { font-size: 8.5px; opacity: 0.88; margin-top: -1px; }
 .pol-sk-chin {
   width: 100%; background: #1a1b1e; padding: 8px 18px 12px;
-  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  border-radius: 0 0 24px 24px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-.pol-sk-chin-txt { font-size: 8.5px; letter-spacing: 2px; color: #66686e; font-weight: 700; }
-.pol-sk-slot { width: 92%; height: 10px; border-radius: 4px; background: #060607; box-shadow: inset 0 3px 6px rgba(0,0,0,0.9); }
+.pol-sk-chin-plate {
+  width: 92%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.pol-sk-chin-txt { font-size: 8.5px; letter-spacing: 1.6px; color: #8c9098; font-weight: 800; }
+.pol-sk-chin-sub { font-size: 8px; letter-spacing: 0.8px; color: #72767e; font-weight: 700; font-style: italic; }
+.pol-sk-slot { width: 92%; height: 10px; border-radius: 4px; background: #050506; box-shadow: inset 0 3px 6px rgba(0,0,0,0.92); }
 
+/* ==================== MODEL 1: Polaroid 600 Beagle Scouts (Forest Green + Cream + Orange) ==================== */
+.pol-sk-camera[data-model="beagle_scouts"] {
+  background: linear-gradient(180deg, #27643b, #1d502e 52%, #174024 100%);
+  border: 1.5px solid #153920;
+}
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-hood {
+  background: linear-gradient(180deg, #2a6c40, #205732);
+  padding: 12px 14px 10px; border-bottom: 3px solid #14361f;
+}
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-brand {
+  background: #e87722; color: #fff; padding: 3px 10px; border-radius: 5px;
+  font-size: 11px; letter-spacing: 0.4px; font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 5px rgba(0,0,0,0.22);
+}
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-flash-win { width: 82px; height: 28px; border-color: #c8bfa8; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-vf-win {
+  background: #e87722; border-color: #c85c10; width: 28px; height: 28px;
+}
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-face {
+  background: linear-gradient(180deg, #ebe3d0, #dfd5be);
+  border-top: 2px solid #cfc4ab; border-bottom: 2px solid #c6baa0;
+  padding: 12px 16px;
+}
+.pol-sk-camera[data-model="beagle_scouts"] .pol-bs-snoopy-card { display: block; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-bs-side-trigger { display: block; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-lens-ring {
+  width: 118px; height: 118px; border-radius: 26px; padding: 11px;
+  background: radial-gradient(circle, #222528 56%, #0f1112 100%);
+  border: 6px solid #e87722; box-shadow: inset 0 3px 8px rgba(0,0,0,0.75), 0 4px 12px rgba(0,0,0,0.24);
+}
+.pol-sk-camera[data-model="beagle_scouts"] .pol-lens-engraving-top,
+.pol-sk-camera[data-model="beagle_scouts"] .pol-lens-engraving-bot { display: none; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-btns { background: #1d502e; padding-top: 9px; padding-bottom: 8px; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-round-btn { border-color: #e8decb; background: #163d23; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-chin { background: #184426; padding-top: 4px; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-chin-plate {
+  background: #e8decb; padding: 4px 10px; border-radius: 4px;
+}
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-chin-txt { color: #1f5430; letter-spacing: 1px; font-size: 9px; }
+.pol-sk-camera[data-model="beagle_scouts"] .pol-sk-chin-sub { color: #2b623c; font-size: 8.5px; }
+
+/* ==================== MODEL 2: Polaroid SX-70 Original 1972 (Brushed Chrome + Cognac Leather) ==================== */
+.pol-sk-camera[data-model="sx70"] {
+  background:
+    repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 0 2px, transparent 2px 5px),
+    linear-gradient(155deg, #edf1f4, #bcc3cb 36%, #e3e7ec 68%, #98a1ab);
+  border: 1.5px solid #969fa9;
+}
+.pol-sk-camera[data-model="sx70"] .pol-sk-hood {
+  background: linear-gradient(180deg, #f4f6f8, #bfc6ce);
+  border-bottom: 2px solid #8a929b; padding: 13px 18px 9px;
+}
+.pol-sk-camera[data-model="sx70"] .pol-sk-brand { color: #2f353d; font-size: 11px; letter-spacing: 2.2px; }
+.pol-sk-camera[data-model="sx70"] .pol-sk-flash-win { display: none; }
+.pol-sk-camera[data-model="sx70"] .pol-sk-vf-win { border-color: #6b727a; width: 22px; height: 22px; border-radius: 4px; }
+.pol-sk-camera[data-model="sx70"] .pol-sk-led { display: block; }
+.pol-sk-camera[data-model="sx70"] .pol-sk-face {
+  background:
+    radial-gradient(rgba(52,22,8,0.22) 0.9px, transparent 1.1px) 0 0 / 5px 5px,
+    linear-gradient(180deg, #9c562c, #7e401d);
+  border-top: 2px solid #d7dde3; border-bottom: 2px solid #c2c8cf;
+  padding: 10px 16px;
+}
+.pol-sk-camera[data-model="sx70"] .pol-sk-lens-ring {
+  width: 152px; height: 152px; padding: 14px;
+  background: conic-gradient(from 40deg, #e7ecef, #9ba3ad, #f2f5f7, #8b949f, #e7ecef);
+  border: 3px solid #6b727a;
+}
+.pol-sk-camera[data-model="sx70"] .pol-lens-engraving-top,
+.pol-sk-camera[data-model="sx70"] .pol-lens-engraving-bot { color: #272c33; }
+.pol-sk-camera[data-model="sx70"] .pol-glass-coat {
+  background: radial-gradient(circle at 65% 72%, rgba(84,210,162,0.34), transparent 58%);
+}
+.pol-sk-camera[data-model="sx70"] .pol-sk-btns {
+  background: linear-gradient(180deg, #dde2e7, #c2c8cf); padding-top: 8px;
+}
+.pol-sk-camera[data-model="sx70"] .pol-sk-round-btn { background: #3c3f45; border-color: #f0f3f6; }
+.pol-sk-camera[data-model="sx70"] .pol-sk-chin {
+  background: linear-gradient(180deg, #8a4822, #6f3617); border-top: 2px solid #d2d7dd;
+}
+.pol-sk-camera[data-model="sx70"] .pol-sk-chin-txt { color: #f6e6d4; letter-spacing: 2px; }
+.pol-sk-camera[data-model="sx70"] .pol-sk-chin-sub { color: #e2c5a6; }
+
+/* ==================== MODEL 3: Polaroid OneStep Rainbow 1977 (Ref #4 Matte White + Rainbow) ==================== */
+.pol-sk-camera[data-model="onestep_rainbow"] {
+  background: linear-gradient(180deg, #fafaf8, #ecece8);
+  border: 1px solid #d4d4cd;
+}
+.pol-sk-camera[data-model="onestep_rainbow"] .pol-sk-brand { color: #a4a6aa; }
+.pol-sk-camera[data-model="onestep_rainbow"] .pol-sk-rainbow { display: flex; }
+.pol-sk-camera[data-model="onestep_rainbow"] .pol-sk-chin-plate { justify-content: center; }
+.pol-sk-camera[data-model="onestep_rainbow"] .pol-sk-chin-sub { display: none; }
+
+/* ==================== MODEL 4: Polaroid SLR 680 (Matte Black Leatherette + Gold Sonar AF) ==================== */
+.pol-sk-camera[data-model="slr680"] {
+  background:
+    radial-gradient(rgba(255,255,255,0.03) 0.8px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(180deg, #25272d, #15171b);
+  border: 1.5px solid #383b45;
+  box-shadow: 0 22px 48px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.pol-sk-camera[data-model="slr680"] .pol-sk-hood {
+  background: linear-gradient(180deg, #2d3038, #1a1c21);
+  border-bottom: 1.5px solid #3b3f4a; padding: 10px 14px;
+}
+.pol-sk-camera[data-model="slr680"] .pol-sk-brand { color: #e6c473; font-size: 9.5px; letter-spacing: 1.8px; }
+.pol-sk-camera[data-model="slr680"] .pol-sk-flash-win { width: 64px; height: 28px; border-color: #707784; }
+.pol-sk-camera[data-model="slr680"] .pol-sk-sonar { display: flex; }
+.pol-sk-camera[data-model="slr680"] .pol-sk-vf-win { display: none; }
+.pol-sk-camera[data-model="slr680"] .pol-sk-lens-ring {
+  width: 158px; height: 158px; border: 3px solid #969da8;
+  background: radial-gradient(circle, #181a1f 52%, #0a0b0e 74%, #3c404a 100%);
+}
+.pol-sk-camera[data-model="slr680"] .pol-glass-coat {
+  background: radial-gradient(circle at 65% 72%, rgba(164,118,224,0.34), transparent 58%);
+}
+.pol-sk-camera[data-model="slr680"] .pol-sk-round-btn { background: #141519; border-color: #626772; }
+.pol-sk-camera[data-model="slr680"] .pol-sk-chin { background: #111216; border-top: 1px solid #343842; }
+.pol-sk-camera[data-model="slr680"] .pol-sk-chin-txt { color: #d8b462; letter-spacing: 1.5px; }
+.pol-sk-camera[data-model="slr680"] .pol-sk-chin-sub { color: #9ea4ae; }
+
+/* ==================== 4 DISTINCT MODEL SHOOTING & EJECTION ANIMATIONS ==================== */
+@keyframes polBeagleHoodFlash {
+  0% { filter: brightness(1); box-shadow: 0 0 0 rgba(255,244,210,0); }
+  25% { filter: brightness(2.4); box-shadow: 0 0 28px 10px rgba(255,238,180,0.95); }
+  100% { filter: brightness(1); box-shadow: 0 0 0 rgba(255,244,210,0); }
+}
+@keyframes polBeagleMotorBuzz {
+  0%, 100% { transform: translateY(-22px) scale(0.87) rotate(0deg); }
+  20% { transform: translateY(-23px) scale(0.87) rotate(-0.8deg); }
+  45% { transform: translateY(-21px) scale(0.87) rotate(0.7deg); }
+  70% { transform: translateY(-22px) scale(0.87) rotate(-0.4deg); }
+}
+@keyframes polSx70MirrorSlap {
+  0% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(-9px) scale(0.985) rotate(-1deg); }
+  48% { transform: translateY(3px) scale(1.005) rotate(0.4deg); }
+  100% { transform: translateY(-26px) scale(0.86) rotate(0deg); }
+}
+@keyframes polSx70LedGlow {
+  0% { background: #4a3a20; box-shadow: none; }
+  30% { background: #ffae24; box-shadow: 0 0 12px 3px rgba(255,174,36,0.95); }
+  100% { background: #4a3a20; box-shadow: none; }
+}
+@keyframes polRainbowShimmer {
+  0% { filter: brightness(1); }
+  35% { filter: brightness(1.85) saturate(1.4); }
+  100% { filter: brightness(1); }
+}
+@keyframes polSlr680Flash {
+  0% { filter: brightness(1); box-shadow: 0 0 0 rgba(215,236,255,0); }
+  22% { filter: brightness(2.6); box-shadow: 0 0 32px 12px rgba(220,238,255,0.96); }
+  100% { filter: brightness(1); box-shadow: 0 0 0 rgba(215,236,255,0); }
+}
+
+.pol-sk-camera[data-model="beagle_scouts"].fx-shooting .pol-sk-flash-win { animation: polBeagleHoodFlash 0.38s ease-out; }
+.pol-sk-camera[data-model="beagle_scouts"].is-ejecting { transform: translateY(-22px) scale(0.87); animation: polBeagleMotorBuzz 0.42s ease-out; }
+
+.pol-sk-camera[data-model="sx70"].fx-shooting .pol-sk-led { animation: polSx70LedGlow 0.52s ease-out; }
+.pol-sk-camera[data-model="sx70"].is-ejecting { transform: translateY(-26px) scale(0.86); animation: polSx70MirrorSlap 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+
+.pol-sk-camera[data-model="onestep_rainbow"].fx-shooting .pol-sk-rainbow { animation: polRainbowShimmer 0.45s ease-out; }
+.pol-sk-camera[data-model="onestep_rainbow"].fx-shooting .pol-sk-flash-win { animation: polBeagleHoodFlash 0.34s ease-out; }
+.pol-sk-camera[data-model="onestep_rainbow"].is-ejecting { transform: translateY(-30px) scale(0.85); }
+
+.pol-sk-camera[data-model="slr680"].fx-shooting .pol-sk-flash-win { animation: polSlr680Flash 0.30s ease-out; }
+.pol-sk-camera[data-model="slr680"].is-ejecting { transform: translateY(-26px) scale(0.86); }
+
+/* Film Ejection Stage & Per-Model Print Trajectories */
 .pol-eject-stage {
-  margin-top: -42px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 4;
+  margin-top: -38px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 4;
 }
 .pol-eject-stage.hidden { display: none; }
 .pol-ejected-sheet {
@@ -5893,13 +6222,30 @@ body.in-cabin-world .guide-card {
   opacity: 0;
   transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
 }
-.pol-ejected-sheet.is-out { transform: translateY(0px) rotate(-1.8deg) scale(1); opacity: 1; }
-.pol-ejected-sheet img {
-  width: 100%; display: block; transition: filter 1.6s ease;
-}
+.pol-ejected-sheet.anim-beagle.is-out { transform: translateY(0px) rotate(-1.8deg) scale(1); opacity: 1; }
+.pol-ejected-sheet.anim-sx70.is-out { transform: translateY(0px) rotate(0.9deg) scale(1); opacity: 1; transition-duration: 0.92s; }
+.pol-ejected-sheet.anim-rainbow.is-out { transform: translateY(0px) rotate(-2.3deg) scale(1); opacity: 1; transition-duration: 1.12s; }
+.pol-ejected-sheet.anim-slr680.is-out { transform: translateY(0px) rotate(-0.5deg) scale(1); opacity: 1; transition-duration: 0.78s; }
+.pol-ejected-sheet img { width: 100%; display: block; transition: filter 1.6s ease; }
 .pol-ejected-sheet.is-developing img { filter: blur(6px) brightness(0.68) contrast(0.75) saturate(0.35); }
+.pol-ejected-sheet.anim-beagle.is-developing img { filter: blur(5.5px) brightness(0.72) sepia(0.28) saturate(0.42); }
+.pol-ejected-sheet.anim-sx70.is-developing img { filter: blur(5px) brightness(0.62) contrast(0.85) saturate(0.22); }
+.pol-ejected-sheet.anim-rainbow.is-developing img { filter: blur(7px) brightness(0.72) contrast(0.7) saturate(0.28); }
+.pol-ejected-sheet.anim-slr680.is-developing img { filter: blur(4.5px) brightness(0.66) contrast(0.88) saturate(0.45); }
 .pol-ejected-sheet.is-developed img { filter: none; }
-.pol-eject-status { font-size: 11.5px; font-weight: 700; color: #2a302c; }
+.pol-eject-status { font-size: 11.5px; font-weight: 700; color: #242926; text-align: center; }
+
+/* Readable Action Buttons Below the Ejected Print on Light #e8e9ec Backdrop */
+.pol-eject-stage .csb-btn { background: #23262d; color: #f6f7f9; border: 1px solid #3a3f4a; }
+.pol-eject-stage .csb-btn:hover { background: #30343e; }
+.pol-eject-stage .csb-btn.accent { background: #225b34; border-color: #2f7a46; color: #fff; }
+.pol-eject-stage .csb-btn.pol-danger { background: #b91c1c; border-color: #dc2626; color: #fff; }
+
+@media (max-width: 860px) {
+  .pol-studio-wrap { flex-direction: column; align-items: center; }
+  .pol-side-controls { width: 100%; max-width: 420px; }
+  .pol-camera-desk { width: 100%; flex-direction: column; gap: 16px; min-height: auto; }
+}
 .pol-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .pol-modal-title { font-size: 16px; font-weight: 700; color: #fff6e4; display: flex; align-items: center; gap: 8px; }
 .pol-modal-sub { font-size: 11.5px; color: #ded2be; margin-top: 3px; }
