@@ -5815,7 +5815,8 @@ body.in-cabin-world .guide-card {
 .pol-album-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .pol-album-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 18px; padding: 14px 8px 18px; overflow-y: auto; max-height: 66vh;
+  align-items: start; grid-auto-rows: max-content;
+  gap: 18px; padding: 14px 8px 24px; overflow-y: auto; max-height: 66vh;
 }
 .pol-album-empty {
   grid-column: 1 / -1; text-align: center; padding: 48px 20px;
@@ -5827,18 +5828,19 @@ body.in-cabin-world .guide-card {
 }
 button.pol-album-card {
   background: linear-gradient(180deg, #fcfaf4, #f2eadc);
-  border: 1px solid #dfd3be; border-radius: 4px; padding: 10px 10px 14px;
+  border: 1px solid #dfd3be; border-radius: 6px; padding: 10px 10px 14px;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38); cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
-  color: #2f2620; width: auto; max-height: none; overflow: visible;
+  color: #2f2620; width: 100%; height: auto; max-height: none; overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 button.pol-album-card:hover {
-  transform: scale(1.06) rotate(0deg) !important; z-index: 4;
+  transform: scale(1.05) rotate(0deg) !important; z-index: 4;
   box-shadow: 0 16px 34px rgba(0, 0, 0, 0.52);
 }
 button.pol-album-card img {
-  width: 100%; aspect-ratio: 540 / 650; object-fit: cover; border-radius: 2px; background: #1e221e;
+  width: 100%; height: auto; aspect-ratio: 540 / 650; object-fit: cover; flex-shrink: 0;
+  border-radius: 2px; background: #1e221e; display: block;
 }
 .pol-album-cap { font-size: 12px; font-weight: 700; color: #362c25; text-align: center; word-break: break-word; }
 .pol-album-meta { font-size: 10px; color: #827160; text-align: center; }
