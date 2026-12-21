@@ -342,7 +342,7 @@ export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
   const glassLensMat = new THREE.MeshPhysicalMaterial({ color: 0x161a20, roughness: 0.04, clearcoat: 1.0, metalness: 0.25 });
 
   if (modelKey === 'sx70') {
-    const chrome = new THREE.MeshStandardMaterial({ color: 0xe6eaf0, metalness: 0.85, roughness: 0.22 });
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xeef2f7, metalness: 0.32, roughness: 0.24, emissive: 0x26282e, emissiveIntensity: 0.12 });
     const leather = new THREE.MeshStandardMaterial({ color: 0x8f4e28, roughness: 0.72 });
     const base = new THREE.Mesh(createRoundedBoxGeo(0.22, 0.05, 0.34, 0.012, 2), chrome); base.position.y = 0.025;
     const baseL = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.054, 0.26), leather); baseL.position.set(0, 0.025, 0.01);
@@ -359,8 +359,8 @@ export function buildPolaroidCamera(modelKey = 'beagle_scouts') {
     const face = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.03), blk); face.position.set(0, 0.115, 0.135);
     const stripes = [0xe03232, 0xf27d24, 0xf6cf28, 0x38a84a, 0x2a76d4];
     stripes.forEach((hex, si) => {
-      const s = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.10, 0.01), new THREE.MeshBasicMaterial({ color: hex }));
-      s.position.set(-0.028 + si * 0.014, 0.048, 0.146); g.add(s);
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.072, 0.01), new THREE.MeshBasicMaterial({ color: hex }));
+      s.position.set(-0.028 + si * 0.014, 0.056, 0.146); g.add(s);
     });
     const lens = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.035), glassLensMat); lens.position.set(0, 0.12, 0.145);
     const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.026, 12), new THREE.MeshStandardMaterial({ color: 0xe02828 })); btn.rotation.x = Math.PI / 2; btn.position.set(0.08, 0.09, 0.155);
