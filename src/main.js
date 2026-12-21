@@ -11,7 +11,7 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212515';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212600';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211900';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
@@ -28,8 +28,9 @@ import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=2026122119
 import { createManorInterior } from './manorInterior.js?v=202612211900';
 import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612211900';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
-import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212500';
-import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212500';
+import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212600';
+import { createGeoRipplePhotoStudio } from './geoRipplePhotoStudio.js?v=202612212600';
+import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212600';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
 import { createElectricCinema } from './electricCinema.js?v=202612160125';
@@ -1171,6 +1172,13 @@ function renderPhotoGrid() {
     replaceLabel.appendChild(replaceInput);
     actions.appendChild(replaceLabel);
 
+    const mapBtn = document.createElement('button');
+    mapBtn.type = 'button';
+    mapBtn.className = 'mini-btn';
+    mapBtn.textContent = '📍 地图P图';
+    mapBtn.addEventListener('click', () => geoRippleStudio.openForPhoto(idx, photosData[idx]));
+    actions.appendChild(mapBtn);
+
     if (photosData.length > 1) {
       const delBtn = document.createElement('button');
       delBtn.className = 'mini-btn danger';
@@ -1242,6 +1250,20 @@ document.getElementById('lightbox-replace-input').addEventListener('change', asy
   e.target.value = '';
   saveAndSyncPhotos();
   showToast('🖼️ 这张照片已更新到圣诞树上了！');
+});
+
+const geoRippleStudio = createGeoRipplePhotoStudio({
+  showToast,
+  onApplyEditedPhoto: (idx, dataUrl, placeName) => {
+    if (!photosData[idx]) return;
+    photosData[idx].dataUrl = dataUrl;
+    if (placeName) photosData[idx].caption = placeName;
+    if (activeLightboxIdx === idx && lightboxImg) lightboxImg.src = dataUrl;
+    saveAndSyncPhotos();
+  }
+});
+document.getElementById('btn-lightbox-georipple')?.addEventListener('click', () => {
+  if (photosData[activeLightboxIdx]) geoRippleStudio.openForPhoto(activeLightboxIdx, photosData[activeLightboxIdx]);
 });
 
 // =========================================================================
@@ -2741,6 +2763,11 @@ window.addEventListener('keydown', (e) => {
       exitPureViewMode();
       return;
     }
+    if (geoRippleStudio.isOpen()) {
+      e.preventDefault();
+      geoRippleStudio.close();
+      return;
+    }
     if (polaroidStudio.isOpen()) {
       e.preventDefault();
       polaroidStudio.closeAlbumModal();
@@ -4050,6 +4077,7 @@ function animate(nowTs) {
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
     !polaroidStudio.isOpen() &&
+    !geoRippleStudio.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !skyStudio.isPainting() &&

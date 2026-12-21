@@ -564,47 +564,30 @@ function createPhotoAlbumCoverTex() {
 }
 
 function drawDevelopingPrintFrame(ctx, w, h, srcCanvas, progress, caption = '', isDarkslide = false) {
-  if (isDarkslide && srcCanvas) {
+  if (!srcCanvas) {
+    ctx.fillStyle = '#f4f1e8'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1c221e'; ctx.fillRect(14, 14, w - 28, w - 28);
+    return;
+  }
+  if (isDarkslide) {
     ctx.drawImage(srcCanvas, 0, 0, w, h);
     return;
   }
   const p = Math.max(0, Math.min(1, progress));
-  // Creamy Polaroid frame always visible
-  ctx.fillStyle = '#faf6ee';
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(155,140,120,0.32)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, w - 2, h - 2);
-
-  const wx = 14, wy = 14, ww = w - 28, wh = ww;
-  ctx.fillStyle = '#1c221e';
-  ctx.fillRect(wx, wy, ww, wh);
-
-  if (srcCanvas) {
-    const reveal = Math.pow(p, 0.72);
+  // Draw the full framed Polaroid (preserving all 10 special borders, paper texture & circular cutout!)
+  ctx.drawImage(srcCanvas, 0, 0, w, h);
+  if (p < 0.99) {
+    const wx = Math.round(w * (28 / 540));
+    const wy = Math.round(h * (28 / 650));
+    const ww = Math.round(w * (484 / 540));
+    const haze = 1 - Math.pow(p, 0.72);
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(wx, wy, ww, wh);
-    ctx.clip();
-    ctx.globalAlpha = reveal;
-    ctx.drawImage(srcCanvas, 28, 28, 484, 484, wx, wy, ww, wh);
+    ctx.fillStyle = p < 0.45
+      ? `rgba(46, 58, 56, ${(0.88 * haze).toFixed(3)})`
+      : `rgba(186, 176, 162, ${(0.58 * haze).toFixed(3)})`;
+    ctx.fillRect(wx, wy, ww, ww);
     ctx.restore();
-
-    if (p < 0.98) {
-      const haze = (1 - p) * (1 - p * 0.58);
-      ctx.fillStyle = p < 0.42 ? `rgba(42, 62, 58, ${0.58 * haze})` : `rgba(218, 198, 168, ${0.32 * haze})`;
-      ctx.fillRect(wx, wy, ww, wh);
-    }
   }
-
-  ctx.save();
-  ctx.globalAlpha = 0.25 + p * 0.75;
-  ctx.fillStyle = '#3a322c';
-  ctx.font = 'italic 600 15px Georgia, "Microsoft YaHei", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(String(caption || 'Cozy Cabin · 2026').slice(0, 22), w * 0.5, wy + wh + (h - wy - wh) * 0.48);
-  ctx.restore();
 }
 
 export function createVinylAudioPlayer() {

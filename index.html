@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612212515" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612212600" />
   <script type="importmap">
     {
       "imports": {
@@ -347,6 +347,7 @@
       <div class="lightbox-caption-row">
         <input id="lightbox-caption-input" type="text" maxlength="40" placeholder="写下一句圣诞记忆..." />
         <select id="lightbox-frame-shape" class="frame-shape-select" title="选择此照片的3D立体相框形状"></select>
+        <button id="btn-lightbox-georipple" type="button" class="btn-secondary">📍 地图P图</button>
         <label class="btn-primary upload-btn small">
           更换此照片
           <input id="lightbox-replace-input" type="file" accept="image/*" hidden />
@@ -1788,53 +1789,131 @@
     <div class="mn-hint-pill">拖拽环顾 · WASD甲板漫步 · 点击水滑梯/漂浮圆圈第一视角体验 · 底层点击小海豹看招手打招呼</div>
   </section>
 
-  <!-- Polaroid Live Camera Viewfinder Modal (Red Tactile Shutter + 9-Sheet Film Pack) -->
-  <div id="polaroid-cam-modal" class="pol-modal hidden" role="dialog" aria-modal="true" aria-label="宝丽来实拍取景器">
-    <div class="pol-cam-card">
-      <div class="pol-modal-head">
+  <!-- GeoRipple Sky-Map Travel Photo Editor Modal (Ref #1: for Christmas Tree Photo World!) -->
+  <div id="georipple-modal" class="gr-modal hidden" role="dialog" aria-modal="true" aria-label="GeoRipple 天空地图旅行P图">
+    <div class="gr-card">
+      <div class="gr-head">
         <div>
-          <div class="pol-modal-title">📸 宝丽来取景器 · 真实温度与系列光学</div>
-          <div id="pol-pack-counter" class="pol-pack-counter">🎞️ 第 1 盒 · 首张黑遮光片 + 8/8 张</div>
+          <div class="gr-title">📍 GeoRipple · 天空地图旅行 P 图</div>
+          <div class="gr-sub">点击预览图天空位置即可重设地图锚点与红点 · 自动避开前景山峰与建筑</div>
         </div>
-        <button id="btn-pol-cam-close" type="button" class="pol-icon-close" aria-label="关闭取景器">✕</button>
+        <button id="btn-gr-close" type="button" class="pol-icon-close" aria-label="关闭">✕</button>
       </div>
-      <div class="pol-climate-bar">
+      <div class="gr-canvas-wrap">
+        <canvas id="gr-preview-canvas" width="600" height="450"></canvas>
+      </div>
+      <div id="gr-style-chips" class="gr-style-chips"></div>
+      <div class="gr-controls-row">
+        <input id="gr-place-input" type="text" class="gr-input" maxlength="22" placeholder="地点名称（如 Ortisei / Shanghai）" />
+        <input id="gr-coords-input" type="text" class="gr-input" maxlength="32" placeholder="坐标（如 46.5778° N 11.6710° E）" />
+      </div>
+      <div class="gr-slider-row">
+        <span>天空遮罩容差</span>
+        <input id="gr-tol-slider" type="range" min="20" max="110" step="2" value="56" />
+        <button id="btn-gr-ripple" type="button" class="csb-btn">🌊 涟漪动效</button>
+        <button id="btn-gr-apply" type="button" class="gr-apply-btn">✅ 应用到圣诞树照片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ref #4 Skeuomorphic Polaroid Camera + Ejection & Developing Stage + 10 Special Paper Borders -->
+  <div id="polaroid-cam-modal" class="pol-modal hidden" role="dialog" aria-modal="true" aria-label="宝丽来实拍取景器">
+    <div id="pol-flash-overlay" class="pol-flash-overlay" aria-hidden="true"></div>
+    <div class="pol-studio-wrap">
+      <!-- Compact Side Studio Settings (Series / Climate / 10 Special Frames / Optional Map Imprint) -->
+      <div class="pol-side-controls">
+        <div class="pol-modal-head">
+          <div>
+            <div class="pol-modal-title">📷 宝丽来摄影台</div>
+            <div id="pol-pack-counter" class="pol-pack-counter">🎞️ 第 1 盒 · 首张黑遮光片 + 8/8 张</div>
+          </div>
+          <button id="btn-pol-cam-close" type="button" class="pol-icon-close" aria-label="关闭取景器">✕</button>
+        </div>
         <div id="pol-series-badge" class="pol-series-badge">📷 600盒式机 · ISO640 · 温暖闪光直出</div>
-        <div class="pol-temp-row">
-          <span id="pol-climate-badge" class="pol-climate-badge">📍 自动定位中...</span>
-          <button id="btn-pol-locate" type="button" class="csb-btn pol-mini-btn">📍 精准定位</button>
+        <div class="pol-climate-bar">
+          <div class="pol-temp-row">
+            <span id="pol-climate-badge" class="pol-climate-badge">📍 自动定位中...</span>
+            <button id="btn-pol-locate" type="button" class="csb-btn pol-mini-btn">📍 精准定位</button>
+          </div>
+          <div class="pol-slider-row">
+            <span class="pol-lbl-cool">-10°C 偏绿</span>
+            <input id="pol-temp-slider" type="range" min="-10" max="38" step="1" value="18" aria-label="模拟环境温度" />
+            <span class="pol-lbl-warm">38°C 偏紫</span>
+          </div>
+          <div class="pol-ev-row">
+            <span>◀ 压暗</span>
+            <input id="pol-ev-slider" type="range" min="-2" max="2" step="0.5" value="0" aria-label="宝丽来曝光补偿" />
+            <span>提亮 ▶</span>
+          </div>
         </div>
-        <div class="pol-slider-row">
-          <span class="pol-lbl-cool">-10°C 偏绿</span>
-          <input id="pol-temp-slider" type="range" min="-10" max="38" step="1" value="18" aria-label="模拟环境温度" />
-          <span class="pol-lbl-warm">38°C 偏紫</span>
+        <div class="pol-sec-lbl">✨ 选择特殊相纸边框（共10款 · 纸感无字底边）</div>
+        <div id="pol-frame-swatches" class="pol-frame-swatches"></div>
+        <div class="pol-map-row">
+          <span>🗺️ 街道地图印入照片：</span>
+          <select id="pol-map-select" class="csb-select" aria-label="选择可选地图叠加样式">
+            <option value="off">关闭（纯净拍立得）</option>
+            <option value="city_night">🌃 城市夜景金线 (Shanghai)</option>
+            <option value="contour">🏔️ 山脉等高线 (Ortisei)</option>
+            <option value="city_day">🏙️ 欧洲街道白线 (Pisa)</option>
+            <option value="coast">🌊 海岸水波线</option>
+          </select>
+        </div>
+        <div class="pol-cam-sub-actions">
+          <button id="btn-pol-flip-cam" type="button" class="csb-btn">🔄 切换镜头</button>
+          <button id="btn-pol-reload-pack" type="button" class="csb-btn">🎞️ 换新相纸盒</button>
         </div>
       </div>
-      <div class="pol-viewfinder">
-        <video id="pol-cam-video" playsinline autoplay muted></video>
-        <div id="pol-vf-tint" class="pol-vf-tint"></div>
-        <div class="pol-vf-frame"></div>
-        <div id="pol-cam-status" class="pol-vf-status">正在连接摄像头...</div>
-      </div>
-      <div class="pol-ev-row">
-        <span>◀ 压暗</span>
-        <input id="pol-ev-slider" type="range" min="-2" max="2" step="0.5" value="0" aria-label="宝丽来曝光补偿" />
-        <span>提亮 ▶</span>
-      </div>
-      <input id="pol-cam-caption" type="text" class="pol-caption-input" maxlength="32" placeholder="写一句相纸底边配文（可选，如 Cozy Cabin 2026）" />
-      <div class="pol-cam-actions">
-        <button id="btn-pol-flip-cam" type="button" class="csb-btn">🔄 切换镜头</button>
-        <button id="btn-pol-shutter" type="button" class="pol-red-shutter" title="按下红色快门拍照！">
-          <span class="pol-red-shutter-core">🔴 拍!</span>
-        </button>
-        <button id="btn-pol-snap-scene" type="button" class="csb-btn">🏡 拍当前小屋</button>
-      </div>
-      <div class="pol-cam-sub-actions">
-        <label class="csb-btn pol-file-lbl">
-          📁 选本地照片冲印
-          <input id="pol-file-develop" type="file" accept="image/*" hidden />
-        </label>
-        <button id="btn-pol-reload-pack" type="button" class="csb-btn">🎞️ 换新相纸盒</button>
+
+      <!-- Ref #4 Rounded Matte-White Skeuomorphic Polaroid Camera + Real Ejection Stage -->
+      <div class="pol-sk-stage">
+        <div id="pol-sk-camera" class="pol-sk-camera">
+          <div class="pol-sk-top">
+            <span class="pol-sk-brand">POLAROID</span>
+            <div class="pol-sk-flash-win"></div>
+            <div class="pol-sk-rainbow"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="pol-sk-vf-win"></div>
+          </div>
+          <div class="pol-sk-lens-ring">
+            <div class="pol-sk-lens">
+              <video id="pol-cam-video" playsinline autoplay muted></video>
+              <div id="pol-vf-tint" class="pol-vf-tint"></div>
+              <div id="pol-cam-status" class="pol-vf-status">连接镜头中...</div>
+            </div>
+          </div>
+          <div class="pol-sk-btns">
+            <label class="pol-sk-round-btn" title="从本地相册选照片冲印">
+              <span>📁</span><small>照片</small>
+              <input id="pol-file-develop" type="file" accept="image/*" hidden />
+            </label>
+            <button id="btn-pol-shutter" type="button" class="pol-red-shutter" title="按下红色快门拍照吐片！">
+              <span class="pol-red-shutter-core"></span>
+            </button>
+            <button id="btn-pol-snap-scene" type="button" class="pol-sk-round-btn" title="拍摄当前温暖小屋画面">
+              <span>🏡</span><small>小屋</small>
+            </button>
+          </div>
+          <div class="pol-sk-chin">
+            <span class="pol-sk-chin-txt">POLAROID ORIGINALS</span>
+            <div class="pol-sk-slot"></div>
+          </div>
+        </div>
+
+        <!-- Film Ejection Stage Emerging Out of the Black Chin Slot! -->
+        <div id="pol-eject-stage" class="pol-eject-stage hidden">
+          <div id="pol-ejected-sheet" class="pol-ejected-sheet">
+            <img id="pol-ejected-img" alt="吐出的宝丽来相纸" />
+          </div>
+          <div id="pol-eject-status" class="pol-eject-status">🎞️ 吐片显影中...</div>
+          <div id="pol-eject-dark-btns" class="pol-dev-btns hidden">
+            <button id="btn-pol-eject-keep" type="button" class="csb-btn accent">📖 收入相册收藏</button>
+            <button id="btn-pol-eject-toss" type="button" class="csb-btn pol-danger">🗑️ 撇掉遮光片</button>
+          </div>
+          <div id="pol-eject-photo-btns" class="pol-dev-btns hidden">
+            <button id="btn-pol-eject-album" type="button" class="csb-btn accent">📖 翻开年度相册</button>
+            <button id="btn-pol-eject-again" type="button" class="csb-btn">📸 继续拍</button>
+            <button id="btn-pol-eject-cabin" type="button" class="csb-btn">🏡 看3D桌面</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1859,8 +1938,8 @@
     <div class="pol-album-card pol-book-shell">
       <div class="pol-modal-head">
         <div>
-          <div class="pol-modal-title">📖 宝丽来精装翻页相册 <span id="pol-album-count" class="pol-count-badge">0 张 · 每页 4 张</span></div>
-          <div class="pol-modal-sub">每页可放 4 张照片 · 支持收藏随机图案黑色遮光片、小镇拍立得与导入照片～</div>
+          <div class="pol-modal-title">📖 宝丽来年度黑页翻页相册 <span id="pol-album-count" class="pol-count-badge">0 张 · 每页 4 袋</span></div>
+          <div class="pol-modal-sub">哑光黑色皮纹内页 · 透明插袋反光质感 · 真实纸感无字底边 · 点击照片查看详情与配文</div>
         </div>
         <div class="pol-album-head-actions">
           <label class="csb-btn accent pol-file-lbl">
@@ -1915,6 +1994,6 @@
     <button id="btn-cabin-pose-exit" type="button" class="csb-btn active">起身离开 (ESC)</button>
   </div>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612212515"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612212600"></script>
 </body>
 </html>

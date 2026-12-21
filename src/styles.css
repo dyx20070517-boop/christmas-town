@@ -5750,12 +5750,156 @@ body.in-cabin-world .guide-card {
   padding: 16px;
 }
 .pol-modal.hidden { display: none; }
-.pol-cam-card {
-  width: min(94vw, 456px); max-height: 94vh; overflow-y: auto; border-radius: 20px; padding: 14px 16px;
-  background: linear-gradient(160deg, #283f30, #1c2c22);
-  border: 2px solid #e6dcc9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56);
-  display: flex; flex-direction: column; gap: 8px; color: #faf4e6;
+/* Ref #1 GeoRipple Dark-Olive Sky-Map Editor Modal */
+.gr-modal {
+  position: fixed; inset: 0; z-index: 98;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 14, 10, 0.82); backdrop-filter: blur(8px); padding: 16px;
 }
+.gr-modal.hidden { display: none; }
+.gr-card {
+  width: min(94vw, 680px); max-height: 92vh; overflow-y: auto;
+  border-radius: 20px; padding: 16px 18px;
+  background: #141812; border: 1.5px solid #5c6b4e;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.65); color: #eef2e6;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.gr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gr-title { font-size: 16px; font-weight: 700; color: #f6faee; }
+.gr-sub { font-size: 11px; color: #b4be9e; margin-top: 2px; }
+.gr-canvas-wrap {
+  width: 100%; border-radius: 12px; overflow: hidden; background: #0c0f0a;
+  border: 1px solid #353f2d; display: flex; justify-content: center;
+}
+#gr-preview-canvas { width: 100%; max-height: 410px; object-fit: contain; cursor: crosshair; display: block; }
+.gr-style-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.gr-style-chip {
+  padding: 5px 12px; border-radius: 999px; border: 1px solid #3d4834;
+  background: #1d231a; color: #dce4cc; font-size: 11.5px; cursor: pointer;
+}
+.gr-style-chip.active { background: #a6b87a; color: #141812; font-weight: 700; border-color: #dce8b8; }
+.gr-controls-row { display: flex; gap: 8px; }
+.gr-input {
+  flex: 1; padding: 6px 10px; border-radius: 8px;
+  border: 1px solid #3c4733; background: #1d231a; color: #f4f8ec; font-size: 12px;
+}
+.gr-slider-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #c4ceb0; flex-wrap: wrap; }
+.gr-slider-row input { flex: 1; min-width: 100px; accent-color: #a6b87a; }
+.gr-apply-btn {
+  padding: 6px 14px; border-radius: 999px; border: none;
+  background: #a6b87a; color: #141812; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+
+/* Ref #4 Skeuomorphic Polaroid Camera + Ejection Stage */
+.pol-flash-overlay {
+  position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; z-index: 120;
+}
+@keyframes polFlashPop { 0% { opacity: 0.92; } 100% { opacity: 0; } }
+.pol-flash-overlay.active { animation: polFlashPop 0.36s ease-out; }
+.pol-studio-wrap {
+  width: min(96vw, 820px); max-height: 92vh; overflow-y: auto;
+  display: flex; align-items: stretch; gap: 18px;
+  padding: 18px; border-radius: 24px;
+  background: #e8e9ec; border: 2px solid #d4d6dc;
+  box-shadow: 0 28px 72px rgba(0,0,0,0.58); color: #222428;
+}
+.pol-side-controls {
+  width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+  background: #f5f5f7; border-radius: 16px; padding: 14px; border: 1px solid #dcdfe6;
+}
+.pol-side-controls .pol-modal-title { color: #1f2226; }
+.pol-side-controls .pol-pack-counter { color: #8c5a18; }
+.pol-side-controls .pol-series-badge { color: #2c4a38; background: #e2ede6; border-radius: 8px; padding: 4px 6px; }
+.pol-side-controls .pol-climate-bar { background: #ffffff; border-color: #d8dce4; }
+.pol-side-controls .pol-climate-badge { color: #2c3530; }
+.pol-side-controls .pol-lbl-cool { color: #1e7a5a; }
+.pol-side-controls .pol-lbl-warm { color: #8a3ab8; }
+.pol-side-controls .csb-btn { background: #26292e; color: #f6f6f6; border-color: #3a3e46; }
+.pol-side-controls .csb-select { background: #fff; color: #222; border-color: #cfd4de; max-width: 100%; flex: 1; }
+.pol-sec-lbl { font-size: 11px; font-weight: 700; color: #40464e; margin-top: 2px; }
+.pol-frame-swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.pol-frame-swatch {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; border-radius: 8px; border: 1.5px solid #d4d7de;
+  background: #fff; color: #2b2e34; cursor: pointer; font-size: 9px;
+}
+.pol-frame-swatch.active { border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220,38,38,0.22); font-weight: 700; }
+.pol-frame-swatch i { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.18); display: block; }
+.pol-map-row { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: #40464e; font-weight: 600; }
+
+.pol-sk-stage {
+  flex: 1; min-width: 300px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; position: relative; padding: 8px 0; overflow: hidden;
+}
+.pol-sk-camera {
+  width: 288px; border-radius: 26px; background: linear-gradient(180deg, #fafaf8, #ecece8);
+  box-shadow: 0 18px 40px rgba(0,0,0,0.24), inset 0 2px 0 #fff;
+  display: flex; flex-direction: column; align-items: center; overflow: hidden;
+  border: 1px solid #d8d8d2; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+}
+.pol-sk-camera.is-ejecting { transform: translateY(-28px) scale(0.86); }
+.pol-sk-top {
+  width: 100%; padding: 12px 18px 4px; display: flex; align-items: center; justify-content: space-between;
+}
+.pol-sk-brand { font-size: 9.5px; font-weight: 800; letter-spacing: 1.5px; color: #a4a6aa; }
+.pol-sk-flash-win {
+  width: 42px; height: 24px; border-radius: 5px;
+  background: repeating-linear-gradient(90deg, #dfe2e8, #dfe2e8 3px, #b8bcc4 4px);
+  border: 1px solid #c6c8ce;
+}
+.pol-sk-rainbow { display: flex; height: 10px; width: 46px; border-radius: 2px; overflow: hidden; }
+.pol-sk-rainbow i { flex: 1; display: block; }
+.pol-sk-rainbow i:nth-child(1) { background: #e53935; }
+.pol-sk-rainbow i:nth-child(2) { background: #fb8c00; }
+.pol-sk-rainbow i:nth-child(3) { background: #fdd835; }
+.pol-sk-rainbow i:nth-child(4) { background: #43a047; }
+.pol-sk-rainbow i:nth-child(5) { background: #1e88e5; }
+.pol-sk-vf-win { width: 26px; height: 26px; border-radius: 6px; background: #1a1d22; border: 2px solid #cfd2d8; }
+.pol-sk-lens-ring {
+  margin: 6px 0 10px; width: 176px; height: 176px; border-radius: 50%;
+  background: radial-gradient(circle, #2a2c32 58%, #101114 78%, #34373e 100%);
+  padding: 12px; box-shadow: 0 10px 22px rgba(0,0,0,0.34), inset 0 2px 4px rgba(255,255,255,0.22);
+}
+.pol-sk-lens {
+  position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #121614;
+}
+.pol-sk-lens .pol-vf-status { font-size: 11px; padding: 14px; }
+.pol-sk-btns {
+  width: 100%; padding: 0 26px 12px; display: flex; align-items: center; justify-content: space-between;
+}
+.pol-sk-round-btn {
+  width: 48px; height: 48px; border-radius: 50%; border: 2px solid #d4d6dc;
+  background: #222428; color: #fff; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+}
+.pol-sk-round-btn small { font-size: 8.5px; opacity: 0.85; margin-top: -1px; }
+.pol-sk-chin {
+  width: 100%; background: #1a1b1e; padding: 8px 18px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
+.pol-sk-chin-txt { font-size: 8.5px; letter-spacing: 2px; color: #66686e; font-weight: 700; }
+.pol-sk-slot { width: 92%; height: 10px; border-radius: 4px; background: #060607; box-shadow: inset 0 3px 6px rgba(0,0,0,0.9); }
+
+.pol-eject-stage {
+  margin-top: -42px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 4;
+}
+.pol-eject-stage.hidden { display: none; }
+.pol-ejected-sheet {
+  width: 186px; border-radius: 3px; overflow: hidden;
+  box-shadow: 0 18px 34px rgba(0,0,0,0.34);
+  transform: translateY(-110px) rotate(0deg) scale(0.92);
+  opacity: 0;
+  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+.pol-ejected-sheet.is-out { transform: translateY(0px) rotate(-1.8deg) scale(1); opacity: 1; }
+.pol-ejected-sheet img {
+  width: 100%; display: block; transition: filter 1.6s ease;
+}
+.pol-ejected-sheet.is-developing img { filter: blur(6px) brightness(0.68) contrast(0.75) saturate(0.35); }
+.pol-ejected-sheet.is-developed img { filter: none; }
+.pol-eject-status { font-size: 11.5px; font-weight: 700; color: #2a302c; }
 .pol-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .pol-modal-title { font-size: 16px; font-weight: 700; color: #fff6e4; display: flex; align-items: center; gap: 8px; }
 .pol-modal-sub { font-size: 11.5px; color: #ded2be; margin-top: 3px; }
@@ -5858,19 +6002,19 @@ body.in-cabin-world .guide-card {
 }
 .pol-album-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .pol-album-card.pol-book-shell {
-  width: min(95vw, 980px); max-height: 90vh;
-  background: radial-gradient(circle at top left, #4e6656, #2d3e34);
-  border: 2px solid #e4c680;
+  width: min(95vw, 960px); max-height: 90vh;
+  background: radial-gradient(circle at top left, #2a2c30, #141518);
+  border: 2px solid #4e5058;
 }
 .pol-book-stage {
   perspective: 1800px; flex: 1; min-height: 0;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .pol-book-spread {
-  width: 100%; max-height: 64vh; display: flex; align-items: stretch;
-  background: #f5ecdc; border-radius: 10px;
-  border: 6px solid #3c4f42;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.56), inset 0 0 0 2px #d8c8a8;
+  width: 100%; max-height: 66vh; display: flex; align-items: stretch;
+  background: #141518; border-radius: 10px;
+  border: 7px solid #1e2024;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255,255,255,0.06);
   transform-style: preserve-3d; overflow: hidden;
 }
 @keyframes polFlipNext {
@@ -5886,57 +6030,59 @@ body.in-cabin-world .guide-card {
 .pol-book-spread.flip-next { animation: polFlipNext 0.42s ease; }
 .pol-book-spread.flip-prev { animation: polFlipPrev 0.42s ease; }
 .pol-book-page {
-  flex: 1; padding: 10px 14px 22px; position: relative;
+  flex: 1; padding: 14px 16px 24px; position: relative;
   display: flex; flex-direction: column; justify-content: center;
-  background: linear-gradient(180deg, #fbf5e9, #f2e8d4);
-  overflow-y: auto;
+  background:
+    radial-gradient(rgba(255,255,255,0.028) 1px, transparent 0) 0 0 / 6px 6px,
+    linear-gradient(180deg, #1b1c20, #131417);
+  overflow: hidden;
 }
-.pol-page-l { box-shadow: inset -14px 0 24px rgba(72, 54, 34, 0.14); }
-.pol-page-r { box-shadow: inset 14px 0 24px rgba(72, 54, 34, 0.14); }
+.pol-page-l { box-shadow: inset -18px 0 32px rgba(0, 0, 0, 0.65); }
+.pol-page-r { box-shadow: inset 18px 0 32px rgba(0, 0, 0, 0.65); }
 .pol-book-spine {
-  width: 14px; flex-shrink: 0;
-  background: linear-gradient(90deg, rgba(64,46,28,0.28), #d6c8ad 45%, #c2b294 55%, rgba(64,46,28,0.28));
+  width: 16px; flex-shrink: 0;
+  background: linear-gradient(90deg, #0b0c0e, #2a2c32 45%, #1c1e22 55%, #0b0c0e);
+  box-shadow: inset 0 0 8px rgba(0,0,0,0.8);
 }
 .pol-page-grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px;
-  align-items: start; grid-auto-rows: max-content;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  align-items: center; justify-items: center;
 }
 .pol-page-num {
-  position: absolute; bottom: 6px; font-size: 10.5px; color: #8c7a64; font-family: Georgia, serif;
+  position: absolute; bottom: 5px; font-size: 10px; color: rgba(255,255,255,0.34); font-family: Georgia, serif;
 }
-.pol-page-l .pol-page-num { left: 14px; }
-.pol-page-r .pol-page-num { right: 14px; }
+.pol-page-l .pol-page-num { left: 16px; }
+.pol-page-r .pol-page-num { right: 16px; }
+/* Glossy Clear PVC Pocket Sleeve (Ref #5!) */
+.pol-pocket-slot {
+  position: relative; width: 100%; aspect-ratio: 540 / 650; max-height: 222px;
+  border-radius: 5px; padding: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.55);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.pol-pocket-slot::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(128deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 34%, transparent 52%, rgba(255,255,255,0.05) 84%, transparent 100%);
+  border-radius: 4px;
+}
 .pol-slot-empty {
-  aspect-ratio: 540 / 620; border-radius: 6px;
-  border: 1.5px dashed rgba(140, 122, 100, 0.36);
-  background: rgba(255, 252, 246, 0.48);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  color: #a4927a; font-size: 11px;
+  width: 100%; height: 100%; border-radius: 4px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,0.18); font-size: 20px;
 }
-.pol-slot-empty small { font-size: 9.5px; opacity: 0.72; }
-.pol-photo-card {
-  position: static; width: 100%; height: auto;
-  border-radius: 4px; padding: 6px 6px 8px;
-  background: linear-gradient(180deg, #fffdf9, #f4ecde);
-  border: 1px solid #dfd3be;
-  box-shadow: 0 6px 14px rgba(48, 36, 22, 0.22);
-  color: #2f2620; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+.pol-photo-card-clean {
+  background: transparent; border: none; padding: 0; margin: 0;
+  height: 100%; width: auto; max-width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: transform 0.2s ease, filter 0.2s ease;
+  filter: drop-shadow(0 6px 12px rgba(0,0,0,0.58));
 }
-.pol-photo-card.is-darkslide {
-  background: linear-gradient(180deg, #25262a, #17181c);
-  border-color: #4a4b52; color: #f4ead6;
-}
-.pol-photo-card.is-darkslide .pol-album-cap { color: #f6e7c4; }
-.pol-photo-card.is-darkslide .pol-album-meta { color: #bdb2a0; }
-.pol-photo-card:hover {
-  transform: scale(1.04) rotate(0deg) !important; z-index: 4;
-  box-shadow: 0 12px 24px rgba(32, 24, 16, 0.34);
-}
-.pol-photo-card img {
-  width: auto; max-width: 100%; height: 158px; object-fit: contain;
-  border-radius: 3px; background: transparent; display: block; flex-shrink: 0;
+.pol-photo-card-clean:hover { transform: scale(1.06) rotate(0deg) !important; z-index: 5; }
+.pol-photo-card-clean img {
+  height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; border-radius: 2px;
 }
 .pol-book-pager {
   display: flex; align-items: center; justify-content: center; gap: 16px;
