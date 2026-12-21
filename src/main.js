@@ -11,7 +11,7 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212400';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212500';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211900';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
@@ -28,8 +28,8 @@ import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=2026122119
 import { createManorInterior } from './manorInterior.js?v=202612211900';
 import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612211900';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
-import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212400';
-import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212400';
+import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212500';
+import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212500';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
 import { createElectricCinema } from './electricCinema.js?v=202612160125';
@@ -2801,6 +2801,7 @@ cabinPolBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     const info = cabinAndPhotos.setPolaroid(btn.dataset.cabinPolaroid);
     hoverCache.delete('cabin');
+    polaroidStudio?.syncCameraSeries?.();
     cabinPolBtns.forEach((b) => b.classList.toggle('active', b === btn));
     playMagicChime();
     showToast(`📸 已切换桌面宝丽来为：${info.name}`, 2800);

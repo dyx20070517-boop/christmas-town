@@ -19002,12 +19002,14 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     const bodyBack = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), coverGreenMat); bodyBack.position.y = 0.008;
     const pages = new THREE.Mesh(createRoundedBoxGeo(0.298, 0.044, 0.356, 0.003, 1), pageMat); pages.position.set(0.006, 0.036, 0);
     const spine = new THREE.Mesh(createRoundedBoxGeo(0.028, 0.068, 0.384, 0.01, 2), coverGreenMat); spine.position.set(-0.15, 0.034, 0);
-    const coverTop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), [
-      coverGreenMat, coverGreenMat,
-      new THREE.MeshStandardMaterial({ map: createPhotoAlbumCoverTex(), roughness: 0.72 }),
-      coverGreenMat, coverGreenMat, coverGreenMat
-    ]);
+    const coverTop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), coverGreenMat);
     coverTop.position.y = 0.062;
+    const coverPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.275, 0.335),
+      new THREE.MeshStandardMaterial({ map: createPhotoAlbumCoverTex(), roughness: 0.78 })
+    );
+    coverPlate.rotation.x = -Math.PI / 2;
+    coverPlate.position.set(0.012, 0.0715, 0);
     [-0.12, -0.04, 0.04, 0.12].forEach((rz) => {
       const rib = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.072, 0.014), brassMatRef); rib.position.set(-0.15, 0.034, rz); ab.add(rib);
     });
@@ -19015,7 +19017,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.02, 0.036), brassMatRef); cap.position.set(cx, 0.064, cz); ab.add(cap);
     });
     const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.12), ribbonMat); ribbon.position.set(0.04, 0.056, 0.21); ribbon.rotation.y = 0.15;
-    ab.add(bodyBack, pages, spine, coverTop, ribbon);
+    ab.add(bodyBack, pages, spine, coverTop, coverPlate, ribbon);
     return ab;
   }
   function buildArtisanCactusPlanter() {
@@ -19136,7 +19138,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   }
   setPolaroid('beagle_scouts');
   let flashT = 0, ejectT = 0, developT = 0, developDrawAcc = 0, developingActive = false;
-  let discardT = 0, shutterPressT = 0, curIsDarkslide = false;
+  let discardT = 0, shutterPressT = 0, curIsDarkslide = false, activeDurationSec = 4.8;
   let devSourceCanvas = null, devCaption = 'Cozy Cabin · 2026';
   const flashLight = new THREE.PointLight(0xffffff, 0, 4.5); flashLight.position.set(-0.34, 1.15, 0.38);
   tableZone.add(polaroidHolder, flashLight);
@@ -19167,10 +19169,10 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   const bedGroup = new THREE.Group(); bedGroup.position.set(-2.35, floorY, 2.32); bedGroup.rotation.y = Math.PI / 2;
   tagEditable(bedGroup, '🛏️ 蓝白条纹北欧双人床');
   const cottonBumpTex = createCottonWeaveBumpTex();
-  const stripeDuvetMat = new THREE.MeshPhysicalMaterial({ map: createBlueWhiteStripeTex(), bumpMap: cottonBumpTex, bumpScale: 0.018, roughness: 0.94, metalness: 0.0, sheen: 0.36, sheenRoughness: 0.88, sheenColor: 0xffffff });
-  const pastelBlueKnitMat = new THREE.MeshPhysicalMaterial({ map: createPastelBlueKnitTex(), bumpMap: cottonBumpTex, bumpScale: 0.026, roughness: 0.96, metalness: 0.0, sheen: 0.45, sheenRoughness: 0.85, sheenColor: 0xf4faff });
-  const crispWhiteBedMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfdff, bumpMap: cottonBumpTex, bumpScale: 0.014, roughness: 0.92, metalness: 0.0, sheen: 0.32, sheenRoughness: 0.88, sheenColor: 0xffffff });
-  const paleBluePillowMat = new THREE.MeshPhysicalMaterial({ color: 0xbfd9f0, bumpMap: cottonBumpTex, bumpScale: 0.016, roughness: 0.94, metalness: 0.0, sheen: 0.38, sheenRoughness: 0.86, sheenColor: 0xf2f8ff });
+  const stripeDuvetMat = new THREE.MeshPhysicalMaterial({ map: createBlueWhiteStripeTex(), bumpMap: cottonBumpTex, bumpScale: 0.015, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.05, sheenRoughness: 0.98 });
+  const pastelBlueKnitMat = new THREE.MeshPhysicalMaterial({ map: createPastelBlueKnitTex(), bumpMap: cottonBumpTex, bumpScale: 0.022, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.06, sheenRoughness: 0.98 });
+  const crispWhiteBedMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfdff, bumpMap: cottonBumpTex, bumpScale: 0.014, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.05, sheenRoughness: 0.98 });
+  const paleBluePillowMat = new THREE.MeshPhysicalMaterial({ color: 0xbfd9f0, bumpMap: cottonBumpTex, bumpScale: 0.015, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.05, sheenRoughness: 0.98 });
   const bFrame = new THREE.Mesh(createRoundedBoxGeo(1.74, 0.18, 2.14, 0.03, 2), whiteWoodMat); bFrame.position.y = 0.28;
   [[-0.76, -0.94], [0.76, -0.94], [-0.76, 0.94], [0.76, 0.94]].forEach(([lx, lz]) => {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.22, 8), birchMat); leg.position.set(lx, 0.11, lz); bedGroup.add(leg);
@@ -19248,6 +19250,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     devSourceCanvas = gradedCanvas || null;
     devCaption = caption || 'Cozy Cabin · 2026';
     curIsDarkslide = Boolean(opts.isDarkslide);
+    activeDurationSec = Math.max(2.6, Math.min(8.5, Number(opts.developDurationSec) || 4.8));
     discardT = 0;
     flashT = curIsDarkslide ? 0.25 : 1.0;
     ejectT = 1.0;
@@ -19347,7 +19350,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
         if (discardT <= 0) ejectedPrint.visible = false;
       }
       if (developingActive) {
-        developT = Math.min(1, developT + dt / 4.8);
+        developT = Math.min(1, developT + dt / activeDurationSec);
         developDrawAcc += dt;
         if (developDrawAcc >= 0.065 || developT >= 1) {
           developDrawAcc = 0;
@@ -19839,22 +19842,26 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cloudBlueSofaMat = new THREE.MeshPhysicalMaterial({
     map: sofaVelvet.map,
     bumpMap: sofaVelvet.bumpMap,
-    bumpScale: 0.032,
-    roughness: 0.96,
+    bumpScale: 0.024,
+    roughness: 1.0,
     metalness: 0.0,
-    sheen: 1.0,
-    sheenRoughness: 0.66,
-    sheenColor: new THREE.Color(0xeef8ff)
+    specularIntensity: 0.04,
+    envMapIntensity: 0.08,
+    sheen: 0.22,
+    sheenRoughness: 0.96,
+    sheenColor: new THREE.Color(0xb0d0e8)
   });
   const moonPillowMat = new THREE.MeshPhysicalMaterial({
     map: moonVelvet.map,
     bumpMap: moonVelvet.bumpMap,
-    bumpScale: 0.028,
-    roughness: 0.95,
+    bumpScale: 0.022,
+    roughness: 1.0,
     metalness: 0.0,
-    sheen: 0.95,
-    sheenRoughness: 0.68,
-    sheenColor: new THREE.Color(0xfffaf0)
+    specularIntensity: 0.04,
+    envMapIntensity: 0.08,
+    sheen: 0.20,
+    sheenRoughness: 0.96,
+    sheenColor: new THREE.Color(0xf0e2c6)
   });
   const starLampLights = [];
   const wallStarMaterials = [];
@@ -47007,6 +47014,100 @@ const POLAROID_PACK_KEY = 'christmas_town_polaroid_pack_v1';
 const MAX_ALBUM_PHOTOS = 48;
 const PHOTOS_PER_PAGE = 4;
 const PHOTOS_PER_SPREAD = 8;
+const POLAROID_SERIES_PROFILES = {
+  beagle_scouts: {
+    key: 'beagle_scouts',
+    shortName: 'Polaroid 600',
+    badge: '📷 600盒式机 · ISO640 · 温暖闪光直出',
+    contrast: 1.06,
+    saturate: 1.14,
+    brightness: 1.04,
+    sepia: 0.09,
+    vignette: 0.24,
+    flashCenter: 0.14,
+    softBloom: 0.06,
+    shadowLift: 0.06,
+    grain: 460,
+    tintR: 5,
+    tintG: 2,
+    tintB: -4
+  },
+  sx70: {
+    key: 'sx70',
+    shortName: 'SX-70 单反',
+    badge: '🎞️ SX-70 4片玻璃镜 · ISO160 · 高锐度冷调深黑',
+    contrast: 1.15,
+    saturate: 1.03,
+    brightness: 0.99,
+    sepia: 0.02,
+    vignette: 0.13,
+    flashCenter: 0.0,
+    softBloom: 0.0,
+    shadowLift: 0.01,
+    grain: 240,
+    tintR: -4,
+    tintG: 1,
+    tintB: 7
+  },
+  onestep_rainbow: {
+    key: 'onestep_rainbow',
+    shortName: 'OneStep 彩虹',
+    badge: '🌈 彩虹机单片塑料镜 · 1977 柔焦粉彩Lo-Fi',
+    contrast: 0.93,
+    saturate: 1.08,
+    brightness: 1.06,
+    sepia: 0.14,
+    vignette: 0.30,
+    flashCenter: 0.08,
+    softBloom: 0.28,
+    shadowLift: 0.14,
+    grain: 620,
+    tintR: 8,
+    tintG: 4,
+    tintB: -2
+  },
+  slr680: {
+    key: 'slr680',
+    shortName: 'SLR 680 旗舰',
+    badge: '📷 SLR 680 玻璃声呐镜 · 浓郁高清通透',
+    contrast: 1.09,
+    saturate: 1.20,
+    brightness: 1.03,
+    sepia: 0.05,
+    vignette: 0.15,
+    flashCenter: 0.09,
+    softBloom: 0.0,
+    shadowLift: 0.03,
+    grain: 280,
+    tintR: 4,
+    tintG: 1,
+    tintB: -1
+  }
+};
+function getSeriesProfile(key) {
+  return POLAROID_SERIES_PROFILES[key] || POLAROID_SERIES_PROFILES.beagle_scouts;
+}
+function getTempShiftMeta(tempC) {
+  const t = Number(tempC);
+  if (t > 20.5) {
+    const w = Math.max(0, Math.min(1, (t - 20) / 16));
+    return { label: '偏紫', cssTint: `rgba(176, 88, 198, ${(w * 0.22).toFixed(3)})`, w, c: 0 };
+  }
+  if (t < 19.5) {
+    const c = Math.max(0, Math.min(1, (20 - t) / 22));
+    return { label: '偏绿', cssTint: `rgba(52, 168, 128, ${(c * 0.22).toFixed(3)})`, w: 0, c };
+  }
+  return { label: '标准', cssTint: 'rgba(0,0,0,0)', w: 0, c: 0 };
+}
+function getDevelopDurationSec(tempC) {
+  const t = Number(tempC);
+  if (t < 20) {
+    const c = Math.max(0, Math.min(1, (20 - t) / 22));
+    return Number((4.8 + c * 2.2).toFixed(2));
+  }
+  const w = Math.max(0, Math.min(1, (t - 20) / 16));
+  return Number(Math.max(3.2, 4.8 - w * 1.4).toFixed(2));
+}
 function loadRawAlbum() {
   try {
     const raw = window.localStorage.getItem(POLAROID_ALBUM_KEY);
@@ -47096,7 +47197,7 @@ function addPhotoToPolaroidAlbum({ dataUrl, caption = '', cameraName = 'Polaroid
     id: `pol_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     dataUrl,
     caption: String(caption || '温暖小屋 · 拍立得纪念').trim().slice(0, 48),
-    cameraName: String(cameraName || 'Polaroid 600').slice(0, 48),
+    cameraName: String(cameraName || 'Polaroid 600').slice(0, 64),
     dateStr: formatDateStamp(),
     source
   };
@@ -47273,7 +47374,15 @@ function createRandomDarkslideCanvas() {
   ctx.restore();
   return { canvas: c, title };
 }
-function createPolaroidGradedCanvas(sourceEl, { caption = '', cameraName = 'Polaroid 600', isAlreadyFramed = false } = {}) {
+function createPolaroidGradedCanvas(sourceEl, {
+  caption = '',
+  cameraKey = 'beagle_scouts',
+  cameraName = '',
+  tempC = 18,
+  locationLabel = '',
+  exposureEv = 0,
+  isAlreadyFramed = false
+} = {}) {
   const outW = 540;
   const outH = 650;
   const c = document.createElement('canvas');
@@ -47300,6 +47409,9 @@ function createPolaroidGradedCanvas(sourceEl, { caption = '', cameraName = 'Pola
     ctx.drawImage(sourceEl, (outW - dw) * 0.5, (outH - dh) * 0.5, dw, dh);
     return c;
   }
+  const profile = getSeriesProfile(cameraKey);
+  const shift = getTempShiftMeta(tempC);
+  const evMult = 1 + Number(exposureEv || 0) * 0.09;
   const winX = 28;
   const winY = 28;
   const winSize = 484;
@@ -47311,37 +47423,68 @@ function createPolaroidGradedCanvas(sourceEl, { caption = '', cameraName = 'Pola
   ctx.rect(winX, winY, winSize, winSize);
   ctx.clip();
   if ('filter' in ctx) {
-    ctx.filter = 'contrast(1.04) saturate(1.12) brightness(1.04) sepia(0.08)';
+    ctx.filter = `contrast(${profile.contrast}) saturate(${profile.saturate}) brightness(${(profile.brightness * evMult).toFixed(3)}) sepia(${profile.sepia})`;
   }
   ctx.drawImage(sourceEl, sx, sy, cropSide, cropSide, winX, winY, winSize, winSize);
   ctx.filter = 'none';
-  ctx.globalCompositeOperation = 'screen';
-  ctx.fillStyle = 'rgba(18, 26, 28, 0.08)';
-  ctx.fillRect(winX, winY, winSize, winSize);
-  ctx.globalCompositeOperation = 'soft-light';
-  const warmGlow = ctx.createLinearGradient(winX, winY, winX + winSize, winY + winSize);
-  warmGlow.addColorStop(0, 'rgba(255, 226, 186, 0.16)');
-  warmGlow.addColorStop(0.6, 'rgba(250, 240, 220, 0.04)');
-  warmGlow.addColorStop(1, 'rgba(104, 138, 152, 0.10)');
-  ctx.fillStyle = warmGlow;
-  ctx.fillRect(winX, winY, winSize, winSize);
-  ctx.globalCompositeOperation = 'source-over';
+  if (profile.softBloom > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = profile.softBloom;
+    ctx.globalCompositeOperation = 'screen';
+    if ('filter' in ctx) ctx.filter = 'blur(4px) brightness(1.08)';
+    ctx.drawImage(sourceEl, sx, sy, cropSide, cropSide, winX, winY, winSize, winSize);
+    ctx.restore();
+  }
+  try {
+    const imgData = ctx.getImageData(winX, winY, winSize, winSize);
+    const d = imgData.data;
+    const coldSoft = shift.c > 0 ? 1 - shift.c * 0.07 : 1;
+    const dR = profile.tintR + shift.w * 20 - shift.c * 16;
+    const dG = profile.tintG - shift.w * 14 + shift.c * 18;
+    const dB = profile.tintB + shift.w * 22 + shift.c * 9;
+    const lift = (profile.shadowLift || 0) * 28 + shift.c * 8;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i];
+      let g = d[i + 1];
+      let b = d[i + 2];
+      if (coldSoft < 0.999) {
+        r = 128 + (r - 128) * coldSoft;
+        g = 128 + (g - 128) * coldSoft;
+        b = 128 + (b - 128) * coldSoft;
+      }
+      r = r * (1 - lift / 255) + lift + dR;
+      g = g * (1 - lift / 255) + lift + dG;
+      b = b * (1 - lift / 255) + lift + dB;
+      d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+      d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+      d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+    ctx.putImageData(imgData, winX, winY);
+  } catch (_) {}
+  if (profile.flashCenter > 0.01) {
+    const fl = ctx.createRadialGradient(
+      winX + winSize * 0.5, winY + winSize * 0.44, winSize * 0.08,
+      winX + winSize * 0.5, winY + winSize * 0.5, winSize * 0.62
+    );
+    fl.addColorStop(0, `rgba(255, 250, 236, ${profile.flashCenter})`);
+    fl.addColorStop(1, 'rgba(255, 250, 236, 0)');
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = fl;
+    ctx.fillRect(winX, winY, winSize, winSize);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   const vig = ctx.createRadialGradient(
-    winX + winSize * 0.5,
-    winY + winSize * 0.48,
-    winSize * 0.34,
-    winX + winSize * 0.5,
-    winY + winSize * 0.5,
-    winSize * 0.72
+    winX + winSize * 0.5, winY + winSize * 0.48, winSize * 0.30,
+    winX + winSize * 0.5, winY + winSize * 0.5, winSize * 0.72
   );
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(22, 18, 14, 0.18)');
+  vig.addColorStop(1, `rgba(18, 16, 14, ${profile.vignette})`);
   ctx.fillStyle = vig;
   ctx.fillRect(winX, winY, winSize, winSize);
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < profile.grain; i++) {
     const gx = winX + Math.random() * winSize;
     const gy = winY + Math.random() * winSize;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,238,0.045)' : 'rgba(20,16,12,0.04)';
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,238,0.048)' : 'rgba(20,16,12,0.042)';
     ctx.fillRect(gx, gy, 1.5, 1.5);
   }
   ctx.restore();
@@ -47353,11 +47496,12 @@ function createPolaroidGradedCanvas(sourceEl, { caption = '', cameraName = 'Pola
   ctx.font = 'italic 600 24px Georgia, "Noto Serif SC", "Microsoft YaHei", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(finalCaption, outW * 0.5, 562);
-  ctx.fillStyle = '#8b7b6a';
-  ctx.font = '500 13px "Noto Sans SC", "Microsoft YaHei", sans-serif';
-  const shortCam = String(cameraName || 'Polaroid 600').split('(')[0].trim().slice(0, 26);
-  ctx.fillText(`${shortCam}  ·  ${formatDateStamp()}`, outW * 0.5, 606);
+  ctx.fillText(finalCaption, outW * 0.5, 560);
+  ctx.fillStyle = '#7e6e5c';
+  ctx.font = '500 12.5px "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  const locPart = locationLabel && !locationLabel.includes('定位中') ? `${locationLabel} · ` : '';
+  const stampSeries = cameraName && cameraName.includes('导入') ? cameraName : profile.shortName;
+  ctx.fillText(`${stampSeries} · ${locPart}${Math.round(tempC)}°C(${shift.label}) · ${formatDateStamp()}`, outW * 0.5, 606);
   return c;
 }
 function createPolaroidAlbumStudio({
@@ -47379,11 +47523,19 @@ function createPolaroidAlbumStudio({
   let pack = loadFilmPack();
   let pendingDarkslide = null;
   let lastEjectWasDarkslide = false;
+  let exposureEv = 0;
+  let climate = { locationLabel: '自动定位中...', tempC: 18, isManual: false, loaded: false };
   const camModal = document.getElementById('polaroid-cam-modal');
   const videoEl = document.getElementById('pol-cam-video');
+  const vfTintEl = document.getElementById('pol-vf-tint');
   const camStatusEl = document.getElementById('pol-cam-status');
   const captionInput = document.getElementById('pol-cam-caption');
   const packCounterEl = document.getElementById('pol-pack-counter');
+  const seriesBadgeEl = document.getElementById('pol-series-badge');
+  const climateBadgeEl = document.getElementById('pol-climate-badge');
+  const btnLocate = document.getElementById('btn-pol-locate');
+  const tempSlider = document.getElementById('pol-temp-slider');
+  const evSlider = document.getElementById('pol-ev-slider');
   const cabinFilmBadge = document.getElementById('cabin-film-badge');
   const btnFlipCam = document.getElementById('btn-pol-flip-cam');
   const btnShutter = document.getElementById('btn-pol-shutter');
@@ -47422,14 +47574,102 @@ function createPolaroidAlbumStudio({
   const btnLbDownload = document.getElementById('btn-pol-lb-download');
   const btnLbDelete = document.getElementById('btn-pol-lb-delete');
   const btnLbClose = document.getElementById('btn-pol-lb-close');
+  function getActiveCameraKey() {
+    return cabinAndPhotos?.getActivePolaroidInfo?.()?.key || 'beagle_scouts';
+  }
+  function syncViewfinderLook() {
+    const profile = getSeriesProfile(getActiveCameraKey());
+    const shift = getTempShiftMeta(climate.tempC);
+    const evMult = 1 + Number(exposureEv || 0) * 0.09;
+    if (seriesBadgeEl) seriesBadgeEl.textContent = profile.badge;
+    if (videoEl) {
+      videoEl.style.filter = `contrast(${profile.contrast}) saturate(${profile.saturate}) brightness(${(profile.brightness * evMult).toFixed(3)}) sepia(${profile.sepia})`;
+    }
+    if (vfTintEl) {
+      vfTintEl.style.background = shift.cssTint;
+    }
+  }
+  function syncClimateUI() {
+    const shift = getTempShiftMeta(climate.tempC);
+    const modeTag = climate.isManual ? '模拟温度' : '实时天气';
+    const tempStr = `${Math.round(climate.tempC)}°C`;
+    if (climateBadgeEl) {
+      const shiftHint = shift.label === '偏紫' ? '偏紫暖显影' : shift.label === '偏绿' ? '偏绿冷显影' : '标准显影';
+      climateBadgeEl.textContent = `📍 ${climate.locationLabel} · ${tempStr} (${modeTag}·${shiftHint})`;
+    }
+    if (tempSlider) tempSlider.value = String(Math.round(climate.tempC));
+    syncViewfinderLook();
+  }
+  async function fetchWeatherForCoords(lat, lon, fallbackLabel = '当前地区') {
+    let tempVal = climate.tempC;
+    let locName = fallbackLabel;
+    try {
+      const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&timezone=auto`);
+      if (wRes.ok) {
+        const wJson = await wRes.json();
+        if (wJson?.current && typeof wJson.current.temperature_2m === 'number') {
+          tempVal = wJson.current.temperature_2m;
+        }
+      }
+    } catch (_) {}
+    try {
+      const gRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=zh`);
+      if (gRes.ok) {
+        const gJson = await gRes.json();
+        const city = gJson.city || gJson.principalSubdivision || '';
+        const dist = gJson.locality && gJson.locality !== city ? gJson.locality : '';
+        if (city || dist) locName = [city, dist].filter(Boolean).join(' · ');
+      }
+    } catch (_) {}
+    climate = { locationLabel: locName || fallbackLabel, tempC: tempVal, isManual: false, loaded: true };
+    syncClimateUI();
+  }
+  async function autoDetectClimateByIp(silent = true) {
+    if (climate.loaded && !climate.isManual) return;
+    try {
+      const ipRes = await fetch('https://get.geojs.io/v1/ip/geo.json');
+      if (ipRes.ok) {
+        const ipJson = await ipRes.json();
+        const lat = Number(ipJson.latitude);
+        const lon = Number(ipJson.longitude);
+        const fallback = [ipJson.city, ipJson.region].filter(Boolean).join(' · ') || '本地城市';
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          await fetchWeatherForCoords(lat, lon, fallback);
+          return;
+        }
+      }
+    } catch (_) {}
+    if (!climate.loaded) {
+      climate = { locationLabel: '离线默认(可手动调温)', tempC: 18, isManual: true, loaded: true };
+      syncClimateUI();
+    }
+    if (!silent) showToast?.('⚠️ 未能自动获取位置，可拖动温度滑块体验不同温度显影～', 2600);
+  }
+  function locatePreciselyWithGps() {
+    if (climateBadgeEl) climateBadgeEl.textContent = '📍 正在精准定位并获取实时温度...';
+    if (!navigator.geolocation) {
+      autoDetectClimateByIp(false);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        await fetchWeatherForCoords(pos.coords.latitude, pos.coords.longitude, '当前位置');
+        showToast?.(`📍 已定位至「${climate.locationLabel}」，当前温度 ${Math.round(climate.tempC)}°C！`, 2800);
+      },
+      () => {
+        autoDetectClimateByIp(false);
+      },
+      { timeout: 6000, maximumAge: 300000 }
+    );
+  }
   function syncFilmCounterUI() {
     let longText = '';
     let shortText = '';
     if (pack.darkslidePending) {
-      longText = `🎞️ 第 ${pack.packNumber} 盒相纸 · 首张黑遮光片 + ${pack.remaining}/8 张`;
+      longText = `🎞️ 第 ${pack.packNumber} 盒 · 首张黑遮光片 + ${pack.remaining}/8 张`;
       shortText = `🎞️ 黑片+${pack.remaining}/8`;
     } else if (pack.remaining > 0) {
-      longText = `🎞️ 第 ${pack.packNumber} 盒相纸 · 剩余 ${pack.remaining}/8 张`;
+      longText = `🎞️ 第 ${pack.packNumber} 盒 · 剩余 ${pack.remaining}/8 张`;
       shortText = `🎞️ 剩余 ${pack.remaining}/8`;
     } else {
       longText = `🎞️ 第 ${pack.packNumber} 盒已拍完 (0/8) · 请点换新相纸盒`;
@@ -47439,6 +47679,7 @@ function createPolaroidAlbumStudio({
     if (cabinFilmBadge) cabinFilmBadge.textContent = shortText;
   }
   syncFilmCounterUI();
+  syncClimateUI();
   function loadNewFilmPack() {
     pack = { remaining: 8, darkslidePending: true, packNumber: pack.packNumber + 1 };
     saveFilmPack(pack);
@@ -47460,9 +47701,10 @@ function createPolaroidAlbumStudio({
     stopStream();
     if (!videoEl) return;
     videoEl.classList.toggle('is-mirrored', facingMode === 'user');
+    syncViewfinderLook();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       if (camStatusEl) {
-        camStatusEl.textContent = '未检测到摄像头接口，按红色快门或点「拍当前小屋」即可体验黑遮光片与显影～';
+        camStatusEl.textContent = '未检测到摄像头接口，按红色快门或点「拍当前小屋」即可体验真实温度与系列显影～';
         camStatusEl.classList.remove('hidden');
       }
       return;
@@ -47489,12 +47731,13 @@ function createPolaroidAlbumStudio({
   function showNormalDevelopHud() {
     lastEjectWasDarkslide = false;
     if (!devHud) return;
+    const shift = getTempShiftMeta(climate.tempC);
     devHud.classList.remove('hidden');
     if (devTrack) devTrack.classList.remove('hidden');
     if (devNormalBtns) devNormalBtns.classList.remove('hidden');
     if (devDarkslideBtns) devDarkslideBtns.classList.add('hidden');
     if (devFill) devFill.style.width = '4%';
-    if (devText) devText.textContent = `🎞️ 宝丽来相纸显影中... 0%（剩余 ${pack.remaining}/8 张）`;
+    if (devText) devText.textContent = `🎞️ ${Math.round(climate.tempC)}°C(${shift.label}) 显影中... 0%（剩余 ${pack.remaining}/8 张）`;
   }
   function showDarkslideHud(title) {
     lastEjectWasDarkslide = true;
@@ -47543,11 +47786,19 @@ function createPolaroidAlbumStudio({
     if (camModal) camModal.classList.add('hidden');
     playCameraShutterSound?.();
     cabinAndPhotos?.pressPolaroidShutterAnim?.();
-    const camName = meta.cameraName || cabinAndPhotos?.getActivePolaroidInfo?.()?.name || 'Polaroid 600';
+    const camKey = getActiveCameraKey();
+    const profile = getSeriesProfile(camKey);
+    const shift = getTempShiftMeta(climate.tempC);
+    const developDurationSec = getDevelopDurationSec(climate.tempC);
+    const camName = meta.cameraName || `${profile.shortName} · ${Math.round(climate.tempC)}°C(${shift.label})`;
     const caption = (captionInput?.value || '').trim() || meta.caption || '温暖小屋 · 宝丽来纪念';
     const gradedCanvas = createPolaroidGradedCanvas(snapCanvas, {
       caption,
+      cameraKey: camKey,
       cameraName: camName,
+      tempC: climate.tempC,
+      locationLabel: climate.locationLabel,
+      exposureEv,
       isAlreadyFramed: Boolean(meta.isAlreadyFramed)
     });
     let finalDataUrl = '';
@@ -47560,14 +47811,14 @@ function createPolaroidAlbumStudio({
       addPhotoToPolaroidAlbum({
         dataUrl: finalDataUrl,
         caption,
-        cameraName: camName,
+        cameraName: `${profile.shortName} · ${climate.locationLabel && !climate.locationLabel.includes('定位中') ? climate.locationLabel + ' · ' : ''}${Math.round(climate.tempC)}°C(${shift.label})`,
         source: meta.source || 'webcam'
       });
     }
     onFocusPolaroid?.();
-    cabinAndPhotos?.startDevelopingPrint?.(gradedCanvas, caption, { isDarkslide: false });
+    cabinAndPhotos?.startDevelopingPrint?.(gradedCanvas, caption, { isDarkslide: false, developDurationSec });
     showNormalDevelopHud();
-    showToast?.(`📸 咔嚓！镜头已拉近宝丽来，相纸显影中（本盒剩余 ${pack.remaining}/8 张）`, 3600);
+    showToast?.(`📸 ${profile.shortName} · ${Math.round(climate.tempC)}°C ${shift.label}显影（约 ${developDurationSec.toFixed(1)}s），剩余 ${pack.remaining}/8 张`, 3800);
   }
   function ensureCanShootPhoto() {
     if (pack.darkslidePending) {
@@ -47627,6 +47878,8 @@ function createPolaroidAlbumStudio({
     if (camModal) camModal.classList.remove('hidden');
     if (captionInput) captionInput.value = '';
     syncFilmCounterUI();
+    syncClimateUI();
+    autoDetectClimateByIp(true);
     startCameraStream();
   }
   function closeCameraModal() {
@@ -47660,7 +47913,7 @@ function createPolaroidAlbumStudio({
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `pol-photo-card${p.source === 'darkslide' ? ' is-darkslide' : ''}`;
-      const tilt = ((slot % 4) - 1.5) * 1.1;
+      const tilt = ((slot % 4) - 1.5) * 0.9;
       card.style.transform = `rotate(${tilt}deg)`;
       const img = document.createElement('img');
       img.src = p.dataUrl;
@@ -47669,7 +47922,7 @@ function createPolaroidAlbumStudio({
       const cap = document.createElement('div');
       cap.className = 'pol-album-cap';
       cap.textContent = p.caption || '温暖小屋纪念';
-      const tag = p.source === 'darkslide' ? '🖤 遮光片收藏' : p.source === 'photoMode' ? '小镇拍立得' : p.source === 'import' ? '已导入' : '宝丽来实拍';
+      const tag = p.source === 'darkslide' ? '🖤 遮光片收藏' : p.source === 'photoMode' ? '小镇拍立得' : p.source === 'import' ? '已导入' : (p.cameraName || '宝丽来实拍').split('·')[0].trim();
       const meta = document.createElement('div');
       meta.className = 'pol-album-meta';
       meta.textContent = `${tag} · ${p.dateStr || ''}`;
@@ -47724,14 +47977,25 @@ function createPolaroidAlbumStudio({
   function updateDevelopProgress(progress) {
     if (!devHud || devHud.classList.contains('hidden') || lastEjectWasDarkslide) return;
     const pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
+    const shift = getTempShiftMeta(climate.tempC);
     if (devFill) devFill.style.width = `${pct}%`;
     if (devText) {
       devText.textContent = pct >= 100
-        ? `✨ 显影完成！已存入相册（本盒剩余 ${pack.remaining}/8 张）`
-        : `🎞️ 宝丽来相纸显影中... ${pct}%（剩余 ${pack.remaining}/8 张）`;
+        ? `✨ ${Math.round(climate.tempC)}°C(${shift.label}) 显影完成！（剩余 ${pack.remaining}/8 张）`
+        : `🎞️ ${Math.round(climate.tempC)}°C(${shift.label}) 显影中... ${pct}%（剩余 ${pack.remaining}/8 张）`;
     }
   }
   btnCloseCam?.addEventListener('click', closeCameraModal);
+  btnLocate?.addEventListener('click', locatePreciselyWithGps);
+  tempSlider?.addEventListener('input', () => {
+    climate.tempC = Number(tempSlider.value);
+    climate.isManual = true;
+    syncClimateUI();
+  });
+  evSlider?.addEventListener('input', () => {
+    exposureEv = Number(evSlider.value);
+    syncViewfinderLook();
+  });
   btnFlipCam?.addEventListener('click', () => {
     facingMode = facingMode === 'user' ? 'environment' : 'user';
     startCameraStream();
@@ -47805,7 +48069,10 @@ function createPolaroidAlbumStudio({
           const isTall = img.naturalHeight > img.naturalWidth * 1.12;
           const canvas = createPolaroidGradedCanvas(img, {
             caption: file.name.replace(/\.[^.]+$/, '').slice(0, 26),
+            cameraKey: getActiveCameraKey(),
             cameraName: '历史拍立得导入',
+            tempC: climate.tempC,
+            locationLabel: climate.locationLabel,
             isAlreadyFramed: isTall
           });
           addPhotoToPolaroidAlbum({
@@ -47863,6 +48130,7 @@ function createPolaroidAlbumStudio({
     openAlbumModal,
     closeAlbumModal,
     hideDevelopHud,
+    syncCameraSeries: syncViewfinderLook,
     isOpen: () => Boolean(
       (camModal && !camModal.classList.contains('hidden')) ||
       (albumModal && !albumModal.classList.contains('hidden'))
@@ -47870,7 +48138,7 @@ function createPolaroidAlbumStudio({
     updateDevelopProgress
   };
 }
-  return { getPolaroidAlbumPhotos, addPhotoToPolaroidAlbum, createRandomDarkslideCanvas, createPolaroidGradedCanvas, createPolaroidAlbumStudio, POLAROID_ALBUM_KEY, POLAROID_PACK_KEY };
+  return { getPolaroidAlbumPhotos, addPhotoToPolaroidAlbum, createRandomDarkslideCanvas, createPolaroidGradedCanvas, createPolaroidAlbumStudio, POLAROID_ALBUM_KEY, POLAROID_PACK_KEY, POLAROID_SERIES_PROFILES };
 })();
 const __mod_47 = (() => {
 const { playCameraShutterSound } = __mod_48;
@@ -55810,6 +56078,7 @@ cabinPolBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     const info = cabinAndPhotos.setPolaroid(btn.dataset.cabinPolaroid);
     hoverCache.delete('cabin');
+    polaroidStudio?.syncCameraSeries?.();
     cabinPolBtns.forEach((b) => b.classList.toggle('active', b === btn));
     playMagicChime();
     showToast(`📸 已切换桌面宝丽来为：${info.name}`, 2800);

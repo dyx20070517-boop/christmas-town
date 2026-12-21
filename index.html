@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612212400" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612212500" />
   <script type="importmap">
     {
       "imports": {
@@ -1793,15 +1793,33 @@
     <div class="pol-cam-card">
       <div class="pol-modal-head">
         <div>
-          <div class="pol-modal-title">📸 宝丽来取景器 · 按下红色快门</div>
-          <div id="pol-pack-counter" class="pol-pack-counter">🎞️ 第 1 盒相纸 · 首张黑遮光片 + 8/8 张</div>
+          <div class="pol-modal-title">📸 宝丽来取景器 · 真实温度与系列光学</div>
+          <div id="pol-pack-counter" class="pol-pack-counter">🎞️ 第 1 盒 · 首张黑遮光片 + 8/8 张</div>
         </div>
         <button id="btn-pol-cam-close" type="button" class="pol-icon-close" aria-label="关闭取景器">✕</button>
       </div>
+      <div class="pol-climate-bar">
+        <div id="pol-series-badge" class="pol-series-badge">📷 600盒式机 · ISO640 · 温暖闪光直出</div>
+        <div class="pol-temp-row">
+          <span id="pol-climate-badge" class="pol-climate-badge">📍 自动定位中...</span>
+          <button id="btn-pol-locate" type="button" class="csb-btn pol-mini-btn">📍 精准定位</button>
+        </div>
+        <div class="pol-slider-row">
+          <span class="pol-lbl-cool">-10°C 偏绿</span>
+          <input id="pol-temp-slider" type="range" min="-10" max="38" step="1" value="18" aria-label="模拟环境温度" />
+          <span class="pol-lbl-warm">38°C 偏紫</span>
+        </div>
+      </div>
       <div class="pol-viewfinder">
         <video id="pol-cam-video" playsinline autoplay muted></video>
+        <div id="pol-vf-tint" class="pol-vf-tint"></div>
         <div class="pol-vf-frame"></div>
         <div id="pol-cam-status" class="pol-vf-status">正在连接摄像头...</div>
+      </div>
+      <div class="pol-ev-row">
+        <span>◀ 压暗</span>
+        <input id="pol-ev-slider" type="range" min="-2" max="2" step="0.5" value="0" aria-label="宝丽来曝光补偿" />
+        <span>提亮 ▶</span>
       </div>
       <input id="pol-cam-caption" type="text" class="pol-caption-input" maxlength="32" placeholder="写一句相纸底边配文（可选，如 Cozy Cabin 2026）" />
       <div class="pol-cam-actions">
@@ -1897,6 +1915,6 @@
     <button id="btn-cabin-pose-exit" type="button" class="csb-btn active">起身离开 (ESC)</button>
   </div>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612212400"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612212500"></script>
 </body>
 </html>

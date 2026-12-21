@@ -20,7 +20,7 @@ import {
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
 } from './cabinInteriorUpgrades.js?v=202612071630';
-import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212400';
+import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212500';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -565,22 +565,26 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cloudBlueSofaMat = new THREE.MeshPhysicalMaterial({
     map: sofaVelvet.map,
     bumpMap: sofaVelvet.bumpMap,
-    bumpScale: 0.032,
-    roughness: 0.96,
+    bumpScale: 0.024,
+    roughness: 1.0,
     metalness: 0.0,
-    sheen: 1.0,
-    sheenRoughness: 0.66,
-    sheenColor: new THREE.Color(0xeef8ff)
+    specularIntensity: 0.04,
+    envMapIntensity: 0.08,
+    sheen: 0.22,
+    sheenRoughness: 0.96,
+    sheenColor: new THREE.Color(0xb0d0e8)
   });
   const moonPillowMat = new THREE.MeshPhysicalMaterial({
     map: moonVelvet.map,
     bumpMap: moonVelvet.bumpMap,
-    bumpScale: 0.028,
-    roughness: 0.95,
+    bumpScale: 0.022,
+    roughness: 1.0,
     metalness: 0.0,
-    sheen: 0.95,
-    sheenRoughness: 0.68,
-    sheenColor: new THREE.Color(0xfffaf0)
+    specularIntensity: 0.04,
+    envMapIntensity: 0.08,
+    sheen: 0.20,
+    sheenRoughness: 0.96,
+    sheenColor: new THREE.Color(0xf0e2c6)
   });
 
   const starLampLights = [];

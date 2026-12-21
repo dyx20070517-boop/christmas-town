@@ -1313,12 +1313,14 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     const bodyBack = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), coverGreenMat); bodyBack.position.y = 0.008;
     const pages = new THREE.Mesh(createRoundedBoxGeo(0.298, 0.044, 0.356, 0.003, 1), pageMat); pages.position.set(0.006, 0.036, 0);
     const spine = new THREE.Mesh(createRoundedBoxGeo(0.028, 0.068, 0.384, 0.01, 2), coverGreenMat); spine.position.set(-0.15, 0.034, 0);
-    const coverTop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), [
-      coverGreenMat, coverGreenMat,
-      new THREE.MeshStandardMaterial({ map: createPhotoAlbumCoverTex(), roughness: 0.72 }),
-      coverGreenMat, coverGreenMat, coverGreenMat
-    ]);
+    const coverTop = new THREE.Mesh(createRoundedBoxGeo(0.32, 0.016, 0.38, 0.004, 1), coverGreenMat);
     coverTop.position.y = 0.062;
+    const coverPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.275, 0.335),
+      new THREE.MeshStandardMaterial({ map: createPhotoAlbumCoverTex(), roughness: 0.78 })
+    );
+    coverPlate.rotation.x = -Math.PI / 2;
+    coverPlate.position.set(0.012, 0.0715, 0);
     // Raised leather spine ribs & brass corner protectors
     [-0.12, -0.04, 0.04, 0.12].forEach((rz) => {
       const rib = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.072, 0.014), brassMatRef); rib.position.set(-0.15, 0.034, rz); ab.add(rib);
@@ -1327,7 +1329,7 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.02, 0.036), brassMatRef); cap.position.set(cx, 0.064, cz); ab.add(cap);
     });
     const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.12), ribbonMat); ribbon.position.set(0.04, 0.056, 0.21); ribbon.rotation.y = 0.15;
-    ab.add(bodyBack, pages, spine, coverTop, ribbon);
+    ab.add(bodyBack, pages, spine, coverTop, coverPlate, ribbon);
     return ab;
   }
 
@@ -1467,7 +1469,7 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   setPolaroid('beagle_scouts');
 
   let flashT = 0, ejectT = 0, developT = 0, developDrawAcc = 0, developingActive = false;
-  let discardT = 0, shutterPressT = 0, curIsDarkslide = false;
+  let discardT = 0, shutterPressT = 0, curIsDarkslide = false, activeDurationSec = 4.8;
   let devSourceCanvas = null, devCaption = 'Cozy Cabin · 2026';
   const flashLight = new THREE.PointLight(0xffffff, 0, 4.5); flashLight.position.set(-0.34, 1.15, 0.38);
   tableZone.add(polaroidHolder, flashLight);
@@ -1507,10 +1509,10 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   const bedGroup = new THREE.Group(); bedGroup.position.set(-2.35, floorY, 2.32); bedGroup.rotation.y = Math.PI / 2;
   tagEditable(bedGroup, '🛏️ 蓝白条纹北欧双人床');
   const cottonBumpTex = createCottonWeaveBumpTex();
-  const stripeDuvetMat = new THREE.MeshPhysicalMaterial({ map: createBlueWhiteStripeTex(), bumpMap: cottonBumpTex, bumpScale: 0.018, roughness: 0.94, metalness: 0.0, sheen: 0.36, sheenRoughness: 0.88, sheenColor: 0xffffff });
-  const pastelBlueKnitMat = new THREE.MeshPhysicalMaterial({ map: createPastelBlueKnitTex(), bumpMap: cottonBumpTex, bumpScale: 0.026, roughness: 0.96, metalness: 0.0, sheen: 0.45, sheenRoughness: 0.85, sheenColor: 0xf4faff });
-  const crispWhiteBedMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfdff, bumpMap: cottonBumpTex, bumpScale: 0.014, roughness: 0.92, metalness: 0.0, sheen: 0.32, sheenRoughness: 0.88, sheenColor: 0xffffff });
-  const paleBluePillowMat = new THREE.MeshPhysicalMaterial({ color: 0xbfd9f0, bumpMap: cottonBumpTex, bumpScale: 0.016, roughness: 0.94, metalness: 0.0, sheen: 0.38, sheenRoughness: 0.86, sheenColor: 0xf2f8ff });
+  const stripeDuvetMat = new THREE.MeshPhysicalMaterial({ map: createBlueWhiteStripeTex(), bumpMap: cottonBumpTex, bumpScale: 0.015, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.05, sheenRoughness: 0.98 });
+  const pastelBlueKnitMat = new THREE.MeshPhysicalMaterial({ map: createPastelBlueKnitTex(), bumpMap: cottonBumpTex, bumpScale: 0.022, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.06, sheenRoughness: 0.98 });
+  const crispWhiteBedMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfdff, bumpMap: cottonBumpTex, bumpScale: 0.014, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.05, sheenRoughness: 0.98 });
+  const paleBluePillowMat = new THREE.MeshPhysicalMaterial({ color: 0xbfd9f0, bumpMap: cottonBumpTex, bumpScale: 0.015, roughness: 1.0, metalness: 0.0, specularIntensity: 0.03, envMapIntensity: 0.06, sheen: 0.05, sheenRoughness: 0.98 });
 
   const bFrame = new THREE.Mesh(createRoundedBoxGeo(1.74, 0.18, 2.14, 0.03, 2), whiteWoodMat); bFrame.position.y = 0.28;
   [[-0.76, -0.94], [0.76, -0.94], [-0.76, 0.94], [0.76, 0.94]].forEach(([lx, lz]) => {
@@ -1607,6 +1609,7 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     devSourceCanvas = gradedCanvas || null;
     devCaption = caption || 'Cozy Cabin · 2026';
     curIsDarkslide = Boolean(opts.isDarkslide);
+    activeDurationSec = Math.max(2.6, Math.min(8.5, Number(opts.developDurationSec) || 4.8));
     discardT = 0;
     flashT = curIsDarkslide ? 0.25 : 1.0;
     ejectT = 1.0;
@@ -1711,7 +1714,7 @@ export function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
         if (discardT <= 0) ejectedPrint.visible = false;
       }
       if (developingActive) {
-        developT = Math.min(1, developT + dt / 4.8);
+        developT = Math.min(1, developT + dt / activeDurationSec);
         developDrawAcc += dt;
         if (developDrawAcc >= 0.065 || developT >= 1) {
           developDrawAcc = 0;

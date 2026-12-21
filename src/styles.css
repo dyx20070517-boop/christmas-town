@@ -5751,10 +5751,10 @@ body.in-cabin-world .guide-card {
 }
 .pol-modal.hidden { display: none; }
 .pol-cam-card {
-  width: min(94vw, 480px); border-radius: 22px; padding: 18px;
+  width: min(94vw, 456px); max-height: 94vh; overflow-y: auto; border-radius: 20px; padding: 14px 16px;
   background: linear-gradient(160deg, #283f30, #1c2c22);
   border: 2px solid #e6dcc9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56);
-  display: flex; flex-direction: column; gap: 12px; color: #faf4e6;
+  display: flex; flex-direction: column; gap: 8px; color: #faf4e6;
 }
 .pol-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .pol-modal-title { font-size: 16px; font-weight: 700; color: #fff6e4; display: flex; align-items: center; gap: 8px; }
@@ -5764,12 +5764,28 @@ body.in-cabin-world .guide-card {
   background: rgba(0,0,0,0.28); color: #fff; cursor: pointer; font-size: 14px; flex-shrink: 0;
 }
 .pol-viewfinder {
-  position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 360px;
-  border-radius: 14px; overflow: hidden; background: #141916;
+  position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 290px;
+  border-radius: 12px; overflow: hidden; background: #141916;
   border: 2px solid #ec7a1c;
 }
 #pol-cam-video { width: 100%; height: 100%; object-fit: cover; display: block; }
 #pol-cam-video.is-mirrored { transform: scaleX(-1); }
+.pol-vf-tint { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; transition: background 0.16s ease; }
+.pol-climate-bar {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 6px 10px; border-radius: 10px;
+  background: rgba(14, 20, 16, 0.52); border: 1px solid rgba(230, 220, 200, 0.24);
+}
+.pol-series-badge { font-size: 11px; font-weight: 700; color: #ffe49c; text-align: center; }
+.pol-temp-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pol-climate-badge { font-size: 10.5px; color: #e2f0e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pol-mini-btn { padding: 2px 7px !important; font-size: 10px !important; }
+.pol-slider-row, .pol-ev-row {
+  display: flex; align-items: center; gap: 8px; font-size: 10px; color: #dfd4c2;
+}
+.pol-slider-row input, .pol-ev-row input { flex: 1; accent-color: #ec7a1c; height: 4px; cursor: pointer; }
+.pol-lbl-cool { color: #7cd6b8; font-weight: 600; white-space: nowrap; }
+.pol-lbl-warm { color: #e2a2f4; font-weight: 600; white-space: nowrap; }
 .pol-pack-counter { font-size: 11.5px; color: #f6d88e; margin-top: 3px; font-weight: 600; }
 .csb-film-badge {
   font-size: 10px; padding: 2px 7px; border-radius: 999px;
@@ -5870,7 +5886,7 @@ body.in-cabin-world .guide-card {
 .pol-book-spread.flip-next { animation: polFlipNext 0.42s ease; }
 .pol-book-spread.flip-prev { animation: polFlipPrev 0.42s ease; }
 .pol-book-page {
-  flex: 1; padding: 14px 16px 26px; position: relative;
+  flex: 1; padding: 10px 14px 22px; position: relative;
   display: flex; flex-direction: column; justify-content: center;
   background: linear-gradient(180deg, #fbf5e9, #f2e8d4);
   overflow-y: auto;
@@ -5882,7 +5898,7 @@ body.in-cabin-world .guide-card {
   background: linear-gradient(90deg, rgba(64,46,28,0.28), #d6c8ad 45%, #c2b294 55%, rgba(64,46,28,0.28));
 }
 .pol-page-grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px;
   align-items: start; grid-auto-rows: max-content;
 }
 .pol-page-num {
@@ -5919,7 +5935,7 @@ body.in-cabin-world .guide-card {
   box-shadow: 0 12px 24px rgba(32, 24, 16, 0.34);
 }
 .pol-photo-card img {
-  width: 100%; height: auto; aspect-ratio: 540 / 560; object-fit: contain;
+  width: 100%; height: auto; max-height: 158px; aspect-ratio: 540 / 560; object-fit: contain;
   border-radius: 2px; background: #1c201e; display: block; flex-shrink: 0;
 }
 .pol-book-pager {
