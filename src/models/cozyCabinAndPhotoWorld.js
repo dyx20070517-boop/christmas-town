@@ -20,7 +20,7 @@ import {
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
 } from './cabinInteriorUpgrades.js?v=202612071630';
-import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212500';
+import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212515';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();

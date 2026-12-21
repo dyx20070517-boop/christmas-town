@@ -19009,7 +19009,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
       new THREE.MeshStandardMaterial({ map: createPhotoAlbumCoverTex(), roughness: 0.78 })
     );
     coverPlate.rotation.x = -Math.PI / 2;
-    coverPlate.position.set(0.012, 0.0715, 0);
+    coverPlate.position.set(0.012, 0.0765, 0);
     [-0.12, -0.04, 0.04, 0.12].forEach((rz) => {
       const rib = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.072, 0.014), brassMatRef); rib.position.set(-0.15, 0.034, rz); ab.add(rib);
     });
