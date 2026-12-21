@@ -5702,24 +5702,30 @@ body.subworld-active .hover-tooltip {
 .mn-fc-text { font-size: 12px; line-height: 1.5; color: #f8f0e8; }
 .mn-fc-tip { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.14); font-size: 11px; color: #a8e4f0; }
 
-/* Warm Cabin Scandinavian IKEA Studio Bar */
+/* Hide bottom-left town guide card when inside Warm Cabin so zero overlap happens */
+body.in-cabin-world .guide-card {
+  display: none !important;
+}
+
+/* Warm Cabin Scandinavian IKEA Studio Bar (clean 2-row floating glass card) */
 .cabin-studio-bar {
-  position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); z-index: 36;
-  display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 5px;
-  max-width: 96vw; padding: 5px 12px; border-radius: 999px;
+  position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); z-index: 36;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  max-width: 96vw; padding: 7px 14px; border-radius: 16px;
   background: rgba(28, 20, 16, 0.90); backdrop-filter: blur(12px);
-  border: 1px solid rgba(230, 198, 138, 0.50); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
-  overflow-x: auto;
+  border: 1px solid rgba(230, 198, 138, 0.50); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.44);
 }
 .cabin-studio-bar.hidden { display: none; }
+.csb-row { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: nowrap; }
 .csb-group { display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; flex-shrink: 0; }
 .csb-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.22); margin: 0 2px; flex-shrink: 0; }
 .csb-btn {
-  padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.24);
+  padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(255, 255, 255, 0.12); color: #fff4e4; font-size: 11px; white-space: nowrap; cursor: pointer;
   transition: all 0.16s ease;
 }
 .csb-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.csb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .csb-btn.active {
   background: linear-gradient(135deg, #f2d084, #cf9848); color: #1c1006;
   border-color: #fff6cf; font-weight: 700;
@@ -5728,10 +5734,143 @@ body.subworld-active .hover-tooltip {
   background: linear-gradient(135deg, #2b6e42, #1f4f30); color: #fff8ea;
   border-color: #ec8a32; font-weight: 600;
 }
+.csb-btn.pol-danger {
+  background: rgba(168, 42, 42, 0.72); border-color: rgba(255, 160, 160, 0.45);
+}
 .csb-select {
   background: rgba(24, 18, 16, 0.95); color: #ffeac8; border: 1px solid rgba(232, 196, 122, 0.45);
-  border-radius: 999px; padding: 3px 8px; font-size: 10.5px; max-width: 195px; cursor: pointer;
+  border-radius: 999px; padding: 3px 8px; font-size: 10.5px; max-width: 210px; cursor: pointer;
 }
+
+/* Polaroid Live Camera Viewfinder, Developing HUD & Unified Album */
+.pol-modal {
+  position: fixed; inset: 0; z-index: 95;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(14, 12, 10, 0.74); backdrop-filter: blur(8px);
+  padding: 16px;
+}
+.pol-modal.hidden { display: none; }
+.pol-cam-card {
+  width: min(94vw, 480px); border-radius: 22px; padding: 18px;
+  background: linear-gradient(160deg, #283f30, #1c2c22);
+  border: 2px solid #e6dcc9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56);
+  display: flex; flex-direction: column; gap: 12px; color: #faf4e6;
+}
+.pol-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pol-modal-title { font-size: 16px; font-weight: 700; color: #fff6e4; display: flex; align-items: center; gap: 8px; }
+.pol-modal-sub { font-size: 11.5px; color: #ded2be; margin-top: 3px; }
+.pol-icon-close {
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(0,0,0,0.28); color: #fff; cursor: pointer; font-size: 14px; flex-shrink: 0;
+}
+.pol-viewfinder {
+  position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 360px;
+  border-radius: 14px; overflow: hidden; background: #141916;
+  border: 2px solid #ec7a1c;
+}
+#pol-cam-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pol-vf-frame {
+  position: absolute; inset: 14px; border: 1.5px dashed rgba(255, 248, 224, 0.55);
+  border-radius: 8px; pointer-events: none;
+}
+.pol-vf-status {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 20px; text-align: center; font-size: 13px; line-height: 1.55;
+  color: #f4ead6; background: rgba(18, 24, 20, 0.84);
+}
+.pol-vf-status.hidden { display: none; }
+.pol-caption-input {
+  width: 100%; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid rgba(230, 220, 200, 0.42); background: rgba(16, 20, 18, 0.55);
+  color: #fff6e6; font-size: 12.5px; outline: none;
+}
+.pol-cam-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.pol-shutter-big { padding: 6px 16px !important; font-size: 12.5px !important; }
+.pol-file-lbl { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+
+.pol-develop-hud {
+  position: fixed; bottom: 162px; left: 50%; transform: translateX(-50%); z-index: 60;
+  min-width: 300px; max-width: 92vw; padding: 10px 16px; border-radius: 16px;
+  background: rgba(24, 20, 16, 0.92); backdrop-filter: blur(10px);
+  border: 1.5px solid #ecba68; box-shadow: 0 12px 32px rgba(0,0,0,0.48);
+  display: flex; flex-direction: column; gap: 7px; align-items: center;
+}
+.pol-develop-hud.hidden { display: none; }
+.pol-dev-text { font-size: 12.5px; font-weight: 700; color: #fff2d8; }
+.pol-dev-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden; }
+.pol-dev-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #ec7a1c, #f4d278, #58c882); transition: width 0.14s linear; }
+.pol-dev-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+.pol-album-card {
+  position: relative; width: min(94vw, 920px); max-height: 86vh;
+  border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+  background: radial-gradient(circle at top left, #5b4332, #3c2b20);
+  border: 2px solid #d9be98; box-shadow: 0 26px 68px rgba(0, 0, 0, 0.62);
+  color: #fff6e6; overflow: hidden;
+}
+.pol-count-badge {
+  font-size: 11px; padding: 2px 9px; border-radius: 999px;
+  background: rgba(242, 208, 132, 0.24); border: 1px solid rgba(242, 208, 132, 0.55); color: #ffe7a8;
+}
+.pol-album-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pol-album-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 18px; padding: 14px 8px 18px; overflow-y: auto; max-height: 66vh;
+}
+.pol-album-empty {
+  grid-column: 1 / -1; text-align: center; padding: 48px 20px;
+  color: #efe2cc; font-size: 13.5px; line-height: 1.8;
+  border: 1.5px dashed rgba(242, 224, 192, 0.35); border-radius: 16px;
+}
+.pol-album-card .pol-album-card {
+  all: unset;
+}
+button.pol-album-card {
+  background: linear-gradient(180deg, #fcfaf4, #f2eadc);
+  border: 1px solid #dfd3be; border-radius: 4px; padding: 10px 10px 14px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: #2f2620; width: auto; max-height: none; overflow: visible;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+button.pol-album-card:hover {
+  transform: scale(1.06) rotate(0deg) !important; z-index: 4;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.52);
+}
+button.pol-album-card img {
+  width: 100%; aspect-ratio: 540 / 650; object-fit: cover; border-radius: 2px; background: #1e221e;
+}
+.pol-album-cap { font-size: 12px; font-weight: 700; color: #362c25; text-align: center; word-break: break-word; }
+.pol-album-meta { font-size: 10px; color: #827160; text-align: center; }
+
+.pol-album-lightbox {
+  position: absolute; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(16, 12, 10, 0.84); backdrop-filter: blur(6px); padding: 18px;
+}
+.pol-album-lightbox.hidden { display: none; }
+.pol-lb-card {
+  position: relative; width: min(90vw, 420px); max-height: 82vh; overflow-y: auto;
+  background: #faf6ee; color: #2f2620; border-radius: 14px; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px; align-items: center;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+}
+.pol-lb-card img { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 6px; }
+.pol-lb-x { position: absolute; top: 10px; right: 10px; background: rgba(30,24,20,0.75); }
+.pol-lb-meta { font-size: 11px; color: #7a6a58; }
+.pol-lb-row { display: flex; gap: 8px; width: 100%; }
+.pol-lb-row .pol-caption-input { background: #fff; color: #2a2018; border-color: #d6c8b2; }
+.pol-lb-actions { display: flex; gap: 10px; }
+
+.cabin-pose-exit-bar {
+  position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 44;
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 14px; border-radius: 999px;
+  background: rgba(24, 20, 18, 0.88); backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(190, 220, 245, 0.65); color: #eef6ff; font-size: 12.5px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.38);
+}
+.cabin-pose-exit-bar.hidden { display: none; }
 .mn-hint-pill {
   position: absolute;
   left: 50%;

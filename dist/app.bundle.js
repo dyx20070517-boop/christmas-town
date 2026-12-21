@@ -17828,6 +17828,12 @@ const POLAROID_MODELS = {
   onestep_rainbow: { key: 'onestep_rainbow', label: '🌈 彩虹OneStep', name: 'Polaroid OneStep Rainbow 彩虹经典款 (1977)' },
   slr680: { key: 'slr680', label: '📷 SLR 680', name: 'Polaroid SLR 680 声呐自动对焦旗舰 (1982)' }
 };
+const TURNTABLE_STYLES = {
+  walnut_classic: { key: 'walnut_classic', label: '🪵 胡桃木经典', name: '中古胡桃木亚克力黑胶机' },
+  braun_sk4: { key: 'braun_sk4', label: '🤍 Braun SK-4', name: 'Braun SK-4“白雪公主之棺”(1956 Dieter Rams)' },
+  pastel_mint: { key: 'pastel_mint', label: '💚 薄荷手提箱', name: '复古马卡龙薄荷绿手提箱唱机' },
+  acrylic_audiophile: { key: 'acrylic_audiophile', label: '💎 透明亚克力', name: '极简透明亚克力黄铜电子管唱机' }
+};
 const VINYL_ALBUMS = [
   {
     id: 'charlie_brown',
@@ -17952,6 +17958,181 @@ function createLinenTexture(baseHex = '#e6ddd0', stripeHex = '#cfc2b0') {
   _ciCache.set(key, tex);
   return tex;
 }
+function createBlueWhiteStripeTex() {
+  const key = 'bwStripeDuvet';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fbfdff';
+  ctx.fillRect(0, 0, 512, 512);
+  const stripeW = 32;
+  for (let x = 0; x < 512; x += stripeW * 2) {
+    ctx.fillStyle = '#7baad4';
+    ctx.fillRect(x, 0, stripeW, 512);
+    ctx.fillStyle = '#a8cae6';
+    ctx.fillRect(x + stripeW + 6, 0, 4, 512);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  for (let y = 0; y < 512; y += 6) ctx.fillRect(0, y, 512, 1.5);
+  ctx.fillStyle = 'rgba(40,65,95,0.06)';
+  for (let x = 0; x < 512; x += 6) ctx.fillRect(x, 0, 1, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.5, 2.0);
+  _ciCache.set(key, tex);
+  return tex;
+}
+function createPastelBlueKnitTex() {
+  const key = 'pastelBlueKnit';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#b4d4ee';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 16) {
+    for (let x = 0; x < 256; x += 24) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + 4);
+      ctx.lineTo(x + 12, y + 14);
+      ctx.lineTo(x + 22, y + 4);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(78,120,162,0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + 7);
+      ctx.lineTo(x + 12, y + 17);
+      ctx.lineTo(x + 22, y + 7);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1.5);
+  _ciCache.set(key, tex);
+  return tex;
+}
+function createWovenRattanTex() {
+  const key = 'wovenRattan';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#b48a56';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let row = 0; row < 16; row++) {
+    for (let col = 0; col < 16; col++) {
+      const even = (row + col) % 2 === 0;
+      ctx.fillStyle = even ? '#cfab78' : '#a87d48';
+      ctx.fillRect(col * 16 + 1, row * 16 + 1, 14, 14);
+      ctx.fillStyle = even ? 'rgba(255,244,218,0.22)' : 'rgba(62,38,16,0.18)';
+      ctx.fillRect(col * 16 + 2, row * 16 + 3, 12, 4);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1.5);
+  _ciCache.set(key, tex);
+  return tex;
+}
+function createCandleLabelTex() {
+  const key = 'candleLabelNoel';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(256, 128);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#faf4e6';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = '#c4a472';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(10, 10, 236, 108);
+  ctx.fillStyle = '#2d241e';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('NOËL', 128, 52);
+  ctx.fillStyle = '#7e6a54';
+  ctx.font = 'italic 14px Georgia, serif';
+  ctx.fillText('Cedar · Vanilla · Pine', 128, 90);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _ciCache.set(key, tex);
+  return tex;
+}
+function createBraunSpeakerTex() {
+  const key = 'braunDeck';
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(256, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f5f4f0';
+  ctx.fillRect(0, 0, 256, 512);
+  ctx.fillStyle = '#525458';
+  for (let y = 36; y < 320; y += 16) {
+    for (let x = 28; x < 228; x += 16) {
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = '#e8e6e0';
+  ctx.fillRect(24, 344, 208, 42);
+  ctx.strokeStyle = '#36383b';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 344, 208, 42);
+  for (let x = 36; x < 222; x += 10) {
+    ctx.beginPath();
+    ctx.moveTo(x, 368);
+    ctx.lineTo(x, x % 30 === 0 ? 352 : 360);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#d9482e';
+  ctx.fillRect(118, 346, 4, 38);
+  ctx.fillStyle = '#1e2024';
+  ctx.font = 'bold 20px Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('BRAUN', 26, 488);
+  ctx.font = '13px Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('SK 4', 230, 488);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _ciCache.set(key, tex);
+  return tex;
+}
+function createMiniArtTex(variant = 0) {
+  const key = `miniArt:${variant}`;
+  if (_ciCache.has(key)) return _ciCache.get(key);
+  const c = makeCanvas(192, 240);
+  const ctx = c.getContext('2d');
+  if (variant === 1) {
+    const g = ctx.createLinearGradient(0, 0, 0, 240);
+    g.addColorStop(0, '#c8dced');
+    g.addColorStop(1, '#f4ede2');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 192, 240);
+    ctx.fillStyle = '#fff9f2';
+    ctx.beginPath(); ctx.arc(96, 98, 48, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6c92b4';
+    ctx.beginPath(); ctx.moveTo(0, 240); ctx.lineTo(68, 128); ctx.lineTo(132, 185); ctx.lineTo(192, 138); ctx.lineTo(192, 240); ctx.fill();
+  } else {
+    ctx.fillStyle = '#f6efe2';
+    ctx.fillRect(0, 0, 192, 240);
+    ctx.fillStyle = '#4e7258';
+    ctx.beginPath(); ctx.moveTo(96, 48); ctx.lineTo(44, 178); ctx.lineTo(148, 178); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d9b25f';
+    ctx.beginPath(); ctx.arc(96, 46, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7e6c5a';
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Winter Calm', 96, 212);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _ciCache.set(key, tex);
+  return tex;
+}
 function createPolaroidHoodTex() {
   const key = 'polHood';
   if (_ciCache.has(key)) return _ciCache.get(key);
@@ -18055,21 +18236,39 @@ function createAlbumSleeveTex(album) {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   _ciCache.set(key, tex); return tex;
 }
-function createInstantPhotoTex() {
-  const key = 'instantPrint';
-  if (_ciCache.has(key)) return _ciCache.get(key);
-  const c = makeCanvas(256, 304);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#faf8f2'; ctx.fillRect(0, 0, 256, 304);
-  const g = ctx.createLinearGradient(0, 20, 0, 220);
-  g.addColorStop(0, '#2e4e6e'); g.addColorStop(1, '#f4b898');
-  ctx.fillStyle = g; ctx.fillRect(20, 20, 216, 204);
-  ctx.fillStyle = '#245838'; ctx.beginPath(); ctx.moveTo(128, 60); ctx.lineTo(70, 198); ctx.lineTo(186, 198); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#ffe684'; ctx.beginPath(); ctx.arc(128, 60, 12, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#3a322c'; ctx.font = 'italic 20px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText('Cozy Cabin · 2026', 128, 268);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  _ciCache.set(key, tex); return tex;
+function drawDevelopingPrintFrame(ctx, w, h, srcCanvas, progress, caption = '') {
+  const p = Math.max(0, Math.min(1, progress));
+  ctx.fillStyle = '#faf6ee';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(155,140,120,0.32)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, w - 2, h - 2);
+  const wx = 14, wy = 14, ww = w - 28, wh = ww;
+  ctx.fillStyle = '#202622';
+  ctx.fillRect(wx, wy, ww, wh);
+  if (srcCanvas) {
+    const reveal = Math.pow(p, 0.78);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(wx, wy, ww, wh);
+    ctx.clip();
+    ctx.globalAlpha = reveal;
+    ctx.drawImage(srcCanvas, 28, 28, 484, 484, wx, wy, ww, wh);
+    ctx.restore();
+    if (p < 0.98) {
+      const haze = (1 - p) * (1 - p * 0.55);
+      ctx.fillStyle = p < 0.45 ? `rgba(56, 78, 72, ${0.65 * haze})` : `rgba(218, 198, 168, ${0.42 * haze})`;
+      ctx.fillRect(wx, wy, ww, wh);
+    }
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.25 + p * 0.75;
+  ctx.fillStyle = '#3a322c';
+  ctx.font = 'italic 600 15px Georgia, "Microsoft YaHei", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(caption || 'Cozy Cabin · 2026').slice(0, 22), w * 0.5, wy + wh + (h - wy - wh) * 0.48);
+  ctx.restore();
 }
 function createVinylAudioPlayer() {
   let ctx = null, timer = null, playing = false, step = 0, current = VINYL_ALBUMS[0];
@@ -18202,6 +18401,427 @@ function buildPolaroidCamera(modelKey = 'beagle_scouts') {
   }
   return g;
 }
+function buildTurntableModel(styleKey, { walnutMat, birchMat, creamMat, brassMat, blkMat, labelMat }) {
+  const g = new THREE.Group();
+  const clearLidMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.06, clearcoat: 1.0 });
+  const lpBlackMat = new THREE.MeshPhysicalMaterial({ color: 0x101014, roughness: 0.14, clearcoat: 0.9 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xd0d6de, metalness: 0.72, roughness: 0.24 });
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0x38ff8c });
+  let platterX = -0.05;
+  let platterY = 0.102;
+  let armPivotPos = new THREE.Vector3(0.18, 0.125, -0.13);
+  if (styleKey === 'braun_sk4') {
+    const whiteMetalMat = new THREE.MeshStandardMaterial({ color: 0xf4f3ef, roughness: 0.28, metalness: 0.15 });
+    const deckBody = new THREE.Mesh(createRoundedBoxGeo(0.66, 0.092, 0.38, 0.01, 2), whiteMetalMat);
+    deckBody.position.y = 0.054;
+    [-0.335, 0.335].forEach((sx) => {
+      const cheek = new THREE.Mesh(createRoundedBoxGeo(0.024, 0.102, 0.388, 0.006, 1), birchMat);
+      cheek.position.set(sx, 0.056, 0);
+      g.add(cheek);
+    });
+    [[-0.26, -0.14], [0.26, -0.14], [-0.26, 0.14], [0.26, 0.14]].forEach(([fx, fz]) => {
+      const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.014, 10), blkMat);
+      ft.position.set(fx, 0.007, fz);
+      g.add(ft);
+    });
+    const dialPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.34), new THREE.MeshStandardMaterial({ map: createBraunSpeakerTex(), roughness: 0.35 }));
+    dialPlate.rotation.x = -Math.PI / 2;
+    dialPlate.position.set(0.22, 0.102, 0.0);
+    g.add(dialPlate);
+    [0.14, 0.19, 0.24, 0.29].forEach((kx, ki) => {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.018, 16), ki === 3 ? new THREE.MeshStandardMaterial({ color: 0x3b3e42, roughness: 0.4 }) : whiteMetalMat);
+      knob.position.set(kx, 0.108, 0.148);
+      g.add(knob);
+    });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 6), ledMat);
+    led.position.set(0.29, 0.104, 0.10);
+    g.add(led);
+    const lidGroup = new THREE.Group();
+    lidGroup.position.set(0, 0.10, -0.19);
+    lidGroup.rotation.x = -1.05;
+    const lidTop = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.008, 0.38), clearLidMat);
+    lidTop.position.set(0, 0.06, 0.19);
+    const lidFront = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.06, 0.008), clearLidMat);
+    lidFront.position.set(0, 0.03, 0.376);
+    lidGroup.add(lidTop, lidFront);
+    g.add(deckBody, lidGroup);
+    platterX = -0.10;
+    platterY = 0.105;
+    armPivotPos.set(0.085, 0.125, -0.125);
+  } else if (styleKey === 'pastel_mint') {
+    const mintMat = new THREE.MeshStandardMaterial({ color: 0x9ed4c4, roughness: 0.46 });
+    const mintDarkMat = new THREE.MeshStandardMaterial({ color: 0x7cb8a6, roughness: 0.52 });
+    const leatherTrim = new THREE.MeshStandardMaterial({ color: 0xf4ead8, roughness: 0.65 });
+    const caseBase = new THREE.Mesh(createRoundedBoxGeo(0.56, 0.12, 0.44, 0.024, 2), mintMat);
+    caseBase.position.y = 0.06;
+    const innerDeck = new THREE.Mesh(createRoundedBoxGeo(0.50, 0.016, 0.38, 0.01, 1), creamMat);
+    innerDeck.position.y = 0.122;
+    [-0.255, 0.255].forEach((cx) => {
+      [-0.195, 0.195].forEach((cz) => {
+        const cap = new THREE.Mesh(createRoundedBoxGeo(0.055, 0.04, 0.055, 0.008, 1), brassMat);
+        cap.position.set(cx, 0.025, cz);
+        g.add(cap);
+      });
+    });
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.012, 8, 16, Math.PI), leatherTrim);
+    handle.rotation.x = Math.PI / 2;
+    handle.position.set(0, 0.06, 0.225);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.042, 0.014), new THREE.MeshStandardMaterial({ map: createLinenTexture('#efe4d2', '#c8b496'), roughness: 0.9 }));
+    grille.position.set(0, 0.065, 0.218);
+    const lid = new THREE.Mesh(createRoundedBoxGeo(0.56, 0.36, 0.045, 0.022, 2), mintDarkMat);
+    lid.position.set(0, 0.28, -0.22);
+    lid.rotation.x = -0.22;
+    const lidInner = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.29), leatherTrim);
+    lidInner.position.set(0, 0.28, -0.194);
+    lidInner.rotation.x = -0.22;
+    const knob1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.02, 16), brassMat); knob1.position.set(0.19, 0.135, 0.12);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), ledMat); led.position.set(0.14, 0.132, 0.15);
+    g.add(caseBase, innerDeck, handle, grille, lid, lidInner, knob1, led);
+    platterX = -0.05;
+    platterY = 0.134;
+    armPivotPos.set(0.18, 0.155, -0.12);
+  } else if (styleKey === 'acrylic_audiophile') {
+    const acrylicMat = new THREE.MeshPhysicalMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.44, roughness: 0.05, clearcoat: 1.0, metalness: 0.05 });
+    const plinth = new THREE.Mesh(createRoundedBoxGeo(0.58, 0.042, 0.44, 0.012, 2), acrylicMat);
+    plinth.position.y = 0.064;
+    [[-0.22, -0.16], [0.22, -0.16], [-0.22, 0.16], [0.22, 0.16]].forEach(([fx, fz]) => {
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.032, 0.045, 16), brassMat);
+      cone.position.set(fx, 0.022, fz);
+      g.add(cone);
+    });
+    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.058, 20), brassMat);
+    pulley.position.set(-0.22, 0.105, -0.12);
+    const tubeGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xffe4c4, transparent: true, opacity: 0.36, roughness: 0.08, clearcoat: 1.0 });
+    const tubeCoreMat = new THREE.MeshBasicMaterial({ color: 0xff9a38 });
+    [0.14, 0.21].forEach((tx) => {
+      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.022, 14), brassMat); sock.position.set(tx, 0.095, -0.16);
+      const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.068, 14), tubeGlassMat); bulb.position.set(tx, 0.135, -0.16);
+      const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.038, 8), tubeCoreMat); glow.position.set(tx, 0.128, -0.16);
+      g.add(sock, bulb, glow);
+    });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), ledMat); led.position.set(0.20, 0.092, 0.16);
+    g.add(plinth, pulley, led);
+    platterX = -0.04;
+    platterY = 0.098;
+    armPivotPos.set(0.18, 0.125, -0.06);
+  } else {
+    const plinth = new THREE.Mesh(createRoundedBoxGeo(0.56, 0.085, 0.44, 0.014, 2), walnutMat); plinth.position.y = 0.052;
+    [[-0.22, -0.16], [0.22, -0.16], [-0.22, 0.16], [0.22, 0.16]].forEach(([fx, fz]) => {
+      const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.016, 0.016, 12), brassMat);
+      ft.position.set(fx, 0.008, fz); g.add(ft);
+    });
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.012, 0.42), clearLidMat);
+    cover.position.set(0, 0.29, -0.22); cover.rotation.x = -1.25;
+    const speedKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.024, 14), brassMat); speedKnob.position.set(0.20, 0.105, 0.14);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 6), ledMat); led.position.set(0.15, 0.10, 0.18);
+    g.add(plinth, cover, speedKnob, led);
+    platterX = -0.04;
+    platterY = 0.102;
+    armPivotPos.set(0.18, 0.132, -0.13);
+  }
+  const platterMat = styleKey === 'acrylic_audiophile' ? brassMat : silverMat;
+  const platterR = styleKey === 'braun_sk4' ? 0.155 : 0.185;
+  const platter = new THREE.Mesh(new THREE.CylinderGeometry(platterR, platterR, 0.018, 32), platterMat);
+  platter.position.set(platterX, platterY, 0);
+  const vinylDisc = new THREE.Group();
+  vinylDisc.position.set(platterX, platterY + 0.012, 0);
+  const lpR = platterR - 0.005;
+  const lpBlack = new THREE.Mesh(new THREE.CylinderGeometry(lpR, lpR, 0.008, 36), lpBlackMat);
+  const lpLabel = new THREE.Mesh(new THREE.CircleGeometry(lpR * 0.37, 24), labelMat);
+  lpLabel.rotation.x = -Math.PI / 2; lpLabel.position.y = 0.005;
+  vinylDisc.add(lpBlack, lpLabel);
+  const tonePivot = new THREE.Group();
+  tonePivot.position.copy(armPivotPos);
+  const pivotBase = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.028, 16), styleKey === 'braun_sk4' ? silverMat : brassMat);
+  pivotBase.position.y = -0.012;
+  const armLen = styleKey === 'braun_sk4' ? 0.22 : 0.27;
+  const toneArm = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, armLen, 8), styleKey === 'braun_sk4' ? silverMat : brassMat);
+  toneArm.rotation.x = Math.PI / 2; toneArm.position.set(0, 0, armLen * 0.46);
+  const headShell = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.015, 0.038), blkMat);
+  headShell.position.set(0, -0.004, armLen * 0.92);
+  tonePivot.add(pivotBase, toneArm, headShell);
+  g.add(platter, vinylDisc, tonePivot);
+  return { group: g, vinylDisc, tonePivot, ledMat };
+}
+function buildSculptedCandle() {
+  const cg = new THREE.Group();
+  const amberGlass = new THREE.MeshPhysicalMaterial({ color: 0xd98a3b, transparent: true, opacity: 0.56, roughness: 0.14, clearcoat: 1.0 });
+  const jarCore = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.115, 22), amberGlass);
+  jarCore.position.y = 0.058;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.0075, 0.11, 8), amberGlass);
+    rib.position.set(Math.cos(a) * 0.066, 0.056, Math.sin(a) * 0.066);
+    cg.add(rib);
+  }
+  const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.056, 0.088, 20), new THREE.MeshStandardMaterial({ color: 0xfaf0dc, roughness: 0.52 }));
+  wax.position.y = 0.048;
+  const lbl = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.070, 0.056, 18, 1, true, -0.85, 1.7), new THREE.MeshStandardMaterial({ map: createCandleLabelTex(), roughness: 0.85 }));
+  lbl.position.y = 0.056;
+  const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.022, 6), new THREE.MeshStandardMaterial({ color: 0x1a1614 }));
+  wick.position.set(0, 0.102, 0);
+  wick.rotation.z = 0.14;
+  const fPts = [
+    new THREE.Vector2(0.001, 0),
+    new THREE.Vector2(0.015, 0.012),
+    new THREE.Vector2(0.016, 0.024),
+    new THREE.Vector2(0.008, 0.044),
+    new THREE.Vector2(0.001, 0.058)
+  ];
+  const flameGroup = new THREE.Group();
+  flameGroup.position.set(0, 0.112, 0);
+  const outerFlame = new THREE.Mesh(new THREE.LatheGeometry(fPts, 12), new THREE.MeshBasicMaterial({ color: 0xffa838, transparent: true, opacity: 0.82 }));
+  const innerFlame = new THREE.Mesh(new THREE.LatheGeometry(fPts, 10), new THREE.MeshBasicMaterial({ color: 0xfff6c2 }));
+  innerFlame.scale.setScalar(0.58);
+  innerFlame.position.y = 0.004;
+  flameGroup.add(outerFlame, innerFlame);
+  const candleLight = new THREE.PointLight(0xffb45c, 1.15, 3.2, 1.8);
+  candleLight.position.set(0, 0.18, 0);
+  cg.add(jarCore, wax, lbl, wick, flameGroup, candleLight);
+  return { group: cg, flameGroup, candleLight };
+}
+function buildNordicVaseWithEucalyptus() {
+  const vg = new THREE.Group();
+  const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.62 });
+  const vPts = [
+    new THREE.Vector2(0.002, 0),
+    new THREE.Vector2(0.072, 0.004),
+    new THREE.Vector2(0.098, 0.065),
+    new THREE.Vector2(0.092, 0.125),
+    new THREE.Vector2(0.048, 0.19),
+    new THREE.Vector2(0.042, 0.235),
+    new THREE.Vector2(0.056, 0.258),
+    new THREE.Vector2(0.046, 0.262),
+    new THREE.Vector2(0.036, 0.24)
+  ];
+  const vaseBody = new THREE.Mesh(new THREE.LatheGeometry(vPts, 28), ceramicMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.005, 8, 20), new THREE.MeshStandardMaterial({ color: 0xdccbb4, roughness: 0.55 }));
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.195;
+  vg.add(vaseBody, collar);
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x627c62, roughness: 0.78 });
+  const leafMatA = new THREE.MeshStandardMaterial({ color: 0x7c9c82, roughness: 0.68, side: THREE.DoubleSide });
+  const leafMatB = new THREE.MeshStandardMaterial({ color: 0x92b098, roughness: 0.72, side: THREE.DoubleSide });
+  const petalCream = new THREE.MeshStandardMaterial({ color: 0xfff8f2, roughness: 0.55, side: THREE.DoubleSide });
+  const petalBlush = new THREE.MeshStandardMaterial({ color: 0xf4cdd2, roughness: 0.55, side: THREE.DoubleSide });
+  const rnd = makeRng(8842);
+  const leafGeo = new THREE.CircleGeometry(0.032, 10);
+  leafGeo.scale(0.88, 1.18, 1);
+  for (let s = 0; s < 5; s++) {
+    const ang = (s / 5) * Math.PI * 2 + 0.35;
+    const spread = 0.11 + (s % 2) * 0.045;
+    const topY = 0.44 + (s % 3) * 0.065;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.20, 0),
+      new THREE.Vector3(Math.cos(ang) * spread * 0.35, 0.31, Math.sin(ang) * spread * 0.35),
+      new THREE.Vector3(Math.cos(ang) * spread * 0.85, topY * 0.84, Math.sin(ang) * spread * 0.85),
+      new THREE.Vector3(Math.cos(ang) * spread * 1.18, topY, Math.sin(ang) * spread * 1.18)
+    ]);
+    vg.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.0055, 6, false), stemMat));
+    for (let li = 1; li <= 5; li++) {
+      const t = 0.28 + (li / 6) * 0.66;
+      const pt = curve.getPoint(t);
+      [-1, 1].forEach((side) => {
+        if (li === 5 && side === -1) return;
+        const leaf = new THREE.Mesh(leafGeo, (li + s) % 2 === 0 ? leafMatA : leafMatB);
+        leaf.position.set(pt.x + side * 0.018 * Math.cos(ang + 1.2), pt.y + (rnd() - 0.5) * 0.012, pt.z + side * 0.018 * Math.sin(ang + 1.2));
+        leaf.rotation.set(-0.55 + (rnd() - 0.5) * 0.45, ang + side * 0.9, side * 0.35);
+        leaf.scale.setScalar(0.75 + (1 - t) * 0.48);
+        vg.add(leaf);
+      });
+    }
+    if (s < 3) {
+      const tip = curve.getPoint(1.0);
+      const bud = new THREE.Group();
+      bud.position.copy(tip);
+      bud.rotation.set((rnd() - 0.5) * 0.4, ang, (rnd() - 0.5) * 0.4);
+      const pMat = s === 1 ? petalBlush : petalCream;
+      for (let pi = 0; pi < 5; pi++) {
+        const pa = (pi / 5) * Math.PI * 2;
+        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), pMat);
+        petal.scale.set(0.55, 1.35, 0.28);
+        petal.position.set(Math.cos(pa) * 0.012, 0.018, Math.sin(pa) * 0.012);
+        petal.rotation.set(0.28, -pa, 0);
+        bud.add(petal);
+      }
+      vg.add(bud);
+    }
+  }
+  return vg;
+}
+function buildStarBedsideLamp(brassMat, starLampMat, starLight) {
+  const lg = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.024, 24), brassMat);
+  base.position.y = 0.012;
+  const stemCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.02, 0.024, 0),
+    new THREE.Vector3(-0.08, 0.24, 0),
+    new THREE.Vector3(-0.04, 0.44, 0),
+    new THREE.Vector3(0.05, 0.48, 0),
+    new THREE.Vector3(0.09, 0.40, 0)
+  ]);
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 22, 0.009, 8, false), brassMat);
+  const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.036, 10), brassMat);
+  hanger.position.set(0.09, 0.375, 0);
+  const starShape = new THREE.Shape();
+  const outerR = 0.115, innerR = 0.048;
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    const sx = Math.cos(a) * r;
+    const sy = Math.sin(a) * r;
+    if (i === 0) starShape.moveTo(sx, sy); else starShape.lineTo(sx, sy);
+  }
+  starShape.closePath();
+  const starGeo = new THREE.ExtrudeGeometry(starShape, {
+    depth: 0.042,
+    bevelEnabled: true,
+    bevelThickness: 0.018,
+    bevelSize: 0.014,
+    bevelSegments: 2
+  });
+  starGeo.center();
+  const starMesh = new THREE.Mesh(starGeo, starLampMat);
+  starMesh.position.set(0.09, 0.27, 0);
+  const crescentRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.007, 8, 28, Math.PI * 1.45), brassMat);
+  crescentRing.position.set(0.085, 0.27, -0.025);
+  crescentRing.rotation.z = 0.65;
+  starLight.position.set(0.09, 0.28, 0.06);
+  lg.add(base, stem, hanger, starMesh, crescentRing, starLight);
+  return { group: lg, starMesh };
+}
+function buildDetailedDisplayCabinet({ oakMat, creamMat, brassMat, sageMat, oatLinenMat, terraMat }) {
+  const k = new THREE.Group();
+  const w = 1.66, h = 1.78, d = 0.42, t = 0.036;
+  const legH = 0.16;
+  const cabinetBaseY = legH;
+  const rattanMat = new THREE.MeshStandardMaterial({ map: createWovenRattanTex(), roughness: 0.9 });
+  const leatherTabMat = new THREE.MeshStandardMaterial({ color: 0x6f4328, roughness: 0.72 });
+  const pastelBlueMat = new THREE.MeshStandardMaterial({ map: createPastelBlueKnitTex(), roughness: 0.88 });
+  [[-w * 0.42, -d * 0.34], [w * 0.42, -d * 0.34], [-w * 0.42, d * 0.34], [w * 0.42, d * 0.34]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.015, legH, 10), oakMat);
+    leg.position.set(lx, legH * 0.5, lz);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.032, 10), brassMat);
+    foot.position.set(lx, 0.016, lz);
+    k.add(leg, foot);
+  });
+  const bottomP = new THREE.Mesh(createRoundedBoxGeo(w, t, d, 0.006, 1), oakMat); bottomP.position.set(0, cabinetBaseY + t * 0.5, 0);
+  const topP = new THREE.Mesh(createRoundedBoxGeo(w + 0.02, t, d + 0.02, 0.008, 1), oakMat); topP.position.set(0, cabinetBaseY + h - t * 0.5, 0);
+  const leftP = new THREE.Mesh(new THREE.BoxGeometry(t, h - t * 2, d), oakMat); leftP.position.set(-w * 0.5 + t * 0.5, cabinetBaseY + h * 0.5, 0);
+  const rightP = new THREE.Mesh(new THREE.BoxGeometry(t, h - t * 2, d), oakMat); rightP.position.set(w * 0.5 - t * 0.5, cabinetBaseY + h * 0.5, 0);
+  const backP = new THREE.Mesh(new THREE.BoxGeometry(w - t * 2, h - t * 2, 0.018), creamMat); backP.position.set(0, cabinetBaseY + h * 0.5, -d * 0.5 + 0.015);
+  const midV = new THREE.Mesh(new THREE.BoxGeometry(t * 0.85, h - t * 2, d - 0.02), oakMat); midV.position.set(0, cabinetBaseY + h * 0.5, 0);
+  const rowH = (h - t * 4) / 3;
+  const s1Y = cabinetBaseY + t + rowH + t * 0.5;
+  const s2Y = cabinetBaseY + t + rowH * 2 + t * 1.5;
+  const shelf1 = new THREE.Mesh(new THREE.BoxGeometry(w - t * 2, t * 0.85, d - 0.02), oakMat); shelf1.position.set(0, s1Y, 0);
+  const shelf2 = new THREE.Mesh(new THREE.BoxGeometry(w - t * 2, t * 0.85, d - 0.02), oakMat); shelf2.position.set(0, s2Y, 0);
+  k.add(bottomP, topP, leftP, rightP, backP, midV, shelf1, shelf2);
+  const floor0Y = cabinetBaseY + t;
+  [-0.395, 0.395].forEach((bx) => {
+    const bsk = new THREE.Group();
+    bsk.position.set(bx, floor0Y + 0.17, 0.02);
+    const body = new THREE.Mesh(createRoundedBoxGeo(0.66, 0.34, 0.34, 0.02, 2), rattanMat);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.032, 0.36), oakMat); rim.position.y = 0.165;
+    const tab = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.042, 0.02), leatherTabMat); tab.position.set(0, 0.09, 0.178);
+    bsk.add(body, rim, tab);
+    k.add(bsk);
+  });
+  const floor1Y = s1Y + t * 0.425;
+  const bookSpecs = [
+    [-0.64, 0.31, 0.048, 0x3b607e],
+    [-0.58, 0.27, 0.042, 0xc86d54],
+    [-0.52, 0.34, 0.052, 0xf2e4cc],
+    [-0.45, 0.29, 0.046, 0x5c7c66],
+    [-0.36, 0.28, 0.044, 0x8eaac4],
+    [-0.27, 0.25, 0.040, 0xd8a85c]
+  ];
+  bookSpecs.forEach(([bx, bh, bw, col], bi) => {
+    const bk = new THREE.Mesh(createRoundedBoxGeo(bw, bh, 0.24, 0.005, 1), new THREE.MeshStandardMaterial({ color: col, roughness: 0.72 }));
+    bk.position.set(bx, floor1Y + bh * 0.5, 0.03);
+    if (bi >= 4) { bk.rotation.z = -0.22; bk.position.y -= 0.01; }
+    k.add(bk);
+  });
+  const bowl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.055, 0.055, 16), creamMat); bowl1.position.set(0.24, floor1Y + 0.028, 0.04);
+  const bowl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.048, 0.046, 16), sageMat); bowl2.position.set(0.24, floor1Y + 0.075, 0.04);
+  const pitcherPts = [new THREE.Vector2(0.002, 0), new THREE.Vector2(0.048, 0.004), new THREE.Vector2(0.062, 0.07), new THREE.Vector2(0.036, 0.145), new THREE.Vector2(0.045, 0.17)];
+  const pitcher = new THREE.Mesh(new THREE.LatheGeometry(pitcherPts, 18), creamMat); pitcher.position.set(0.45, floor1Y, 0.06);
+  const card = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.02), new THREE.MeshStandardMaterial({ map: createMiniArtTex(0), roughness: 0.55 }));
+  card.position.set(0.58, floor1Y + 0.15, -0.09); card.rotation.set(-0.14, -0.18, 0);
+  k.add(bowl1, bowl2, pitcher, card);
+  const floor2Y = s2Y + t * 0.425;
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.068, 0.14, 16), terraMat); pot.position.set(-0.46, floor2Y + 0.07, 0.04);
+  const leafM = new THREE.MeshStandardMaterial({ color: 0x3b7a4a, roughness: 0.62, side: THREE.DoubleSide });
+  for (let vi = 0; vi < 4; vi++) {
+    const startX = -0.46 + (vi - 1.5) * 0.032;
+    const dropLen = 0.22 + (vi % 2) * 0.18;
+    const vCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(startX, floor2Y + 0.14, 0.05),
+      new THREE.Vector3(startX + (vi - 1.5) * 0.04, floor2Y + 0.16, 0.21),
+      new THREE.Vector3(startX + (vi - 1.5) * 0.05, floor2Y + 0.02, 0.24),
+      new THREE.Vector3(startX + (vi - 1.5) * 0.03, floor2Y - dropLen, 0.23)
+    ]);
+    k.add(new THREE.Mesh(new THREE.TubeGeometry(vCurve, 14, 0.0045, 5, false), leafM));
+    for (let lf = 1; lf <= 4; lf++) {
+      const p = vCurve.getPoint(lf / 4.2);
+      const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.028, 8), leafM);
+      leaf.position.copy(p); leaf.rotation.set(-0.4, (lf % 2 ? 0.5 : -0.5), 0.25);
+      k.add(leaf);
+    }
+  }
+  k.add(pot);
+  const fold1 = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.07, 0.26, 0.022, 2), pastelBlueMat); fold1.position.set(0.24, floor2Y + 0.036, 0.02);
+  const fold2 = new THREE.Mesh(createRoundedBoxGeo(0.26, 0.064, 0.24, 0.022, 2), oatLinenMat); fold2.position.set(0.24, floor2Y + 0.098, 0.02);
+  const sgBase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.045, 16), oakMat); sgBase.position.set(0.56, floor2Y + 0.022, 0.08);
+  const sgGlass = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.42, roughness: 0.05, clearcoat: 1.0 })); sgGlass.position.set(0.56, floor2Y + 0.095, 0.08);
+  const sgTree = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.068, 8), new THREE.MeshStandardMaterial({ color: 0x26623a })); sgTree.position.set(0.56, floor2Y + 0.08, 0.08);
+  k.add(fold1, fold2, sgBase, sgGlass, sgTree);
+  const topY = cabinetBaseY + h;
+  const frameOuter = new THREE.Mesh(createRoundedBoxGeo(0.42, 0.50, 0.032, 0.012, 1), brassMat); frameOuter.position.set(-0.24, topY + 0.25, -0.08); frameOuter.rotation.x = -0.09;
+  const frameArt = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.44), new THREE.MeshStandardMaterial({ map: createMiniArtTex(1), roughness: 0.5 })); frameArt.position.set(-0.24, topY + 0.25, -0.062); frameArt.rotation.x = -0.09;
+  const houseBase = new THREE.Mesh(createRoundedBoxGeo(0.14, 0.14, 0.12, 0.01, 1), creamMat); houseBase.position.set(0.44, topY + 0.07, 0.04);
+  const houseRoof = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.10, 4), creamMat); houseRoof.rotation.y = Math.PI / 4; houseRoof.position.set(0.44, topY + 0.19, 0.04);
+  const houseGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.048), new THREE.MeshBasicMaterial({ color: 0xffcf70 })); houseGlow.position.set(0.44, topY + 0.065, 0.102);
+  k.add(frameOuter, frameArt, houseBase, houseRoof, houseGlow);
+  return k;
+}
+function buildOrnateChandelier(brassMat, pBulbMat, pLight) {
+  const ch = new THREE.Group();
+  const crystalMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.68, roughness: 0.04, clearcoat: 1.0, emissive: 0xffe4b8, emissiveIntensity: 0.2 });
+  const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.04, 20), brassMat); rosette.position.y = 0.0;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.56, 12), brassMat); rod.position.y = -0.28;
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 14), brassMat); hub.scale.set(1.15, 0.9, 1.15); hub.position.y = -0.58;
+  const ringDecor = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.01, 8, 24), brassMat); ringDecor.rotation.x = Math.PI / 2; ringDecor.position.y = -0.58;
+  const finial = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.13, 14), brassMat); finial.rotation.x = Math.PI; finial.position.y = -0.71;
+  const bottomDrop = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), crystalMat); bottomDrop.scale.set(0.75, 1.4, 0.75); bottomDrop.position.y = -0.82;
+  ch.add(rosette, rod, hub, ringDecor, finial, bottomDrop);
+  const armCount = 8;
+  for (let i = 0; i < armCount; i++) {
+    const ang = (i / armCount) * Math.PI * 2;
+    const isUpper = i % 2 === 0;
+    const reach = isUpper ? 0.52 : 0.68;
+    const endY = isUpper ? -0.44 : -0.60;
+    const c = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(ang) * 0.08, -0.58, Math.sin(ang) * 0.08),
+      new THREE.Vector3(Math.cos(ang) * (reach * 0.48), endY - 0.18, Math.sin(ang) * (reach * 0.48)),
+      new THREE.Vector3(Math.cos(ang) * (reach * 0.88), endY - 0.05, Math.sin(ang) * (reach * 0.88)),
+      new THREE.Vector3(Math.cos(ang) * reach, endY + 0.03, Math.sin(ang) * reach)
+    ]);
+    ch.add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.009, 7, false), brassMat));
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.028, 0.028, 14), brassMat);
+    cup.position.set(Math.cos(ang) * reach, endY + 0.04, Math.sin(ang) * reach);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(isUpper ? 0.086 : 0.095, 16, 12), pBulbMat);
+    globe.position.set(Math.cos(ang) * reach, endY + 0.115, Math.sin(ang) * reach);
+    const dropPt = c.getPoint(0.55);
+    const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.025, 0), crystalMat);
+    drop.scale.set(0.7, 1.45, 0.7);
+    drop.position.set(dropPt.x, dropPt.y - 0.048, dropPt.z);
+    ch.add(cup, globe, drop);
+  }
+  pLight.position.set(0, -0.78, 0);
+  ch.add(pLight);
+  return ch;
+}
 function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   const group = new THREE.Group();
   const oakTex = createNordicOakTexture('#d8bd97', '#b49062', 2, 1);
@@ -18209,6 +18829,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   const oakMat = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.62 });
   const walnutMat = new THREE.MeshStandardMaterial({ map: darkWalnutTex, roughness: 0.56 });
   const birchMat = new THREE.MeshStandardMaterial({ color: 0xe6d2b4, roughness: 0.68 });
+  const whiteWoodMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.56 });
   const creamMat = new THREE.MeshStandardMaterial({ color: 0xf8f3eb, roughness: 0.72 });
   const sageMat = new THREE.MeshStandardMaterial({ map: createLinenTexture('#a8b8a4', '#8e9e8a'), roughness: 0.88 });
   const oatLinenMat = new THREE.MeshStandardMaterial({ map: createLinenTexture('#ebe2d4', '#d4c6b2'), roughness: 0.88 });
@@ -18246,55 +18867,60 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     ch.add(seat, back); tableZone.add(ch);
   });
   const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.095, 14), creamMat); mug.position.set(-0.76, 0.84, -0.22);
-  const candleJar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.10, 14), new THREE.MeshPhysicalMaterial({ color: 0xd98a38, transparent: true, opacity: 0.78, roughness: 0.15, clearcoat: 1.0 })); candleJar.position.set(-0.12, 0.84, -0.24);
-  const cFlame = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe484 })); cFlame.position.set(-0.12, 0.91, -0.24);
-  const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.088, 0.22, 16), creamMat); vase.position.set(-0.04, 0.90, -0.34);
-  for (let e = 0; e < 4; e++) {
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.28, 5), sageMat);
-    stem.position.set(-0.04 + (e - 1.5) * 0.03, 1.08, -0.34 + (e % 2) * 0.02); stem.rotation.z = (e - 1.5) * 0.24; tableZone.add(stem);
-  }
+  const candle = buildSculptedCandle(); candle.group.position.set(-0.14, 0.79, -0.25);
+  const vase = buildNordicVaseWithEucalyptus(); vase.position.set(0.04, 0.79, -0.34);
   const book1 = new THREE.Mesh(createRoundedBoxGeo(0.28, 0.04, 0.20, 0.006, 1), sageMat); book1.position.set(-0.70, 0.81, -0.02);
   const book2 = new THREE.Mesh(createRoundedBoxGeo(0.24, 0.032, 0.18, 0.006, 1), oatLinenMat); book2.position.set(-0.70, 0.846, -0.02); book2.rotation.y = 0.16;
-  tableZone.add(mug, candleJar, cFlame, vase, book1, book2);
+  tableZone.add(mug, candle.group, vase, book1, book2);
   const polaroidHolder = new THREE.Group();
   polaroidHolder.position.set(-0.34, 0.79, 0.18);
   polaroidHolder.rotation.y = -0.35;
   polaroidHolder.scale.setScalar(1.38);
+  const polaroidBodyMount = new THREE.Group();
+  polaroidHolder.add(polaroidBodyMount);
+  const devCanvas = makeCanvas(280, 336);
+  const devCtx = devCanvas.getContext('2d');
+  drawDevelopingPrintFrame(devCtx, 280, 336, null, 0.0, 'Cozy Cabin · 2026');
+  const devTex = new THREE.CanvasTexture(devCanvas);
+  devTex.colorSpace = THREE.SRGBColorSpace;
+  const ejectedPrint = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.145, 0.174),
+    new THREE.MeshBasicMaterial({ map: devTex, side: THREE.DoubleSide })
+  );
+  ejectedPrint.rotation.x = -Math.PI * 0.36;
+  ejectedPrint.position.set(0, 0.055, 0.16);
+  ejectedPrint.visible = false;
+  polaroidHolder.add(ejectedPrint);
   let activePolaroid = 'beagle_scouts';
   function setPolaroid(modelKey) {
     activePolaroid = POLAROID_MODELS[modelKey] ? modelKey : 'beagle_scouts';
-    while (polaroidHolder.children.length > 0) polaroidHolder.remove(polaroidHolder.children[0]);
+    while (polaroidBodyMount.children.length > 0) polaroidBodyMount.remove(polaroidBodyMount.children[0]);
     const cam = buildPolaroidCamera(activePolaroid);
-    tagInteractive(cam, { type: 'cabinPolaroid', label: `📸 点击拍摄！当前相机：${POLAROID_MODELS[activePolaroid].name}` });
-    polaroidHolder.add(cam);
+    tagInteractive(cam, { type: 'cabinPolaroid', label: `📸 双击开启摄像头/拍照显影！当前：${POLAROID_MODELS[activePolaroid].name}` });
+    polaroidBodyMount.add(cam);
     return POLAROID_MODELS[activePolaroid];
   }
   setPolaroid('beagle_scouts');
-  const ejectedPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.17), new THREE.MeshBasicMaterial({ map: createInstantPhotoTex(), side: THREE.DoubleSide }));
-  ejectedPrint.rotation.x = -Math.PI / 2; ejectedPrint.position.set(-0.38, 0.80, 0.34); ejectedPrint.visible = false;
-  let flashT = 0, ejectT = 0;
-  const flashLight = new THREE.PointLight(0xffffff, 0, 4.0); flashLight.position.set(-0.34, 1.15, 0.38);
-  tableZone.add(polaroidHolder, ejectedPrint, flashLight);
-  const turntable = new THREE.Group(); turntable.position.set(0.36, 0.79, -0.02); turntable.rotation.y = 0.08;
-  const plinth = new THREE.Mesh(createRoundedBoxGeo(0.56, 0.085, 0.44, 0.014, 2), walnutMat); plinth.position.y = 0.042;
-  const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.018, 28), new THREE.MeshStandardMaterial({ color: 0xc2c8d0, metalness: 0.78, roughness: 0.25 })); platter.position.set(-0.04, 0.095, 0);
-  const vinylDisc = new THREE.Group(); vinylDisc.position.set(-0.04, 0.106, 0);
-  const lpBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.008, 32), new THREE.MeshPhysicalMaterial({ color: 0x101014, roughness: 0.14, clearcoat: 0.9 }));
+  let flashT = 0, ejectT = 0, developT = 0, developDrawAcc = 0, developingActive = false;
+  let devSourceCanvas = null, devCaption = 'Cozy Cabin · 2026';
+  const flashLight = new THREE.PointLight(0xffffff, 0, 4.5); flashLight.position.set(-0.34, 1.15, 0.38);
+  tableZone.add(polaroidHolder, flashLight);
+  const turntableHolder = new THREE.Group();
+  turntableHolder.position.set(0.36, 0.79, -0.02);
+  turntableHolder.rotation.y = 0.08;
   const labelMat = new THREE.MeshBasicMaterial({ map: createVinylLabelTex(VINYL_ALBUMS[0]) });
-  const lpLabel = new THREE.Mesh(new THREE.CircleGeometry(0.068, 24), labelMat); lpLabel.rotation.x = -Math.PI / 2; lpLabel.position.y = 0.005;
-  vinylDisc.add(lpBlack, lpLabel);
-  const tonePivot = new THREE.Group(); tonePivot.position.set(0.18, 0.125, -0.13);
-  const toneArm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.28, 8), brassMat); toneArm.rotation.x = Math.PI / 2; toneArm.position.set(0, 0, 0.13);
-  const headShell = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.016, 0.04), blkMat); headShell.position.set(0, -0.004, 0.26);
-  tonePivot.add(toneArm, headShell);
-  const cover = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.012, 0.42), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.06, clearcoat: 1.0 }));
-  cover.position.set(0, 0.28, -0.22); cover.rotation.x = -1.25;
-  const speedKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.024, 14), brassMat); speedKnob.position.set(0.20, 0.095, 0.14);
-  const ledMat = new THREE.MeshBasicMaterial({ color: 0x38ff8c });
-  const led = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 6), ledMat); led.position.set(0.15, 0.09, 0.18);
-  turntable.add(plinth, platter, vinylDisc, tonePivot, cover, speedKnob, led);
-  tagInteractive(turntable, { type: 'cabinTurntable', label: '🎵 点击播放/暂停经典冬日爵士黑胶唱片！' });
-  tableZone.add(turntable);
+  let activeTurntableKey = 'walnut_classic';
+  let activeTT = null;
+  function setTurntableStyle(styleKey) {
+    activeTurntableKey = TURNTABLE_STYLES[styleKey] ? styleKey : 'walnut_classic';
+    while (turntableHolder.children.length > 0) turntableHolder.remove(turntableHolder.children[0]);
+    activeTT = buildTurntableModel(activeTurntableKey, { walnutMat, birchMat, creamMat, brassMat, blkMat, labelMat });
+    tagInteractive(activeTT.group, { type: 'cabinTurntable', label: `🎵 点击播放/暂停黑胶！款式：${TURNTABLE_STYLES[activeTurntableKey].name}` });
+    turntableHolder.add(activeTT.group);
+    return TURNTABLE_STYLES[activeTurntableKey];
+  }
+  setTurntableStyle('walnut_classic');
+  tableZone.add(turntableHolder);
   const crate = new THREE.Group(); crate.position.set(1.16, 0, -0.18); crate.rotation.y = -0.3;
   const crBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.36), birchMat); crBase.position.y = 0.12; crate.add(crBase);
   VINYL_ALBUMS.forEach((alb, ai) => {
@@ -18304,31 +18930,62 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   tableZone.add(crate);
   group.add(tableZone);
   const bedGroup = new THREE.Group(); bedGroup.position.set(-2.35, floorY, 2.32); bedGroup.rotation.y = Math.PI / 2;
-  tagEditable(bedGroup, '🛏️ 宜家原木简约双人床');
-  const bFrame = new THREE.Mesh(createRoundedBoxGeo(1.72, 0.18, 2.12, 0.03, 2), birchMat); bFrame.position.y = 0.28;
+  tagEditable(bedGroup, '🛏️ 蓝白条纹北欧双人床');
+  const stripeDuvetMat = new THREE.MeshStandardMaterial({ map: createBlueWhiteStripeTex(), roughness: 0.86 });
+  const pastelBlueKnitMat = new THREE.MeshStandardMaterial({ map: createPastelBlueKnitTex(), roughness: 0.9 });
+  const crispWhiteBedMat = new THREE.MeshStandardMaterial({ color: 0xfbfdff, roughness: 0.82 });
+  const paleBluePillowMat = new THREE.MeshStandardMaterial({ color: 0xbfd9f0, roughness: 0.84 });
+  const bFrame = new THREE.Mesh(createRoundedBoxGeo(1.74, 0.18, 2.14, 0.03, 2), whiteWoodMat); bFrame.position.y = 0.28;
   [[-0.76, -0.94], [0.76, -0.94], [-0.76, 0.94], [0.76, 0.94]].forEach(([lx, lz]) => {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.22, 8), birchMat); leg.position.set(lx, 0.11, lz); bedGroup.add(leg);
   });
-  const headB = new THREE.Mesh(createRoundedBoxGeo(1.72, 0.88, 0.08, 0.02, 1), birchMat); headB.position.set(0, 0.72, -1.02);
-  const mattress = new THREE.Mesh(createRoundedBoxGeo(1.62, 0.24, 2.02, 0.05, 2), creamMat); mattress.position.y = 0.46;
-  const duvet = new THREE.Mesh(createRoundedBoxGeo(1.68, 0.12, 1.38, 0.045, 2), sageMat); duvet.position.set(0, 0.58, 0.34);
-  const throwBlanket = new THREE.Mesh(createRoundedBoxGeo(1.70, 0.08, 0.48, 0.03, 1), oatLinenMat); throwBlanket.position.set(0, 0.62, 0.72);
-  [[-0.42, creamMat], [0.42, creamMat], [0.0, terraMat]].forEach(([px, m], pi) => {
-    const p = new THREE.Mesh(createRoundedBoxGeo(pi === 2 ? 0.44 : 0.62, 0.16, 0.36, 0.05, 2), m);
-    p.position.set(px, pi === 2 ? 0.68 : 0.62, pi === 2 ? -0.58 : -0.74); p.rotation.x = 0.24; bedGroup.add(p);
+  const hbRailTop = new THREE.Mesh(createRoundedBoxGeo(1.76, 0.08, 0.09, 0.015, 1), oakMat); hbRailTop.position.set(0, 1.18, -1.03);
+  const hbRailBot = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.07, 0.07), whiteWoodMat); hbRailBot.position.set(0, 0.38, -1.03);
+  bedGroup.add(hbRailTop, hbRailBot);
+  [-0.82, 0.82].forEach((px) => {
+    const post = new THREE.Mesh(createRoundedBoxGeo(0.08, 0.92, 0.08, 0.014, 1), whiteWoodMat); post.position.set(px, 0.72, -1.03); bedGroup.add(post);
   });
-  bedGroup.add(bFrame, headB, mattress, duvet, throwBlanket); group.add(bedGroup);
+  for (let s = -6; s <= 6; s++) {
+    const slat = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.76, 8), whiteWoodMat);
+    slat.position.set(s * 0.118, 0.78, -1.03); bedGroup.add(slat);
+  }
+  const mattress = new THREE.Mesh(createRoundedBoxGeo(1.64, 0.24, 2.04, 0.05, 2), crispWhiteBedMat); mattress.position.y = 0.46;
+  const duvet = new THREE.Mesh(createRoundedBoxGeo(1.72, 0.14, 1.44, 0.055, 2), stripeDuvetMat); duvet.position.set(0, 0.585, 0.30);
+  const sheetCuff = new THREE.Mesh(createRoundedBoxGeo(1.73, 0.065, 0.24, 0.032, 2), crispWhiteBedMat); sheetCuff.position.set(0, 0.652, -0.34);
+  const throwBlanket = new THREE.Mesh(createRoundedBoxGeo(1.74, 0.08, 0.48, 0.036, 2), pastelBlueKnitMat); throwBlanket.position.set(0, 0.638, 0.76);
+  [
+    [-0.42, 0.65, -0.78, 0.62, 0.17, 0.38, crispWhiteBedMat],
+    [0.42, 0.65, -0.78, 0.62, 0.17, 0.38, crispWhiteBedMat],
+    [-0.24, 0.71, -0.58, 0.48, 0.16, 0.32, paleBluePillowMat],
+    [0.28, 0.71, -0.56, 0.44, 0.15, 0.30, stripeDuvetMat]
+  ].forEach(([px, py, pz, pw, ph, pd, pm], pi) => {
+    const p = new THREE.Mesh(createRoundedBoxGeo(pw, ph, pd, 0.058, 2), pm);
+    p.position.set(px, py, pz); p.rotation.x = 0.28; p.rotation.y = (pi === 2 ? 0.08 : pi === 3 ? -0.10 : 0);
+    bedGroup.add(p);
+  });
+  bedGroup.add(bFrame, mattress, duvet, sheetCuff, throwBlanket);
+  tagInteractive(bedGroup, { type: 'cabinBed', label: '🛏️ 蓝白条纹北欧双人床（双击两下躺下休息，仰望吊灯与壁炉暖火～）' });
+  group.add(bedGroup);
   const nightstand = new THREE.Group(); nightstand.position.set(-3.18, floorY, 3.30);
-  const nsBody = new THREE.Mesh(createRoundedBoxGeo(0.46, 0.48, 0.42, 0.02, 1), birchMat); nsBody.position.y = 0.24;
-  const fadoBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff2dc, emissive: 0xffd288, emissiveIntensity: 1.4, roughness: 0.25 });
-  const fadoLamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), fadoBulbMat); fadoLamp.position.set(0, 0.61, 0);
-  const fadoLight = new THREE.PointLight(0xffd288, 2.2, 6, 1.4); fadoLight.position.set(0, 0.65, 0);
-  nightstand.add(nsBody, fadoLamp, fadoLight); group.add(nightstand);
-  const kallax = new THREE.Group(); kallax.position.set(3.26, floorY, 0.15); kallax.rotation.y = -Math.PI / 2;
-  const kFrame = new THREE.Mesh(createRoundedBoxGeo(1.62, 1.62, 0.38, 0.02, 1), birchMat); kFrame.position.y = 0.81; kallax.add(kFrame);
-  [[-0.4, 0.38, terraMat], [0.4, 0.38, sageMat], [-0.4, 0.96, oatLinenMat], [0.4, 0.96, creamMat]].forEach(([bx, by, bm]) => {
-    const cubby = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.41), bm); cubby.position.set(bx, by, 0); kallax.add(cubby);
+  const nsLegs = [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]];
+  nsLegs.forEach(([lx, lz]) => {
+    const nl = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.16, 8), oakMat);
+    nl.position.set(lx, 0.08, lz); nightstand.add(nl);
   });
+  const nsBody = new THREE.Mesh(createRoundedBoxGeo(0.48, 0.32, 0.42, 0.018, 1), whiteWoodMat); nsBody.position.y = 0.32;
+  const nsTop = new THREE.Mesh(createRoundedBoxGeo(0.50, 0.032, 0.44, 0.01, 1), oakMat); nsTop.position.y = 0.49;
+  const nsDrawer = new THREE.Mesh(createRoundedBoxGeo(0.40, 0.14, 0.02, 0.008, 1), paleBluePillowMat); nsDrawer.position.set(0, 0.38, 0.21);
+  const nsKnob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), brassMat); nsKnob.position.set(0, 0.38, 0.23);
+  const starLampMat = new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xffd288, emissiveIntensity: 1.55, roughness: 0.22 });
+  const starLight = new THREE.PointLight(0xffd288, 2.2, 6.2, 1.4);
+  const starLamp = buildStarBedsideLamp(brassMat, starLampMat, starLight);
+  starLamp.group.position.set(-0.04, 0.506, -0.02);
+  nightstand.add(nsBody, nsTop, nsDrawer, nsKnob, starLamp.group);
+  group.add(nightstand);
+  const kallax = buildDetailedDisplayCabinet({ oakMat, creamMat, brassMat, sageMat, oatLinenMat, terraMat });
+  kallax.position.set(3.26, floorY, 0.15);
+  kallax.rotation.y = -Math.PI / 2;
+  tagEditable(kallax, '🗄️ 北欧六格镂空展示收纳柜');
   group.add(kallax);
   const floorLamp = new THREE.Group(); floorLamp.position.set(-2.92, floorY, -2.02);
   for (let i = 0; i < 3; i++) {
@@ -18341,7 +18998,7 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
   const flLight = new THREE.PointLight(0xffd288, 2.8, 10, 1.3); flLight.position.set(0, 1.48, 0);
   floorLamp.add(shade, flLight); group.add(floorLamp);
   const plant = new THREE.Group(); plant.position.set(3.16, floorY, 2.68);
-  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 16), new THREE.MeshStandardMaterial({ color: 0xc2a274, roughness: 0.92 })); basket.position.y = 0.21;
+  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 16), new THREE.MeshStandardMaterial({ map: createWovenRattanTex(), roughness: 0.92 })); basket.position.y = 0.21;
   const foliageM = new THREE.MeshStandardMaterial({ color: 0x2f6e44, roughness: 0.68 });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
@@ -18350,28 +19007,61 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     plant.add(stem, leaf);
   }
   plant.add(basket); group.add(plant);
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.62, 6), blkMat); cord.position.set(0, 3.60, 0.35);
-  const pBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff8ea, emissive: 0xffd288, emissiveIntensity: 1.5 });
-  const pDome = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.65), creamMat); pDome.material.side = THREE.DoubleSide; pDome.position.set(0, 3.30, 0.35);
-  const pBulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), pBulbMat); pBulb.position.set(0, 3.16, 0.35);
-  const pLight = new THREE.PointLight(0xffd288, 3.4, 14, 1.15); pLight.position.set(0, 3.05, 0.35);
-  group.add(cord, pDome, pBulb, pLight);
+  const pBulbMat = new THREE.MeshStandardMaterial({ color: 0xfff8ea, emissive: 0xffd288, emissiveIntensity: 1.48, roughness: 0.2 });
+  const pLight = new THREE.PointLight(0xffd288, 3.6, 16, 1.15);
+  const chandelier = buildOrnateChandelier(brassMat, pBulbMat, pLight);
+  chandelier.position.set(0, 3.88, 0.35);
+  group.add(chandelier);
   const audio = createVinylAudioPlayer();
   let curAlbum = VINYL_ALBUMS[0];
   let armAngle = 0.0;
   function applyLightTemp(mode) {
     const hex = mode === 'cool' ? 0xd2ecff : mode === 'neutral' ? 0xfff4e2 : 0xffcc88;
     const em = mode === 'cool' ? 0xb4dcff : mode === 'neutral' ? 0xffeed0 : 0xffc472;
-    [fadoLight, flLight, pLight].forEach((lt) => lt.color.setHex(hex));
-    [fadoBulbMat, shadeMat, pBulbMat].forEach((m) => m.emissive.setHex(em));
+    [starLight, flLight, pLight].forEach((lt) => lt.color.setHex(hex));
+    [starLampMat, shadeMat, pBulbMat].forEach((m) => m.emissive.setHex(em));
+  }
+  function startDevelopingPrint(gradedCanvas, caption = 'Cozy Cabin · 2026') {
+    devSourceCanvas = gradedCanvas || null;
+    devCaption = caption || 'Cozy Cabin · 2026';
+    flashT = 1.0;
+    ejectT = 1.0;
+    developT = 0.0;
+    developDrawAcc = 0.0;
+    developingActive = true;
+    ejectedPrint.visible = true;
+    drawDevelopingPrintFrame(devCtx, 280, 336, devSourceCanvas, 0.0, devCaption);
+    devTex.needsUpdate = true;
+  }
+  function getPolaroidWorldFocusPose() {
+    polaroidHolder.updateWorldMatrix(true, false);
+    const target = new THREE.Vector3(0, 0.10, 0.24);
+    const pos = new THREE.Vector3(0.06, 0.28, 0.92);
+    polaroidHolder.localToWorld(target);
+    polaroidHolder.localToWorld(pos);
+    return { pos, target };
+  }
+  function getBedLieDownPose() {
+    bedGroup.updateWorldMatrix(true, false);
+    const pos = new THREE.Vector3(0.0, 0.92, -0.66);
+    const target = new THREE.Vector3(0.18, 1.85, 2.65);
+    bedGroup.localToWorld(pos);
+    bedGroup.localToWorld(target);
+    return { pos, target };
   }
   return {
     group,
     setPolaroid,
+    getActivePolaroidInfo: () => POLAROID_MODELS[activePolaroid],
+    setTurntableStyle,
     snapPolaroid() {
-      flashT = 1.0; ejectT = 1.0; ejectedPrint.visible = true;
+      startDevelopingPrint(devSourceCanvas, devCaption);
       return POLAROID_MODELS[activePolaroid];
     },
+    startDevelopingPrint,
+    getDevelopProgress: () => (developingActive ? Math.min(1, developT) : 1),
+    getPolaroidWorldFocusPose,
+    getBedLieDownPose,
     setVinylAlbum(albumId) {
       curAlbum = audio.setAlbum(albumId);
       labelMat.map = createVinylLabelTex(curAlbum);
@@ -18387,25 +19077,44 @@ function buildCabinIkeaSuite({ floorY = 0.32 } = {}) {
     getVinylState: () => ({ playing: audio.isPlaying(), album: curAlbum }),
     applyLightTemp,
     update(dt, elapsed) {
-      cFlame.scale.setScalar(0.9 + Math.sin(elapsed * 11) * 0.14);
-      if (audio.isPlaying()) {
-        vinylDisc.rotation.y -= dt * 2.2;
-        armAngle += (0.42 - armAngle) * Math.min(1, dt * 4.5);
-        ledMat.color.setHex(0x38ff8c);
-      } else {
-        armAngle += (0.0 - armAngle) * Math.min(1, dt * 4.5);
-        ledMat.color.setHex(0x666666);
+      const flicker = 0.92 + Math.sin(elapsed * 11) * 0.12 + Math.cos(elapsed * 17) * 0.06;
+      candle.flameGroup.scale.set(0.95 + Math.sin(elapsed * 14) * 0.08, flicker, 0.95);
+      candle.candleLight.intensity = 1.05 + Math.sin(elapsed * 12) * 0.18;
+      if (activeTT) {
+        if (audio.isPlaying()) {
+          activeTT.vinylDisc.rotation.y -= dt * 2.2;
+          armAngle += (0.42 - armAngle) * Math.min(1, dt * 4.5);
+          activeTT.ledMat.color.setHex(0x38ff8c);
+        } else {
+          armAngle += (0.0 - armAngle) * Math.min(1, dt * 4.5);
+          activeTT.ledMat.color.setHex(0x666666);
+        }
+        activeTT.tonePivot.rotation.y = armAngle;
       }
-      tonePivot.rotation.y = armAngle;
-      if (flashT > 0) { flashT = Math.max(0, flashT - dt * 5.0); flashLight.intensity = flashT * 8.0; }
+      if (flashT > 0) {
+        flashT = Math.max(0, flashT - dt * 4.8);
+        flashLight.intensity = flashT * 8.5;
+      }
       if (ejectT > 0) {
-        ejectT = Math.max(0, ejectT - dt * 0.55);
-        ejectedPrint.position.z = 0.24 + (1 - ejectT) * 0.22;
+        ejectT = Math.max(0, ejectT - dt * 0.85);
+        const eased = 1 - Math.pow(1 - (1 - ejectT), 3);
+        ejectedPrint.position.z = 0.12 + eased * 0.22;
+        ejectedPrint.position.y = 0.045 + eased * 0.055;
+      }
+      if (developingActive) {
+        developT = Math.min(1, developT + dt / 4.8);
+        developDrawAcc += dt;
+        if (developDrawAcc >= 0.065 || developT >= 1) {
+          developDrawAcc = 0;
+          drawDevelopingPrintFrame(devCtx, 280, 336, devSourceCanvas, developT, devCaption);
+          devTex.needsUpdate = true;
+        }
+        if (developT >= 1) developingActive = false;
       }
     }
   };
 }
-  return { createVinylAudioPlayer, buildPolaroidCamera, buildCabinIkeaSuite, POLAROID_MODELS, VINYL_ALBUMS };
+  return { createVinylAudioPlayer, buildPolaroidCamera, buildCabinIkeaSuite, POLAROID_MODELS, TURNTABLE_STYLES, VINYL_ALBUMS };
 })();
 const __mod_19 = (() => {
 const {
@@ -18992,8 +19701,8 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   moonPillow.rotation.set(-0.18, 0.12, -0.18);
   sofa.add(moonPillow);
   tagInteractive(sofa, {
-    type: 'cabinFeature',
-    label: '☁️ 浅蓝云朵绒布沙发与奶油弯月抱枕（背景星星灯正洒下温柔暖光～）'
+    type: 'cabinSofa',
+    label: '☁️ 浅蓝云朵绒布沙发（双击两下坐上沙发，惬意欣赏壁炉、黑胶与圣诞树～）'
   });
   grandRoom.add(sofa);
   const frenchFp = createFrenchWhiteFireplace(haloTexture);
@@ -19197,6 +19906,14 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   function setImmersiveWallVisible(flag) {
     frontCurtainWall.group.visible = Boolean(flag);
   }
+  function getSofaSitPose() {
+    sofa.updateWorldMatrix(true, false);
+    const pos = new THREE.Vector3(0.0, 0.72, 0.14);
+    const target = new THREE.Vector3(0.45, 0.68, 2.35);
+    sofa.localToWorld(pos);
+    sofa.localToWorld(target);
+    return { pos, target };
+  }
   return {
     cabinGroup,
     cabinWorld,
@@ -19207,7 +19924,14 @@ function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     setImmersiveWallVisible,
     setLightingMode,
     setPolaroid: ikeaSuite.setPolaroid,
+    getActivePolaroidInfo: ikeaSuite.getActivePolaroidInfo,
+    setTurntableStyle: ikeaSuite.setTurntableStyle,
     snapPolaroid: ikeaSuite.snapPolaroid,
+    startDevelopingPrint: ikeaSuite.startDevelopingPrint,
+    getDevelopProgress: ikeaSuite.getDevelopProgress,
+    getPolaroidWorldFocusPose: ikeaSuite.getPolaroidWorldFocusPose,
+    getBedLieDownPose: ikeaSuite.getBedLieDownPose,
+    getSofaSitPose,
     setVinylAlbum: ikeaSuite.setVinylAlbum,
     toggleVinylPlay: ikeaSuite.toggleVinylPlay,
     getVinylState: ikeaSuite.getVinylState,
@@ -45982,8 +46706,548 @@ function playPageFlipSound() {
 }
   return { playGingerbreadHello, playClockTowerChime, playPhotoFlyInSound, playCompartmentOpenSound, playScrollUnfurlSound, playScrollCloseSound, playGoldenBurstSound, playMagicChime, playPhotoReturnSound, playGiftUnwrapSound, playDoorOpenSound, playSantaReindeerHoHoHo, playSoftWindBellChime, playTypewriterKeyClick, playCameraShutterSound, playPageFlipSound, PARADE_DURATION_SEC, marchingBandAudio, carolStoryAudio, townAmbienceAudio };
 })();
+const __mod_49 = (() => {
+const POLAROID_ALBUM_KEY = 'christmas_town_polaroid_album_v1';
+const MAX_ALBUM_PHOTOS = 32;
+function loadRawAlbum() {
+  try {
+    const raw = window.localStorage.getItem(POLAROID_ALBUM_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+function saveRawAlbum(list) {
+  let items = Array.isArray(list) ? list.slice(0, MAX_ALBUM_PHOTOS) : [];
+  while (items.length > 0) {
+    try {
+      window.localStorage.setItem(POLAROID_ALBUM_KEY, JSON.stringify(items));
+      return true;
+    } catch (_) {
+      items = items.slice(0, Math.max(0, items.length - 1));
+    }
+  }
+  return false;
+}
+function getPolaroidAlbumPhotos() {
+  return loadRawAlbum();
+}
+function formatDateStamp(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}.${m}.${day} ${hh}:${mm}`;
+}
+function compressDataUrlIfNeeded(dataUrl, maxDim = 680) {
+  return new Promise((resolve) => {
+    if (!dataUrl || typeof dataUrl !== 'string') {
+      resolve(dataUrl || '');
+      return;
+    }
+    if (dataUrl.length < 180000) {
+      resolve(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth || img.width || 540;
+      const h = img.naturalHeight || img.height || 650;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.max(2, Math.round(w * scale));
+      c.height = Math.max(2, Math.round(h * scale));
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#faf6ee';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      try {
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      } catch (_) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+function addPhotoToPolaroidAlbum({ dataUrl, caption = '', cameraName = 'Polaroid 600', source = 'webcam' }) {
+  if (!dataUrl) return null;
+  const entry = {
+    id: `pol_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    dataUrl,
+    caption: String(caption || '温暖小屋 · 拍立得纪念').trim().slice(0, 48),
+    cameraName: String(cameraName || 'Polaroid 600').slice(0, 48),
+    dateStr: formatDateStamp(),
+    source
+  };
+  const pushAndSave = (finalUrl) => {
+    entry.dataUrl = finalUrl;
+    const list = loadRawAlbum();
+    list.unshift(entry);
+    saveRawAlbum(list);
+    try {
+      window.dispatchEvent(new CustomEvent('polaroid-album-updated', { detail: entry }));
+    } catch (_) {}
+  };
+  if (dataUrl.length > 180000) {
+    compressDataUrlIfNeeded(dataUrl, 680).then(pushAndSave);
+  } else {
+    pushAndSave(dataUrl);
+  }
+  return entry;
+}
+function updatePhotoCaption(id, nextCaption) {
+  const list = loadRawAlbum();
+  const item = list.find((p) => p.id === id);
+  if (!item) return false;
+  item.caption = String(nextCaption || '').trim().slice(0, 48) || '温暖小屋 · 拍立得纪念';
+  saveRawAlbum(list);
+  try {
+    window.dispatchEvent(new CustomEvent('polaroid-album-updated'));
+  } catch (_) {}
+  return true;
+}
+function deletePhotoFromAlbum(id) {
+  const list = loadRawAlbum().filter((p) => p.id !== id);
+  saveRawAlbum(list);
+  try {
+    window.dispatchEvent(new CustomEvent('polaroid-album-updated'));
+  } catch (_) {}
+  return list;
+}
+function createPolaroidGradedCanvas(sourceEl, { caption = '', cameraName = 'Polaroid 600', isAlreadyFramed = false } = {}) {
+  const outW = 540;
+  const outH = 650;
+  const c = document.createElement('canvas');
+  c.width = outW;
+  c.height = outH;
+  const ctx = c.getContext('2d');
+  const paperGrad = ctx.createLinearGradient(0, 0, 0, outH);
+  paperGrad.addColorStop(0, '#fcfaf4');
+  paperGrad.addColorStop(1, '#f3ece0');
+  ctx.fillStyle = paperGrad;
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.strokeStyle = 'rgba(182, 165, 138, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, outW - 2, outH - 2);
+  const srcW = sourceEl.videoWidth || sourceEl.naturalWidth || sourceEl.width || 480;
+  const srcH = sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height || 480;
+  if (isAlreadyFramed) {
+    const pad = 14;
+    const availW = outW - pad * 2;
+    const availH = outH - pad * 2;
+    const scale = Math.min(availW / Math.max(1, srcW), availH / Math.max(1, srcH));
+    const dw = srcW * scale;
+    const dh = srcH * scale;
+    ctx.drawImage(sourceEl, (outW - dw) * 0.5, (outH - dh) * 0.5, dw, dh);
+    return c;
+  }
+  const winX = 28;
+  const winY = 28;
+  const winSize = 484;
+  const cropSide = Math.min(srcW, srcH);
+  const sx = (srcW - cropSide) * 0.5;
+  const sy = (srcH - cropSide) * 0.5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(winX, winY, winSize, winSize);
+  ctx.clip();
+  if ('filter' in ctx) {
+    ctx.filter = 'contrast(0.96) saturate(1.16) sepia(0.16) brightness(1.06)';
+  }
+  ctx.drawImage(sourceEl, sx, sy, cropSide, cropSide, winX, winY, winSize, winSize);
+  ctx.filter = 'none';
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = 'rgba(28, 42, 38, 0.22)';
+  ctx.fillRect(winX, winY, winSize, winSize);
+  ctx.globalCompositeOperation = 'soft-light';
+  const warmGlow = ctx.createLinearGradient(winX, winY, winX + winSize, winY + winSize);
+  warmGlow.addColorStop(0, 'rgba(255, 224, 178, 0.34)');
+  warmGlow.addColorStop(0.55, 'rgba(250, 240, 220, 0.08)');
+  warmGlow.addColorStop(1, 'rgba(92, 134, 148, 0.24)');
+  ctx.fillStyle = warmGlow;
+  ctx.fillRect(winX, winY, winSize, winSize);
+  ctx.globalCompositeOperation = 'source-over';
+  const vig = ctx.createRadialGradient(
+    winX + winSize * 0.5,
+    winY + winSize * 0.48,
+    winSize * 0.28,
+    winX + winSize * 0.5,
+    winY + winSize * 0.5,
+    winSize * 0.72
+  );
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(28, 22, 18, 0.26)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(winX, winY, winSize, winSize);
+  for (let i = 0; i < 650; i++) {
+    const gx = winX + Math.random() * winSize;
+    const gy = winY + Math.random() * winSize;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,238,0.06)' : 'rgba(24,20,16,0.055)';
+    ctx.fillRect(gx, gy, 2, 2);
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(130, 118, 102, 0.32)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(winX, winY, winSize, winSize);
+  const finalCaption = String(caption || 'Cozy Cabin · 宝丽来瞬间').trim().slice(0, 34);
+  ctx.fillStyle = '#382f28';
+  ctx.font = 'italic 600 24px Georgia, "Noto Serif SC", "Microsoft YaHei", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(finalCaption, outW * 0.5, 562);
+  ctx.fillStyle = '#8b7b6a';
+  ctx.font = '500 13px "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  const shortCam = String(cameraName || 'Polaroid 600').split('(')[0].trim().slice(0, 26);
+  ctx.fillText(`${shortCam}  ·  ${formatDateStamp()}`, outW * 0.5, 606);
+  return c;
+}
+function createPolaroidAlbumStudio({
+  camera,
+  controls,
+  renderer,
+  scene,
+  cabinAndPhotos,
+  showToast,
+  onFocusPolaroid,
+  onRestoreView
+}) {
+  let mediaStream = null;
+  let facingMode = 'user';
+  let activeLightboxId = null;
+  let developHudTimer = null;
+  const camModal = document.getElementById('polaroid-cam-modal');
+  const videoEl = document.getElementById('pol-cam-video');
+  const camStatusEl = document.getElementById('pol-cam-status');
+  const captionInput = document.getElementById('pol-cam-caption');
+  const btnFlipCam = document.getElementById('btn-pol-flip-cam');
+  const btnShutter = document.getElementById('btn-pol-shutter');
+  const btnSnapScene = document.getElementById('btn-pol-snap-scene');
+  const inputFileDevelop = document.getElementById('pol-file-develop');
+  const btnCloseCam = document.getElementById('btn-pol-cam-close');
+  const devHud = document.getElementById('pol-develop-hud');
+  const devFill = document.getElementById('pol-dev-fill');
+  const devText = document.getElementById('pol-dev-text');
+  const btnDevAlbum = document.getElementById('btn-pol-dev-album');
+  const btnDevRetake = document.getElementById('btn-pol-dev-retake');
+  const btnDevBack = document.getElementById('btn-pol-dev-back');
+  const albumModal = document.getElementById('polaroid-album-modal');
+  const albumGrid = document.getElementById('pol-album-grid');
+  const albumCount = document.getElementById('pol-album-count');
+  const inputAlbumImport = document.getElementById('pol-album-import');
+  const btnCloseAlbum = document.getElementById('btn-pol-album-close');
+  const lightbox = document.getElementById('pol-album-lightbox');
+  const lbImg = document.getElementById('pol-lb-img');
+  const lbCaption = document.getElementById('pol-lb-caption');
+  const lbMeta = document.getElementById('pol-lb-meta');
+  const btnLbSave = document.getElementById('btn-pol-lb-save');
+  const btnLbDownload = document.getElementById('btn-pol-lb-download');
+  const btnLbDelete = document.getElementById('btn-pol-lb-delete');
+  const btnLbClose = document.getElementById('btn-pol-lb-close');
+  function stopStream() {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach((t) => {
+        try { t.stop(); } catch (_) {}
+      });
+      mediaStream = null;
+    }
+    if (videoEl) {
+      try { videoEl.srcObject = null; } catch (_) {}
+    }
+  }
+  async function startCameraStream() {
+    stopStream();
+    if (!videoEl) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (camStatusEl) {
+        camStatusEl.textContent = '当前环境未检测到摄像头接口，可直接点击「拍当前小屋」或「选本地照片冲印」体验显影～';
+        camStatusEl.classList.remove('hidden');
+      }
+      if (btnShutter) btnShutter.disabled = true;
+      return;
+    }
+    if (camStatusEl) {
+      camStatusEl.textContent = '正在连接摄像头...';
+      camStatusEl.classList.remove('hidden');
+    }
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode, width: { ideal: 960 }, height: { ideal: 960 } },
+        audio: false
+      });
+      videoEl.srcObject = mediaStream;
+      await videoEl.play().catch(() => {});
+      if (camStatusEl) camStatusEl.classList.add('hidden');
+      if (btnShutter) btnShutter.disabled = false;
+    } catch (_) {
+      if (camStatusEl) {
+        camStatusEl.textContent = '未检测到可用摄像头或权限未开启，可直接点击「拍当前小屋」或「选本地照片冲印」体验宝丽来显影！';
+        camStatusEl.classList.remove('hidden');
+      }
+      if (btnShutter) btnShutter.disabled = true;
+    }
+  }
+  function showDevelopHud() {
+    if (!devHud) return;
+    devHud.classList.remove('hidden');
+    if (devFill) devFill.style.width = '4%';
+    if (devText) devText.textContent = '🎞️ 宝丽来相纸显影中... 0%';
+    if (developHudTimer) {
+      window.clearTimeout(developHudTimer);
+      developHudTimer = null;
+    }
+  }
+  function hideDevelopHud() {
+    if (devHud) devHud.classList.add('hidden');
+  }
+  function triggerDevelopFromElement(sourceEl, meta = {}) {
+    stopStream();
+    if (camModal) camModal.classList.add('hidden');
+    const camName = meta.cameraName || cabinAndPhotos?.getActivePolaroidInfo?.()?.name || 'Polaroid 600';
+    const caption = (captionInput?.value || '').trim() || meta.caption || '温暖小屋 · 宝丽来纪念';
+    const gradedCanvas = createPolaroidGradedCanvas(sourceEl, {
+      caption,
+      cameraName: camName,
+      isAlreadyFramed: Boolean(meta.isAlreadyFramed)
+    });
+    let finalDataUrl = '';
+    try {
+      finalDataUrl = gradedCanvas.toDataURL('image/jpeg', 0.88);
+    } catch (_) {
+      showToast?.('⚠️ 照片导出受限，但已为你呈现在小屋相纸上～', 2600);
+    }
+    if (finalDataUrl) {
+      addPhotoToPolaroidAlbum({
+        dataUrl: finalDataUrl,
+        caption,
+        cameraName: camName,
+        source: meta.source || 'webcam'
+      });
+    }
+    onFocusPolaroid?.();
+    cabinAndPhotos?.startDevelopingPrint?.(gradedCanvas, caption);
+    showDevelopHud();
+    showToast?.('📸 咔嚓！镜头已拉近宝丽来，相纸正在缓缓显影并自动存入相册～', 3600);
+  }
+  function captureFromWebcam() {
+    if (!videoEl || !videoEl.videoWidth) {
+      showToast?.('📷 摄像头画面尚未就绪，试试「拍当前小屋」或「选本地照片冲印」吧～', 2800);
+      return;
+    }
+    triggerDevelopFromElement(videoEl, {
+      source: 'webcam',
+      caption: (captionInput?.value || '').trim() || 'Polaroid Self-Portrait'
+    });
+  }
+  function captureCurrentScene() {
+    if (!renderer || !scene || !camera) return;
+    renderer.render(scene, camera);
+    triggerDevelopFromElement(renderer.domElement, {
+      source: 'cabinScene',
+      caption: (captionInput?.value || '').trim() || 'Cozy Cabin · 温暖小屋'
+    });
+  }
+  function openCameraModal() {
+    if (albumModal) albumModal.classList.add('hidden');
+    if (lightbox) lightbox.classList.add('hidden');
+    if (camModal) camModal.classList.remove('hidden');
+    if (captionInput) captionInput.value = '';
+    startCameraStream();
+  }
+  function closeCameraModal() {
+    stopStream();
+    if (camModal) camModal.classList.add('hidden');
+  }
+  function openLightbox(item) {
+    if (!lightbox || !item) return;
+    activeLightboxId = item.id;
+    if (lbImg) lbImg.src = item.dataUrl;
+    if (lbCaption) lbCaption.value = item.caption || '';
+    if (lbMeta) lbMeta.textContent = `${item.cameraName || 'Polaroid'} · ${item.dateStr || ''}`;
+    lightbox.classList.remove('hidden');
+  }
+  function closeLightbox() {
+    activeLightboxId = null;
+    if (lightbox) lightbox.classList.add('hidden');
+  }
+  function renderAlbumGrid() {
+    if (!albumGrid) return;
+    const photos = getPolaroidAlbumPhotos();
+    if (albumCount) albumCount.textContent = `${photos.length} 张`;
+    albumGrid.innerHTML = '';
+    if (photos.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'pol-album-empty';
+      empty.innerHTML = '🎞️ 相册还是空的哦～<br/>在温暖小屋双击桌面宝丽来拍照，或在小镇用「📸 拍照」拍下的拍立得，以及你之前保存的拍立得照片都可以放进来！';
+      albumGrid.appendChild(empty);
+      return;
+    }
+    photos.forEach((p, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'pol-album-card';
+      const tilt = ((idx % 5) - 2) * 1.4;
+      card.style.transform = `rotate(${tilt}deg)`;
+      const img = document.createElement('img');
+      img.src = p.dataUrl;
+      img.alt = p.caption || '宝丽来照片';
+      img.loading = 'lazy';
+      const cap = document.createElement('div');
+      cap.className = 'pol-album-cap';
+      cap.textContent = p.caption || '温暖小屋纪念';
+      const meta = document.createElement('div');
+      meta.className = 'pol-album-meta';
+      meta.textContent = `${p.source === 'photoMode' ? '小镇拍立得' : p.source === 'import' ? '已导入' : '宝丽来实拍'} · ${p.dateStr || ''}`;
+      card.appendChild(img);
+      card.appendChild(cap);
+      card.appendChild(meta);
+      card.addEventListener('click', () => openLightbox(p));
+      albumGrid.appendChild(card);
+    });
+  }
+  function openAlbumModal() {
+    closeCameraModal();
+    closeLightbox();
+    renderAlbumGrid();
+    if (albumModal) albumModal.classList.remove('hidden');
+  }
+  function closeAlbumModal() {
+    closeLightbox();
+    if (albumModal) albumModal.classList.add('hidden');
+  }
+  function updateDevelopProgress(progress) {
+    if (!devHud || devHud.classList.contains('hidden')) return;
+    const pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
+    if (devFill) devFill.style.width = `${pct}%`;
+    if (devText) {
+      devText.textContent = pct >= 100
+        ? '✨ 显影完成！已自动存入宝丽来相册～'
+        : `🎞️ 宝丽来相纸化学显影中... ${pct}%`;
+    }
+  }
+  btnCloseCam?.addEventListener('click', closeCameraModal);
+  btnFlipCam?.addEventListener('click', () => {
+    facingMode = facingMode === 'user' ? 'environment' : 'user';
+    startCameraStream();
+    showToast?.(facingMode === 'user' ? '🤳 已切换为前置镜头' : '📷 已切换为后置镜头', 1800);
+  });
+  btnShutter?.addEventListener('click', captureFromWebcam);
+  btnSnapScene?.addEventListener('click', captureCurrentScene);
+  inputFileDevelop?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        triggerDevelopFromElement(img, {
+          source: 'upload',
+          caption: (captionInput?.value || '').trim() || file.name.replace(/\.[^.]+$/, '').slice(0, 24)
+        });
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
+  btnDevAlbum?.addEventListener('click', () => {
+    hideDevelopHud();
+    openAlbumModal();
+  });
+  btnDevRetake?.addEventListener('click', () => {
+    hideDevelopHud();
+    openCameraModal();
+  });
+  btnDevBack?.addEventListener('click', () => {
+    hideDevelopHud();
+    onRestoreView?.();
+  });
+  btnCloseAlbum?.addEventListener('click', closeAlbumModal);
+  inputAlbumImport?.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    let done = 0;
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const isTall = img.naturalHeight > img.naturalWidth * 1.12;
+          const canvas = createPolaroidGradedCanvas(img, {
+            caption: file.name.replace(/\.[^.]+$/, '').slice(0, 26),
+            cameraName: '历史拍立得导入',
+            isAlreadyFramed: isTall
+          });
+          addPhotoToPolaroidAlbum({
+            dataUrl: canvas.toDataURL('image/jpeg', 0.86),
+            caption: file.name.replace(/\.[^.]+$/, '').slice(0, 26),
+            cameraName: '历史拍立得导入',
+            source: 'import'
+          });
+          done += 1;
+          if (done === files.length) {
+            renderAlbumGrid();
+            showToast?.(`📥 已成功导入 ${done} 张拍立得照片到相册！`, 2600);
+          }
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  });
+  btnLbClose?.addEventListener('click', closeLightbox);
+  btnLbSave?.addEventListener('click', () => {
+    if (!activeLightboxId || !lbCaption) return;
+    updatePhotoCaption(activeLightboxId, lbCaption.value);
+    renderAlbumGrid();
+    showToast?.('✍️ 已保存照片手写配文！', 1800);
+  });
+  btnLbDownload?.addEventListener('click', () => {
+    if (!activeLightboxId) return;
+    const item = getPolaroidAlbumPhotos().find((p) => p.id === activeLightboxId);
+    if (!item) return;
+    const a = document.createElement('a');
+    a.href = item.dataUrl;
+    a.download = `polaroid-${item.id}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast?.('💾 宝丽来照片已保存至本地！', 2000);
+  });
+  btnLbDelete?.addEventListener('click', () => {
+    if (!activeLightboxId) return;
+    deletePhotoFromAlbum(activeLightboxId);
+    closeLightbox();
+    renderAlbumGrid();
+    showToast?.('🗑️ 已从宝丽来相册移除该照片', 2000);
+  });
+  window.addEventListener('polaroid-album-updated', () => {
+    if (albumModal && !albumModal.classList.contains('hidden')) {
+      renderAlbumGrid();
+    }
+  });
+  return {
+    openCameraModal,
+    closeCameraModal,
+    openAlbumModal,
+    closeAlbumModal,
+    hideDevelopHud,
+    isOpen: () => Boolean(
+      (camModal && !camModal.classList.contains('hidden')) ||
+      (albumModal && !albumModal.classList.contains('hidden'))
+    ),
+    updateDevelopProgress
+  };
+}
+  return { getPolaroidAlbumPhotos, addPhotoToPolaroidAlbum, createPolaroidGradedCanvas, createPolaroidAlbumStudio, POLAROID_ALBUM_KEY };
+})();
 const __mod_47 = (() => {
 const { playCameraShutterSound } = __mod_48;
+const { addPhotoToPolaroidAlbum } = __mod_49;
 const CAM_FILTERS = [
   { id: 'none', label: '原图蓝调', css: 'none' },
   { id: 'pinkFilm', label: '粉霞胶片', css: 'saturate(1.22) contrast(1.05) sepia(0.14) hue-rotate(-14deg) brightness(1.04)' },
@@ -46186,9 +47450,15 @@ function createPhotoCameraMode({
     }
     try {
       lastDataUrl = out.toDataURL('image/png');
+      addPhotoToPolaroidAlbum({
+        dataUrl: lastDataUrl,
+        caption: camMode === 'selfie' ? '童话圣诞小镇 · 自拍留念' : '童话圣诞小镇 · 风景明信片',
+        cameraName: polaroidOn ? '小镇拍立得模式' : '小镇相机',
+        source: 'photoMode'
+      });
       if (previewImg) previewImg.src = lastDataUrl;
       if (previewModal) previewModal.classList.remove('hidden');
-      showToast?.('📸 咔嚓！照片已冲洗完成，可保存到本地～', 2400);
+      showToast?.('📸 咔嚓！照片已冲洗完成，并已自动存入「宝丽来相册」～', 2800);
     } catch {
       showToast?.('⚠️ 浏览器限制导出画布，请截屏留念～', 2600);
     }
@@ -46259,7 +47529,7 @@ function createPhotoCameraMode({
 }
   return { createPhotoCameraMode };
 })();
-const __mod_49 = (() => {
+const __mod_50 = (() => {
 const STORAGE_KEY = 'christmas_town_custom_sky_v1';
 const PRESET_PALETTES = [
   { id: 'blueOrange', label: '蓝橙撞色', colorCount: 2, blendMode: 'contrast', colors: ['#142864', '#ff8e42', '#ffd27d'], cloudColor: '#ffd8ba' },
@@ -46776,7 +48046,7 @@ function createSkyCustomStudio({
 }
   return { createSkyCustomStudio };
 })();
-const __mod_50 = (() => {
+const __mod_51 = (() => {
 const BOOKS_META = [
   {
     id: 'book1',
@@ -48135,7 +49405,7 @@ function createPaddingtonBookshop({ haloTexture, clientToNdc, onPlayChime, onPla
 }
   return { createPaddingtonBookshop };
 })();
-const __mod_51 = (() => {
+const __mod_52 = (() => {
 const PLAYLIST_STORAGE_KEY = 'christmas_town_cinema_playlist_v1';
 const DEFAULT_MOVIES = [
   {
@@ -49279,7 +50549,7 @@ function createElectricCinema({ haloTexture, clientToNdc, onPlayChime, onShowToa
 }
   return { createElectricCinema };
 })();
-const __mod_52 = (() => {
+const __mod_53 = (() => {
 const STORAGE_KEY = 'christmas_town_postcards_v1';
 const CARD_TEMPLATES = [
   {
@@ -51184,7 +52454,7 @@ function createChristmasPostcards({ onPlayChime, onShowToast } = {}) {
 }
   return { createChristmasPostcards };
 })();
-const __mod_53 = (() => {
+const __mod_54 = (() => {
 /**
  * Browser-side MediaPipe HandLandmarker controller for 圣诞树照片世界:
  * - Shows a glowing golden starlight cursor following the user's hand
@@ -51450,10 +52720,11 @@ const { createManorInterior } = __mod_41;
 const { createCruiseShipWorld } = __mod_44;
 const { createHouseDecoratorStudio } = __mod_45;
 const { createPhotoCameraMode } = __mod_47;
-const { createSkyCustomStudio } = __mod_49;
-const { createPaddingtonBookshop } = __mod_50;
-const { createElectricCinema } = __mod_51;
-const { createChristmasPostcards } = __mod_52;
+const { createPolaroidAlbumStudio } = __mod_49;
+const { createSkyCustomStudio } = __mod_50;
+const { createPaddingtonBookshop } = __mod_51;
+const { createElectricCinema } = __mod_52;
+const { createChristmasPostcards } = __mod_53;
 const { PHOTO_FRAME_SHAPES } = __mod_20;
 const {
   carolStoryAudio,
@@ -51475,7 +52746,7 @@ const {
   playTypewriterKeyClick,
   townAmbienceAudio
 } = __mod_48;
-const { createHandGestureController } = __mod_53;
+const { createHandGestureController } = __mod_54;
 const STORAGE_KEY = 'fairy_christmas_town_photos_v1';
 const LOCK_NAME_KEY = 'fairy_christmas_town_lock_name_v1';
 const DEFAULT_LOCK_NAME = '圣诞星';
@@ -51896,6 +53167,8 @@ function applyWorldImmediate(worldKey) {
   subtitleEl.textContent = preset.subtitle;
   navPills.forEach((p) => p.classList.toggle('active', p.dataset.world === worldKey));
   cabinAndPhotos.setInsideCabin(worldKey === 'cabin');
+  document.body.classList.toggle('in-cabin-world', worldKey === 'cabin');
+  if (worldKey !== 'cabin' && typeof exitCabinRestPose === 'function') exitCabinRestPose(true);
   btnExitWorld.classList.toggle('hidden', worldKey === 'town');
   if (btnCabinCamMode) btnCabinCamMode.classList.toggle('hidden', worldKey !== 'cabin');
   document.getElementById('cabin-studio-bar')?.classList.toggle('hidden', worldKey !== 'cabin');
@@ -53852,6 +55125,17 @@ window.addEventListener('keydown', (e) => {
       exitPureViewMode();
       return;
     }
+    if (polaroidStudio.isOpen()) {
+      e.preventDefault();
+      polaroidStudio.closeAlbumModal();
+      polaroidStudio.closeCameraModal();
+      return;
+    }
+    if (cabinRestPose) {
+      e.preventDefault();
+      exitCabinRestPose();
+      return;
+    }
     if (photoCamera.isOpen()) {
       e.preventDefault();
       photoCamera.close();
@@ -53897,15 +55181,98 @@ const cabinPolBtns = Array.from(document.querySelectorAll('[data-cabin-polaroid]
 cabinPolBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     const info = cabinAndPhotos.setPolaroid(btn.dataset.cabinPolaroid);
+    hoverCache.delete('cabin');
     cabinPolBtns.forEach((b) => b.classList.toggle('active', b === btn));
     playMagicChime();
     showToast(`📸 已切换桌面宝丽来为：${info.name}`, 2800);
   });
 });
-document.getElementById('btn-cabin-snap')?.addEventListener('click', () => {
-  const info = cabinAndPhotos.snapPolaroid();
-  playMagicChime();
-  showToast(`✨ 咔嚓！用「${info.name}」拍下温暖小屋纪念照并吐出相纸～`, 3200);
+const cabinTtBtns = Array.from(document.querySelectorAll('[data-cabin-turntable]'));
+cabinTtBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const info = cabinAndPhotos.setTurntableStyle(btn.dataset.cabinTurntable);
+    hoverCache.delete('cabin');
+    cabinTtBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    playMagicChime();
+    showToast(`💿 已切换唱片机款式为：${info.name}`, 2800);
+  });
+});
+let cabinRestPose = null; // null | 'bed' | 'sofa' | 'polaroidFocus'
+const cabinPoseSavedPos = new THREE.Vector3();
+const cabinPoseSavedTarget = new THREE.Vector3();
+const cabinPoseExitBar = document.getElementById('cabin-pose-exit-bar');
+const cabinPoseLabel = document.getElementById('cabin-pose-label');
+function enterCabinRestPose(mode) {
+  if (!cabinRestPose) {
+    cabinPoseSavedPos.copy(camera.position);
+    cabinPoseSavedTarget.copy(controls.target);
+  }
+  cabinRestPose = mode;
+  let pose = null;
+  if (mode === 'bed') {
+    pose = cabinAndPhotos.getBedLieDownPose();
+    if (cabinPoseLabel) cabinPoseLabel.textContent = '🛏️ 正躺在蓝白条纹床上仰望新吊灯与壁炉暖火～（再次双击床或点右侧起身）';
+    if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
+  } else if (mode === 'sofa') {
+    pose = cabinAndPhotos.getSofaSitPose();
+    if (cabinPoseLabel) cabinPoseLabel.textContent = '☁️ 正坐在云朵绒布沙发上欣赏旋转木马、黑胶与圣诞树～';
+    if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
+  } else if (mode === 'polaroidFocus') {
+    pose = cabinAndPhotos.getPolaroidWorldFocusPose();
+    if (cabinPoseExitBar) cabinPoseExitBar.classList.add('hidden');
+  }
+  if (pose) {
+    camTransition = {
+      startPos: camera.position.clone(),
+      viaPos: null,
+      endPos: pose.pos.clone(),
+      startTarget: controls.target.clone(),
+      endTarget: pose.target.clone(),
+      progress: 0,
+      speed: mode === 'polaroidFocus' ? 1.85 : 1.55
+    };
+  }
+}
+function exitCabinRestPose(silent = false) {
+  if (!cabinRestPose) return;
+  cabinRestPose = null;
+  if (cabinPoseExitBar) cabinPoseExitBar.classList.add('hidden');
+  polaroidStudio?.hideDevelopHud?.();
+  if (!silent && currentWorld === 'cabin') {
+    camTransition = {
+      startPos: camera.position.clone(),
+      viaPos: null,
+      endPos: cabinPoseSavedPos.clone(),
+      startTarget: controls.target.clone(),
+      endTarget: cabinPoseSavedTarget.clone(),
+      progress: 0,
+      speed: 1.75
+    };
+  }
+}
+document.getElementById('btn-cabin-pose-exit')?.addEventListener('click', () => exitCabinRestPose());
+const polaroidStudio = createPolaroidAlbumStudio({
+  camera,
+  controls,
+  renderer,
+  scene,
+  cabinAndPhotos,
+  showToast,
+  onFocusPolaroid: () => enterCabinRestPose('polaroidFocus'),
+  onRestoreView: () => exitCabinRestPose()
+});
+document.getElementById('btn-cabin-webcam')?.addEventListener('click', () => {
+  polaroidStudio.openCameraModal();
+});
+document.getElementById('btn-cabin-album')?.addEventListener('click', () => {
+  polaroidStudio.openAlbumModal();
+});
+document.getElementById('btn-open-polaroid-album')?.addEventListener('click', () => {
+  polaroidStudio.openAlbumModal();
+});
+document.getElementById('btn-cam-open-album')?.addEventListener('click', () => {
+  photoCamera.close();
+  polaroidStudio.openAlbumModal();
 });
 const btnVinylPlay = document.getElementById('btn-cabin-vinyl-play');
 const selVinyl = document.getElementById('cabin-vinyl-select');
@@ -54265,6 +55632,7 @@ renderer.domElement.addEventListener('click', (e) => {
     pureViewActive ||
     skyStudio.isPainting() ||
     photoCamera.isOpen() ||
+    polaroidStudio.isOpen() ||
     sceneBuilder.isEnabled() ||
     umbrellaSnow.isOpen() ||
     skiJumpGame.isOpen() ||
@@ -54277,6 +55645,7 @@ renderer.domElement.addEventListener('click', (e) => {
     houseDecorator.isOpen() ||
     cruiseShipWorld.isOpen() ||
     artisanStudio.isOpen() ||
+    polaroidStudio.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
     christmasPostcards.isOpen() ||
@@ -54471,6 +55840,21 @@ renderer.domElement.addEventListener('click', (e) => {
       playMagicChime();
       christmasPostcards.open();
       break;
+    case 'cabinPolaroid':
+      showToast('📸 【双击】宝丽来相机，即可开启电脑/手机摄像头拍照，镜头拉近观看相纸逐渐显影并存入宝丽来相册！', 4600);
+      break;
+    case 'cabinBed':
+      showToast('🛏️ 【双击】蓝白条纹床，即可第一视角躺下仰望吊灯与壁炉暖火！', 4200);
+      break;
+    case 'cabinSofa':
+      showToast('☁️ 【双击】云朵绒布沙发，即可第一视角坐上去欣赏旋转木马、黑胶与圣诞树！', 4200);
+      break;
+    case 'cabinTurntable': {
+      const st = cabinAndPhotos.toggleVinylPlay();
+      syncVinylBtnText(st);
+      showToast(st.playing ? `🎵 正在播放黑胶：《${st.album.track}》— ${st.album.artist}` : '⏸ 黑胶唱臂已归位暂停播放～', 3400);
+      break;
+    }
     case 'decorToast':
       showToast(meta.message);
       break;
@@ -54493,7 +55877,8 @@ function handleDoubleAction(clientX, clientY) {
     manorInterior.isOpen() ||
     houseDecorator.isOpen() ||
     cruiseShipWorld.isOpen() ||
-    artisanStudio.isOpen()
+    artisanStudio.isOpen() ||
+    polaroidStudio.isOpen()
   ) {
     return;
   }
@@ -54547,9 +55932,20 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
   if (meta.type === 'cabinPolaroid') {
-    const info = cabinAndPhotos.snapPolaroid();
     playMagicChime();
-    showToast(`✨ 咔嚓！用「${info.name}」拍下纪念照并吐出相纸～`, 3200);
+    polaroidStudio.openCameraModal();
+    return;
+  }
+  if (meta.type === 'cabinBed') {
+    playMagicChime();
+    if (cabinRestPose === 'bed') exitCabinRestPose();
+    else enterCabinRestPose('bed');
+    return;
+  }
+  if (meta.type === 'cabinSofa') {
+    playMagicChime();
+    if (cabinRestPose === 'sofa') exitCabinRestPose();
+    else enterCabinRestPose('sofa');
     return;
   }
   if (meta.type === 'cabinTurntable') {
@@ -54910,6 +56306,7 @@ function animate(nowTs) {
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
+    !polaroidStudio.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !skyStudio.isPainting() &&
@@ -55036,6 +56433,9 @@ function animate(nowTs) {
     treeAndGifts.update(dt, elapsed);
   } else {
     cabinAndPhotos.update(dt, elapsed);
+    if (currentWorld === 'cabin') {
+      polaroidStudio.updateDevelopProgress(cabinAndPhotos.getDevelopProgress());
+    }
   }
   if (useBloom && composer) {
     composer.render();

@@ -11,7 +11,7 @@ import { createGingerbreadHouse } from './models/gingerbreadHouse.js?v=202612202
 import { createChristmasTreeAndGifts } from './models/christmasTreeAndGifts.js?v=202612072340';
 import { createChristmasCarolCorner } from './models/christmasCarolCorner.js?v=202612071538';
 import { CAROL_CHARACTER_PROFILES } from './models/carolStagePlay.js?v=202612070030';
-import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212100';
+import { createCozyCabinAndPhotoWorld } from './models/cozyCabinAndPhotoWorld.js?v=202612212300';
 import { createEuropeanStreetArc } from './models/europeanStreetArc.js?v=202612211900';
 import { createSceneBuilder } from './sceneBuilder.js?v=202612140110';
 import { createTerrainSculptor } from './terrainSculptor.js?v=202612140110';
@@ -28,7 +28,8 @@ import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=2026122119
 import { createManorInterior } from './manorInterior.js?v=202612211900';
 import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612211900';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
-import { createPhotoCameraMode } from './photoCameraMode.js?v=202612150340';
+import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212300';
+import { createPolaroidAlbumStudio } from './polaroidAlbumStudio.js?v=202612212300';
 import { createSkyCustomStudio } from './skyCustomStudio.js?v=202612152345';
 import { createPaddingtonBookshop } from './paddingtonBookshop.js?v=202612160020';
 import { createElectricCinema } from './electricCinema.js?v=202612160125';
@@ -557,6 +558,8 @@ function applyWorldImmediate(worldKey) {
   navPills.forEach((p) => p.classList.toggle('active', p.dataset.world === worldKey));
 
   cabinAndPhotos.setInsideCabin(worldKey === 'cabin');
+  document.body.classList.toggle('in-cabin-world', worldKey === 'cabin');
+  if (worldKey !== 'cabin' && typeof exitCabinRestPose === 'function') exitCabinRestPose(true);
   btnExitWorld.classList.toggle('hidden', worldKey === 'town');
   if (btnCabinCamMode) btnCabinCamMode.classList.toggle('hidden', worldKey !== 'cabin');
   document.getElementById('cabin-studio-bar')?.classList.toggle('hidden', worldKey !== 'cabin');
@@ -2737,6 +2740,17 @@ window.addEventListener('keydown', (e) => {
       exitPureViewMode();
       return;
     }
+    if (polaroidStudio.isOpen()) {
+      e.preventDefault();
+      polaroidStudio.closeAlbumModal();
+      polaroidStudio.closeCameraModal();
+      return;
+    }
+    if (cabinRestPose) {
+      e.preventDefault();
+      exitCabinRestPose();
+      return;
+    }
     if (photoCamera.isOpen()) {
       e.preventDefault();
       photoCamera.close();
@@ -2785,15 +2799,107 @@ const cabinPolBtns = Array.from(document.querySelectorAll('[data-cabin-polaroid]
 cabinPolBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     const info = cabinAndPhotos.setPolaroid(btn.dataset.cabinPolaroid);
+    hoverCache.delete('cabin');
     cabinPolBtns.forEach((b) => b.classList.toggle('active', b === btn));
     playMagicChime();
     showToast(`📸 已切换桌面宝丽来为：${info.name}`, 2800);
   });
 });
-document.getElementById('btn-cabin-snap')?.addEventListener('click', () => {
-  const info = cabinAndPhotos.snapPolaroid();
-  playMagicChime();
-  showToast(`✨ 咔嚓！用「${info.name}」拍下温暖小屋纪念照并吐出相纸～`, 3200);
+
+// Switchable Iconic Designer Turntable Styles (4 researched styles!)
+const cabinTtBtns = Array.from(document.querySelectorAll('[data-cabin-turntable]'));
+cabinTtBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const info = cabinAndPhotos.setTurntableStyle(btn.dataset.cabinTurntable);
+    hoverCache.delete('cabin');
+    cabinTtBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    playMagicChime();
+    showToast(`💿 已切换唱片机款式为：${info.name}`, 2800);
+  });
+});
+
+// Bed Lie-Down / Cloud Sofa Sit-Down / Polaroid Close-Up Rest Pose Manager
+let cabinRestPose = null; // null | 'bed' | 'sofa' | 'polaroidFocus'
+const cabinPoseSavedPos = new THREE.Vector3();
+const cabinPoseSavedTarget = new THREE.Vector3();
+const cabinPoseExitBar = document.getElementById('cabin-pose-exit-bar');
+const cabinPoseLabel = document.getElementById('cabin-pose-label');
+
+function enterCabinRestPose(mode) {
+  if (!cabinRestPose) {
+    cabinPoseSavedPos.copy(camera.position);
+    cabinPoseSavedTarget.copy(controls.target);
+  }
+  cabinRestPose = mode;
+  let pose = null;
+  if (mode === 'bed') {
+    pose = cabinAndPhotos.getBedLieDownPose();
+    if (cabinPoseLabel) cabinPoseLabel.textContent = '🛏️ 正躺在蓝白条纹床上仰望新吊灯与壁炉暖火～（再次双击床或点右侧起身）';
+    if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
+  } else if (mode === 'sofa') {
+    pose = cabinAndPhotos.getSofaSitPose();
+    if (cabinPoseLabel) cabinPoseLabel.textContent = '☁️ 正坐在云朵绒布沙发上欣赏旋转木马、黑胶与圣诞树～';
+    if (cabinPoseExitBar) cabinPoseExitBar.classList.remove('hidden');
+  } else if (mode === 'polaroidFocus') {
+    pose = cabinAndPhotos.getPolaroidWorldFocusPose();
+    if (cabinPoseExitBar) cabinPoseExitBar.classList.add('hidden');
+  }
+  if (pose) {
+    camTransition = {
+      startPos: camera.position.clone(),
+      viaPos: null,
+      endPos: pose.pos.clone(),
+      startTarget: controls.target.clone(),
+      endTarget: pose.target.clone(),
+      progress: 0,
+      speed: mode === 'polaroidFocus' ? 1.85 : 1.55
+    };
+  }
+}
+
+function exitCabinRestPose(silent = false) {
+  if (!cabinRestPose) return;
+  cabinRestPose = null;
+  if (cabinPoseExitBar) cabinPoseExitBar.classList.add('hidden');
+  polaroidStudio?.hideDevelopHud?.();
+  if (!silent && currentWorld === 'cabin') {
+    camTransition = {
+      startPos: camera.position.clone(),
+      viaPos: null,
+      endPos: cabinPoseSavedPos.clone(),
+      startTarget: controls.target.clone(),
+      endTarget: cabinPoseSavedTarget.clone(),
+      progress: 0,
+      speed: 1.75
+    };
+  }
+}
+
+document.getElementById('btn-cabin-pose-exit')?.addEventListener('click', () => exitCabinRestPose());
+
+const polaroidStudio = createPolaroidAlbumStudio({
+  camera,
+  controls,
+  renderer,
+  scene,
+  cabinAndPhotos,
+  showToast,
+  onFocusPolaroid: () => enterCabinRestPose('polaroidFocus'),
+  onRestoreView: () => exitCabinRestPose()
+});
+
+document.getElementById('btn-cabin-webcam')?.addEventListener('click', () => {
+  polaroidStudio.openCameraModal();
+});
+document.getElementById('btn-cabin-album')?.addEventListener('click', () => {
+  polaroidStudio.openAlbumModal();
+});
+document.getElementById('btn-open-polaroid-album')?.addEventListener('click', () => {
+  polaroidStudio.openAlbumModal();
+});
+document.getElementById('btn-cam-open-album')?.addEventListener('click', () => {
+  photoCamera.close();
+  polaroidStudio.openAlbumModal();
 });
 const btnVinylPlay = document.getElementById('btn-cabin-vinyl-play');
 const selVinyl = document.getElementById('cabin-vinyl-select');
@@ -3183,6 +3289,7 @@ renderer.domElement.addEventListener('click', (e) => {
     pureViewActive ||
     skyStudio.isPainting() ||
     photoCamera.isOpen() ||
+    polaroidStudio.isOpen() ||
     sceneBuilder.isEnabled() ||
     umbrellaSnow.isOpen() ||
     skiJumpGame.isOpen() ||
@@ -3195,6 +3302,7 @@ renderer.domElement.addEventListener('click', (e) => {
     houseDecorator.isOpen() ||
     cruiseShipWorld.isOpen() ||
     artisanStudio.isOpen() ||
+    polaroidStudio.isOpen() ||
     paddingtonBookshop.isOpen() ||
     electricCinema.isOpen() ||
     christmasPostcards.isOpen() ||
@@ -3394,6 +3502,21 @@ renderer.domElement.addEventListener('click', (e) => {
       playMagicChime();
       christmasPostcards.open();
       break;
+    case 'cabinPolaroid':
+      showToast('📸 【双击】宝丽来相机，即可开启电脑/手机摄像头拍照，镜头拉近观看相纸逐渐显影并存入宝丽来相册！', 4600);
+      break;
+    case 'cabinBed':
+      showToast('🛏️ 【双击】蓝白条纹床，即可第一视角躺下仰望吊灯与壁炉暖火！', 4200);
+      break;
+    case 'cabinSofa':
+      showToast('☁️ 【双击】云朵绒布沙发，即可第一视角坐上去欣赏旋转木马、黑胶与圣诞树！', 4200);
+      break;
+    case 'cabinTurntable': {
+      const st = cabinAndPhotos.toggleVinylPlay();
+      syncVinylBtnText(st);
+      showToast(st.playing ? `🎵 正在播放黑胶：《${st.album.track}》— ${st.album.artist}` : '⏸ 黑胶唱臂已归位暂停播放～', 3400);
+      break;
+    }
     case 'decorToast':
       showToast(meta.message);
       break;
@@ -3418,7 +3541,8 @@ function handleDoubleAction(clientX, clientY) {
     manorInterior.isOpen() ||
     houseDecorator.isOpen() ||
     cruiseShipWorld.isOpen() ||
-    artisanStudio.isOpen()
+    artisanStudio.isOpen() ||
+    polaroidStudio.isOpen()
   ) {
     return;
   }
@@ -3479,9 +3603,20 @@ function handleDoubleAction(clientX, clientY) {
     return;
   }
   if (meta.type === 'cabinPolaroid') {
-    const info = cabinAndPhotos.snapPolaroid();
     playMagicChime();
-    showToast(`✨ 咔嚓！用「${info.name}」拍下纪念照并吐出相纸～`, 3200);
+    polaroidStudio.openCameraModal();
+    return;
+  }
+  if (meta.type === 'cabinBed') {
+    playMagicChime();
+    if (cabinRestPose === 'bed') exitCabinRestPose();
+    else enterCabinRestPose('bed');
+    return;
+  }
+  if (meta.type === 'cabinSofa') {
+    playMagicChime();
+    if (cabinRestPose === 'sofa') exitCabinRestPose();
+    else enterCabinRestPose('sofa');
     return;
   }
   if (meta.type === 'cabinTurntable') {
@@ -3892,6 +4027,7 @@ function animate(nowTs) {
     !paddingtonBookshop.isOpen() &&
     !electricCinema.isOpen() &&
     !christmasPostcards.isOpen() &&
+    !polaroidStudio.isOpen() &&
     !sceneBuilder.isDragging() &&
     !terrainSculptor.isSculpting() &&
     !skyStudio.isPainting() &&
@@ -4029,6 +4165,9 @@ function animate(nowTs) {
     treeAndGifts.update(dt, elapsed);
   } else {
     cabinAndPhotos.update(dt, elapsed);
+    if (currentWorld === 'cabin') {
+      polaroidStudio.updateDevelopProgress(cabinAndPhotos.getDevelopProgress());
+    }
   }
 
   if (useBloom && composer) {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612212115" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612212300" />
   <script type="importmap">
     {
       "imports": {
@@ -268,38 +268,50 @@
       <button id="btn-town-ambience" class="btn-ghost" title="开启或关闭小镇八音盒音乐、落雪声与微微风声">🎵 音乐风雪：关</button>
       <button id="btn-toggle-snow" class="btn-ghost" title="切换雪花强度">❄️ 飘雪</button>
       <button id="btn-photo-mode" class="btn-ghost" title="进入游戏内拍照模式（自拍 / 他拍 + 滤镜 + 拍立得保存）">📸 拍照</button>
+      <button id="btn-open-polaroid-album" class="btn-ghost" title="打开游戏内宝丽来相册（含摄像头实拍、小镇拍立得与历史导入）">🖼️ 宝丽来相册</button>
       <button id="btn-pure-mode" class="btn-ghost" title="纯享版：隐藏屏幕所有按钮，长按雪地恢复">✨ 纯享版</button>
       <button id="btn-mobile-landscape" class="btn-ghost" title="开启全屏横屏游玩">📱 横屏</button>
       <button id="btn-reset-view" class="btn-ghost" title="重置当前视角">🧭 重置视角</button>
     </div>
   </footer>
 
-  <!-- Warm Cabin Scandinavian IKEA Studio Bar (3-Mode Light / 4 Classic Polaroids / 5 Jazz Vinyl Records) -->
+  <!-- Warm Cabin Scandinavian IKEA Studio Bar (2 compact rows: Lights / Polaroids / Turntables / Vinyl) -->
   <div id="cabin-studio-bar" class="cabin-studio-bar hidden" aria-label="温暖小屋宜家灯光、宝丽来与黑胶唱片机控制台">
-    <div class="csb-group">
-      <button type="button" class="csb-btn active" data-cabin-light="warm">🔥 暖光</button>
-      <button type="button" class="csb-btn" data-cabin-light="neutral">🌤️ 自然光</button>
-      <button type="button" class="csb-btn" data-cabin-light="cool">❄️ 冷光</button>
+    <div class="csb-row">
+      <div class="csb-group">
+        <button type="button" class="csb-btn active" data-cabin-light="warm">🔥 暖光</button>
+        <button type="button" class="csb-btn" data-cabin-light="neutral">🌤️ 自然光</button>
+        <button type="button" class="csb-btn" data-cabin-light="cool">❄️ 冷光</button>
+      </div>
+      <div class="csb-sep"></div>
+      <div class="csb-group">
+        <button type="button" class="csb-btn active" data-cabin-polaroid="beagle_scouts">🐶 史努比600</button>
+        <button type="button" class="csb-btn" data-cabin-polaroid="sx70">🎞️ SX-70</button>
+        <button type="button" class="csb-btn" data-cabin-polaroid="onestep_rainbow">🌈 彩虹OneStep</button>
+        <button type="button" class="csb-btn" data-cabin-polaroid="slr680">📷 SLR 680</button>
+        <button id="btn-cabin-webcam" type="button" class="csb-btn accent">📸 摄像头拍照</button>
+        <button id="btn-cabin-album" type="button" class="csb-btn">🖼️ 宝丽来相册</button>
+      </div>
     </div>
-    <div class="csb-sep"></div>
-    <div class="csb-group">
-      <button type="button" class="csb-btn active" data-cabin-polaroid="beagle_scouts">🐶 史努比600</button>
-      <button type="button" class="csb-btn" data-cabin-polaroid="sx70">🎞️ SX-70</button>
-      <button type="button" class="csb-btn" data-cabin-polaroid="onestep_rainbow">🌈 彩虹OneStep</button>
-      <button type="button" class="csb-btn" data-cabin-polaroid="slr680">📷 SLR 680</button>
-      <button id="btn-cabin-snap" type="button" class="csb-btn accent">📸 拍一张</button>
-    </div>
-    <div class="csb-sep"></div>
-    <div class="csb-group">
-      <button id="btn-cabin-vinyl-play" type="button" class="csb-btn accent">▶️ 播放唱片</button>
-      <select id="cabin-vinyl-select" class="csb-select" aria-label="切换经典黑胶唱片">
-        <option value="charlie_brown">Vince Guaraldi - Christmastime Is Here (1965)</option>
-        <option value="nat_king_cole">Nat King Cole - The Christmas Song (1963)</option>
-        <option value="ella_swing">Ella Fitzgerald - What Are You Doing NYE (1960)</option>
-        <option value="ellington_nutcracker">Duke Ellington - Sugar Rum Cherry (1960)</option>
-        <option value="kenny_burrell">Kenny Burrell - Soulful Little Christmas (1966)</option>
-      </select>
-      <button id="btn-cabin-table-focus" type="button" class="csb-btn">🔎 特写桌面</button>
+    <div class="csb-row">
+      <div class="csb-group">
+        <button type="button" class="csb-btn active" data-cabin-turntable="walnut_classic">🪵 胡桃木</button>
+        <button type="button" class="csb-btn" data-cabin-turntable="braun_sk4">🤍 Braun SK-4</button>
+        <button type="button" class="csb-btn" data-cabin-turntable="pastel_mint">💚 薄荷复古箱</button>
+        <button type="button" class="csb-btn" data-cabin-turntable="acrylic_audiophile">💎 透明亚克力</button>
+      </div>
+      <div class="csb-sep"></div>
+      <div class="csb-group">
+        <button id="btn-cabin-vinyl-play" type="button" class="csb-btn accent">▶️ 播放唱片</button>
+        <select id="cabin-vinyl-select" class="csb-select" aria-label="切换经典黑胶唱片">
+          <option value="charlie_brown">Vince Guaraldi - Christmastime Is Here (1965)</option>
+          <option value="nat_king_cole">Nat King Cole - The Christmas Song (1963)</option>
+          <option value="ella_swing">Ella Fitzgerald - What Are You Doing NYE (1960)</option>
+          <option value="ellington_nutcracker">Duke Ellington - Sugar Rum Cherry (1960)</option>
+          <option value="kenny_burrell">Kenny Burrell - Soulful Little Christmas (1966)</option>
+        </select>
+        <button id="btn-cabin-table-focus" type="button" class="csb-btn">🔎 特写桌面</button>
+      </div>
     </div>
   </div>
 
@@ -1096,6 +1108,7 @@
       <img id="cam-preview-img" alt="童话圣诞小镇拍照成片" />
       <div class="cam-preview-actions">
         <button id="btn-cam-download" type="button" class="btn-primary">💾 保存照片 PNG</button>
+        <button id="btn-cam-open-album" type="button" class="btn-secondary">🖼️ 打开宝丽来相册</button>
         <button id="btn-cam-retake" type="button" class="btn-ghost">🔄 继续拍照</button>
       </div>
     </div>
@@ -1774,6 +1787,83 @@
     <div class="mn-hint-pill">拖拽环顾 · WASD甲板漫步 · 点击水滑梯/漂浮圆圈第一视角体验 · 底层点击小海豹看招手打招呼</div>
   </section>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612212115"></script>
+  <!-- Polaroid Live Webcam / Mobile Camera Viewfinder Modal -->
+  <div id="polaroid-cam-modal" class="pol-modal hidden" role="dialog" aria-modal="true" aria-label="宝丽来实拍取景器">
+    <div class="pol-cam-card">
+      <div class="pol-modal-head">
+        <div class="pol-modal-title">📸 宝丽来即时拍照 · 真实显影</div>
+        <button id="btn-pol-cam-close" type="button" class="pol-icon-close" aria-label="关闭取景器">✕</button>
+      </div>
+      <div class="pol-viewfinder">
+        <video id="pol-cam-video" playsinline autoplay muted></video>
+        <div class="pol-vf-frame"></div>
+        <div id="pol-cam-status" class="pol-vf-status">正在连接摄像头...</div>
+      </div>
+      <input id="pol-cam-caption" type="text" class="pol-caption-input" maxlength="32" placeholder="写一句相纸底边配文（可选，如 Cozy Cabin 2026）" />
+      <div class="pol-cam-actions">
+        <button id="btn-pol-flip-cam" type="button" class="csb-btn">🔄 切换镜头</button>
+        <button id="btn-pol-shutter" type="button" class="csb-btn accent pol-shutter-big">📸 按下快门</button>
+        <button id="btn-pol-snap-scene" type="button" class="csb-btn">🏡 拍当前小屋</button>
+        <label class="csb-btn pol-file-lbl">
+          📁 选本地照片冲印
+          <input id="pol-file-develop" type="file" accept="image/*" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Polaroid 3D Close-Up Real-Time Developing HUD -->
+  <div id="pol-develop-hud" class="pol-develop-hud hidden" aria-live="polite">
+    <div id="pol-dev-text" class="pol-dev-text">🎞️ 宝丽来相纸显影中... 0%</div>
+    <div class="pol-dev-track"><div id="pol-dev-fill" class="pol-dev-fill"></div></div>
+    <div class="pol-dev-btns">
+      <button id="btn-pol-dev-album" type="button" class="csb-btn accent">🖼️ 查看宝丽来相册</button>
+      <button id="btn-pol-dev-retake" type="button" class="csb-btn">📸 再拍一张</button>
+      <button id="btn-pol-dev-back" type="button" class="csb-btn">🏠 返回全景</button>
+    </div>
+  </div>
+
+  <!-- Unified In-Game Polaroid Photo Album Modal -->
+  <div id="polaroid-album-modal" class="pol-modal hidden" role="dialog" aria-modal="true" aria-label="宝丽来相册">
+    <div class="pol-album-card">
+      <div class="pol-modal-head">
+        <div>
+          <div class="pol-modal-title">🖼️ 游戏内宝丽来相册 <span id="pol-album-count" class="pol-count-badge">0 张</span></div>
+          <div class="pol-modal-sub">自动收录摄像头宝丽来实拍、小镇拍照模式拍立得，也可导入之前保存的拍立得照片～</div>
+        </div>
+        <div class="pol-album-head-actions">
+          <label class="csb-btn accent pol-file-lbl">
+            📥 导入之前拍的拍立得
+            <input id="pol-album-import" type="file" accept="image/*" multiple hidden />
+          </label>
+          <button id="btn-pol-album-close" type="button" class="pol-icon-close" aria-label="关闭相册">✕</button>
+        </div>
+      </div>
+      <div id="pol-album-grid" class="pol-album-grid"></div>
+      <div id="pol-album-lightbox" class="pol-album-lightbox hidden">
+        <div class="pol-lb-card">
+          <button id="btn-pol-lb-close" type="button" class="pol-icon-close pol-lb-x" aria-label="关闭大图">✕</button>
+          <img id="pol-lb-img" alt="宝丽来大图" />
+          <div id="pol-lb-meta" class="pol-lb-meta"></div>
+          <div class="pol-lb-row">
+            <input id="pol-lb-caption" type="text" class="pol-caption-input" maxlength="48" placeholder="编辑手写配文..." />
+            <button id="btn-pol-lb-save" type="button" class="csb-btn active">保存文字</button>
+          </div>
+          <div class="pol-lb-actions">
+            <button id="btn-pol-lb-download" type="button" class="csb-btn accent">💾 下载原图</button>
+            <button id="btn-pol-lb-delete" type="button" class="csb-btn pol-danger">🗑️ 删除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabin Bed Lie-Down / Cloud Sofa Sit-Down Exit Pill -->
+  <div id="cabin-pose-exit-bar" class="cabin-pose-exit-bar hidden">
+    <span id="cabin-pose-label">🛏️ 正在蓝白条纹床上仰望吊灯与壁炉暖火～</span>
+    <button id="btn-cabin-pose-exit" type="button" class="csb-btn active">起身离开 (ESC)</button>
+  </div>
+
+  <script type="module" src="./dist/app.bundle.js?v=202612212300"></script>
 </body>
 </html>

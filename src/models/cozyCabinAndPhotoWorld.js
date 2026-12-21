@@ -20,7 +20,7 @@ import {
   createVintageStripedDomeLamp,
   createWChevronWoodMaterial
 } from './cabinInteriorUpgrades.js?v=202612071630';
-import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212100';
+import { buildCabinIkeaSuite } from './cabinIkeaFurniture.js?v=202612212300';
 
 export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   const cabinGroup = new THREE.Group();
@@ -696,8 +696,8 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
   sofa.add(moonPillow);
 
   tagInteractive(sofa, {
-    type: 'cabinFeature',
-    label: '☁️ 浅蓝云朵绒布沙发与奶油弯月抱枕（背景星星灯正洒下温柔暖光～）'
+    type: 'cabinSofa',
+    label: '☁️ 浅蓝云朵绒布沙发（双击两下坐上沙发，惬意欣赏壁炉、黑胶与圣诞树～）'
   });
   grandRoom.add(sofa);
 
@@ -942,6 +942,15 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     frontCurtainWall.group.visible = Boolean(flag);
   }
 
+  function getSofaSitPose() {
+    sofa.updateWorldMatrix(true, false);
+    const pos = new THREE.Vector3(0.0, 0.72, 0.14);
+    const target = new THREE.Vector3(0.45, 0.68, 2.35);
+    sofa.localToWorld(pos);
+    sofa.localToWorld(target);
+    return { pos, target };
+  }
+
   return {
     cabinGroup,
     cabinWorld,
@@ -952,7 +961,14 @@ export function createCozyCabinAndPhotoWorld(haloTexture, snowTexture) {
     setImmersiveWallVisible,
     setLightingMode,
     setPolaroid: ikeaSuite.setPolaroid,
+    getActivePolaroidInfo: ikeaSuite.getActivePolaroidInfo,
+    setTurntableStyle: ikeaSuite.setTurntableStyle,
     snapPolaroid: ikeaSuite.snapPolaroid,
+    startDevelopingPrint: ikeaSuite.startDevelopingPrint,
+    getDevelopProgress: ikeaSuite.getDevelopProgress,
+    getPolaroidWorldFocusPose: ikeaSuite.getPolaroidWorldFocusPose,
+    getBedLieDownPose: ikeaSuite.getBedLieDownPose,
+    getSofaSitPose,
     setVinylAlbum: ikeaSuite.setVinylAlbum,
     toggleVinylPlay: ikeaSuite.toggleVinylPlay,
     getVinylState: ikeaSuite.getVinylState,

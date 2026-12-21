@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { playCameraShutterSound } from './audio.js';
+import { addPhotoToPolaroidAlbum } from './polaroidAlbumStudio.js?v=202612212300';
 
 const CAM_FILTERS = [
   { id: 'none', label: '原图蓝调', css: 'none' },
@@ -226,9 +227,15 @@ export function createPhotoCameraMode({
 
     try {
       lastDataUrl = out.toDataURL('image/png');
+      addPhotoToPolaroidAlbum({
+        dataUrl: lastDataUrl,
+        caption: camMode === 'selfie' ? '童话圣诞小镇 · 自拍留念' : '童话圣诞小镇 · 风景明信片',
+        cameraName: polaroidOn ? '小镇拍立得模式' : '小镇相机',
+        source: 'photoMode'
+      });
       if (previewImg) previewImg.src = lastDataUrl;
       if (previewModal) previewModal.classList.remove('hidden');
-      showToast?.('📸 咔嚓！照片已冲洗完成，可保存到本地～', 2400);
+      showToast?.('📸 咔嚓！照片已冲洗完成，并已自动存入「宝丽来相册」～', 2800);
     } catch {
       showToast?.('⚠️ 浏览器限制导出画布，请截屏留念～', 2600);
     }
