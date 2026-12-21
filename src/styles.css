@@ -5595,6 +5595,31 @@ body.subworld-active .hover-tooltip {
   flex-wrap: wrap;
 }
 
+.cr-compact-bar { gap: 6px; top: 10px; left: 12px; right: 12px; }
+.cr-compact-bar .mn-brand { padding: 6px 12px; font-size: 12.5px; }
+.cr-compact-bar .mn-view-btn,
+.cr-compact-bar .mn-btn-pill { padding: 5px 10px; font-size: 11.5px; }
+.cr-veh-btn.active {
+  background: linear-gradient(135deg, #2ecbe8, #147ea8) !important;
+  border-color: #9bf0ff !important; color: #fff !important;
+  box-shadow: 0 0 14px rgba(46, 203, 232, 0.55);
+}
+#btn-cr-watergun.active {
+  background: linear-gradient(135deg, #ff6ea8, #36c8f5) !important;
+  border-color: #fff !important; color: #fff !important;
+}
+.cr-vehicle-hud {
+  position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(10, 38, 62, 0.86); backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(98, 224, 255, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  pointer-events: auto; z-index: 4;
+}
+.cr-vehicle-hud[hidden] { display: none !important; }
+.cr-veh-stat { font-size: 12.5px; font-weight: 700; color: #d8f6ff; white-space: nowrap; padding: 0 4px; }
+
 .mn-brand {
   padding: 8px 14px;
   border-radius: 999px;

@@ -26,7 +26,7 @@ import { createParisianBakery } from './parisianBakery.js?v=202612211900';
 import { createArtisanPatisserieStudio } from './artisanPatisserieStudio.js?v=202612211900';
 import { createAFrameCabinInterior } from './aFrameCabinInterior.js?v=202612211900';
 import { createManorInterior } from './manorInterior.js?v=202612211900';
-import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612211900';
+import { createCruiseShipWorld } from './cruiseShipWorld.js?v=202612212800';
 import { createHouseDecoratorStudio } from './houseDecoratorStudio.js?v=202612170600';
 import { createPhotoCameraMode } from './photoCameraMode.js?v=202612212600';
 import { createGeoRipplePhotoStudio } from './geoRipplePhotoStudio.js?v=202612212600';
@@ -3504,7 +3504,13 @@ renderer.domElement.addEventListener('click', (e) => {
       showToast('🐠 【双击】这片大海（或点击顶部「🐠 海底小世界」），潜入海底穿过珊瑚拱门！', 4800);
       break;
     case 'cruiseShip':
-      showToast('🛳️ 【双击】星海梦幻号豪华游轮（或点击顶栏「🛳️ 海上邮轮」），体验水滑梯、漂浮圆圈、泳装店与海底日出观景舱！', 4800);
+      showToast('🛳️ 【双击】星海梦幻号豪华游轮（或点击顶栏「🛳️ 海上邮轮」），体验红黄/螺旋滑梯、珍珠贝壳、水吧小店、弧形海底舱、快艇追海豚与潜水艇！', 4800);
+      break;
+    case 'cruiseSpeedboat':
+      showToast('🚤 【双击】豪华快艇，出海驾驶追逐跃海海豚群！', 4200);
+      break;
+    case 'cruiseSubmarine':
+      showToast('🫧 【双击】透明球舱潜水艇，下潜探索深海珊瑚礁与海洋动物！', 4200);
       break;
     case 'niceCreamShop':
       showToast('🍦 【双击】温暖小屋旁的「NICE CREAM」冰淇淋车，进店体验老爹冰淇淋店制作玩法！', 4800);
@@ -3684,7 +3690,17 @@ function handleDoubleAction(clientX, clientY) {
   }
   if (meta.type === 'cruiseShip') {
     playMagicChime();
-    cruiseShipWorld.open();
+    cruiseShipWorld.open('overview');
+    return;
+  }
+  if (meta.type === 'cruiseSpeedboat') {
+    playMagicChime();
+    cruiseShipWorld.open('speedboat');
+    return;
+  }
+  if (meta.type === 'cruiseSubmarine') {
+    playMagicChime();
+    cruiseShipWorld.open('submarine');
     return;
   }
 

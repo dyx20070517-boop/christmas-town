@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>童话圣诞小镇 · Fairy-Tale Christmas Town 3D</title>
-  <link rel="stylesheet" href="./src/styles.css?v=202612212700" />
+  <link rel="stylesheet" href="./src/styles.css?v=202612212800" />
   <script type="importmap">
     {
       "imports": {
@@ -1769,24 +1769,35 @@
     </aside>
   </section>
 
-  <!-- Luxury 3D Cruise Ship Subworld (`星海梦幻号`) -->
+  <!-- Luxury 3D Cruise Ship Subworld (`星海梦幻号` — ZEPETO Waterpark, Coral Observatory, Speedboat & Submarine!) -->
   <section id="cruise-overlay" class="manor-overlay cruise-overlay" hidden aria-label="星海梦幻号豪华游轮">
-    <div class="mn-top-bar">
-      <div class="mn-brand">🛳️ 星海梦幻号 · 海上水滑梯 / 漂浮圆圈 / 泳装店 / 日出海底观景舱</div>
+    <div class="mn-top-bar cr-compact-bar">
+      <div class="mn-brand">🛳️ 星海梦幻号</div>
       <div class="mn-views">
-        <button type="button" class="mn-view-btn cr-view-btn active" data-cr-view="overview">🛳️ 邮轮全景</button>
-        <button type="button" class="mn-view-btn cr-view-btn" data-cr-view="fundeck">🎢 水滑梯与懒人河</button>
-        <button type="button" class="mn-view-btn cr-view-btn" data-cr-view="shops">🍹 酒吧与泳装店</button>
-        <button type="button" class="mn-view-btn cr-view-btn" data-cr-view="underwater_lounge">🌅 底层日出海底舱</button>
+        <button type="button" class="mn-view-btn cr-view-btn active" data-cr-view="overview">🛳️ 全景</button>
+        <button type="button" class="mn-view-btn cr-view-btn" data-cr-view="fundeck">🎢 滑梯泳池</button>
+        <button type="button" class="mn-view-btn cr-view-btn" data-cr-view="pearl_bar">🐚 珍珠水吧</button>
+        <button type="button" class="mn-view-btn cr-view-btn" data-cr-view="shops">🛍️ 露台小店</button>
+        <button type="button" class="mn-view-btn cr-view-btn" data-cr-view="underwater_lounge">🐠 海底观景舱</button>
       </div>
       <div class="mn-actions">
-        <button id="btn-cr-slide" type="button" class="mn-btn-pill patisserie">🎢 滑水滑梯</button>
-        <button id="btn-cr-river" type="button" class="mn-btn-pill">🛟 坐漂浮圆圈</button>
-        <button id="btn-cr-sky" type="button" class="mn-btn-pill">🌅 海上日出</button>
+        <button id="btn-cr-speedboat" type="button" class="mn-btn-pill cr-veh-btn">🚤 快艇追海豚</button>
+        <button id="btn-cr-sub" type="button" class="mn-btn-pill cr-veh-btn">🫧 坐潜水艇</button>
+        <button id="btn-cr-slide" type="button" class="mn-btn-pill patisserie">🎢 水滑梯</button>
+        <button id="btn-cr-dive" type="button" class="mn-btn-pill">🤿 跳水台</button>
+        <button id="btn-cr-river" type="button" class="mn-btn-pill">🛟 漂浮圈</button>
+        <button id="btn-cr-watergun" type="button" class="mn-btn-pill">🔫 呲水枪</button>
+        <button id="btn-cr-sky" type="button" class="mn-btn-pill">🌅 晨光海景</button>
         <button id="btn-cr-close" type="button" class="mn-btn-pill danger">✕ 返回小镇</button>
       </div>
     </div>
-    <div class="mn-hint-pill">拖拽环顾 · WASD甲板漫步 · 点击水滑梯/漂浮圆圈第一视角体验 · 底层点击小海豹看招手打招呼</div>
+    <div id="cr-vehicle-hud" class="cr-vehicle-hud" hidden>
+      <span id="cr-veh-stat" class="cr-veh-stat">🚤 航速 24 节 · 🐬 伴游海豚 0 次</span>
+      <button id="btn-cr-autopilot" type="button" class="mn-btn-pill">🤖 自动追海豚:开</button>
+      <button id="btn-cr-boost" type="button" class="mn-btn-pill patisserie">⚡ 涡轮加速</button>
+      <button id="btn-cr-exit-veh" type="button" class="mn-btn-pill danger">↩ 返回游轮</button>
+    </div>
+    <div class="mn-hint-pill">拖拽环顾 · 点击滑梯/跳水台/珍珠贝壳/水吧/小海豹/快艇/潜水艇互动 · WASD漫步驾驶</div>
   </section>
 
   <!-- GeoRipple Sky-Map Travel Photo Editor Modal (Ref #1: for Christmas Tree Photo World!) -->
@@ -2058,6 +2069,6 @@
     <button id="btn-cabin-pose-exit" type="button" class="csb-btn active">起身离开 (ESC)</button>
   </div>
 
-  <script type="module" src="./dist/app.bundle.js?v=202612212700"></script>
+  <script type="module" src="./dist/app.bundle.js?v=202612212800"></script>
 </body>
 </html>

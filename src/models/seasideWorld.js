@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createFairyPineTree, tagEditable, tagInteractive } from './helpers.js?v=202612071825';
 import { addSnowCap, createRoundedBoxGeo, createTaperedCurveGeo } from './proModelingKit.js?v=202612080135';
+import { createSculptedSpeedboat, createSculptedSubmarine } from '../cruiseMarineAndBoats.js?v=202612212800';
 
 function createOceanWaveTexture() {
   const c = document.createElement('canvas');
@@ -825,15 +826,48 @@ export function createSeasideWorld(haloTexture) {
   tagEditable(cruiseShip, '🛳️ 星海梦幻号豪华游轮');
   tagInteractive(cruiseShip, {
     type: 'cruiseShip',
-    label: '🛳️ 双击登上「星海梦幻号豪华游轮」— 体验海上水滑梯、漂浮圆圈、甜品酒吧、泳装店与海底日出观景舱！'
+    label: '🛳️ 双击登上「星海梦幻号豪华游轮」— 体验红黄/螺旋水滑梯、珍珠贝壳、下沉水吧、泳装小店、海底观景舱、快艇追海豚与潜水艇！'
   });
   group.add(cruiseShip);
+
+  // 8. Exterior Cruising Luxury Speedboat (chasing leaping dolphins) & Yellow Glass-Dome Submarine!
+  const extSpeedboat = createSculptedSpeedboat({ primaryColor: 0xffffff, stripeColor: 0xff5a5f, cushionColor: 0xf4ece0 });
+  extSpeedboat.scale.setScalar(0.78);
+  extSpeedboat.position.set(22, -0.32, -118);
+  tagEditable(extSpeedboat, '🚤 追海豚豪华快艇');
+  tagInteractive(extSpeedboat, {
+    type: 'cruiseSpeedboat',
+    label: '🚤 双击驾驶豪华快艇出海追逐跃海海豚群！'
+  });
+  group.add(extSpeedboat);
+
+  const extSub = createSculptedSubmarine();
+  extSub.scale.setScalar(0.85);
+  extSub.position.set(-16, -0.45, -112);
+  extSub.rotation.y = 0.65;
+  tagEditable(extSub, '🫧 透明球舱深海潜水艇');
+  tagInteractive(extSub, {
+    type: 'cruiseSubmarine',
+    label: '🫧 双击乘坐透明球舱潜水艇潜入深海珊瑚世界！'
+  });
+  group.add(extSub);
 
   function update(dt, elapsed) {
     updateSkiArena(elapsed);
     lhPivot.rotation.y = elapsed * 0.85;
     cruiseShip.position.y = -0.35 + Math.sin(elapsed * 0.72) * 0.16;
     cruiseShip.rotation.z = Math.sin(elapsed * 0.55) * 0.018;
+    // Animate cruising speedboat racing around the leaping dolphins!
+    const sbAng = elapsed * 0.34;
+    const sbX = 20.5 + Math.cos(sbAng) * 14.5;
+    const sbZ = -121 + Math.sin(sbAng) * 9.5;
+    extSpeedboat.position.set(sbX, -0.32 + Math.sin(elapsed * 3.8) * 0.08, sbZ);
+    extSpeedboat.rotation.y = Math.atan2(-Math.sin(sbAng) * 14.5, Math.cos(sbAng) * 9.5);
+    extSpeedboat.userData.props?.forEach((p) => { p.rotation.z += dt * 18; });
+    // Gently bob & dip the yellow exploration submarine
+    extSub.position.y = -0.65 + Math.sin(elapsed * 0.65) * 0.52;
+    extSub.rotation.z = Math.sin(elapsed * 0.48) * 0.04;
+    extSub.userData.props?.forEach((p) => { p.rotation.z += dt * 10; });
     // Scroll wave ripples smoothly toward shore
     waveTex.offset.x = (elapsed * 0.018) % 1;
     waveTex.offset.y = (elapsed * 0.032) % 1;
